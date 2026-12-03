@@ -1,4 +1,4 @@
-// health: allow FILE_LINES -- the copy contract for the usage-window plan keys every locale adds (allowance gauges, Large/Free tags, the limit card)
+// health: allow FILE_LINES -- the copy contract for the usage-window plan keys every locale adds (allowance gauges, multiplier/Free chips, the limit card)
 // Desktop i18n type contract.
 //
 // `Translations` is the single source of truth for every translatable string
@@ -10,6 +10,7 @@ import type { ErrorCodeKey } from '@/lib/error-surface'
 import type { TipId } from '@/lib/tips/catalog'
 
 import type { AppTourTranslations } from './types_app_tour'
+import type { ApprovalCopy } from './types_approval'
 import type { BackupTransferTranslations } from './types_backup_transfer'
 import type { BillingTranslations } from './types_billing'
 import type { BootTranslations } from './types_boot'
@@ -26,6 +27,7 @@ import type { FreeTierTranslations } from './types_free_tier'
 import type { GatewayHostTranslations } from './types_gateway_host'
 import type { GatewayMenuTranslations } from './types_gateway_menu'
 import type { GoalStatusTranslations } from './types_goal_status'
+import type { InboxCopy } from './types_inbox'
 import type { MemoryLayersTranslations } from './types_memory_layers'
 import type { ModelMenuTranslations } from './types_model_menu'
 import type { ModelSettingsTranslations } from './types_model_settings'
@@ -37,6 +39,7 @@ import type { PluginUpdateAllTranslations, PluginUpdateTranslations } from './ty
 import type { SidebarProjectsTranslations } from './types_projects'
 import type { ProviderWaitThreadCopy } from './types_provider_wait'
 import type { RuntimeErrorsCopy, SharedProvidersCopy, TimelineEventsCopy } from './types_runtime'
+import type { SandboxCopy } from './types_sandbox'
 import type { SharedMetricsTranslations } from './types_shared_metrics'
 import type { ThemePickerCopy } from './types_theme_picker'
 import type { ToolsetsTranslations } from './types_toolsets'
@@ -122,7 +125,10 @@ interface IntroRevealSideAgentCopy {
 export interface Translations extends NoticeTranslations, GoalStatusTranslations {
   /** Shared-metrics consent: first-run dialog + Settings › Safety toggles. */
   sharedMetrics: SharedMetricsTranslations
+  /** A profile a plugin runs in a sandbox: its planned start, restart and stop. */
+  sandbox: SandboxCopy
   appTour: AppTourTranslations
+  inbox: InboxCopy
   firstRun: FirstRunCopy
   externalOpenFailed: ExternalOpenFailedCopy
   intro: {
@@ -332,6 +338,14 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       approvalTitle: string
       approveAction: string
       rejectAction: string
+      accessTitle: string
+      accessTitleNamed: (session: string) => string
+      accessReadBody: (folder: string) => string
+      accessReadWriteBody: (folder: string) => string
+      networkTitle: string
+      networkTitleNamed: (session: string) => string
+      allowAction: string
+      denyAction: string
       inputTitle: string
       inputBody: string
       turnDoneTitle: string
@@ -1859,6 +1873,14 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       removeTerminalRunning: (provider: string) => string
       removedTitle: string
       removedMessage: (provider: string) => string
+      revokeFailedTitle: string
+      revokeFailedMessage: (provider: string) => string
+      revokeFailedMessageWithUrl: (provider: string, url: string) => string
+      manageConnections: string
+      signOutLocal: string
+      disconnectAccount: string
+      signOutConfirm: string
+      disconnectConfirm: string
       failedRemove: (provider: string) => string
       noProviderKeys: string
       searchKeys: string
@@ -2021,10 +2043,6 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       actionFailed: string
       actionLog: string
       alreadyInstalled: (name: string) => string
-      pickerTitle: string
-      pickerBrowse: string
-      pickerHide: string
-      pickerHint: string
       loadFailed: string
       previewFailed: string
       scanFailed: string
@@ -2329,6 +2347,20 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     }
   }
   messaging: {
+    catalog: {
+      sectionTitle: string
+      badges: { official: string; verified: string }
+      notInstalled: string
+      intro: (name: string) => string
+      disclosure: string
+      install: string
+      installing: string
+      installed: (name: string) => string
+      installedDetail: string
+      installFailed: (name: string) => string
+      lazyOff: string
+      runCommand: string
+    }
     statusFilter: Record<'all' | 'bad' | 'good' | 'muted' | 'warn', string>
     telegramQr: {
       title: string
@@ -2622,7 +2654,10 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     botSelectionRequired: string
     botChatUnsupported: string
     addContext: string
-    wakingProfile: (profile: string) => string
+    switchingProfile: (profile: string) => string
+    switchingProfileSlow: string
+    switchProfileFailed: (profile: string) => string
+    willSendTo: (profile: string) => string
     placeholderStarting: string
     placeholderReconnecting: string
     placeholderFollowUp: string
@@ -2969,6 +3004,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       branchNewChat: string
       react: string
       dismissError: string
+      /** A reply paused for an automatic continuation (store/paused-replies.ts). */
+      responseContinuing: string
       responseStopped: string
       /** Greyed notice on a safety-refused turn kept for display, used when the
        *  backend sent none in display_metadata.content_refused.notice. */
@@ -3168,24 +3205,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       resultUnavailable: string
       resultInterrupted: string
     }
-    approval: {
-      gatewayDisconnected: string
-      sendFailed: string
-      reconnect: string
-      timedOutSystemLine: string
-      openSafetySettings: string
-      run: string
-      command: string
-      commandDetails: string
-      moreOptions: string
-      allowSession: string
-      alwaysAllowMenu: string
-      jumpToApproval: string
-      reject: string
-      alwaysTitle: string
-      alwaysDescription: (pattern: string) => string
-      alwaysAllow: string
-    }
+    approval: ApprovalCopy
     clarify: ClarifyCopy
     themePicker: ThemePickerCopy
     catalogInstall: CatalogInstallTranslations
@@ -3800,6 +3820,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     remoteOverride: {
       menuItem: string
       badge: (host: string) => string
+      runHere: string
+      sandboxed: string
       title: (profile: string) => string
       description: string
       urlLabel: string
@@ -4350,11 +4372,16 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     limitThenWaitLarge: string
     percentUsed: (percent: string) => string
     resetsIn: (duration: string) => string
-    /** Window plans: the gateway's per-model word (free / low / medium / top_tier). */
-    usageLevels: { free: string; top_tier: string }
+    /** Window plans: the chip on a $0 row (every other row shows the gateway's multiplier, e.g. `3×`). */
+    usageFree: string
+    /** Window plans: the muted line naming the base model every multiplier is against. */
+    usageBasis: (model: string) => string
+    /** Chip tooltip, multiplier 1 or more (`multiplier` is the number without the sign). */
+    usageMultiplierTip: (multiplier: string, model: string) => string
+    /** Chip tooltip, multiplier under 1. */
+    usageLessTip: (model: string) => string
     sectionRecommended: string
     sectionOther: string
-    largeFootnote: string
   }
   modelVisibility: {
     title: string
@@ -4397,6 +4424,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     }
     gatewayMenu: GatewayMenuTranslations
     approvalMode: {
+      perProfile: string
+      perProfileDescription: string
       title: string
       ariaLabel: (mode: string) => string
       manual: string
@@ -4446,6 +4475,11 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       toggleApprovalMode: string
       toggleBackendVersion: string
       toggleCacheHitRate: string
+      promptCacheLive: string
+      promptCacheCold: string
+      promptCacheLiveTitle: (until: string) => string
+      promptCacheColdTitle: string
+      togglePromptCache: string
       toggleCommandCenter: string
       toggleContextUsage: string
       toggleRunningTimer: string
@@ -4790,6 +4824,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     gatewayDisconnected: string
     reconnect: string
     sudoSendFailed: string
+    sudoRequestClosed: string
     secretSendFailed: string
     sudoTitle: string
     sudoDesc: string

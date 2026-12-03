@@ -13,7 +13,7 @@ import pytest
 from agent import i18n
 from tests.tools.test_sandbox_scope_conformance import A
 from tests.tools.test_sandbox_scope_conformance import provider as _conformance_provider
-from tools.environments import sandbox_conformance as c
+from terminal_backends import conformance as c
 
 provider = _conformance_provider  # the recording-sandbox fixture, by its name
 
@@ -50,7 +50,7 @@ def test_hosted_tilde_refusals_are_worded_in_the_profile_language(provider, lang
 @pytest.mark.parametrize("lang", ["zh", "zh-hant"])
 def test_hosted_relative_path_without_a_sandbox_directory_is_refused_in_the_profile_language(
         provider, language, lang, monkeypatch):
-    from tools import file_tools_paths
+    from terminal_backends import workspace_paths as file_tools_paths
 
     language(lang)
     monkeypatch.setattr(file_tools_paths, "_authoritative_workspace_root", lambda task_id="default": None)

@@ -109,6 +109,7 @@ def _profile_status(args):
 
 def _profile_list(args):
     from hermes_cli.profiles import format_profile_label, get_active_profile_name, list_profiles
+    from hermes_cli.profiles_remove import delete_incomplete_message
     profiles = list_profiles()
     active = get_active_profile_name()
     if not profiles:
@@ -124,9 +125,23 @@ def _profile_list(args):
         alias = (p.alias_name or p.name) if p.alias_path and not p.is_default else "—"
         dist = f"{p.distribution_name}@{p.distribution_version or '?'}"[:30] if p.distribution_name else "—"
         print(f"{marker}{name:<15} {model:<28} {gw:<12} {alias:<12} {dist}")
+    unfinished = _unfinished_deletes()
+    for canon, _ in unfinished:
+        print(f"  {canon:<15} {'—':<28} {'delete incomplete':<12}")
     print()
+    for canon, profile_dir in unfinished:
+        print(delete_incomplete_message(canon, profile_dir))
+    if unfinished:
+        print()
     for line in _shared_credential_warnings(profiles):
         print(line)
+
+
+def _unfinished_deletes() -> list:
+    """``(name, dir)`` per profile whose delete did not finish: hidden from ``list_profiles`` (it
+    is tombstoned), but its files are still there, so ``profile list`` must not hide it."""
+    from hermes_cli.profiles import _iter_named_profile_dirs
+    return [(d.name, d) for d in _iter_named_profile_dirs(incomplete_only=True)]
 
 
 def _shared_credential_warnings(profiles) -> list:
@@ -170,8 +185,9 @@ def _print_channel_clone_notice(name: str, made, clone_channels: bool, clone_fla
         print(shared_credential_warning(name, made.shared_channels, made.source_label))
 
 
-def _print_mirrored(mirrored: dict, launch: str, *, isolate_hint: bool) -> None:
-    """What the new profile took from the launch profile (the bot page's "Share keys & accounts")."""
+def _print_mirrored(mirrored: dict, launch: str, auth_label: str, *, isolate_hint: bool) -> None:
+    """What the new profile took (the bot page's "Share keys & accounts"): keys and model from the launch
+    profile, logins from *auth_label* (a clone's source, else the launch profile)."""
     if mirrored.get("env"):
         print(_t("shared.profile_create.copied_keys", launch=launch))
     if mirrored.get("providers") == "shared":
@@ -180,7 +196,7 @@ def _print_mirrored(mirrored: dict, launch: str, *, isolate_hint: bool) -> None:
     if mirrored.get("auth") == "shared":
         print(_t("shared.profile_create.auth_shared_hint" if isolate_hint else "shared.profile_create.auth_shared"))
     elif mirrored.get("auth"):
-        print(_t("shared.profile_create.copied_logins", launch=launch))
+        print(_t("shared.profile_create.copied_logins", launch=auth_label))
     if mirrored.get("model_inherited"):
         print(_t("shared.profile_create.model_inherited", launch=launch))
 
@@ -256,7 +272,7 @@ def _profile_create(args):
                 print(f"\n⚠ {_get_wrapper_dir()} is not in your PATH.")
                 print("  Add to your shell config (~/.bashrc or ~/.zshrc):")
                 print('    export PATH="$HOME/.local/bin:$PATH"')
-    _print_mirrored(made.mirrored, made.launch_label,
+    _print_mirrored(made.mirrored, made.launch_label, made.source_label,
                     isolate_hint=not getattr(args, "isolated_auth", False) and not getattr(args, "no_credentials", False))
     for warning in made.warnings:
         print(f"⚠ {warning}")

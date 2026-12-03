@@ -2,7 +2,7 @@
 ``groups.attachment.download``) on the in-process gateway — ``hermes serve``, the Desktop's backend.
 
 The gateway-run worker serves the same two methods through ``gateway/session_group_controls.py``. Here they
-run against the hosted-room service's store (``HostedRoomAttachmentStore(service.db_path)``): the one
+run against the hosted-room service's store (``HostedRoomAttachmentStore(service.store, service.placement)``): the one
 ``groups.send`` commits manifests into (``session_hosted_attachments.append_user_event``) and the one a
 member turn's bound files are resolved from (``session_hosted_attachments.bound_submission_payload``).
 
@@ -59,7 +59,7 @@ def _(rid, params: dict) -> dict:
 
     def body(service, room_id, _gateway_id, _epoch):
         data = decode_content_base64(params.get("data_base64"))
-        return HostedRoomAttachmentStore(service.db_path).put(
+        return HostedRoomAttachmentStore(service.store, service.placement).put(
             room_id=room_id, upload_id=params.get("upload_id"), kind=params.get("kind"),
             name=params.get("name"), mime=params.get("mime"), data=data)
     return _attachment_call("groups.attachment.upload", rid, params, body)
@@ -73,7 +73,7 @@ def _(rid, params: dict) -> dict:
     def body(service, room_id, gateway_id, epoch):
         if not params.get("event_id"):
             raise AttachmentError("event_id is required")
-        saved = HostedRoomAttachmentStore(service.db_path).read_viewer(
+        saved = HostedRoomAttachmentStore(service.store, service.placement).read_viewer(
             room_id=room_id, attachment_id=params.get("attachment_id"), event_id=params["event_id"],
             authority_gateway_id=gateway_id, authority_epoch=epoch)
         return {**saved.attachment, "data_base64": encode_content_base64(saved.data)}

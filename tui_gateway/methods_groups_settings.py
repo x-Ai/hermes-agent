@@ -22,8 +22,9 @@ CODE_INTERNAL = 5130
 
 def _room_row(room_id):
     """The hosted room row (disbanded included) or a ``HostedRoomError``."""
-    from gateway.hosted_rooms import default_db_path, room_state
-    return room_state(default_db_path(), room_id=room_id, include_disbanded=True)
+    from gateway.hosted_rooms import room_state
+    from tui_gateway.methods_groups import _active_store
+    return room_state(_active_store(), placement="shared", room_id=room_id, include_disbanded=True)
 
 
 @method("groups.settings.get")
@@ -109,7 +110,7 @@ def _(rid, params: dict) -> dict:
     current = None
     service = get_hosted_room_service()
     if service is not None:
-        for task in state.list_tasks(service.db_path, room_id=room_id):
+        for task in state.list_tasks(service.store, placement=service.placement, room_id=room_id):
             if task.get("status") in ("running", "stopping"):
                 identity = task["identity"]
                 current = {

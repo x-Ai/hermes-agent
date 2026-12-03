@@ -57,6 +57,7 @@ import {
 import {
   $groupChats,
   $groupChatWorkspace,
+  assignLegacyThreads,
   handleSessionsGatewayTransition,
   hydrateGroupChatTombstones,
   pullGroupChatServerState,
@@ -66,9 +67,9 @@ import {
   sweepGroupChatMembersForRemovedConnection,
   updateGroupChat
 } from './group-chat'
+import { hydrateDurableGroupChatRoom } from './group-chat-record'
 import { openGroupChat } from './group-chat-view'
 import { startGroupContextUsage } from './group-context-usage-contrib'
-import { hydrateStoredGroupChat } from './group-hydrate'
 import { groupChatMemberBots, groupWorkspaceOwnerKey } from './group-membership'
 import { groupMentionCompletions, maybeRouteDraftToGroup } from './group-mention-route'
 import { groupOpenOrigin } from './group-panes'
@@ -91,6 +92,7 @@ import { startScreenAutoRaise } from './screen-autoraise'
 import { ProfileGroupScreenPortal } from './screen-portal'
 import { startHideSweepScheduler } from './session-sweep'
 import { bumpBotOpenGeneration, getBotOpenGeneration, ID, setPluginCtx } from './shared'
+import { TeammateWaits } from './teammate-waits'
 import type { GroupChat, RosterRow } from './types'
 import { loadBotSections } from './user-sections'
 
@@ -336,10 +338,15 @@ export default {
             const rooms: Record<string, GroupChat> = {}
 
             for (const [name, room] of Object.entries(value)) {
-              const hydrated = hydrateStoredGroupChat(room)
-
-              if (hydrated) {
-                rooms[name] = hydrated
+              if (room && Array.isArray(room.log)) {
+                rooms[name] = {
+                  ...hydrateDurableGroupChatRoom(room),
+                  // Pre-thread entries get synthetic thread ids on hydrate so
+                  // every UI/engine path can assume entry.thread exists.
+                  log: assignLegacyThreads(room.log),
+                  epoch: 0,
+                  running: false
+                }
               }
             }
 
@@ -471,6 +478,9 @@ export default {
     startHideSweepScheduler(ctx)
     // Sessions sidebar: each gateway/profile group gets the profile's Screen portal
     // above its sessions, so the bot's computer is reachable from either mode.
+    // Above a Bot Chat's composer: that bot's unsettled teammate deliveries (renders nothing
+    // in any other chat, or when none are pending).
+    ctx.register({ id: 'teammate-waits', area: COMPOSER_AREAS.top, render: () => <TeammateWaits /> })
     ctx.register({
       id: 'screen-portal',
       area: SIDEBAR_PROFILE_GROUP_HEADER_AREA,

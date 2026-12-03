@@ -17,7 +17,7 @@ _ENGLISH_ADMINS_ONLY = "Only an admin or a listed approver can answer this appro
 
 @pytest.fixture(autouse=True)
 def _clean_queues():
-    from tools import approval as approval_mod
+    from approval import gate as approval_mod
 
     approval_mod._gateway_queues.clear()
     yield
@@ -35,7 +35,7 @@ def language(monkeypatch):
 
 
 def _pending(session_key: str, requester_id: str, requester_name: str) -> None:
-    from tools import approval as approval_mod
+    from approval import gate as approval_mod
 
     approval_mod._gateway_queues[session_key] = [SimpleNamespace(
         data={"request_id": "req-1"},
@@ -79,7 +79,7 @@ def test_simplified_chinese_refusals_follow_the_catalogs_unterminated_sentence_s
 
 def _pending_under_slash_gate(session_key: str) -> None:
     """An approval under the default ``approvers: ["*"]``: the chat's slash policy decides who answers."""
-    from tools import approval as approval_mod
+    from approval import gate as approval_mod
 
     approval_mod._gateway_queues[session_key] = [SimpleNamespace(
         data={"request_id": "req-1"},

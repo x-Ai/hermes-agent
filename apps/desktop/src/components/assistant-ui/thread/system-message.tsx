@@ -3,13 +3,14 @@ import { type FC, useState } from 'react'
 
 import { MarkdownTextContent } from '@/components/assistant-ui/markdown-text'
 import { messageContentText } from '@/components/assistant-ui/thread/content'
+import { PluginCardRow, useClaimedPluginCard } from '@/components/assistant-ui/thread/plugin-card'
 import { MessageTimelineTimestamp } from '@/components/assistant-ui/thread/timeline-timestamp'
 import { UserMessageText } from '@/components/assistant-ui/thread/user-message-text'
 import { SCAFFOLD_GLYPH_CLASS, SCAFFOLD_LABEL_CLASS, ScaffoldRow } from '@/components/chat/scaffold-row'
 import { Codicon } from '@/components/ui/codicon'
 import { LogView } from '@/components/ui/log-view'
 import { ToolIcon } from '@/components/ui/tool-icon'
-import { useI18n } from '@/i18n'
+import { type Locale, useI18n } from '@/i18n'
 import { localizeAsyncDelegationResultText } from '@/lib/api-error-messages'
 import { LinkifiedText } from '@/lib/external-link'
 import { cn } from '@/lib/utils'
@@ -90,24 +91,40 @@ const ContentRefusedNote: FC<{ notice: string; userText: string }> = ({ notice, 
   </MessagePrimitive.Root>
 )
 
+// A process's output is shown as it ran; a delegation's report gets its framing lines localized.
+function backgroundReportText(asyncResult: unknown, process: boolean, locale: Locale): string {
+  if (typeof asyncResult !== 'string') {
+    return ''
+  }
+
+  return process ? asyncResult : localizeAsyncDelegationResultText(asyncResult, locale)
+}
+
 export const SystemMessage: FC = () => {
   const { locale, t } = useI18n()
   const text = useAuiState(s => messageContentText(s.message.content))
   const asyncResult = useAuiState(s => s.message.metadata.custom?.asyncResult)
   const processResult = useAuiState(s => s.message.metadata.custom?.asyncResultKind === 'process')
+  const pluginCard = useClaimedPluginCard()
 
-  const contentRefused = useAuiState(
-    s => s.message.metadata.custom?.contentRefused as undefined | { notice?: string }
-  )
+  const contentRefused = useAuiState(s => s.message.metadata.custom?.contentRefused as undefined | { notice?: string })
 
   // A safety-refused turn, kept for display only: the user's own message, greyed
   // and non-interactive, with a short notice. Not a user bubble, not a reply.
   if (contentRefused) {
-    return <ContentRefusedNote notice={contentRefused.notice ?? t.assistant.thread.contentRefusedNotice} userText={text} />
+    return (
+      <ContentRefusedNote notice={contentRefused.notice ?? t.assistant.thread.contentRefusedNotice} userText={text} />
+    )
   }
 
   if (!text) {
     return null
+  }
+
+  // A plugin's card whose Desktop half claims the directive renders as that
+  // plugin's component; unclaimed, it falls through to the plain text row.
+  if (pluginCard) {
+    return <PluginCardRow card={pluginCard} />
   }
 
   if (processResult || (typeof asyncResult === 'string' && asyncResult)) {
@@ -119,13 +136,7 @@ export const SystemMessage: FC = () => {
       >
         <BackgroundResult
           process={processResult}
-          report={
-            typeof asyncResult === 'string'
-              ? processResult
-                ? asyncResult
-                : localizeAsyncDelegationResultText(asyncResult, locale)
-              : ''
-          }
+          report={backgroundReportText(asyncResult, processResult, locale)}
           text={text}
         />
       </MessagePrimitive.Root>

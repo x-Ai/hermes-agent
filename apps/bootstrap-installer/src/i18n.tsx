@@ -36,6 +36,9 @@ interface InstallerCopy {
     launch: string
     launching: string
     launchFailed: string
+    launchTimedOut: string
+    stillOpenTitle: string
+    stillOpenMessage: string
   }
   failure: {
     installTitle: string
@@ -257,7 +260,11 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
       descriptionAfterCommand: '.',
       launch: 'Launch Hermes',
       launching: 'Launching',
-      launchFailed: 'Couldn’t launch the desktop app'
+      launchFailed: 'Couldn’t launch the desktop app',
+      launchTimedOut: 'The desktop launch request timed out. Please try Launch again.',
+      stillOpenTitle: 'Setup is still open',
+      stillOpenMessage:
+        'Hermes was started, but Setup didn’t close by itself. If the desktop app hasn’t opened, run `hermes desktop` from a terminal.'
     },
     failure: {
       installTitle: 'Install didn’t finish',
@@ -295,7 +302,11 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
       descriptionAfterCommand: '',
       launch: '启动 Hermes',
       launching: '正在启动',
-      launchFailed: '无法启动桌面应用'
+      launchFailed: '无法启动桌面应用',
+      launchTimedOut: '桌面应用启动请求超时，请再试一次',
+      stillOpenTitle: '安装程序仍在运行',
+      stillOpenMessage:
+        'Hermes 已启动，但安装程序没有自动关闭；如果桌面应用没有打开，请在终端运行 `hermes desktop`'
     },
     failure: {
       installTitle: '安装未完成',
@@ -333,7 +344,11 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
       descriptionAfterCommand: '',
       launch: '啟動 Hermes',
       launching: '正在啟動',
-      launchFailed: '無法啟動桌面應用程式'
+      launchFailed: '無法啟動桌面應用程式',
+      launchTimedOut: '桌面應用程式啟動要求逾時，請再試一次',
+      stillOpenTitle: '安裝程式仍在執行',
+      stillOpenMessage:
+        'Hermes 已啟動，但安裝程式沒有自動關閉。如果桌面應用程式沒有開啟，請在終端機執行 `hermes desktop`'
     },
     failure: {
       installTitle: '安裝未完成',
@@ -372,7 +387,11 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
       descriptionAfterCommand: '',
       launch: 'Hermes を起動',
       launching: '起動中',
-      launchFailed: 'デスクトップアプリを起動できませんでした'
+      launchFailed: 'デスクトップアプリを起動できませんでした',
+      launchTimedOut: 'デスクトップアプリの起動要求がタイムアウトしました。もう一度起動してください',
+      stillOpenTitle: 'セットアップがまだ開いています',
+      stillOpenMessage:
+        'Hermes は起動しましたが、セットアップが自動で閉じませんでした。デスクトップアプリが開かない場合は、ターミナルで `hermes desktop` を実行してください'
     },
     failure: {
       installTitle: 'インストールが完了しませんでした',
@@ -410,7 +429,11 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
       descriptionAfterCommand: '.',
       launch: 'تشغيل Hermes',
       launching: 'جار التشغيل',
-      launchFailed: 'تعذّر تشغيل تطبيق سطح المكتب'
+      launchFailed: 'تعذّر تشغيل تطبيق سطح المكتب',
+      launchTimedOut: 'انتهت مهلة طلب تشغيل تطبيق سطح المكتب. يُرجى محاولة التشغيل مرة أخرى.',
+      stillOpenTitle: 'لا يزال الإعداد مفتوحًا',
+      stillOpenMessage:
+        'تم تشغيل Hermes، لكن الإعداد لم يُغلق تلقائيًا. إذا لم يُفتح تطبيق سطح المكتب، فشغّل `hermes desktop` من الطرفية.'
     },
     failure: {
       installTitle: 'لم يكتمل التثبيت',
@@ -449,7 +472,11 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
       descriptionAfterCommand: '.',
       launch: 'Запустить Hermes',
       launching: 'Запуск',
-      launchFailed: 'Не удалось запустить приложение'
+      launchFailed: 'Не удалось запустить приложение',
+      launchTimedOut: 'Запрос на запуск приложения превысил время ожидания. Попробуйте запустить ещё раз.',
+      stillOpenTitle: 'Установщик всё ещё открыт',
+      stillOpenMessage:
+        'Hermes запущен, но установщик не закрылся сам. Если приложение не открылось, выполните `hermes desktop` в терминале.'
     },
     failure: {
       installTitle: 'Установка не завершена',

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Bot,
@@ -27,6 +27,7 @@ import { Toast } from "@nous-research/ui/ui/components/toast";
 import { useToast } from "@nous-research/ui/hooks/use-toast";
 import { api } from "@/lib/api";
 import type {
+  CatalogMessagingPlatform,
   MessagingPlatform,
   MessagingPlatformEnvVar,
   MessagingPlatformUpdate,
@@ -34,6 +35,7 @@ import type {
   WhatsAppOnboardingStartResponse
 } from "@/lib/api";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
+import { usePlatformsSignaturePoll } from "@/hooks/usePlatformsSignaturePoll";
 import { AllowlistInput } from "@/components/AllowlistInput";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { usePageHeader } from "@/contexts/usePageHeader";
@@ -50,6 +52,7 @@ import {
 } from "@/i18n/channel-metadata";
 import type { Locale } from "@/i18n/types";
 import { RelayLinkPanel } from "./ChannelsRelayLink";
+import { AvailablePlatforms } from "./ChannelsCatalog";
 
 // State → badge mapping. The backend emits a small, fixed vocabulary plus
 // whatever the live gateway runtime reports (connected/disconnected/fatal).
@@ -60,6 +63,8 @@ function stateBadge(state: string, copy: DashboardCopy["channels"]) {
   > = {
     connected: { tone: "success", label: copy.connected },
     pending_restart: { tone: "warning", label: copy.pendingRestart },
+    // Optimistic state after a live apply, until the next load reports the gateway's verdict.
+    connecting: { tone: "outline", label: copy.connecting },
     gateway_stopped: { tone: "warning", label: copy.gatewayStopped },
     startup_failed: { tone: "destructive", label: copy.startFailed },
     disconnected: { tone: "warning", label: copy.disconnected },
@@ -174,6 +179,8 @@ export default function ChannelsPage() {
   const { locale, t } = useI18n();
   const copy = getDashboardCopy(t).channels;
   const [platforms, setPlatforms] = useState<MessagingPlatform[]>([]);
+  const [available, setAvailable] = useState<CatalogMessagingPlatform[]>([]);
+  const [listSignature, setListSignature] = useState<string | null>(null);
   const [envPath, setEnvPath] = useState("~/.hermes/.env");
   const [gatewayStartCommand, setGatewayStartCommand] = useState("hermes gateway start");
   const [loading, setLoading] = useState(true);
@@ -182,6 +189,11 @@ export default function ChannelsPage() {
 
   // Config modal state
   const [editing, setEditing] = useState<MessagingPlatform | null>(null);
+  // Read after an await (a catalog install), where the render's `editing` is stale.
+  const editingRef = useRef<MessagingPlatform | null>(null);
+  useEffect(() => {
+    editingRef.current = editing;
+  }, [editing]);
   const [draftEnv, setDraftEnv] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -195,24 +207,42 @@ export default function ChannelsPage() {
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [testingId, setTestingId] = useState<string | null>(null);
   const [restartNeeded, setRestartNeeded] = useState(false);
+  // Channels whose latest save the running gateway could not apply; a later save it applied for the
+  // same channel takes it off, so the banner never outlives the reason for it.
+  const [restartFor, setRestartFor] = useState<ReadonlySet<string>>(() => new Set());
+  const settleRestart = (id: string, live: boolean) =>
+    setRestartFor((prev) => {
+      const next = new Set(prev);
+      if (live) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const [restarting, setRestarting] = useState(false);
 
   const gatewayRunning = platforms.length > 0 && platforms[0].gateway_running;
 
+  // Resolves to the fresh platform list (undefined when the load failed).
   const load = useCallback(() => {
     return api
       .getMessagingPlatforms()
       .then(res => {
         setPlatforms(res.platforms);
+        setAvailable(res.available ?? []);
+        setListSignature(res.signature ?? null);
         setEnvPath(res.env_path || "~/.hermes/.env");
         setGatewayStartCommand(res.gateway_start_command || "hermes gateway start");
+        return res.platforms;
       })
-      .catch((e) => showToast(`${copy.error}: ${errorMessage(e)}`, "error"));
+      .catch((e) => {
+        showToast(`${copy.error}: ${errorMessage(e)}`, "error");
+        return undefined;
+      });
   }, [copy.error, showToast]);
 
   useEffect(() => {
     load().finally(() => setLoading(false));
   }, [load]);
+  usePlatformsSignaturePoll(listSignature, load);
 
   const openConfig = (platform: MessagingPlatform) => {
     const initial: Record<string, string> = {};
@@ -223,6 +253,14 @@ export default function ChannelsPage() {
     setDraftEnv(initial);
     setFieldErrors({});
     setEditing(platform);
+  };
+
+  // A catalog install registered these platform ids: open the first one's credential form, unless the
+  // user opened another form while it ran (its unsaved input wins; the new card is listed either way).
+  const handleCatalogInstalled = async (platformIds: string[]) => {
+    const fresh = await load();
+    const added = fresh?.find((p) => p.id === platformIds[0]);
+    if (added && !editingRef.current) openConfig(added);
   };
 
   const handleSave = async () => {
@@ -272,14 +310,23 @@ export default function ChannelsPage() {
         ...(clearEnv.length ? { clear_env: clearEnv } : {}),
       };
       const result = await api.updateMessagingPlatform(editing.id, body);
+      const live = result.live ? result.live.applied : Boolean(result.hot_served);
+      const reason = result.live?.applied === false ? result.live.detail : undefined;
+      // Enabled without its credentials: the gateway's verdict is "needs setup", never "restart".
+      const needsSetup = result.live?.state === "not_configured";
       showToast(
-        (result.hot_served ? copy.savedConnecting : copy.saved).replace("{name}", editing.name),
+        needsSetup
+          ? copy.savedNeedsSetup.replace("{name}", editing.name) +
+            (result.live?.detail ? ` (${result.live.detail})` : "")
+          : live
+            ? copy.savedConnecting.replace("{name}", editing.name)
+            : copy.saved.replace("{name}", editing.name) + (reason ? ` (${reason})` : ""),
         "success",
       );
+      settleRestart(editing.id, live);
       setEditing(null);
-      if (!result.hot_served) setRestartNeeded(true);
       await load();
-      if (result.hot_served) setTimeout(() => void load(), 4000);
+      if (live) setTimeout(() => void load(), 4000);
     } catch (e) {
       showToast(copy.saveFailed.replace("{error}", errorMessage(e)), "error");
     } finally {
@@ -292,15 +339,26 @@ export default function ChannelsPage() {
     setTogglingId(platform.id);
     try {
       const result = await api.updateMessagingPlatform(platform.id, { enabled: next });
+      const live = result.live ? result.live.applied : Boolean(result.hot_served);
       setPlatforms((prev) =>
         prev.map((p) =>
           p.id === platform.id
-            ? { ...p, enabled: next, state: next ? "pending_restart" : "disabled" }
-            : p
-        )
+            ? {
+                ...p,
+                enabled: next,
+                state: !next
+                  ? "disabled"
+                  : result.live?.state === "not_configured"
+                    ? "not_configured"
+                    : live
+                      ? "connecting"
+                      : "pending_restart",
+              }
+            : p,
+        ),
       );
-      if (result.hot_served) setTimeout(() => void load(), 4000);
-      else setRestartNeeded(true);
+      settleRestart(platform.id, live);
+      if (live) setTimeout(() => void load(), 4000);
     } catch (e) {
       showToast(`${copy.error}: ${errorMessage(e)}`, "error");
     } finally {
@@ -329,6 +387,7 @@ export default function ChannelsPage() {
       await api.restartGateway();
       showToast(copy.gatewayRestarting, "success");
       setRestartNeeded(false);
+      setRestartFor(new Set());
       // Give the gateway a moment to come up, then refresh status.
       setTimeout(() => void load(), 4000);
     } catch (e) {
@@ -369,7 +428,7 @@ export default function ChannelsPage() {
       <Toast toast={toast} />
 
       {/* Restart banner */}
-      {restartNeeded && (
+      {(restartNeeded || restartFor.size > 0) && (
         <Card className="border-warning/50">
           <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2 text-sm">
@@ -389,7 +448,7 @@ export default function ChannelsPage() {
         </Card>
       )}
 
-      {!gatewayRunning && !restartNeeded && (
+      {!gatewayRunning && !restartNeeded && restartFor.size === 0 && (
         <Card className="border-border">
           <CardContent className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
             <WifiOff className="h-4 w-4 shrink-0" />
@@ -703,6 +762,12 @@ export default function ChannelsPage() {
           );
         })}
       </div>
+
+      <AvailablePlatforms
+        rows={available}
+        onInstalled={handleCatalogInstalled}
+        showToast={showToast}
+      />
     </div>
   );
 }
@@ -714,7 +779,7 @@ export function WhatsAppOnboardingPanel({
   setRestartNeeded,
   showToast
 }: {
-  onChanged: () => Promise<void>;
+  onChanged: () => Promise<unknown>;
   onRestartNeeded: () => void;
   platform: MessagingPlatform;
   setRestartNeeded: (needed: boolean) => void;
@@ -1132,7 +1197,7 @@ function TelegramOnboardingPanel({
   showToast
 }: {
   onManualSetup: () => void;
-  onChanged: () => Promise<void>;
+  onChanged: () => Promise<unknown>;
   onRestartNeeded: () => void;
   platform: MessagingPlatform;
   setRestartNeeded: (needed: boolean) => void;

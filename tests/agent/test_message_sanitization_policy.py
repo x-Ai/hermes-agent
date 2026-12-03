@@ -12,18 +12,11 @@ from types import SimpleNamespace
 import pytest
 
 from agent.message_sanitization import (
-    RC,
-    apply_reasoning_content_policy,
-    coalesce_tool_call_id,
-    deterministic_call_id,
-    matches_reasoning_echo_family,
-    matches_reasoning_echo_model,
-    needs_reasoning_echo,
-    reapply_reasoning_echo,
-    reasoning_echo_family,
-    reasoning_replay_route,
-    uniquify_tool_call_ids,
+    RC, apply_reasoning_content_policy, deterministic_call_id, matches_reasoning_echo_family,
+    matches_reasoning_echo_model, needs_reasoning_echo, reapply_reasoning_echo, reasoning_echo_family,
+    reasoning_replay_route, uniquify_tool_call_ids,
 )
+from session_rules.turns import coalesce_tool_call_id
 
 # A chat-completions route outside the must-echo tier that reads ``reasoning_content``: the
 # lenient shape (replay real reasoning, never pad) of a family model behind a relay.

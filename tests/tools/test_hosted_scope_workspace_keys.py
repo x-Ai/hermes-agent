@@ -14,8 +14,8 @@ import pytest
 import tools.terminal_tool as tt
 from agent.runtime_scope import bind_state
 from hermes_scope import Principal, Scope
-from tools.environments.sandbox_scope import sandbox_identity
-from tools.terminal_tool_lifecycle import get_active_env
+from terminal_backends.hosted_scope import sandbox_identity
+from terminal_backends.lifecycle import get_active_env
 
 A = Scope("acme", "agent-a", Principal("u1"), owner=Principal("u1"), can_administer=True)
 

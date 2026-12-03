@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import pytest
 
-import hermes_cli.left_core_migration as lcm
 from agent.i18n import bind_client_language, reset_client_language, t
 from hermes_cli import default_plugins
+from hermes_cli.left_core_migration import migrate as lcm_migrate
 from hermes_cli.memory_provider_migration import _home_label
 from hermes_cli.plugin_catalog import entry_from_mapping
 
@@ -36,7 +36,7 @@ def notices(monkeypatch, tmp_path):
             (home / "plugins" / name).mkdir(parents=True, exist_ok=True)
             return {"ok": True}
         return install
-    monkeypatch.setattr(lcm, "_install_into", install_into)
+    monkeypatch.setattr(lcm_migrate, "_install_into", install_into)
 
     def run(lang: str) -> list[str]:
         home = tmp_path / lang / "profiles" / "work"
@@ -49,7 +49,9 @@ def notices(monkeypatch, tmp_path):
         finally:
             reset_client_language(token)
         assert outcome == {"installed": ["accent-picker"], "owed": ["broken"]}
-        return lines
+        # Upstream's per-plugin timing line is a diagnostic (logged, or stderr of the hidden `ensure`
+        # command), not a notice: it stays English like any log line.
+        return [line for line in lines if not line.lstrip().startswith("· timing ")]
     return run
 
 

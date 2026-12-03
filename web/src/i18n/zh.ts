@@ -122,7 +122,22 @@ export const zh: Translations = {
     sharedMetricsShare: '分享给 Nous',
     sharedMetricsOff: '不用了',
     sharedMetricsDetails: '详情',
-    sharedMetricsSaveFailed: '无法保存你的选择'
+    sharedMetricsSaveFailed: '无法保存你的选择',
+    dashboardMovingMeta: '旧版管理面板 / 停用',
+    dashboardMovingNotice: '此管理面板将于 {date} 迁移到 Hermes 网页应用',
+    dashboardMovingTitle: '你的管理面板正在迁移',
+    dashboardMovingBody: '你的代理、对话、技能和定时任务都会一并迁移，登录方式不变',
+    dashboardMovingMachineTitle: '你的云端机器',
+    dashboardMovingMachineDetail: '在新应用中继续工作',
+    dashboardMovingMachineReady: '就绪',
+    dashboardMovingMachineStarting: '正在启动',
+    dashboardMovingMachineDown: '离线',
+    dashboardMovingMachineNotAvailable: '暂不可用',
+    dashboardMovingMachineNotAvailableDetail: '这台机器上还没有网页应用',
+    dashboardMovingSettingsTitle: '高级设置',
+    dashboardMovingSettingsDetail: '可在代理设置中找到',
+    dashboardMovingOpen: '在网页应用中打开',
+    dashboardMovingLater: '稍后'
   },
 
   // ── System page: Memory section ──
@@ -1288,5 +1303,18 @@ export const zh: Translations = {
       confirmMany: '永久删除选中的 {n} 个任务？此操作无法撤销',
       dropHint: '拖放到此处删除'
     }
+  },
+  channelsCatalog: {
+    title: '可安装',
+    hint: '来自 Hermes 插件目录的消息平台，安装后会添加并启用其插件，然后打开设置',
+    badgeOfficial: '官方',
+    badgeVerified: '已验证',
+    disclosure: '披露：',
+    lazyInstallsOff: '自动安装插件已关闭（security.allow_lazy_installs）',
+    run: '运行：',
+    install: '安装',
+    installing: '正在安装…',
+    installed: (title: string) => `${title} 已安装，输入其凭据以完成连接`,
+    installFailed: (title: string) => `无法安装 ${title}`
   }
 }

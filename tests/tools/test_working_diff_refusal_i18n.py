@@ -16,8 +16,8 @@ import pytest
 
 from agent import i18n
 from hermes_cli._subprocess_compat import FILTER_DISCOVERY_FAILED
-from tools import working_diff
-from tools.working_diff import collect_working_diff
+from hermes_cli import working_diff
+from hermes_cli.working_diff import collect_working_diff
 
 ENGLISH = f"git could not be run safely for this repository ({FILTER_DISCOVERY_FAILED})."
 
@@ -25,13 +25,13 @@ ENGLISH = f"git could not be run safely for this repository ({FILTER_DISCOVERY_F
 @pytest.fixture
 def refused_repo(tmp_path, monkeypatch):
     """git resolves, but the repository's filter drivers cannot be discovered: nothing is spawned."""
-    monkeypatch.setattr(working_diff.shutil, "which", lambda *_args, **_kwargs: "/usr/bin/git")
+    monkeypatch.setattr(working_diff, "resolve_usable_git", lambda *_args, **_kwargs: "/usr/bin/git")
     monkeypatch.setattr(working_diff, "noninteractive_repo_git_env", lambda cwd, base=None: None)
 
     def no_spawn(*_args, **_kwargs):
         raise AssertionError("git must not be spawned when filter discovery fails")
 
-    monkeypatch.setattr(working_diff.subprocess, "run", no_spawn)
+    monkeypatch.setattr(working_diff, "run_git", no_spawn)
     # The autouse temp HERMES_HOME has no display.language, so English is the profile default.
     monkeypatch.delenv("HERMES_LANGUAGE", raising=False)
     i18n.reset_language_cache()

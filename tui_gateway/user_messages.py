@@ -23,7 +23,7 @@ from agent.i18n import t as _t
 _CODE_ALIASES: dict[str, str] = {
     "auth_permanent": "auth", "billing_unverified": "billing", "upstream_rate_limit": "rate_limit"}
 _CODE_KEYS = frozenset({
-    "auth", "billing", "rate_limit", "upstream_blocked", "overloaded", "server_error", "timeout",
+    "auth", "billing", "rate_limit", "upstream_blocked", "region_blocked", "overloaded", "server_error", "timeout",
     "context_overflow", "payload_too_large", "model_not_found", "content_policy_blocked",
     "provider_policy_blocked", "guardrail_blocked", "format_error", "ssl_cert_verification",
     "local_runtime_unavailable"})

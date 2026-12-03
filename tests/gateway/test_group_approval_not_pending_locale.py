@@ -4,18 +4,26 @@ import pytest
 
 from agent.i18n import bind_client_language, reset_client_language
 from gateway.session_group_controls import _execution_control
-from hermes_state_runtime import RuntimeStoreError
+from persistence.core.errors import AuthorityRefusal
+from persistence_assembly import open_persistence, profile_scope
 from tests.tui_gateway.test_hosted_room_stop_replay import _service
 
 
-def test_an_answer_to_no_pending_approval_keeps_the_wire_reason_under_a_translated_ui(tmp_path):
-    service = _service(tmp_path / "state.db")
+@pytest.fixture
+def db(tmp_path):
+    """The store handle on the test home's state.db, closed at teardown."""
+    with open_persistence(profile_scope(home=tmp_path)) as handle:
+        yield handle
+
+
+def test_an_answer_to_no_pending_approval_keeps_the_wire_reason_under_a_translated_ui(db):
+    service = _service(db)
     service.create_room(room_id="room", name="Approvals", members=[
         {"member_id": "default", "profile": "default", "handle": "hermes"},
         {"member_id": "ops", "profile": "ops", "handle": "ops"}])
     token = bind_client_language("zh")
     try:
-        with pytest.raises(RuntimeStoreError) as refused:
+        with pytest.raises(AuthorityRefusal) as refused:
             _execution_control(service, "groups.approve", {
                 "room_id": "room", "member_id": "ops", "task_id": "task", "execution_generation": 1,
                 "request_id": "stale", "choice": "once"})

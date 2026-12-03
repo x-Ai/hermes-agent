@@ -4,10 +4,12 @@ import { GROUP_CHAT_LOCALES } from './group-chat-locales'
 import { type BotsMessages } from './i18n-messages'
 import { groupCreateCopy } from './i18n_group_create'
 import { ROSTER_CHROME } from './roster-chrome-locales'
+import { TEAMMATE_WAIT_LOCALES } from './teammate-wait-locales'
 
 export const zh: BotsMessages = {
   canonical: CANONICAL_GROUP_LOCALES.zh,
   crossGateway: CROSS_GATEWAY_GROUP_LOCALES.zh,
+  waiting: TEAMMATE_WAIT_LOCALES.zh,
   editor: {
     fullConfigHint: '完整配置需要更新网关（更新 Hermes 后请重启网关）',
     liveCapabilities: '功能（立即生效 — 技能、工具、MCP）',
@@ -40,7 +42,7 @@ export const zh: BotsMessages = {
     shareKeys: '与主配置档案共享密钥、账户和模型提供方',
     shareKeysOn: (target, defaultProfileName) => `与 ${target} 上的 ${defaultProfileName} 档案共享密钥、账户和提供方`,
     shareKeysHint:
-      '自定义端点和提供方 API 密钥实时读取主配置档案，且以主配置档案为准，主档案轮换密钥或新增端点会立即对此机器人生效，账号登录沿用主配置档案，直到此机器人自行登录，取消勾选只会复制此机器人当前指向的端点',
+      '自定义端点和提供方 API 密钥实时读取主配置档案，且以主配置档案为准，主档案轮换密钥或新增端点会立即对此机器人生效，账号登录沿用主配置档案，直到此机器人自行登录；如果此机器人基于另一个拥有自己登录信息的配置档案（被克隆的机器人；不克隆时则为创建它的命名配置档案），则会获得这些登录信息的副本，无法复制的订阅登录仍从主配置档案读取，取消勾选只会复制此机器人当前指向的端点',
     needsModel: '它还没有可用的模型提供商，因此跳过了自我介绍，请在“高级”中选择提供商和模型',
     configureModel: '配置模型',
     createEmpty: '创建空配置（跳过内置技能）',
@@ -399,11 +401,6 @@ export const zh: BotsMessages = {
     noFreeName: '没有可用于群组的名称'
   },
   tools: {
-    installHint: name => `安装“${name}”并添加到上方列表`,
-    installed: name => `技能“${name}”已安装`,
-    installFailed: name => `安装“${name}”失败`,
-    searchHint: '正在搜索社区和常用来源 — 可能需要约 10 秒…',
-    resizeHint: '拖动角落可调整大小',
     addServerFailed: '无法添加服务器',
     noTarget: '没有目标配置文件',
     setKeyFailed: key => `无法设置 ${key}`,
@@ -419,10 +416,7 @@ export const zh: BotsMessages = {
     setupFailed: '设置失败',
     signIn: '登录…',
     setUp: '设置…',
-    skillsHub: 'Hermes 技能中心',
-    skillsHubShort: '技能中心',
     filterSkills: '筛选技能…',
-    searchHub: '搜索技能中心（社区和常见来源）…',
     noMcpServers: '未配置 MCP 服务器，目录中也没有',
     setupDone: '已设置 ✓',
     saveAndTest: '保存并测试',
@@ -587,6 +581,7 @@ export const zh: BotsMessages = {
 export const zhHant: BotsMessages = {
   canonical: CANONICAL_GROUP_LOCALES['zh-hant'],
   crossGateway: CROSS_GATEWAY_GROUP_LOCALES['zh-hant'],
+  waiting: TEAMMATE_WAIT_LOCALES['zh-hant'],
   editor: {
     fullConfigHint: '完整設定需要更新閘道（更新 Hermes 後請重新啟動閘道）',
     liveCapabilities: '功能（立即生效 — 技能、工具、MCP）',
@@ -619,7 +614,7 @@ export const zhHant: BotsMessages = {
     shareKeys: '與主要設定檔共用金鑰、帳戶和模型提供者',
     shareKeysOn: (target, defaultProfileName) => `與 ${target} 上的${defaultProfileName}設定檔共用金鑰、帳戶和提供者`,
     shareKeysHint:
-      '自訂端點和供應商 API 金鑰直接讀取主設定檔，且以主設定檔為準。主設定檔輪換金鑰或新增端點會立即對此機器人生效；帳號登入沿用主設定檔，直到此機器人自行登入。取消勾選只會複製此機器人目前指向的端點',
+      '自訂端點和供應商 API 金鑰直接讀取主設定檔，且以主設定檔為準。主設定檔輪換金鑰或新增端點會立即對此機器人生效；帳號登入沿用主設定檔，直到此機器人自行登入。如果此機器人以另一個擁有自己登入資訊的設定檔為基礎（被複製的機器人；不複製時則為建立它的具名設定檔），則會取得這些登入資訊的副本，無法複製的訂閱登入仍從主設定檔讀取。取消勾選只會複製此機器人目前指向的端點',
     needsModel: '它還沒有可用的模型提供者，因此略過了自我介紹。請在「進階」中選擇提供者和模型',
     configureModel: '設定模型',
     createEmpty: '建立空白設定（略過內建技能）',
@@ -979,11 +974,6 @@ export const zhHant: BotsMessages = {
     noFreeName: '沒有可用於群組的名稱'
   },
   tools: {
-    installHint: name => `安裝「${name}」並新增至上方清單`,
-    installed: name => `技能「${name}」已安裝`,
-    installFailed: name => `安裝「${name}」失敗`,
-    searchHint: '正在搜尋社群和常用來源 — 可能需要約 10 秒…',
-    resizeHint: '拖曳角落可調整大小',
     addServerFailed: '無法新增伺服器',
     noTarget: '沒有目標設定檔',
     setKeyFailed: key => `無法設定 ${key}`,
@@ -999,10 +989,7 @@ export const zhHant: BotsMessages = {
     setupFailed: '設定失敗',
     signIn: '登入…',
     setUp: '設定…',
-    skillsHub: 'Hermes 技能中心',
-    skillsHubShort: '技能中心',
     filterSkills: '篩選技能…',
-    searchHub: '搜尋技能中心（社群和常見來源）…',
     noMcpServers: '未設定 MCP 伺服器，目錄中也沒有',
     setupDone: '已設定 ✓',
     saveAndTest: '儲存並測試',

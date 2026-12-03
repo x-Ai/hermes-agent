@@ -727,7 +727,7 @@ Hermes 将：
 2. 如果两者都为 true，为此私聊启用多会话话题模式
 3. 回复用户可以恢复的之前未链接 Telegram 会话列表
 
-激活后，**根私聊变为大厅**：普通 prompt 会被拒绝，并引导用户前往 **All Messages**。系统命令（`/status`、`/sessions`、`/usage`、`/help` 等）在根目录仍然有效。
+激活后，**根私聊变为大厅**：普通 prompt 会被拒绝，并引导用户前往 **All Messages**。系统命令（`/status`、`/resume`、`/usage`、`/help` 等）在根目录仍然有效。
 
 ### 创建新话题（终端用户流程）
 

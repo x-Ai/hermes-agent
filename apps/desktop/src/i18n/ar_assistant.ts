@@ -27,6 +27,7 @@ export const arAssistant = {
       showEarlier: 'عرض الرسائل الأقدم',
       loadingResponse: 'يحمّل Hermes ردًا',
       steered: 'تم التوجيه',
+      responseContinuing: 'جارٍ المتابعة…',
       responseStopped: 'توقف الرد',
       asyncDelegationFailure: detail => `(فشل: ${detail})`,
       asyncDelegationPartialOutput: 'الناتج الجزئي:',
@@ -311,7 +312,7 @@ export const arAssistant = {
         },
         usage_window: {
           title: 'نفد الاستخدام المضمّن',
-          body: 'نفد الاستخدام المضمّن في خطتك حتى إعادة التعيين. أضف رصيدًا عبر /topup للمتابعة.'
+          body: 'نفد الاستخدام المضمّن في خطتك حتى إعادة التعيين. أضف رصيدًا عبر /billing topup للمتابعة.'
         },
         workspace_unavailable: {
           title: 'مجلد هذه المحادثة غير موجود',
@@ -446,7 +447,29 @@ export const arAssistant = {
       reconnect: 'إعادة الاتصال',
       timedOutSystemLine:
         'انتهت مهلة الموافقة — لم يُشغَّل الأمر. اطلب من Hermes المحاولة مجددًا، أو ارفع الحد من الإعدادات ← الأمان ← مهلة الموافقة.',
-      openSafetySettings: 'فتح إعدادات الأمان'
+      openSafetySettings: 'فتح إعدادات الأمان',
+      deny: 'رفض',
+      allow: 'السماح',
+      allowHint: 'حتى إيقاف بيئة العزل',
+      denyReason: 'سبب الرفض',
+      denyReasonPlaceholder: 'أخبر Hermes بالسبب (اختياري)',
+      access: {
+        title: 'الوصول إلى المجلد',
+        readOnly: 'قراءة فقط',
+        readWrite: 'قراءة وكتابة',
+        timedOut: folder =>
+          `انتهت مهلة الطلب — لم يُمنح الوصول إلى المجلد ${folder}. اطلب من Hermes المحاولة مرة أخرى.`,
+        alwaysTitle: 'السماح دائمًا بهذا المجلد؟',
+        alwaysDescription:
+          'تتم إضافة المجلد إلى بيئة العزل لهذا الملف الشخصي. لن يسأل Hermes عنه مرة أخرى في أي محادثة.'
+      },
+      network: {
+        title: 'الوصول إلى موقع',
+        timedOut: site => `انتهت مهلة الطلب — لم يُمنح الوصول إلى ${site}. اطلب من Hermes المحاولة مرة أخرى.`,
+        alwaysTitle: 'السماح دائمًا بهذا الموقع؟',
+        alwaysDescription:
+          'تتم إضافة الموقع إلى المواقع المسموح بها لهذا الملف الشخصي. لن يسأل Hermes عنه مرة أخرى في أي محادثة.'
+      }
     },
     clarify: {
       notReady: 'طلب التوضيح غير جاهز بعد',

@@ -9,6 +9,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type * as GroupChatModule from './group-chat'
+import { HELD_GROUP_ROOM } from './group-test-utils'
 import type * as I18nModule from './i18n'
 import type { RosterRow } from './types'
 
@@ -71,7 +72,7 @@ vi.mock('./group-chat', async () => {
   return {
     $groupChats: nanoAtom({}),
     $groupChatWorkspace: nanoAtom(null),
-    assignLegacyThreads: (log: unknown[]) => log,
+    assignLegacyThreads: vi.fn((log: unknown[]) => log),
     handleSessionsGatewayTransition: vi.fn(),
     hydrateGroupChatTombstones: vi.fn(async () => undefined),
     pullGroupChatServerState: async () => false,
@@ -152,4 +153,83 @@ describe('group-chat hydration', () => {
     expect($groupChats.get().Mixed.engine).toBe('desktop')
     expect($groupChats.get().Plain.engine).toBeUndefined()
   })
+
+  it('restores every stored durable field', async () => {
+    $groupChats.set({})
+
+    try {
+      plugin.register({
+        i18n: { onLocaleChange: () => () => undefined, register: () => () => undefined },
+        onDispose: () => undefined,
+        register: () => () => undefined,
+        storage: {
+          get: async (key: string) => (key === 'group-chats' ? { Held: structuredClone(HELD_GROUP_ROOM) } : undefined),
+          set: async () => undefined
+        }
+      } as never)
+    } catch {
+      // Registration walks UI surfaces the stub does not model.
+    }
+
+    await vi.waitFor(() => expect($groupChats.get().Held).toBeDefined())
+
+    expect($groupChats.get().Held).toEqual({ ...HELD_GROUP_ROOM, epoch: 0, running: false })
+  })
+
+  // Fork: the load-path cases of the fork's former group-hydrate.test.ts, now on upstream's reader
+  // (group-chat-record.test.ts keeps the record-level ones).
+  it('resets runtime-only coordination state and assigns legacy thread ids', async () => {
+    const { assignLegacyThreads } = await import('./group-chat')
+    const actual = await vi.importActual<typeof GroupChatModule>('./group-chat')
+    vi.mocked(assignLegacyThreads).mockImplementationOnce(actual.assignLegacyThreads as never)
+
+    await hydrateFromStorage({
+      Old: {
+        log: [
+          { at: 1, from: { kind: 'user', name: 'You' }, text: 'hi' },
+          { at: 2, from: { kind: 'member', name: 'dev' }, text: 'hello' }
+        ],
+        watermarks: {},
+        members: [{ name: 'dev' }],
+        epoch: 9,
+        running: true
+      }
+    })
+
+    const room = $groupChats.get().Old
+
+    expect(room.epoch).toBe(0)
+    expect(room.running).toBe(false)
+    expect(room.log[0].thread).toBeTruthy()
+    expect(room.log[1].thread).toBe(room.log[0].thread)
+  })
+
+  it('rejects anything that is not a room record', async () => {
+    await hydrateFromStorage({
+      Held: structuredClone(HELD_GROUP_ROOM),
+      junk: null,
+      text: 'room',
+      noLog: { watermarks: {} }
+    })
+
+    expect(Object.keys($groupChats.get())).toEqual(['Held'])
+  })
 })
+
+// Fork: one registration whose stored room map is *rooms*; resolves once hydration has set the rooms.
+async function hydrateFromStorage(rooms: Record<string, unknown>) {
+  $groupChats.set({})
+
+  try {
+    plugin.register({
+      i18n: { onLocaleChange: () => () => undefined, register: () => () => undefined },
+      onDispose: () => undefined,
+      register: () => () => undefined,
+      storage: { get: async (key: string) => (key === 'group-chats' ? rooms : undefined), set: async () => undefined }
+    } as never)
+  } catch {
+    // Registration walks UI surfaces the stub does not model.
+  }
+
+  await vi.waitFor(() => expect(Object.keys($groupChats.get()).length).toBeGreaterThan(0))
+}

@@ -150,13 +150,20 @@ def test_saved_endpoint_details_read_only_the_memo_of_the_entrys_own_credential(
     assert detail["context_length"] == (65_536 if answered else 200_000)
 
 
-def test_saved_endpoint_details_read_the_minted_slot_without_running_key_cmd(monkeypatch):
+def test_saved_endpoint_details_read_the_key_cmd_sources_slot_without_running_key_cmd(monkeypatch):
+    """The slot the runtime files a key_cmd route's ``/models`` read under is its token source's own
+    (upstream 6f50c8538c): reading it never runs the command."""
+    from agent.command_token_source import CommandTokenSource
+    from agent.model_metadata_auth import probe_memo_key
+
+    normalized = model_metadata._normalize_base_url("https://relay.example/v1")
+    runtime_slot = model_metadata._endpoint_disk_slot(probe_memo_key(normalized, CommandTokenSource("print-token")))
     seen = []
     monkeypatch.setattr(model_metadata, "_endpoint_disk_cache_get", lambda slot: seen.append(slot))
-    monkeypatch.setattr("agent.command_token_source.build_command_token_provider",
-                        lambda *a, **k: pytest.fail("must not build a key_cmd token provider"))
+    monkeypatch.setattr("agent.command_token_source._mint",
+                        lambda *a, **k: pytest.fail("must not run key_cmd"))
     saved_endpoint_model_details("https://relay.example/v1", ["glm-5.3"], {"key_cmd": "print-token"})
-    assert seen == [f"{model_metadata._normalize_base_url('https://relay.example/v1')} [minted]"]
+    assert runtime_slot and seen == [runtime_slot]
 
 
 def test_saved_endpoint_details_never_raise(monkeypatch):

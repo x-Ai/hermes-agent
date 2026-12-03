@@ -136,7 +136,13 @@ export function ModelPill({
 
   const modelLabel = isMoa
     ? displayEntityName(currentModel, t)
-    : formatModelPillLabel(currentModel, { fastMode, serviceTier })
+    : formatModelPillLabel(currentModel, {
+        fastMode,
+        requireCapabilities: !runtimeId,
+        serviceTier,
+        supportsFast: model.supportsFast,
+        supportsUltrafast: model.supportsUltrafast
+      })
 
   // The model resolves a beat after the gateway/session comes up. Rather than
   // flash a literal "No model", show a quiet loader (inherits the pill text

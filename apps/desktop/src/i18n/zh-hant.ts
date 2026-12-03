@@ -12,6 +12,7 @@ import { zhHantCommon } from './zh-hant_common'
 import { zhHantConnectors } from './zh-hant_connectors'
 import { zhHantDiagnostics } from './zh-hant_diagnostics'
 import { zhHantFirstRun } from './zh-hant_first_run'
+import { zhHantInbox } from './zh-hant_inbox'
 import { zhHantRuntime } from './zh-hant_runtime'
 import { zhHantSettings } from './zh-hant_settings'
 
@@ -66,6 +67,8 @@ export const zhHantOverrides = {
     stripDetails: '詳細資訊'
   },
   firstRun: zhHantFirstRun,
+  inbox: zhHantInbox,
+  sandbox: { starting: '正在啟動沙箱…', stopping: '正在停止沙箱…', restarting: '正在重新啟動沙箱…' },
   intro: introZhHant,
   connectors: zhHantConnectors.connectors,
   connectorsPage: zhHantConnectors.connectorsPage,

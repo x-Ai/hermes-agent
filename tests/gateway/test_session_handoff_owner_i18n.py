@@ -48,4 +48,4 @@ async def test_owner_handoff_refusals_follow_the_clients_language(tmp_path, monk
         assert again['error']['data']['detail'] == again['error']['message'], again
     finally:
         i18n.reset_client_language(token)
-        authority.db.close()
+        authority.persistence.close()

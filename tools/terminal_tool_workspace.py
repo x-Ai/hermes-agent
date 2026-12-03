@@ -13,7 +13,7 @@ import os
 import posixpath
 from typing import Any, Optional
 
-from tools.terminal_tool_config import _is_host_cwd, _tenv
+from terminal_backends.config import _is_host_cwd, _tenv
 
 logger = logging.getLogger(__name__)
 

@@ -12,7 +12,7 @@ import sqlite3
 import pytest
 
 from agent import i18n
-from hermes_state_user_copy import describe_storage_failure
+from storage_user_copy import describe_storage_failure
 from tui_gateway.user_messages import (
     agent_init_failed_message, agent_missing_for_turn, agent_still_starting, resume_failed_message,
     turn_error_hint, turn_error_text, turn_error_title)
@@ -91,7 +91,7 @@ def test_session_level_messages_are_localized_and_keep_their_facts(chinese):
 
     resume = resume_failed_message(OSError("transcript gone"))
     assert resume == i18n.t("tui_gateway.resume.failed", lang="zh", detail="transcript gone")
-    assert "/new" in resume and "/sessions" in resume
+    assert "/new" in resume and "/resume" in resume
 
     for text, key in ((agent_still_starting(), "still_starting"), (agent_missing_for_turn(), "missing_for_turn")):
         assert text == i18n.t(f"tui_gateway.agent.{key}", lang="zh")
@@ -166,7 +166,7 @@ def test_every_bundled_language_keeps_the_slash_commands_users_must_type():
         assert "/voice on" in i18n.t("tui_gateway.voice.mode_off", lang=lang), lang
         assert "/browser connect" in i18n.t("tui_gateway.browser.not_connected", lang=lang), lang
         assert "/skills approval on" in i18n.t("tui_gateway.tools.skills.write_approval_off", lang=lang), lang
-        assert "`/reload-mcp always`" in i18n.t("tui_gateway.tools.reload_mcp_confirm", lang=lang), lang
+        assert "`/reload mcp always`" in i18n.t("tui_gateway.tools.reload_mcp_confirm", lang=lang), lang
         assert "`hermes model`" in i18n.t("tui_gateway.credentials.non_key_auth", lang=lang, provider="p", auth="a"), lang
         assert "{count}" not in i18n.t("tui_gateway.tools.undo.done", lang=lang, count=2, unit="t", messages=3), lang
 

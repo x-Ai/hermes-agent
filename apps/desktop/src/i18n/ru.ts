@@ -1,7 +1,8 @@
-// health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, Large/Free tags, the limit card), one key per string
+// health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, multiplier/Free chips, the limit card), one key per string
 import { defineFieldCopy } from '@/app/settings/field-copy'
 
 import { defineLocale, type TranslationOverrides } from './define-locale'
+import { ruApproval } from './ru_approval'
 import { ruBackupTransfer } from './ru_backup_transfer'
 import { ruBilling } from './ru_billing'
 import { ruBoot } from './ru_boot'
@@ -15,6 +16,7 @@ import { ruDropWarning } from './ru_drop_warning'
 import { ruFirstRun } from './ru_first_run'
 import { ruGatewayMenu } from './ru_gateway_menu'
 import { ruGoalStatus } from './ru_goal_status'
+import { ruInbox } from './ru_inbox'
 import { ruLocalModels } from './ru_local_models'
 import { ruMemoryLayers } from './ru_memory_layers'
 import { ruModelMenu } from './ru_model_menu'
@@ -57,6 +59,8 @@ export const ruOverrides = {
   catalog: ruCatalog,
   connectors: ruConnectors.connectors,
   sharedMetrics: ruSharedMetrics,
+  inbox: ruInbox,
+  sandbox: { starting: 'Запуск песочницы…', stopping: 'Остановка песочницы…', restarting: 'Перезапуск песочницы…' },
   firstRun: ruFirstRun,
   sessionImport: ruConnectors.sessionImport,
   common: {
@@ -324,6 +328,14 @@ export const ruOverrides = {
       approvalTitle: 'Требуется одобрение',
       approveAction: 'Одобрить',
       rejectAction: 'Отклонить',
+      accessTitle: 'Нужен доступ к папке',
+      accessTitleNamed: session => `Нужен доступ к папке — ${session}`,
+      accessReadBody: folder => `Только чтение: ${folder}`,
+      accessReadWriteBody: folder => `Чтение и запись: ${folder}`,
+      networkTitle: 'Нужен доступ к сайту',
+      networkTitleNamed: session => `Нужен доступ к сайту — ${session}`,
+      allowAction: 'Разрешить',
+      denyAction: 'Запретить',
       inputTitle: 'Требуется ввод',
       inputBody: 'Hermes ожидает ваш ответ.',
       turnDoneTitle: 'Hermes завершил',
@@ -2060,6 +2072,15 @@ export const ruOverrides = {
       removeTerminalRunning: provider => `Выполняется отключение ${provider} в терминале…`,
       removedTitle: 'Аккаунт удалён',
       removedMessage: provider => `${provider} удалён.`,
+      revokeFailedTitle: 'Локальные учётные данные удалены — отзыв на сервере не удался',
+      revokeFailedMessage: provider => `Локальный вход в ${provider} удалён, но отозвать доступ на сервере не удалось.`,
+      revokeFailedMessageWithUrl: (provider, url) =>
+        `Локальный вход в ${provider} удалён, но отозвать доступ на сервере не удалось. Отзовите доступ на ${url}.`,
+      manageConnections: 'Управлять подключёнными приложениями',
+      signOutLocal: 'Выйти на этом устройстве',
+      disconnectAccount: 'Отключить аккаунт',
+      signOutConfirm: 'Другие устройства, вошедшие в этот аккаунт, останутся подключёнными.',
+      disconnectConfirm: 'Доступ Hermes у провайдера будет отозван, а учётные данные на этом устройстве удалены.',
       failedRemove: provider => `Не удалось удалить ${provider}`,
       noProviderKeys: 'API-ключи провайдеров недоступны.',
       searchKeys: 'Поиск провайдеров…',
@@ -2621,10 +2642,6 @@ export const ruOverrides = {
       actionFailed: 'Не удалось выполнить действие с навыком',
       actionLog: 'Журнал действий',
       alreadyInstalled: name => `«${name}» уже установлен`,
-      pickerTitle: 'Хаб навыков',
-      pickerBrowse: 'Открыть весь хаб',
-      pickerHide: 'Скрыть браузер хаба',
-      pickerHint: 'Нажмите «+ Add to this Agent» у любого навыка — он установится и появится в списке выше.',
       loadFailed: 'Не удалось загрузить хаб навыков',
       previewFailed: 'Не удалось получить предпросмотр навыка',
       scanFailed: 'Не удалось выполнить проверку безопасности',
@@ -2952,6 +2969,22 @@ export const ruOverrides = {
     sharedGatewayRestarted: count => `Общий шлюз перезапущен (ботов: ${count})`
   },
   messaging: {
+    catalog: {
+      sectionTitle: 'Доступно для установки',
+      badges: { official: 'Официальный', verified: 'Проверенный' },
+      notInstalled: 'Не установлен',
+      intro: (name: string) =>
+        `${name} — плагин из каталога Hermes. Установка включит его, затем здесь можно ввести учётные данные.`,
+      disclosure: 'Раскрытие:',
+      install: 'Установить',
+      installing: 'Установка…',
+      installed: (name: string) => `${name} установлен`,
+      installedDetail: 'Введите учётные данные, чтобы подключить его.',
+      installFailed: (name: string) => `Не удалось установить ${name}`,
+      lazyOff:
+        'Автоматическая установка плагинов отключена (security.allow_lazy_installs), поэтому Hermes не устанавливает его отсюда.',
+      runCommand: 'Установите из терминала:'
+    },
     search: 'Поиск в сообщениях...',
     statusFilter: {
       all: 'Все',
@@ -3366,6 +3399,8 @@ export const ruOverrides = {
     remoteOverride: {
       menuItem: 'Подключиться к удаленному хосту…',
       badge: (host: string) => `Работает на ${host}`,
+      runHere: 'Запускать на этом компьютере…',
+      sandboxed: 'В песочнице',
       title: (profile: string) => `Подключить ${profile} к удалённому хосту`,
       description:
         'Сеансы этого профиля будут выполняться на удалённом Hermes, который вы укажете, а не на этом компьютере.',
@@ -3844,7 +3879,8 @@ export const ruOverrides = {
       messaging: 'Сообщения',
       artifacts: 'Артефакты',
       cron: 'Запланированные задачи',
-      capabilities: 'Возможности'
+      capabilities: 'Возможности',
+      inbox: 'Входящие'
     },
     searchAria: 'Поиск сеансов',
     searchPlaceholder: 'Поиск сеансов…',
@@ -3986,7 +4022,10 @@ export const ruOverrides = {
     botSelectionRequired: 'Выберите бота, прежде чем начинать другой чат.',
     botChatUnsupported: 'Обновите Hermes Desktop, чтобы открыть ещё один чат с ботом.',
     addContext: 'Добавить контекст',
-    wakingProfile: profile => `Пробуждение профиля «${profile}»…`,
+    switchingProfile: profile => `Переключение на ${profile}…`,
+    switchingProfileSlow: 'Подключение ещё идёт. Сообщения, отправленные сейчас, дождутся его и уйдут этому агенту.',
+    switchProfileFailed: profile => `Не удалось переключиться на ${profile}`,
+    willSendTo: profile => `Будет отправлено в ${profile}`,
     placeholderStarting: 'Запуск Hermes...',
     placeholderReconnecting: 'Переподключение к Hermes…',
     placeholderFollowUp: 'Отправить продолжение',
@@ -4099,26 +4138,20 @@ export const ruOverrides = {
       '/queue': 'Поставить промпт в очередь на следующий ход или управлять очередью (list/edit/rm/move/clear)',
       '/steer': 'Добавить сообщение после следующего вызова инструмента без прерывания',
       '/goal': 'Задать постоянную цель, над которой Hermes работает из хода в ход, пока она не будет достигнута',
-      '/heartbeat': 'Задать повторяющийся промпт, который возвращается в этот сеанс при простое',
       '/refine': 'Проанализировать беседу и сохранить выводы в памяти или навыках',
       '/review': 'Запустить независимого субагента для проверки только что обсуждённой работы (PR, код, документация)',
       '/loop': 'Повторять промпт с заданным интервалом в этом сеансе',
       '/plan': 'Записать план реализации в Markdown в .hermes/plans/ без выполнения',
       '/moa': 'Выполнить один промпт через пресет Mixture of Agents по умолчанию, затем вернуть прежнюю модель',
-      '/subgoal': 'Добавить дополнительные критерии к активной цели или управлять ими',
       '/status': 'Показать состояние текущего сеанса',
-      '/egress': 'Показать состояние исходящего прокси Docker',
       '/context':
         'Подробно показать контекстное окно: шкалу заполнения, разбивку по категориям, статистику сжатия и скорость обработки',
       '/whoami': 'Показать уровень доступа к слеш-командам (администратор / пользователь)',
       '/profile': 'Переключить активный профиль Hermes',
       '/config': 'Показать текущую конфигурацию',
-      '/codex-runtime': 'Переключить среду Codex app-server для моделей OpenAI/Codex',
       '/personality': 'Выбрать готовую личность',
-      '/battery': 'Переключить цветной индикатор батареи в строке состояния',
       '/timestamps': 'Переключить метки времени [HH:MM] в сообщениях и /history',
       '/diff': 'Показать изменения Git в рабочем каталоге',
-      '/focus': 'Переключить режим фокуса — показывать только промпт и итоговый ответ',
       '/yolo': 'Переключить YOLO — автоматически одобрять опасные команды',
       '/approvals': 'Показать или задать постоянный режим подтверждения опасных команд',
       '/reasoning': 'Глубина или отображение рассуждений [<level> [--global]|show|hide|full|clamp]',
@@ -4140,8 +4173,6 @@ export const ruOverrides = {
       '/browser': 'Управлять браузером агента [connect|disconnect|status]',
       '/palette': 'Открыть палитру команд с нечётким поиском (также Ctrl+P)',
       '/usage': 'Показать расход токенов и лимиты запросов; `reset` использует накопленный сброс лимита Codex',
-      '/subscription': 'Показать план Nous и изменить его в браузере',
-      '/topup': 'Показать баланс Nous и управлять оплатой на портале',
       '/platform': 'Приостановить, возобновить или перечислить сбоящие платформы шлюза',
       '/version': 'Показать версию Hermes Agent',
       '/debug':
@@ -4811,10 +4842,13 @@ export const ruOverrides = {
     limitThenWaitLarge: 'крупные модели приостановлены до сброса',
     percentUsed: percent => `${percent} использовано`,
     resetsIn: duration => `сброс через ${duration}`,
-    usageLevels: { free: 'Бесплатно', top_tier: 'Крупная' },
+    usageFree: 'Бесплатно',
+    usageBasis: model => `1× = цена ${model}`,
+    usageMultiplierTip: (multiplier, model) =>
+      `Расходует за запрос примерно в ${multiplier}× больше лимита тарифа, чем ${model}.`,
+    usageLessTip: model => `Расходует за запрос меньше лимита тарифа, чем ${model}.`,
     sectionRecommended: 'Рекомендуемые',
-    sectionOther: 'Другие модели',
-    largeFootnote: 'Крупные модели также расходуют месячный лимит крупных моделей.'
+    sectionOther: 'Другие модели'
   },
   modelVisibility: {
     title: 'Модели',
@@ -4857,6 +4891,9 @@ export const ruOverrides = {
     },
     gatewayMenu: ruGatewayMenu,
     approvalMode: {
+      perProfile: 'Для каждого профиля',
+      perProfileDescription:
+        'Режим подтверждения задаётся отдельно для каждого профиля. Откройте бота или профиль, чтобы изменить его режим.',
       title: 'Режим подтверждения',
       ariaLabel: mode => `Режим подтверждения: ${mode}`,
       manual: 'Ручной',
@@ -4887,6 +4924,12 @@ export const ruOverrides = {
       closeCommandCenter: 'Закрыть командный центр',
       openCommandCenter: 'Открыть командный центр',
       showTerminal: 'Показать терминал',
+      promptCacheLive: 'Кэш активен',
+      promptCacheCold: 'Кэш остыл',
+      promptCacheLiveTitle: until =>
+        `Кэш промпта активен до ${until} — следующее сообщение использует его, обойдётся дешевле и начнётся быстрее`,
+      promptCacheColdTitle: 'Кэш промпта остыл — следующее сообщение заново обработает весь промпт по полной цене',
+      togglePromptCache: 'Кэш промпта',
       hideTerminal: 'Скрыть терминал',
       gateway: 'Шлюз',
       backend: 'Бэкенд',
@@ -5373,6 +5416,7 @@ export const ruOverrides = {
       branchNewChat: 'Ответвить в новый чат',
       react: 'Добавить реакцию',
       dismissError: 'Скрыть ошибку',
+      responseContinuing: 'Продолжение…',
       responseStopped: 'Ответ остановлен',
       errorLayers: {
         auth: 'Проблема со входом',
@@ -5588,7 +5632,7 @@ export const ruOverrides = {
         },
         usage_window: {
           title: 'Включённый объём исчерпан',
-          body: 'Включённый объём вашего плана исчерпан до сброса. Пополните кредиты в /topup, чтобы продолжить.'
+          body: 'Включённый объём вашего плана исчерпан до сброса. Пополните кредиты в /billing topup, чтобы продолжить.'
         },
         agent_init_failed: {
           title: 'Не удалось начать этот чат',
@@ -5647,27 +5691,7 @@ export const ruOverrides = {
       errorDetailsCopy: 'Копировать подробности',
       errorHideDetails: 'Скрыть подробности ошибки'
     },
-    approval: {
-      gatewayDisconnected:
-        'Hermes сейчас недоступен. Команда всё ещё ждёт вашего ответа (до истечения тайм-аута подтверждения). Переподключитесь и отправьте ответ ещё раз.',
-      sendFailed: 'Не удалось отправить ответ',
-      run: 'Выполнить',
-      command: 'Команда',
-      commandDetails: 'Подробности команды',
-      moreOptions: 'Другие варианты подтверждения',
-      allowSession: 'Разрешить в этом сеансе',
-      alwaysAllowMenu: 'Всегда разрешать…',
-      jumpToApproval: 'Нужно подтверждение',
-      reject: 'Отклонить',
-      alwaysTitle: 'Всегда разрешать эту команду?',
-      alwaysDescription: pattern =>
-        `Это добавит паттерн «${pattern}» в ваш постоянный список разрешений (~/.hermes/config.yaml). Hermes больше не будет спрашивать о подобных командах — ни в этом сеансе, ни в будущем.`,
-      alwaysAllow: 'Всегда разрешать',
-      reconnect: 'Переподключиться',
-      timedOutSystemLine:
-        'Время на подтверждение истекло — команда не выполнена. Попросите Hermes попробовать снова или увеличьте лимит в разделе Настройки → Безопасность → Тайм-аут подтверждения.',
-      openSafetySettings: 'Открыть настройки безопасности'
-    },
+    approval: ruApproval,
     clarify: ruClarify,
     themePicker: ruThemePicker,
     catalogInstall: {
@@ -6025,10 +6049,11 @@ export const ruOverrides = {
   prompts: {
     gatewayDisconnected: 'Hermes сейчас недоступен. Переподключитесь и отправьте ещё раз.',
     sudoSendFailed: 'Не удалось отправить пароль sudo',
+    sudoRequestClosed: 'Команда больше не ждёт пароль. Запустите её снова.',
     secretSendFailed: 'Не удалось отправить секрет',
     sudoTitle: 'Пароль администратора',
     sudoDesc:
-      'Проверьте команду перед вводом пароля sudo. Пароль отправляется агенту, который её выполняет, и кэшируется на время сеанса.',
+      'Проверьте команду перед вводом пароля sudo. Hermes хранит его в памяти и передаёт sudo, а не модели, для этой команды и всех последующих команд sudo в этом сеансе. Вывод команды по-прежнему передаётся модели.',
     sudoPlaceholder: 'пароль sudo',
     secretTitle: 'Требуется секрет',
     secretDesc: 'Hermes нужны учётные данные, чтобы продолжить.',

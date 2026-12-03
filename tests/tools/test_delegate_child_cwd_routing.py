@@ -13,7 +13,7 @@ import pytest
 
 from agent.delegation_context import delegated_child_context
 from tools import terminal_tool
-from tools.approval_context import reset_current_session_key, set_current_session_key
+from approval.context import reset_current_session_key, set_current_session_key
 
 
 @pytest.fixture(autouse=True)

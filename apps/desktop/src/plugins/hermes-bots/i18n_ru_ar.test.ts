@@ -4,14 +4,25 @@ import { CANONICAL_GROUP_LOCALES } from './canonical-group-locales'
 import { CROSS_GATEWAY_GROUP_LOCALES } from './cross-gateway-locales'
 import { en } from './i18n_locales'
 import { arOverrides, ruOverrides } from './i18n_ru_ar'
+import { TEAMMATE_WAIT_LOCALES } from './teammate-wait-locales'
 
 // ru and ar lie over the English bundle, so a leaf they leave out falls back to
 // English by design. These contracts read only the leaves each bundle writes
 // itself: the overlay (with the group siblings it spreads) and the two catalogs
 // composed into it.
 const OWN = {
-  ru: { canonical: CANONICAL_GROUP_LOCALES.ru, crossGateway: CROSS_GATEWAY_GROUP_LOCALES.ru, ...ruOverrides },
-  ar: { canonical: CANONICAL_GROUP_LOCALES.ar, crossGateway: CROSS_GATEWAY_GROUP_LOCALES.ar, ...arOverrides }
+  ru: {
+    canonical: CANONICAL_GROUP_LOCALES.ru,
+    crossGateway: CROSS_GATEWAY_GROUP_LOCALES.ru,
+    waiting: TEAMMATE_WAIT_LOCALES.ru,
+    ...ruOverrides
+  },
+  ar: {
+    canonical: CANONICAL_GROUP_LOCALES.ar,
+    crossGateway: CROSS_GATEWAY_GROUP_LOCALES.ar,
+    waiting: TEAMMATE_WAIT_LOCALES.ar,
+    ...arOverrides
+  }
 }
 
 // Names every locale keeps in English, and words the user types as they are.

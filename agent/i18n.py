@@ -21,6 +21,7 @@ import contextvars
 import logging
 import os
 import threading
+from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -250,7 +251,7 @@ def reset_client_language(token) -> None:
     _client_language.reset(token)
 
 
-def _resolve_language(home: str) -> str:
+def _resolve_language(home: str, configured: Callable[[str], str | None] | None = None) -> str:
     # A client claim is re-validated against THIS home: a pack-only language is a claim only where
     # the pack exists, otherwise the profile's own setting applies.
     if (claimed := _client_language.get()) and (client_lang := resolve_language_id(claimed, home)):
@@ -260,7 +261,26 @@ def _resolve_language(home: str) -> str:
         env_lang = get_secret("HERMES_LANGUAGE")
     except UnscopedSecretError:
         env_lang = os.environ.get("HERMES_LANGUAGE")  # unscoped default-profile path: environ IS its own value
-    return _normalize_lang(env_lang, home) if env_lang else _config_language_cached(home) or DEFAULT_LANGUAGE
+    if env_lang:
+        return _normalize_lang(env_lang, home)
+    return (configured or _config_language_cached)(home) or DEFAULT_LANGUAGE
+
+
+def _written_config_language(home: str) -> str | None:
+    """``display.language`` from config.yaml as written. The raw reader serves ``{}`` for a missing or
+    unreadable file and applies no defaults, overlays or home initialization."""
+    from hermes_cli.config import read_raw_config_readonly
+    display = read_raw_config_readonly().get("display")
+    lang = display.get("language") if isinstance(display, dict) else None
+    return _normalize_lang(lang, home) if lang else None
+
+
+def language_without_loading_config() -> str:
+    """Fork: :func:`get_language` for copy shown about a home that must not be initialized (a home a plugin
+    runs elsewhere gets nothing written on this host). ``load_config`` seeds SOUL.md and the directory
+    skeleton into the home it reads, so after the client claim and ``HERMES_LANGUAGE`` this reads
+    ``display.language`` from config.yaml as written."""
+    return _resolve_language(_current_home(), _written_config_language)
 
 
 def get_language() -> str:

@@ -11,10 +11,12 @@ import { groupCreateCopy } from './i18n_group_create'
 import { zh, zhHant } from './i18n_locales_zh'
 import { arOverrides, type BotsBundleOverrides, ruOverrides } from './i18n_ru_ar'
 import { ROSTER_CHROME } from './roster-chrome-locales'
+import { TEAMMATE_WAIT_LOCALES } from './teammate-wait-locales'
 
 export const en: BotsMessages = {
   canonical: CANONICAL_GROUP_LOCALES.en,
   crossGateway: CROSS_GATEWAY_GROUP_LOCALES.en,
+  waiting: TEAMMATE_WAIT_LOCALES.en,
   editor: {
     fullConfigHint: 'Full configuration needs a newer gateway (restart it after updating Hermes).',
     liveCapabilities: 'Capabilities (applies immediately — skills, tools, MCP)',
@@ -49,7 +51,7 @@ export const en: BotsMessages = {
     shareKeysOn: (target, defaultProfileName) =>
       `Share keys, accounts & model providers with the ${defaultProfileName.toLowerCase()} profile on ${target}`,
     shareKeysHint:
-      "Custom endpoints and provider API keys are read from the main profile live, and the main profile wins: a key rotated or an endpoint added there applies to this bot at once. Account sign-ins are the main profile's until this bot signs in itself. Unchecking copies only the endpoint this bot is pinned to.",
+      "Custom endpoints and provider API keys are read from the main profile live, and the main profile wins: a key rotated or an endpoint added there applies to this bot at once. Account sign-ins are the main profile's until this bot signs in itself, unless it starts from a profile with sign-ins of its own (the bot it clones, or, for a fresh bot, the named profile creating it): it gets a copy of those, and subscription sign-ins that can't be copied are still read from the main profile. Unchecking copies only the endpoint this bot is pinned to.",
     needsModel:
       'No model provider is ready for it yet, so it skipped its introduction. Pick a provider and model under Advanced.',
     configureModel: 'Configure model',
@@ -422,11 +424,6 @@ export const en: BotsMessages = {
     noFreeName: 'No free name for the group.'
   },
   tools: {
-    installHint: name => `Install "${name}" and add it to the list above`,
-    installed: name => `Skill "${name}" installed`,
-    installFailed: name => `Installing "${name}" failed`,
-    searchHint: 'Searching community + well-known sources — can take ~10s…',
-    resizeHint: 'Drag the corner to resize.',
     addServerFailed: 'Could not add server',
     noTarget: 'No target profile',
     setKeyFailed: key => `Failed to set ${key}`,
@@ -442,10 +439,7 @@ export const en: BotsMessages = {
     setupFailed: 'Setup failed',
     signIn: 'Sign in…',
     setUp: 'Set up…',
-    skillsHub: 'Hermes Skills Hub',
-    skillsHubShort: 'Skills Hub',
     filterSkills: 'Filter skills…',
-    searchHub: 'Search the hub (community + well-known sources)…',
     noMcpServers: 'No MCP servers configured or in the catalog.',
     setupDone: 'set up ✓',
     saveAndTest: 'Save & test',
@@ -613,6 +607,7 @@ export const en: BotsMessages = {
 const ja: BotsMessages = {
   canonical: CANONICAL_GROUP_LOCALES.ja,
   crossGateway: CROSS_GATEWAY_GROUP_LOCALES.ja,
+  waiting: TEAMMATE_WAIT_LOCALES.ja,
   editor: {
     fullConfigHint: 'すべての設定を使うには新しいゲートウェイが必要です（Hermes 更新後に再起動してください）',
     liveCapabilities: '機能（即時適用 — スキル、ツール、MCP）',
@@ -648,7 +643,7 @@ const ja: BotsMessages = {
     shareKeysOn: (target, defaultProfileName) =>
       `${target} の ${defaultProfileName} プロファイルとキー・アカウント・モデルプロバイダーを共有`,
     shareKeysHint:
-      'カスタムエンドポイントとプロバイダーの API キーはメインプロファイルから直接読み取り、メインプロファイルの値が優先されます。キーのローテーションや新しいエンドポイントはこのボットにも即座に反映されます。アカウントのサインインは、このボット自身がサインインするまでメインプロファイルのものを使います。チェックを外すと、このボットが現在指定しているエンドポイントだけがコピーされます',
+      'カスタムエンドポイントとプロバイダーの API キーはメインプロファイルから直接読み取り、メインプロファイルの値が優先されます。キーのローテーションや新しいエンドポイントはこのボットにも即座に反映されます。アカウントのサインインは、このボット自身がサインインするまでメインプロファイルのものを使います。ただし、独自のサインインを持つプロファイル（複製元のボット、複製しない場合は作成元の名前付きプロファイル）から始める場合は、そのサインインのコピーを使い、コピーできないサブスクリプションのサインインは引き続きメインプロファイルから読み取ります。チェックを外すと、このボットが現在指定しているエンドポイントだけがコピーされます',
     needsModel:
       'まだ使用できるモデルプロバイダーがないため、自己紹介をスキップしました。「詳細設定」でプロバイダーとモデルを選んでください',
     configureModel: 'モデルを設定',
@@ -1022,11 +1017,6 @@ const ja: BotsMessages = {
     noFreeName: 'グループに使える名前がありません'
   },
   tools: {
-    installHint: name => `「${name}」をインストールして上の一覧に追加`,
-    installed: name => `スキル「${name}」をインストールしました`,
-    installFailed: name => `「${name}」のインストールに失敗しました`,
-    searchHint: 'コミュニティと主要なソースを検索中 — 約 10 秒かかる場合があります…',
-    resizeHint: '角をドラッグしてサイズを変更できます',
     addServerFailed: 'サーバーを追加できませんでした',
     noTarget: '対象プロファイルがありません',
     setKeyFailed: key => `${key} の設定に失敗しました`,
@@ -1042,10 +1032,7 @@ const ja: BotsMessages = {
     setupFailed: '設定に失敗しました',
     signIn: 'サインイン…',
     setUp: '設定…',
-    skillsHub: 'Hermes スキルハブ',
-    skillsHubShort: 'スキルハブ',
     filterSkills: 'スキルを絞り込み…',
-    searchHub: 'ハブを検索（コミュニティと既知のソース）…',
     noMcpServers: '設定済みまたはカタログ内の MCP サーバーはありません',
     setupDone: 'セットアップ済み ✓',
     saveAndTest: '保存してテスト',
@@ -1224,12 +1211,14 @@ const overlay = (own: BotsBundleOverrides): BotsMessages => ({
 const ru = overlay({
   canonical: CANONICAL_GROUP_LOCALES.ru,
   crossGateway: CROSS_GATEWAY_GROUP_LOCALES.ru,
+  waiting: TEAMMATE_WAIT_LOCALES.ru,
   ...ruOverrides
 })
 
 const ar = overlay({
   canonical: CANONICAL_GROUP_LOCALES.ar,
   crossGateway: CROSS_GATEWAY_GROUP_LOCALES.ar,
+  waiting: TEAMMATE_WAIT_LOCALES.ar,
   ...arOverrides
 })
 

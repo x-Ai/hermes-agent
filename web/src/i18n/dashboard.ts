@@ -693,7 +693,7 @@ export const dashboardEn = {
     createProfile: 'Create profile',
     invalidMcp: 'Invalid MCP server',
     invalidName: 'Invalid profile name (use lowercase letters, digits, hyphens and underscores)',
-    nameRule: 'Use lowercase letters, digits, hyphens and underscores; start with a letter or digit.',
+    nameRule: 'Lowercase letters, digits, hyphens and underscores; must start with a letter or digit.',
     pickModel: 'Choose a model and provider for this profile, or skip to use the default.',
     useDefault: 'Use default (set later)',
     fullBundle: 'Start from the full default skill bundle (recommended)',

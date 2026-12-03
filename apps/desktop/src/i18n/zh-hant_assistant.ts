@@ -166,6 +166,7 @@ export const zhHantAssistant = {
       branchNewChat: '在新聊天中分支',
       react: '加上表情回應',
       dismissError: '關閉錯誤',
+      responseContinuing: '正在繼續…',
       responseStopped: '回應已停止',
       errorGenericProvider: 'AI 服務',
       errorLayerBodies: {
@@ -321,7 +322,7 @@ export const zhHantAssistant = {
         },
         usage_window: {
           title: '包含用量已用完',
-          body: '你的方案包含的用量已用完，將在重設後恢復。在 /topup 中新增額度即可繼續。'
+          body: '你的方案包含的用量已用完，將在重設後恢復。在 /billing topup 中新增額度即可繼續。'
         },
         workspace_unavailable: {
           title: '此聊天的資料夾已不存在',
@@ -450,7 +451,26 @@ export const zhHantAssistant = {
       timedOutSystemLine:
         '批准已逾時——指令未執行。請要求 Hermes 再試一次，或在「設定 → 安全性 → 批准逾時」中延長等待時間。',
       openSafetySettings: '開啟安全設定',
-      commandDetails: '命令詳細資訊'
+      commandDetails: '命令詳細資訊',
+      deny: '拒絕',
+      allow: '允許',
+      allowHint: '直到關閉沙箱',
+      denyReason: '拒絕原因',
+      denyReasonPlaceholder: '告訴 Hermes 原因（選填）',
+      access: {
+        title: '資料夾存取',
+        readOnly: '唯讀',
+        readWrite: '讀寫',
+        timedOut: folder => `要求已逾時 — 未授予資料夾 ${folder} 的存取權。請讓 Hermes 重試。`,
+        alwaysTitle: '一律允許此資料夾？',
+        alwaysDescription: '此資料夾將加入此設定檔的沙箱。Hermes 在任何對話中都不會再詢問。'
+      },
+      network: {
+        title: '網站存取',
+        timedOut: site => `要求已逾時 — 未授予 ${site} 的存取權。請讓 Hermes 重試。`,
+        alwaysTitle: '一律允許此網站？',
+        alwaysDescription: '此網站將加入此設定檔的允許網站。Hermes 在任何對話中都不會再詢問。'
+      }
     },
     clarify: {
       notReady: '澄清請求尚未就緒',

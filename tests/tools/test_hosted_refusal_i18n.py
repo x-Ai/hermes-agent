@@ -1,7 +1,7 @@
 """A hosted scope's refusals are catalog copy, worded in the language the profile reads.
 
 The model and the user both read a refusal (a tool result, ``/rollback``, an ``@`` reference warning,
-a cron run), so ``tools/hosted_tool_policy.py`` words it through ``tools.hosted.*``: tool names and the
+a cron run), so ``tools/context.py`` words it through ``tools.hosted.*``: tool names and the
 allowlist stay as written, a caller's ``tools.hosted.subject.*`` key and the feature label are
 resolved in the reader's language, and the conformance check a hosted backend plugin runs holds in
 any language.
@@ -17,8 +17,8 @@ from agent import i18n
 from agent.runtime_scope import bind_state
 from tests.tools.test_sandbox_scope_conformance import A, B
 from tests.tools.test_sandbox_scope_conformance import provider as _conformance_provider
-from tools.environments import sandbox_conformance as conformance
-from tools.hosted_tool_policy import (
+from terminal_backends import conformance
+from tools.context import (
     HOST_FEATURES, HOSTED_TOOL_ALLOWLIST, HostedToolRefused, host_feature_refusal, hosted_tool_refusal,
     require_host_feature,
 )

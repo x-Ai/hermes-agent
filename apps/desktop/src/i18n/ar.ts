@@ -12,6 +12,7 @@ import { arConnectors } from './ar_connectors'
 import { arConnectorsPage } from './ar_connectors_page'
 import { arDiagnostics } from './ar_diagnostics'
 import { arFirstRun } from './ar_first_run'
+import { arInbox } from './ar_inbox'
 import { arRuntime } from './ar_runtime'
 import { arSettings } from './ar_settings'
 import { defineLocale, type TranslationOverrides } from './define-locale'
@@ -22,6 +23,12 @@ export const arOverrides = {
   appTour: arAppTour,
   catalog: arCatalog,
   sharedMetrics: arCommon.sharedMetrics,
+  inbox: arInbox,
+  sandbox: {
+    starting: 'جارٍ تشغيل البيئة المعزولة…',
+    stopping: 'جارٍ إيقاف البيئة المعزولة…',
+    restarting: 'جارٍ إعادة تشغيل البيئة المعزولة…'
+  },
   firstRun: arFirstRun,
   externalOpenFailed: arChrome.externalOpenFailed,
   skillDeepLink: arCapabilities.skillDeepLink,

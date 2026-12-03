@@ -302,6 +302,12 @@ export interface GroupChat {
   watermarks: Record<string, number>
 }
 
+// Never stored: the turn engine's coordination state, and a gateway-hosted room's projection
+// (`canonical`, `displayName`, `hosted`), which durableGroupChatRooms leaves out whole.
+export type RuntimeGroupChatKey = 'canonical' | 'displayName' | 'epoch' | 'hosted' | 'running' | 'tombstone'
+
+export type DurableGroupChat = { [K in Exclude<keyof GroupChat, RuntimeGroupChatKey>]: GroupChat[K] }
+
 /**
  * One sub-question of a batch clarify, straight off the wire. `choices` and
  * `question` stay unknown because the card re-validates them.

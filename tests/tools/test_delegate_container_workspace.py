@@ -15,9 +15,11 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from agent.delegation_context import delegated_child_context
-from tools import delegate_tool, delegate_tool_config, file_tools, terminal_tool
-from tools.approval_context import reset_current_session_key, set_current_session_key
-from tools.delegate_tool import (
+from agent.subagents import config as delegate_tool_config
+from agent.subagents import spawn as delegate_tool
+from tools import file_tools, terminal_tool
+from approval.context import reset_current_session_key, set_current_session_key
+from agent.subagents.spawn import (
     _build_child_system_prompt,
     _resolve_host_workspace_hint,
     _resolve_workspace_hint,
@@ -207,7 +209,7 @@ def test_run_single_child_seeds_relative_file_tools_at_container_mount(
         }
 
     child.run_conversation.side_effect = _run_child
-    with patch("tools.delegate_tool_child_run._get_worktree_isolation", return_value=False):
+    with patch("agent.subagents.child_run._get_worktree_isolation", return_value=False):
         result = _run_single_child(
             task_index=0,
             goal="inspect relative files",
@@ -267,7 +269,7 @@ def test_continued_child_resumes_in_its_own_cwd_not_the_parents_container_mount(
         }
 
     child.run_conversation.side_effect = _run_child
-    with patch("tools.delegate_tool_child_run._get_worktree_isolation", return_value=False):
+    with patch("agent.subagents.child_run._get_worktree_isolation", return_value=False):
         result = _run_single_child(
             task_index=0,
             goal="now add tests",

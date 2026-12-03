@@ -5,24 +5,95 @@ import type { ErrorSurface } from '@/lib/error-surface'
 import { isTodoToolName } from '@/lib/todos'
 
 import type { ClientSessionState } from '../../../types'
+import { noteAuthoritativeModel, noteHeldConfirmedPolicy, shouldHoldBackSessionInfoModel } from '../model-pick-ledger'
 
-type SessionRuntimeStatePatch = Partial<
+export type SessionRuntimeStatePatch = Partial<
   Pick<
     ClientSessionState,
     | 'branch'
     | 'cwd'
     | 'fast'
     | 'model'
+    | 'modelRevision'
     | 'personality'
     | 'provider'
     | 'reasoningEffort'
     | 'reasoningEffortPending'
     | 'reasoningEffortWire'
     | 'reasoningEfforts'
+    | 'revision'
     | 'serviceTier'
     | 'yolo'
   >
 >
+
+export function monotonicRevision(current: number | undefined, next: number | undefined): number | undefined {
+  if (typeof next !== 'number') {
+    return current
+  }
+
+  return current === undefined || next > current ? next : current
+}
+
+/** Model, policy and revision fields a frame older than the cached revision must not write. */
+export const STALE_REVISION_PATCH_KEYS: readonly (keyof SessionRuntimeStatePatch)[] = [
+  'model',
+  'provider',
+  'modelRevision',
+  'revision',
+  'reasoningEffort',
+  'reasoningEffortPending',
+  'reasoningEffortWire',
+  // Fork: the levels the route accepts belong to the model, so they keep out of a stale or held slice too.
+  'reasoningEfforts',
+  'fast',
+  'serviceTier'
+]
+
+/** Model and policy fields held back while an in-flight pick owns the slice; the revision still advances. */
+export const HELD_MODEL_PATCH_KEYS: readonly (keyof SessionRuntimeStatePatch)[] = STALE_REVISION_PATCH_KEYS.filter(
+  key => key !== 'revision'
+)
+
+export function stripPatchKeys(
+  patch: SessionRuntimeStatePatch,
+  keys: readonly (keyof SessionRuntimeStatePatch)[]
+): void {
+  for (const key of keys) {
+    delete patch[key]
+  }
+}
+
+/** Fence a runtime snapshot (`session.activate` / `session.resume` info) the way `session.info` is fenced:
+ *  one older than the cached revision keeps out of the model, policy and revision fields, so a late
+ *  snapshot can neither restore an older route nor lower the fence; one an in-flight pick holds back
+ *  leaves that pick's paint alone but keeps its policy for the pick's rollback; an accepted route is
+ *  recorded so a failed pick cannot roll back over it. */
+export function fenceRuntimeSnapshotPatch(
+  patch: SessionRuntimeStatePatch,
+  known: Pick<ClientSessionState, 'model' | 'provider' | 'revision'> | undefined,
+  pickKey: string
+): void {
+  const { model, provider, revision } = patch
+
+  if (revision !== undefined && known?.revision !== undefined && revision < known.revision) {
+    stripPatchKeys(patch, STALE_REVISION_PATCH_KEYS)
+  } else if (shouldHoldBackSessionInfoModel(pickKey, { model, provider, revision })) {
+    if (revision !== undefined) {
+      const { fast, reasoningEffort, reasoningEffortWire, serviceTier } = patch
+      noteHeldConfirmedPolicy(pickKey, revision, { fast, reasoningEffort, reasoningEffortWire, serviceTier }, patch)
+    }
+
+    stripPatchKeys(patch, HELD_MODEL_PATCH_KEYS)
+  } else if (revision !== undefined && (model !== undefined || provider !== undefined)) {
+    noteAuthoritativeModel(pickKey, {
+      model: model ?? known?.model ?? '',
+      provider: provider ?? known?.provider ?? '',
+      reasoningEffortWire: patch.reasoningEffortWire,
+      revision
+    })
+  }
+}
 
 export function sessionInfoStatePatch(payload: GatewayEventPayload | undefined): SessionRuntimeStatePatch {
   const patch: SessionRuntimeStatePatch = {}
@@ -33,6 +104,14 @@ export function sessionInfoStatePatch(payload: GatewayEventPayload | undefined):
 
   if (typeof payload?.provider === 'string') {
     patch.provider = payload.provider || ''
+  }
+
+  if (typeof payload?.revision === 'number') {
+    patch.revision = payload.revision
+
+    if (typeof payload?.model === 'string' || typeof payload?.provider === 'string') {
+      patch.modelRevision = payload.revision
+    }
   }
 
   if (typeof payload?.cwd === 'string') {
@@ -75,7 +154,7 @@ export function sessionInfoStatePatch(payload: GatewayEventPayload | undefined):
   return patch
 }
 
-const sameEfforts = (next: null | string[] | undefined, previous: null | string[] | undefined): boolean =>
+export const sameEfforts = (next: null | string[] | undefined, previous: null | string[] | undefined): boolean =>
   (next ?? null) === (previous ?? null) ||
   (Array.isArray(next) &&
     Array.isArray(previous) &&
@@ -86,6 +165,33 @@ export function hasSessionInfoStatePatch(patch: SessionRuntimeStatePatch): boole
   return Object.keys(patch).length > 0
 }
 
+const SESSION_INFO_PATCH_KEYS = [
+  'branch',
+  'cwd',
+  'fast',
+  'model',
+  'personality',
+  'provider',
+  'reasoningEffort',
+  'reasoningEffortWire',
+  'serviceTier',
+  'yolo'
+] as const
+
+function sessionInfoFieldsUnchanged(state: ClientSessionState, patch: SessionRuntimeStatePatch): boolean {
+  for (const key of SESSION_INFO_PATCH_KEYS) {
+    if (patch[key] !== undefined && patch[key] !== state[key]) {
+      return false
+    }
+  }
+
+  return (
+    (patch.reasoningEffortPending === undefined ||
+      patch.reasoningEffortPending === Boolean(state.reasoningEffortPending)) &&
+    (patch.reasoningEfforts === undefined || sameEfforts(patch.reasoningEfforts, state.reasoningEfforts))
+  )
+}
+
 /** Keep the runtime-state object when a heartbeat only restates cached fields.
  *  `$sessionStates` feeds every mounted session surface, so an equivalent spread
  *  re-renders them all at the heartbeat cadence. */
@@ -93,44 +199,64 @@ export function applySessionInfoStatePatch(
   state: ClientSessionState,
   patch: SessionRuntimeStatePatch
 ): ClientSessionState {
+  const revision = monotonicRevision(state.revision, patch.revision)
+  const modelRevision = monotonicRevision(state.modelRevision, patch.modelRevision)
+
   if (
-    (patch.branch === undefined || patch.branch === state.branch) &&
-    (patch.cwd === undefined || patch.cwd === state.cwd) &&
-    (patch.fast === undefined || patch.fast === state.fast) &&
-    (patch.model === undefined || patch.model === state.model) &&
-    (patch.personality === undefined || patch.personality === state.personality) &&
-    (patch.provider === undefined || patch.provider === state.provider) &&
-    (patch.reasoningEffort === undefined || patch.reasoningEffort === state.reasoningEffort) &&
-    // The wire level can change alone: an optimistic paint already holds the new
-    // model/effort, so skipping here kept the previous route's clamp ("Medium→Max") forever.
-    (patch.reasoningEffortWire === undefined || patch.reasoningEffortWire === state.reasoningEffortWire) &&
-    (patch.reasoningEfforts === undefined || sameEfforts(patch.reasoningEfforts, state.reasoningEfforts)) &&
-    (patch.reasoningEffortPending === undefined ||
-      patch.reasoningEffortPending === Boolean(state.reasoningEffortPending)) &&
-    (patch.serviceTier === undefined || patch.serviceTier === state.serviceTier) &&
-    (patch.yolo === undefined || patch.yolo === state.yolo)
+    revision === state.revision &&
+    modelRevision === state.modelRevision &&
+    sessionInfoFieldsUnchanged(state, patch)
   ) {
     return state
   }
 
-  return { ...state, ...patch }
+  return {
+    ...state,
+    ...patch,
+    ...(revision !== undefined ? { revision } : {}),
+    ...(modelRevision !== undefined ? { modelRevision } : {})
+  }
 }
 
 // Minimum gap between two assistant-text flushes during a stream. Was 16ms
 // (rAF only), which at typical LLM token rates of ~30-80 tok/sec meant every
 // token got its own React commit + Streamdown markdown re-parse, scaling
-// linearly with the growing last-block length. Bumping to 33ms lets ~2 tokens
-// batch into one commit at 60 tok/sec without introducing visible lag on the
-// streaming text (still 30 fps of visible text growth). Big perceived
-// smoothness win on long messages with big trailing paragraphs; see
-// `scripts/profile-typing-lag.md` for the measurement work behind this.
-export const STREAM_DELTA_FLUSH_MS = 33
+// linearly with the growing last-block length. 33ms let ~2 tokens batch into
+// one commit at 60 tok/sec. Raised again to 40ms (~25 visible text updates per
+// second): a matched native reply in a 71-turn transcript measured ~20% less
+// renderer scripting and ~12% less renderer task work at 40ms than at 33ms,
+// with no overlap in the scripting ranges. Text growth stays smoother than the
+// adaptive floor's worst case (4/s) and is visually indistinguishable from
+// 30 fps at word-level token rates. See `scripts/profile-typing-lag.md` for the
+// measurement work behind the original bump.
+export const STREAM_DELTA_FLUSH_MS = 40
 
 // Ceiling for the ADAPTIVE flush gap (see scheduleDeltaFlush). Under heavy
 // multi-stream load the gap stretches to 3x the measured flush cost so the
 // main thread stays responsive to input; this cap guarantees streaming text
 // still visibly updates at least ~4x per second no matter the load.
 export const MAX_STREAM_FLUSH_GAP_MS = 250
+
+/**
+ * Minimum gap before the next assistant-text flush.
+ *
+ * Visible: 30->25 fps text growth, stretched to 3x the measured flush cost so a
+ * heavy commit never saturates the thread.
+ *
+ * Hidden and no voice consumer: nothing can paint, and the assistant-ui store
+ * update + React commit still run on every flush. A hidden 300-word reply
+ * measured ~2.3 s of renderer script with only layouts removed; batching at the
+ * 4/s ceiling cuts the commits ~6x. Voice output (read-aloud, hands-free
+ * conversation, dictation) deliberately keeps the responsive floor — its
+ * consumers read the transcript on a timer, not from the screen.
+ */
+export function streamFlushFloor(measuredCostMs: number, hidden: boolean, voiceBusy: boolean): number {
+  if (hidden && !voiceBusy) {
+    return MAX_STREAM_FLUSH_GAP_MS
+  }
+
+  return Math.min(Math.max(STREAM_DELTA_FLUSH_MS, measuredCostMs * 3), MAX_STREAM_FLUSH_GAP_MS)
+}
 
 // How long an optimistically armed turn (busy/awaitingResponse set at submit /
 // restore / edit, before the backend confirms it live) may hold off a
@@ -152,10 +278,16 @@ export const PRE_TURN_LIVE_SETTLE_GRACE_MS = 15_000
 // persist like real error events and don't get erased by hydrate fallback.
 const COMPLETION_ERROR_PATTERNS = [/^HTTP\s+\d{3}\b/i, /^(Provider|Gateway)\s+error:/i]
 
-export function completionErrorText(finalText: string): string | null {
+// The text heuristic is for frames without a status: a turn the gateway
+// reports complete is an answer, even one that starts "HTTP 200 OK".
+export function completionErrorText(finalText: string, status?: string): string | null {
   const text = finalText.trim()
 
-  return text && (isApiRetryFailure(text) || COMPLETION_ERROR_PATTERNS.some(re => re.test(text))) ? text : null
+  return text &&
+    status !== 'complete' &&
+    (isApiRetryFailure(text) || COMPLETION_ERROR_PATTERNS.some(re => re.test(text)))
+    ? text
+    : null
 }
 
 // A provider safety-filter refusal (agent/error_classifier.py

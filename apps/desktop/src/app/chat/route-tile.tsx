@@ -19,6 +19,7 @@ import {
   ARTIFACTS_ROUTE,
   CAPABILITIES_ROUTE,
   contributedRoutes,
+  INBOX_ROUTE,
   MESSAGING_ROUTE,
   ROUTES_AREA
 } from '../routes'
@@ -28,6 +29,7 @@ import { paneMirror } from './pane-mirror'
 const CapabilitiesView = lazy(async () => ({ default: (await import('../capabilities')).CapabilitiesView }))
 const MessagingView = lazy(async () => ({ default: (await import('../messaging')).MessagingView }))
 const ArtifactsView = lazy(async () => ({ default: (await import('../artifacts')).ArtifactsView }))
+const InboxView = lazy(async () => ({ default: (await import('../inbox')).InboxView }))
 
 // Built-in page views + their pane titles, keyed by route.
 const BUILTIN_PAGES: Record<
@@ -48,6 +50,11 @@ const BUILTIN_PAGES: Record<
     render: () => <CapabilitiesView />,
     title: translations => translations.commandCenter.nav.capabilities.title,
     titleKey: 'commandCenter.nav.capabilities.title'
+  },
+  [INBOX_ROUTE]: {
+    render: () => <InboxView />,
+    title: translations => translations.inbox.title,
+    titleKey: 'inbox.title'
   }
 }
 

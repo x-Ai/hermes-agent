@@ -38,7 +38,7 @@ def test_english_report_keeps_its_layout(monkeypatch):
     monkeypatch.setenv("HERMES_LANGUAGE", "en")
     lines = gmb.format_report([_item()])
 
-    assert lines == [
+    assert lines[:11] == [
         "Serve/dashboard background services (report only; nothing was changed)",
         "",
         "• systemd hermes-web.service (user): PID 4101",
@@ -46,12 +46,16 @@ def test_english_report_keeps_its_layout(monkeypatch):
         "    file:    /home/u/.config/systemd/user/hermes-web.service",
         "    state:   disabled",
         "    home:    /home/u/.hermes (this HERMES_HOME)",
-        "    report:  Report only: changes no service; backend migration is not available yet.",
+        "    report:  Report only: changes no service.",
         "    note:    The unit was written by hand (Hermes never installs one).",
         "    note:    `hermes update`'s systemd unit pass matches only hermes-gateway*/hermes-serve*/"
         "hermes-dashboard* names, so it does not list hermes-web.service.",
         "    note:    The unit is disabled: it does not start at boot.",
     ]
+    # This home's backend: the last line offers the dry run of its move (the command names the running home).
+    assert lines[11] == ""
+    assert lines[12].startswith("To see what moving it to the gateway would do (changes nothing): ")
+    assert lines[12].endswith(" gateway migrate --backends --apply --dry-run") and len(lines) == 13
     assert gmb.format_report([])[-1] == "  No running or enabled hermes serve / hermes dashboard backend found."
 
 
@@ -84,6 +88,26 @@ def test_chinese_report_translates_prose_and_keeps_host_facts(monkeypatch, lang)
 def test_long_translated_label_still_leaves_a_space(monkeypatch):
     monkeypatch.setattr(gmb, "_t", lambda key, **kw: "megjegyzés:" if key == "label_note" else key)
     assert gmb._field("label_note", "value") == "    megjegyzés: value"
+
+
+@pytest.mark.parametrize("lang", ["zh", "zh-hant"])
+def test_a_backend_of_a_profile_a_plugin_runs_elsewhere_says_so_in_the_profiles_language(tmp_path, monkeypatch,
+                                                                                         lang):
+    """The row of a backend whose profile a plugin runs elsewhere carries that note
+    (``shared.run_elsewhere.*``) in the report's language, beside the other translated notes."""
+    from hermes_cli import profiles_run_elsewhere as pre
+    monkeypatch.setenv("HERMES_LANGUAGE", lang)
+    root = tmp_path / ".hermes"
+    work = root / "profiles" / "work"
+    work.mkdir(parents=True)
+    pre.mark_profile_run_elsewhere("work", "sandbox-plugin", root=root)
+    item = gmb._finish(gmb.BackendItem(supervisor="manual", running=True, pid=4801, argv=list(_ARGV),
+                                       hermes_home=str(work)), str(root))
+
+    note = i18n.t("shared.run_elsewhere.backend_by_plugin", lang=lang, profile="work", plugin="sandbox-plugin")
+    assert note in item.notes and "'work'" in note and "sandbox-plugin" in note
+    text = "\n".join(gmb.format_report([item]))
+    assert note in text and "runs elsewhere" not in text and "Hermes does not move" not in text
 
 
 @pytest.mark.parametrize("lang", ["zh", "zh-hant"])

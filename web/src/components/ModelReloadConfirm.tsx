@@ -14,19 +14,16 @@ import { getDashboardCopy } from "@/i18n/dashboard";
  *
  * Shared by the chat sidebar picker and the Models page so both behave
  * identically. `model` is the short model name awaiting confirmation, or null
- * when the dialog is closed. `notice`: the backend's switch warning (Nous window
- * plans, Large model), shown under the body; absent for everyone else.
+ * when the dialog is closed.
  */
 export function ModelReloadConfirm({
   model,
   description,
-  notice,
   onCancel,
 }: {
   model: string | null;
   /** Override the default body copy (e.g. the Models-page phrasing). */
   description?: string;
-  notice?: string | null;
   onCancel: () => void;
 }) {
   const { t } = useI18n();
@@ -36,7 +33,7 @@ export function ModelReloadConfirm({
     <ConfirmDialog
       open={model !== null}
       title={copy.switchModelTitle}
-      description={notice ? `${body}\n\n⚠ ${notice}` : body}
+      description={body}
       confirmLabel={copy.reload}
       onConfirm={() => window.location.reload()}
       onCancel={onCancel}

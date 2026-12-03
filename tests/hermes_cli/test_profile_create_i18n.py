@@ -150,5 +150,5 @@ def test_a_gateway_receipt_keeps_the_forks_shared_providers_line(use_language, c
         "shared_channels": [], "served_now": None})
     assert made is not None and made.mirrored["providers"] == "shared"
 
-    profile_cmd._print_mirrored(made.mirrored, made.launch_label, isolate_hint=True)
+    profile_cmd._print_mirrored(made.mirrored, made.launch_label, made.source_label, isolate_hint=True)
     assert _localized("shared.profile_create.providers_shared", "zh") in capsys.readouterr().out.splitlines()

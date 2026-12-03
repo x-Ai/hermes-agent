@@ -152,17 +152,19 @@ def resolve_custom_endpoint_model_details(
     return details
 
 
-def _own_memo_slot(normalized: str, entry: dict[str, Any]) -> str:
+def _own_memo_slot(normalized: str, entry: dict[str, Any]) -> Optional[str]:
     """The disk-memo slot the runtime files this endpoint's ``/models`` read under. A catalog answers only
     the credential that fetched it (``agent/model_metadata_memo_keys.py``), so the slot is the entry's own:
-    a ``key_cmd`` token is minted per request (one shared slot), else the first usable ``api_key`` /
-    ``key_env`` value, else the ``no-key-required`` placeholder every custom route sends a keyless server."""
+    a ``key_cmd`` is keyed by its token source's stable identity (the source is built, never called, so
+    nothing is minted), else the first usable ``api_key`` / ``key_env`` value, else the
+    ``no-key-required`` placeholder every custom route sends a keyless server."""
+    from agent.command_token_source import CommandTokenSource
     from agent.model_metadata_memo_keys import endpoint_disk_slot, endpoint_memo_key
     from agent.secret_scope import get_secret_str
     from hermes_cli.auth import has_usable_secret
 
-    if str(entry.get("key_cmd") or "").strip():
-        return endpoint_disk_slot(endpoint_memo_key(normalized, object()))  # any non-string key is a minted one
+    if command := str(entry.get("key_cmd") or "").strip():
+        return endpoint_disk_slot(endpoint_memo_key(normalized, CommandTokenSource(command)))
     key_env = str(entry.get("key_env") or entry.get("api_key_env") or "").strip()
     candidates = (str(entry.get("api_key") or "").strip(), get_secret_str(key_env, "").strip() if key_env else "")
     key = next((c for c in candidates if has_usable_secret(c)), "") or "no-key-required"
@@ -178,7 +180,8 @@ def saved_endpoint_model_details(base_url: str, models: Iterable[str], entry: di
         from agent.model_metadata import _endpoint_disk_cache_get, _normalize_base_url
 
         normalized = _normalize_base_url(base_url) if base_url else ""
-        rows = _endpoint_disk_cache_get(_own_memo_slot(normalized, entry)) if normalized else None
+        slot = _own_memo_slot(normalized, entry) if normalized else None
+        rows = _endpoint_disk_cache_get(slot) if slot else None
     except Exception as exc:
         _log.debug("endpoint metadata memo unavailable for %s: %s", base_url, exc)
     try:

@@ -9,10 +9,22 @@ import pytest
 from tui_gateway import server
 
 
+class _NoRows:
+    """The store's session rows: every lookup misses."""
+
+    def get(self, _target):
+        return None
+
+    def get_by_title(self, _target):
+        return None
+
+
 class _EmptyDB:
-    """The launch profile's store with no rows: every lookup misses."""
+    """The launch profile's store with no rows: every lookup misses (resume reads ``sessions`` through
+    the handle beside it, which the fixture routes back here)."""
 
     db_path = None
+    sessions = _NoRows()
 
     def get_session(self, _target):
         return None
@@ -30,6 +42,7 @@ class _EmptyDB:
 @pytest.fixture()
 def hermetic(monkeypatch, tmp_path):
     monkeypatch.setattr(server, "_get_db", lambda: _EmptyDB())
+    monkeypatch.setattr(server, "_persistence_beside", lambda db: db)
     monkeypatch.setattr(server, "_profile_home", lambda profile: None)
     monkeypatch.setattr(server, "_profile_configured_cwd", lambda _home: str(tmp_path))
     monkeypatch.setattr(server, "_enable_gateway_prompts", lambda: None)

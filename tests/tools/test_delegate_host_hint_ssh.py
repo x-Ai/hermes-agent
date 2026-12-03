@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from tools import terminal_tool
-from tools.delegate_tool_progress import _resolve_host_workspace_hint, _resolve_workspace_hint
+from agent.subagents.progress import _resolve_host_workspace_hint, _resolve_workspace_hint
 
 
 @pytest.fixture(autouse=True)

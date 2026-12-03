@@ -9,8 +9,8 @@ script path) it exists to report.
 import pytest
 
 from agent import i18n
-from tools import approval
-from tools.approval_floors import _hardline_block_result, _sudo_stdin_block_result, _user_deny_block_result
+from approval import gate as approval
+from approval.floors import _hardline_block_result, _sudo_stdin_block_result, _user_deny_block_result
 
 
 @pytest.fixture
@@ -80,7 +80,7 @@ def test_english_stays_the_default_and_matches_the_catalog(monkeypatch):
 def test_stranded_background_child_denial_is_localized(chinese):
     """A background child's request no chat can show (its parent turn ended, no transport left) is
     refused in the user's language, naming the gate's noun, and never as a pending approval."""
-    from tools.approval_notify_lease import NotifyLease, run, stranded_denial
+    from approval.notify_lease import NotifyLease, run, stranded_denial
 
     key = "agent:test:stranded-i18n"
     lease = NotifyLease(key, None)  # live, but nothing can show its prompt
