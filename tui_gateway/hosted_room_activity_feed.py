@@ -3,10 +3,11 @@
 A room member's turn runs on a hidden ``room_plumbing`` session with no client transport: upstream
 projects its tool / reasoning / streamed-text frames to the ``on_room_member_activity`` plugin hook and
 writes nothing to the durable room log (deltas would exhaust a room's byte budget). The Desktop's room
-view is built from exactly those frames — the folded trace, the live "working" box and the per-member
-usage chips — so a connection can WATCH a room: every projected frame of that room, plus the usage frames
-the chips read, is re-emitted to the watching transports as one ``room.activity`` event stamped with the
-room coordinates. Watches die with their transport; nothing is persisted or replayed.
+view is built from exactly those frames — each member's activity, drawn by the chat's own renderer under
+its typing row and then under its reply, and the per-member usage chips — so a connection can WATCH a
+room: every projected frame of that room, plus the frames listed in ``EXTRA_KIND_BY_FRAME_TYPE``, is
+re-emitted to the watching transports as one ``room.activity`` event stamped with the room coordinates.
+Watches die with their transport; nothing is persisted or replayed.
 """
 
 from __future__ import annotations
@@ -22,10 +23,11 @@ from tui_gateway.hosted_room_member_activity import KIND_BY_FRAME_TYPE, KIND_BY_
 logger = logging.getLogger(__name__)
 
 EVENT_TYPE = "room.activity"
-#: Beyond upstream's activity projection: the frames the Desktop's usage chips are fed from.
+#: Beyond upstream's activity projection: the frames the usage chips are fed from, a whole reasoning
+#: block, and a running tool's live progress line (the chat draws both on the member's activity too).
 EXTRA_KIND_BY_FRAME_TYPE: Mapping[str, str] = {
     "message.complete": "turn.complete", "session.usage": "session.usage",
-    "reasoning.available": "reasoning.available"}
+    "reasoning.available": "reasoning.available", "tool.progress": "tool.progress"}
 _COORDINATE_FIELDS = ("room_id", "thread_id", "member_id", "turn_id", "task_id", "execution_generation")
 
 _lock = threading.Lock()

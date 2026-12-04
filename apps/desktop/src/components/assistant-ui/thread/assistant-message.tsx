@@ -110,6 +110,13 @@ const EMPTY_PARTS: readonly unknown[] = []
 // constant MESSAGE_PARTS_COMPONENTS, so nothing per-message is captured here.
 const MESSAGE_PARTS = <MessagePrimitive.Parts components={MESSAGE_PARTS_COMPONENTS} />
 
+/** The reply's root and content boxes; `ActivityTranscript` draws a detached turn in the same boxes. */
+export const ASSISTANT_MESSAGE_ROOT_CLASS =
+  'group flex w-full min-w-0 max-w-full flex-col gap-0 self-start overflow-hidden'
+
+export const ASSISTANT_MESSAGE_CONTENT_CLASS =
+  'wrap-anywhere min-w-0 max-w-full overflow-hidden text-pretty text-[length:var(--conversation-text-font-size)] leading-(--dt-line-height) text-foreground'
+
 interface MessageActionProps {
   messageId: string
   /** Lazy accessor — reads the live message text at action time. Passing the
@@ -312,10 +319,7 @@ const AssistantMessageBody: FC<AssistantMessageProps & { collapsedNotice?: null 
 
   return (
     <MessagePrimitive.Root
-      className={cn(
-        'group flex w-full min-w-0 max-w-full flex-col gap-0 self-start overflow-hidden',
-        collapsedNotice && 'pb-(--conversation-turn-gap)'
-      )}
+      className={cn(ASSISTANT_MESSAGE_ROOT_CLASS, collapsedNotice && 'pb-(--conversation-turn-gap)')}
       data-approval-activity-only={approval && activityOnly ? '' : undefined}
       data-role="assistant"
       data-slot="aui_assistant-message-root"
@@ -327,10 +331,7 @@ const AssistantMessageBody: FC<AssistantMessageProps & { collapsedNotice?: null 
     >
       {collapsedNotice ?? (
         <>
-          <div
-            className="wrap-anywhere min-w-0 max-w-full overflow-hidden text-pretty text-[length:var(--conversation-text-font-size)] leading-(--dt-line-height) text-foreground"
-            data-slot="aui_assistant-message-content"
-          >
+          <div className={ASSISTANT_MESSAGE_CONTENT_CLASS} data-slot="aui_assistant-message-content">
             {/* Todos render in the composer status stack now, not inline. */}
             {MESSAGE_PARTS}
             <StoppedNotice />

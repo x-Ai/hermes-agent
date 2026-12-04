@@ -104,3 +104,20 @@ def test_an_approval_request_is_member_activity_too(quiet):
         _forget("room-sid")
     assert [f["params"]["payload"]["kind"] for f in watcher.frames] == ["request.opened"]
     assert watcher.frames[0]["params"]["payload"]["payload"]["request_id"] == "req-1"
+
+
+def test_a_running_tools_live_progress_reaches_the_watchers(quiet):
+    # The room draws a member's running call as the chat does, live progress line included.
+    watcher = _Watcher()
+    feed.watch(watcher, "room-a")
+    _session("room-sid", hosted=True)
+    try:
+        server._emit("tool.start", "room-sid", {"tool_id": "call-1", "name": "mcp__meshy__refine"})
+        server._emit("tool.progress", "room-sid", {"tool_id": "call-1", "name": "mcp__meshy__refine",
+                                                   "progress": 4, "total": 10, "percent": 40,
+                                                   "message": "refining mesh"})
+    finally:
+        _forget("room-sid")
+    assert [f["params"]["payload"]["kind"] for f in watcher.frames] == ["tool.started", "tool.progress"]
+    progress = watcher.frames[1]["params"]["payload"]["payload"]
+    assert progress["tool_id"] == "call-1" and progress["percent"] == 40 and progress["message"] == "refining mesh"

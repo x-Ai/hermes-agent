@@ -11,13 +11,36 @@ import type { GroupActivityEntry } from './group-activity'
 import { RoomActivityRow, RoomTypingRow } from './group-room-ui'
 import type { GroupMember } from './types'
 
-/** The member on turn, as the same in-progress message the gateway-owned room shows; the elapsed
- *  time counts from its latest `working` activity (ms). The legacy engine sees no tool frames. */
-export function LegacyTypingRow({ avatar, name, since }: { avatar: ReactNode; name: string; since?: number }) {
+/** When `member` last started working in the room's activity log (ms), if it did. */
+export function workingSince(activity: GroupActivityEntry[], member: GroupMember): number | undefined {
+  return [...activity].reverse().find(event => event.kind === 'working' && event.member === member.name)?.at
+}
+
+/** A working member, as the same in-progress message the gateway-owned room shows; the elapsed time
+ *  counts from `since` (ms). `children` is the member's activity so far, under the typing dots. */
+export function LegacyTypingRow({
+  avatar,
+  children,
+  name,
+  since
+}: {
+  avatar: ReactNode
+  children?: ReactNode
+  name: string
+  since?: number
+}) {
   const labels = useCanonicalGroupLabels()
 
-  return <RoomTypingRow avatar={avatar} labels={labels} name={name}
-    status={{ kind: 'working', startedAt: typeof since === 'number' ? since / 1000 : undefined }} />
+  return (
+    <RoomTypingRow
+      avatar={avatar}
+      labels={labels}
+      name={name}
+      status={{ kind: 'working', startedAt: typeof since === 'number' ? since / 1000 : undefined }}
+    >
+      {children}
+    </RoomTypingRow>
+  )
 }
 
 /** While the room runs: the member on turn as a typing row, else waiting-for-you / working. */
@@ -43,9 +66,7 @@ export function LegacyWorkingRow({
   }
 
   if (turn && !clarifying) {
-    const since = [...activity].reverse().find(event => event.kind === 'working' && event.member === turn.name)?.at
-
-    return <LegacyTypingRow avatar={avatar(turn)} name={nameOf(turn)} since={since} />
+    return <LegacyTypingRow avatar={avatar(turn)} name={nameOf(turn)} since={workingSince(activity, turn)} />
   }
 
   return (

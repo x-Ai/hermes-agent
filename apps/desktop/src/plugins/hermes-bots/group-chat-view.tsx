@@ -122,7 +122,7 @@ import {
   RoomMessage
 } from './group-room-ui'
 import { groupReplyMentionTag, sendToGroupChat, stopGroupThread } from './group-rounds'
-import { GroupTurnTraceView } from './group-trace-view'
+import { GroupTurnActivity } from './group-trace-view'
 import { groupMemberBodyText } from './group-transcript-text'
 import { clearGroupClarify, renameGroupClarify } from './group-turns'
 import { GroupWorkingLine } from './group-working-line'
@@ -1334,6 +1334,12 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
     return (
       <RoomMessage
         actions={actions}
+        // What the member did on its way here, drawn as the chat draws a turn (group-trace-view.tsx).
+        activity={
+          isUser ? null : (
+            <GroupTurnActivity entryKey={entryKey} previewOnly={Boolean(member?.remoteSource)} trace={entry.trace} />
+          )
+        }
         author={author}
         avatar={isUser ? undefined : speakerFace(entry.from.name, meta)}
         badge={threadChip}
@@ -1357,9 +1363,6 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
         </div>
         {/* What the members were shown: pictures and file chips (group-entry-attachments.tsx). */}
         <GroupEntryAttachments binding={room.canonical ?? null} entry={entry} entryKey={entryKey} />
-        {/* The member's reasoning + tools behind this reply, folded away by */
-        /* default (group-trace-view.tsx); the user opens it to read along. */}
-        <GroupTurnTraceView hidden={isUser} trace={entry.trace} />
       </RoomMessage>
     )
   }
@@ -1516,6 +1519,7 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
             avatar={(turn: GroupMember) => speakerFace(turn.name, botRosterMeta(turn, allMeta))}
             group={group}
             key={'working'}
+            members={members}
             room={room}
             waiting={roomClarifies.length > 0}
           />

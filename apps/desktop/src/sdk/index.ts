@@ -1595,6 +1595,20 @@ export {
   WORKSPACE_PAGE_HEADER_AREA
 } from '@/app/routes'
 
+/** A hidden session's gateway frames reduced into chat message parts through the chat stream's own
+ *  reducers (`reasoning.delta` / `reasoning.available`, `tool.start` / `tool.complete`,
+ *  `message.interim`), and one turn's stored `session.resume` rows hydrated the same way. Render the
+ *  parts with `ActivityTranscript`. `noteActivityToolProgress` feeds a frame's `tool.progress` to the
+ *  rows of its session; `endActivityToolProgress` sweeps what a finished turn left. */
+export {
+  ACTIVITY_FRAME_TYPES,
+  type ActivityFrame,
+  activityPartsFromRows,
+  applyActivityFrame,
+  endActivityToolProgress,
+  noteActivityToolProgress
+} from '@/app/session/hooks/use-message-stream/activity-frames'
+
 /** Appearance settings' plugin seam: register a render contribution at
  *  `APPEARANCE_AREAS.extra` to add controls at the end of the Appearance page.
  *  `ColorSwatches` is the app's own swatch grid (profile rail / project dialog
@@ -1638,6 +1652,11 @@ export type { TitlebarTool } from '@/app/shell/titlebar-controls'
 /** Canonical raw message renderer: applies Desktop message transforms (including `MEDIA:` delivery directives) and the
  *  same rich Markdown/media components as core chat. Prefer this over raw Streamdown for transcript-style messages. */
 export { MessageTextContent } from '@/components/assistant-ui/markdown-text'
+/** One turn's activity exactly as the chat renders a reply: thinking disclosures, tool runs under their
+ *  group summary, command cards with exit badges, read/search rows, durations, running and failed
+ *  states. For a session no chat surface shows (a room member's hidden session); `id` must stay the
+ *  same from the live render to the finished one. */
+export { ActivityTranscript, type ActivityTranscriptProps } from '@/components/assistant-ui/thread/activity-transcript'
 /** The thread's re-rendering of the agent's English placeholders ("Operation interrupted…") in the UI language. */
 export { localizeAssistantTranscriptText } from '@/components/assistant-ui/thread/transcript-localization'
 export { composerInputBacking, composerSurfaceRing } from '@/components/chat/composer-dock'
@@ -1776,6 +1795,9 @@ export { type BudgetedLoop, type BudgetedLoopOptions, createBudgetedLoop } from 
 /** The blank transcript as a contribution area: claim the sessions you own and
  *  render what stands in the gap. Core's own splash keeps a fresh draft. */
 export { CHAT_EMPTY_AREA, type ChatEmptyContribution, type ChatEmptyProps } from '@/lib/chat-empty'
+/** One part of a chat message (text, reasoning, tool call) — what `applyActivityFrame` produces and
+ *  `ActivityTranscript` renders. */
+export type { ChatMessagePart } from '@/lib/chat-messages'
 /** THE copy-to-clipboard path (CopyButton's): Electron's IPC first, the Clipboard API, and a
  *  selection copy where an insecure origin has no Clipboard API. Never call
  *  `navigator.clipboard.writeText` directly. */

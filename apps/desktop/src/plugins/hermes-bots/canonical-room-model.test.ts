@@ -54,7 +54,7 @@ describe('canonicalRoomMembers', () => {
 
 describe('canonicalEntryFromEvent', () => {
   it('maps user and member messages onto log entries with their thread and the recorded trace', () => {
-    const trace = { steps: [{ kind: 'text' as const, text: 'thinking' }] }
+    const trace = { id: 'group-activity:turn-1', parts: [{ text: 'thinking', type: 'reasoning' as const }] }
     expect(canonicalEntryFromEvent(user, members)).toEqual({
       at: 1_700_000_000_000,
       from: { kind: 'user', name: 'You' },

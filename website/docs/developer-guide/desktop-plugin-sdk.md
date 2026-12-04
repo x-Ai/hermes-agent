@@ -1648,6 +1648,46 @@ Events are throttled to at most one per 500 ms per call; the first update and
 the one that reaches `total` always arrive. They are never stored in the
 transcript, so a reopened session shows only the finished row.
 
+#### A hidden session's activity, drawn as the chat draws it {#activity-transcript}
+
+A session no chat surface shows, such as a Bot Mode room member's hidden
+session, can still be drawn the way the chat draws a reply: thinking
+disclosures, tool runs under their group summary, command cards with their exit
+badge, read and search rows, durations, and running and failed states. Reduce
+its frames into chat message parts with `applyActivityFrame`, which runs the chat
+stream's own reducers for the frames `ACTIVITY_FRAME_TYPES` lists
+(`reasoning.delta`, `reasoning.available`, `tool.start`, `tool.complete`,
+`message.interim`). Or hydrate a finished turn's stored rows with
+`activityPartsFromRows`. Then render the parts with `ActivityTranscript`:
+
+```javascript
+let parts = []
+for (const type of [...ACTIVITY_FRAME_TYPES, 'tool.progress']) {
+  ctx.onEvent(type, event => {
+    if (event.session_id !== memberSession) return
+    noteActivityToolProgress(event.session_id, event) // a running row's `42% · <message>` line
+    parts = applyActivityFrame(parts, event)
+    redraw()
+  })
+}
+
+// In your component:
+jsx(ActivityTranscript, { id: turnId, parts, running: true, sessionId: memberSession })
+```
+
+| Prop | Meaning |
+|---|---|
+| `id` | The turn's stable id. Open rows and measured thinking times are remembered by it, so the live and the finished render of one turn must share it |
+| `parts` | The turn's `ChatMessagePart[]` |
+| `running` | The turn is still running: open rows tick and the newest thinking streams. Pass `false` once the reply's text starts (you show the reply yourself): the last thinking block then settles and keeps its measured time, as the chat's does |
+| `sessionId` | The session the turn runs in; its live tool progress shows on its rows |
+| `previewOnly` | Another machine's session: its images, file links and rich fences stay inert |
+
+Reply text (`message.delta`) is not activity: show the reply as its own
+message. When the turn ends, call `endActivityToolProgress(sessionId)` to clear
+any progress lines it left. The surface has no composer or turn status line, and
+it never opens an artifact.
+
 `ctx.os` is the curated OS door — every way a plugin reaches outside the app
 window, in one namespace attributed to your plugin. `ctx.os.notify` posts a
 **native OS notification** — the same Electron pipeline the app's own
@@ -2189,6 +2229,10 @@ formatters `relativeTime` / `fmtDateTime` / `fmtDayTime` / `coarseElapsed`,
 `useI18n` (localized copy — your plugin stays translatable), and
 `evaluateRuntimeReadiness`.
 
+To draw a message the way the chat does, use `MessageTextContent` for its text
+and `ActivityTranscript` for a turn's thinking and tool activity (see
+[A hidden session's activity](#activity-transcript)).
+
 **Style with theme variables, never hardcoded colors.** Panes already sit on the
 app's editor background — leave the background alone and use vars for everything
 else: `var(--ui-text-secondary)`, `var(--ui-text-tertiary)`,
@@ -2566,6 +2610,7 @@ pipeline as a trust boundary.
 | Area payloads | `PluginSettingsPage`, `PluginSettingsSubpage` (+ `pluginSettingsHref`), `RouteContribution`, `SidebarNavContribution`, `StatusbarItem`, `TitlebarTool`, `PaletteContribution`, `KeybindContribution`, `ComposerMiddleware`, `ComposerAttachmentProvider`, `ComposerContextMenuProvider` (+ `ComposerContextMenuItem`, `ComposerContextMenuContext`, `ComposerContextMenuAction`), `SessionRowSlotContribution`, `KanbanCardBadgeContribution` (+ `KanbanCard`, `KanbanCardBoard`, `KanbanCardBadge`, `KanbanCardBadgeTone`, `KANBAN_CARD_BADGE_HUES`, `KANBAN_CARD_BADGE_LIMITS`), `SidebarNavPrefsContribution` || React / state | `useValue`, `atom`, `computed`, `useQuery`, `useMutation`, `useQueryClient`, `queryClient`, `Contribute`, `WorkspacePageHeaderControl` |
 | Theming | `useTheme`, `requestTheme`, `setAccentOverride`, `$accentOverride`, `retintTheme`, `themeHue`, `DesktopTheme`, `DesktopThemeColors`, plus OKLCH math (`hexToOklch`, `oklchToHex`, `oklchToSrgb255`, `mixOklab`, `maxChroma`, `hueDelta`, `normalizeHex`) and sRGB measures (`contrastRatio` — `number | null`, null for unparseable input — `readableOn`) |
 | UI kit | `Button`, `Input`, `Textarea`, `Select*`, `Switch`, `Checkbox`, `SegmentedControl`, `Tabs*`, `Dialog*`, `ConfirmDialog`, `DropdownMenu*`, `ContextMenu*`, `Popover*`, `Tip`/`Tooltip*`, `Badge`, `Kbd`/`KbdGroup`, `SearchField`, `ScrollArea`, `Separator`, `Skeleton`, `GlyphSpinner`, `Loader`, `EmptyState`, `ErrorState`, `CopyButton`, `StatusDot`, `LogView`, `Codicon`, `DecodeText`, `SandboxedFrame` |
+| Chat rendering | `MessageTextContent`, `ActivityTranscript` (+ `ActivityTranscriptProps`), `ChatMessagePart`, `ActivityFrame`, `ACTIVITY_FRAME_TYPES`, `applyActivityFrame`, `activityPartsFromRows`, `noteActivityToolProgress`, `endActivityToolProgress` |
 | Helpers | `cn`, `icons`, `haptic`, `useI18n`, `profileColor`, `profileColorSoft`, `relativeTime`, `fmtDateTime`, `fmtDayTime`, `coarseElapsed`, `evaluateRuntimeReadiness`, `catalogProviderMatches`, `PROFILE_ID_ARG_RE` (the profile-id grammar) |
 
 The canonical, always-current export list is `apps/desktop/src/sdk/index.ts`.

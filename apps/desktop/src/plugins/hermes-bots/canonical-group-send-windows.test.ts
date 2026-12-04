@@ -11,6 +11,13 @@ vi.mock('electron', () => ({
   app: { getPath: () => main.userData },
   ipcMain: { handle: (name: string, handler: (...args: unknown[]) => unknown) => main.handlers.set(name, handler) }
 }))
+// The journal runs under Node: the real SDK index also carries the chat's renderer, which needs a DOM.
+// The send module reaches the SDK only for these.
+vi.mock('@hermes/plugin-sdk', async () => ({
+  atom: (await import('nanostores')).atom,
+  randomUuid: (await import('@hermes/shared')).randomUuid,
+  usePluginI18n: () => (key: string) => key
+}))
 const nativeModule = '../../../electron/prepared-submissions'
 const { preparedJournal, registerPreparedSubmissions } = await import(/* @vite-ignore */ nativeModule)
 import { prepareCanonicalGroupSend, readCanonicalGroupSend, retireCanonicalGroupSend } from './canonical-group-send'

@@ -67,12 +67,55 @@ describe('handleRoomActivity', () => {
     expect(started).toEqual(['alpha'])
     expect(canonicalLiveTurn(GROUP)).toEqual({ member: ALPHA, thread: 't1' })
     const live = $groupLiveTraces.get()[LIVE_KEY]
-    expect(live?.steps.map(step => step.kind)).toEqual(['tool', 'reasoning', 'text'])
-    expect(live?.runningIndex).toBeNull()
+    expect(live?.parts.map(part => part.type)).toEqual(['tool-call', 'reasoning', 'text'])
+    // The completion landed on the call the start opened: it is no longer running.
+    expect(live?.parts[0]).toMatchObject({ toolCallId: 'c1', toolResultMetadata: { summary: 'done' } })
+    expect(live?.parts[0].completedAt).toBeDefined()
+    expect(live?.sessionId).toBe('sid-alpha')
+  })
+
+  it("puts a watched call's live progress on the member session's rows", async () => {
+    const { $toolProgress } = await import('@/store/tool-progress')
+
+    handleRoomActivity(GROUP, members, frame('tool.started', { tool_id: 'c1', name: 'mcp__meshy__refine' }))
+    handleRoomActivity(GROUP, members, frame('tool.progress', { tool_id: 'c1', message: 'refining', percent: 50 }))
+
+    expect(Object.values($toolProgress.get())).toEqual([{ message: 'refining', percent: 50 }])
+
+    handleRoomActivity(GROUP, members, frame('tool.completed', { tool_id: 'c1', name: 'mcp__meshy__refine' }))
+
+    expect($toolProgress.get()).toEqual({})
+  })
+
+  it('settles the live activity when the watched member starts writing its reply', () => {
+    handleRoomActivity(GROUP, members, frame('reasoning.delta', { text: 'weighing it' }))
+
+    expect($groupLiveTraces.get()[LIVE_KEY]?.replying).toBe(false)
+
+    handleRoomActivity(GROUP, members, frame('message.delta', { text: 'The answer' }))
+
+    const live = $groupLiveTraces.get()[LIVE_KEY]
+
+    expect(live?.replying).toBe(true)
+    // The reply's words are the room entry's own, not activity.
+    expect(live?.parts.map(part => part.type)).toEqual(['reasoning'])
+  })
+
+  it('starts no turn from a reply token alone: a bare answer has no activity to settle', () => {
+    const started: string[] = []
+
+    handleRoomActivity(GROUP, members, frame('message.delta', { text: 'Short answer' }), {
+      onTurnStarted: member => started.push(member.name)
+    })
+
+    expect(started).toEqual([])
+    expect(canonicalLiveTurn(GROUP)).toBeNull()
+    expect($groupLiveTraces.get()[LIVE_KEY]).toBeUndefined()
   })
 
   it("folds the recorded steps under the reply on the member's message.complete and adopts its usage", () => {
     handleRoomActivity(GROUP, members, frame('tool.started', { tool_id: 'c1', name: 'terminal' }))
+    const liveId = $groupLiveTraces.get()[LIVE_KEY]?.id
     const completed: string[] = []
     handleRoomActivity(GROUP, members, frame('turn.complete', { usage: { context_used: 1200, context_max: 8000 } }), {
       onTurnComplete: member => completed.push(member.name)
@@ -82,7 +125,9 @@ describe('handleRoomActivity', () => {
     expect(canonicalLiveTurn(GROUP)).toBeNull()
     expect($groupLiveTraces.get()[LIVE_KEY]).toBeUndefined()
     const traces = canonicalTurnTraces(GROUP)
-    expect(traces['turn-1']?.steps.map(step => step.kind)).toEqual(['tool'])
+    expect(traces['turn-1']?.parts.map(part => part.type)).toEqual(['tool-call'])
+    // The reply's activity keeps the live block's id: its open rows carry over.
+    expect(traces['turn-1']?.id).toBe(liveId)
     const row = Object.values($groupSessionUsage.get()).find(entry => entry.memberKey === 'alpha')
     expect(row?.usage.context_used).toBe(1200)
   })
@@ -92,7 +137,7 @@ describe('handleRoomActivity', () => {
     noteCanonicalMemberReply(GROUP, ALPHA, 'turn-1')
 
     expect(canonicalLiveTurn(GROUP)).toBeNull()
-    expect(canonicalTurnTraces(GROUP)['turn-1']?.steps.map(step => step.kind)).toEqual(['text'])
+    expect(canonicalTurnTraces(GROUP)['turn-1']?.parts.map(part => part.type)).toEqual(['text'])
   })
 
   it('ignores frames for members outside the room', () => {

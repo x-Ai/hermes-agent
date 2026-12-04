@@ -1,104 +1,130 @@
+import type { ChatMessagePart } from '@hermes/plugin-sdk'
 import { describe, expect, it } from 'vitest'
 
 import {
-  boundGroupTrace,
+  compactGroupTrace,
+  GROUP_HOSTED_TRACE_CHARS,
   GROUP_TRACE_CHARS,
-  GROUP_TRACE_STEP_LIMIT,
+  GROUP_TRACE_FIELD_CHARS,
+  GROUP_TRACE_TRUNCATION_MARK,
   groupTraceChars,
-  groupTraceCounts,
   isGroupTurnTrace,
+  readGroupTurnTrace,
   retainGroupTraces
 } from './group-trace'
-import type { GroupTraceStep, GroupTurnTrace } from './group-trace'
 
-const reasoning = (text: string): GroupTraceStep => ({ kind: 'reasoning', text })
-const tool = (name: string): GroupTraceStep => ({ kind: 'tool', name })
+const toolPart = (id: string, result: unknown, args: Record<string, unknown> = { command: 'go test' }) =>
+  ({
+    args,
+    argsText: JSON.stringify(args),
+    result,
+    toolCallId: id,
+    toolName: 'terminal',
+    type: 'tool-call'
+  }) as ChatMessagePart
 
-describe('boundGroupTrace', () => {
-  it('returns null when a turn left no steps', () => {
-    expect(boundGroupTrace([])).toBeNull()
+describe('compactGroupTrace', () => {
+  it('cuts long tool output but keeps the fields the row reads, as a JSON string the row parses', () => {
+    const output = 'x'.repeat(GROUP_TRACE_FIELD_CHARS * 3)
+    const trace = compactGroupTrace('turn-1', [toolPart('c1', JSON.stringify({ exit_code: 1, output }))])
+    const stored = trace?.parts[0] as Extract<ChatMessagePart, { type: 'tool-call' }>
+    const result = JSON.parse(String(stored.result)) as { exit_code: number; output: string }
+
+    expect(result.exit_code).toBe(1)
+    expect(result.output.length).toBe(GROUP_TRACE_FIELD_CHARS)
+    expect(result.output.endsWith(GROUP_TRACE_TRUNCATION_MARK)).toBe(true)
+    // assistant-ui derives the args text again; storing it would double every call's arguments.
+    expect('argsText' in stored).toBe(false)
   })
 
-  it('keeps every step and records no drop when within budget', () => {
-    const trace = boundGroupTrace([reasoning('a'), tool('read_file')])
+  it('keeps every step of a long turn within the budget by cutting outputs harder, not dropping steps', () => {
+    const big = 'y'.repeat(GROUP_TRACE_FIELD_CHARS - 100)
 
-    expect(trace).toEqual({ steps: [reasoning('a'), tool('read_file')] })
+    const parts = Array.from({ length: 40 }, (_, index) =>
+      toolPart(`c${index}`, JSON.stringify({ exit_code: 0, output: big }), { command: `step ${index}` })
+    )
+
+    const trace = compactGroupTrace('turn-2', parts)
+
+    expect(groupTraceChars(trace)).toBeLessThanOrEqual(GROUP_TRACE_CHARS)
     expect(trace?.dropped).toBeUndefined()
+    expect(trace?.parts.map(part => (part as Extract<ChatMessagePart, { type: 'tool-call' }>).args?.command)).toEqual(
+      parts.map((_, index) => `step ${index}`)
+    )
+    // A row still reads its exit code from the cut output.
+    expect(JSON.parse(String((trace?.parts[0] as { result: string }).result)).exit_code).toBe(0)
   })
 
-  it('keeps the NEWEST steps and counts the cut when over the step limit', () => {
-    const steps = Array.from({ length: GROUP_TRACE_STEP_LIMIT + 5 }, (_, i) => tool(`t${i}`))
+  it('drops the oldest steps, counted, only when even the tightest cut does not fit', () => {
+    const parts = Array.from({ length: 600 }, (_, index) => toolPart(`c${index}`, 'z'.repeat(400)))
+    const trace = compactGroupTrace('turn-2b', parts)
 
-    const trace = boundGroupTrace(steps)
-
-    expect(trace?.steps).toHaveLength(GROUP_TRACE_STEP_LIMIT)
-    expect(trace?.dropped).toBe(5)
-    // The last tool survives; the first is dropped.
-    expect(trace?.steps.at(-1)).toEqual(tool(`t${GROUP_TRACE_STEP_LIMIT + 4}`))
-    expect(trace?.steps[0]).toEqual(tool('t5'))
+    expect(groupTraceChars(trace)).toBeLessThanOrEqual(GROUP_TRACE_CHARS + 1_000)
+    expect(trace?.dropped).toBeGreaterThan(0)
+    expect((trace?.dropped ?? 0) + (trace?.parts.length ?? 0)).toBe(600)
+    expect((trace?.parts.at(-1) as { toolCallId: string }).toolCallId).toBe('c599')
+    // The same turn fits whole in a hosted room's larger in-memory budget.
+    expect(compactGroupTrace('turn-2c', parts, GROUP_HOSTED_TRACE_CHARS)?.dropped).toBeUndefined()
   })
 
-  it('drops the oldest steps when over the character budget', () => {
-    const big = 'x'.repeat(GROUP_TRACE_CHARS)
-    const trace = boundGroupTrace([reasoning('old'), reasoning(big)])
-
-    expect(trace?.dropped).toBe(1)
-    expect(trace?.steps).toEqual([reasoning(big)])
-  })
-})
-
-describe('groupTraceCounts', () => {
-  it('reports whether the turn thought and how many tools it ran', () => {
-    const trace: GroupTurnTrace = {
-      steps: [reasoning('a'), tool('read_file'), { kind: 'text', text: 'hm' }, tool('patch')]
-    }
-
-    expect(groupTraceCounts(trace)).toEqual({ reasoning: true, tools: 2 })
-  })
-
-  it('reports no reasoning for a tool-only trace', () => {
-    expect(groupTraceCounts({ steps: [tool('terminal')] })).toEqual({ reasoning: false, tools: 1 })
+  it('leaves nothing to store for a turn without activity', () => {
+    expect(compactGroupTrace('turn-3', [])).toBeNull()
   })
 })
 
-describe('isGroupTurnTrace', () => {
-  it('accepts a well-formed trace', () => {
-    expect(isGroupTurnTrace({ steps: [reasoning('a'), tool('x')] })).toBe(true)
+describe('readGroupTurnTrace', () => {
+  it('draws a trace stored before traces were chat parts through the same parts', () => {
+    const read = readGroupTurnTrace(
+      {
+        dropped: 1,
+        steps: [
+          { kind: 'reasoning', text: 'weighing it' },
+          {
+            context: 'go test',
+            kind: 'tool',
+            name: 'terminal',
+            note: 'exit 1',
+            failed: true,
+            args: '{"command":"go test"}'
+          },
+          { kind: 'text', text: 'Checking.' }
+        ]
+      },
+      'group-activity:old'
+    )
+
+    expect(read?.id).toBe('group-activity:old')
+    expect(read?.dropped).toBe(1)
+    expect(read?.parts.map(part => part.type)).toEqual(['reasoning', 'tool-call', 'text'])
+    expect(read?.parts[1]).toMatchObject({ args: { command: 'go test' }, isError: true, toolName: 'terminal' })
   })
 
-  it('rejects malformed shapes a stale or future build might store', () => {
-    expect(isGroupTurnTrace(null)).toBe(false)
-    expect(isGroupTurnTrace({})).toBe(false)
-    expect(isGroupTurnTrace({ steps: 'nope' })).toBe(false)
-    expect(isGroupTurnTrace({ steps: [{ kind: 'mystery', text: 'x' }] })).toBe(false)
-    // A tool step without a name, or a reasoning step without text, is invalid.
-    expect(isGroupTurnTrace({ steps: [{ kind: 'tool' }] })).toBe(false)
-    expect(isGroupTurnTrace({ steps: [{ kind: 'reasoning' }] })).toBe(false)
+  it('reads a current trace as it is, and nothing from a malformed or empty one', () => {
+    const trace = { id: 'turn-4', parts: [{ text: 'hm', type: 'reasoning' }] }
+
+    expect(isGroupTurnTrace(trace)).toBe(true)
+    expect(readGroupTurnTrace(trace, 'fallback')).toBe(trace)
+    expect(readGroupTurnTrace({ id: 'turn-5', parts: [] }, 'fallback')).toBeNull()
+    expect(readGroupTurnTrace({ parts: 'nope' }, 'fallback')).toBeNull()
+    expect(isGroupTurnTrace({ id: 'x', parts: [{ text: 'no type' }] })).toBe(false)
   })
 })
 
 describe('retainGroupTraces', () => {
-  it('returns the same array when every trace fits the budget', () => {
-    const log = [{ text: 'a', trace: { steps: [reasoning('x')] } }, { text: 'b' }]
-
-    expect(retainGroupTraces(log, 10_000)).toBe(log)
-  })
-
-  it('drops the OLDEST traces past the budget, keeping their text and the newest traces', () => {
-    const heavy = (n: number): GroupTurnTrace => ({ steps: [reasoning('y'.repeat(n))] })
+  it('drops the oldest traces past the room budget and keeps every entry’s text', () => {
+    const trace = (id: string) => ({ id, parts: [{ text: 'z'.repeat(400), type: 'reasoning' }] as ChatMessagePart[] })
 
     const log = [
-      { text: 'old', trace: heavy(5_000) },
-      { text: 'mid', trace: heavy(5_000) },
-      { text: 'new', trace: heavy(5_000) }
+      { text: 'one', trace: trace('a') },
+      { text: 'two', trace: trace('b') },
+      { text: 'three', trace: trace('c') }
     ]
 
-    const kept = retainGroupTraces(log, 9_000)
+    const budget = groupTraceChars(log[2].trace) * 2 + 10
+    const kept = retainGroupTraces(log, budget)
 
-    // Newest trace survives; older ones lose the trace but keep their text.
-    expect(kept[2].trace).toBeTruthy()
-    expect(kept[0].trace).toBeUndefined()
-    expect(kept[0].text).toBe('old')
-    expect(groupTraceChars(kept[2].trace)).toBeGreaterThan(0)
+    expect(kept.map(entry => entry.text)).toEqual(['one', 'two', 'three'])
+    expect(kept.map(entry => Boolean(entry.trace))).toEqual([false, true, true])
+    expect(retainGroupTraces(log, budget * 10)).toBe(log)
   })
 })

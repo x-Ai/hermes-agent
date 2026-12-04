@@ -22,6 +22,7 @@ import {
   reasoningPart,
   renderMediaTags,
   sealOpenToolParts,
+  settleReasoningParts,
   toolEventOwnerMessageId,
   upsertToolPart
 } from '@/lib/chat-messages'
@@ -604,17 +605,7 @@ export function useMessageStream({
 
       mutateStream(
         sessionId,
-        (parts, message) => {
-          if (replace && chatMessageText(message).trim()) {
-            return parts
-          }
-
-          if (replace) {
-            return [...parts.filter(part => part.type !== 'reasoning'), reasoningPart(delta, occurredAt)]
-          }
-
-          return appendReasoningPart(parts, delta, occurredAt)
-        },
+        parts => settleReasoningParts(parts, delta, occurredAt),
         () => [reasoningPart(delta, occurredAt)],
         {},
         occurredAt

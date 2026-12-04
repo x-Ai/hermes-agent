@@ -13,7 +13,12 @@ import { setupBeatResult } from '@/store/setup-beat'
 import { isTerminalSubagentCompletion, pruneDelegateFallbackSubagents, upsertSubagent } from '@/store/subagents'
 import { restoreSessionTodosFromSnapshot } from '@/store/todos'
 import { setSessionDraftingTool } from '@/store/tool-drafting'
-import { clearSessionToolProgress, clearToolProgress, setToolProgress } from '@/store/tool-progress'
+import {
+  clearSessionToolProgress,
+  clearToolProgress,
+  setToolProgress,
+  toolProgressFromPayload
+} from '@/store/tool-progress'
 import { notifyWorkspaceChanged, toolChangedPath, toolMayMutateFiles } from '@/store/workspace-events'
 
 import { SUBAGENT_EVENT_TYPES, toTodoPayload } from '../utils'
@@ -89,10 +94,7 @@ export function handleToolProgressEvent({ deps, event, payload, sessionId }: Gat
   }
 
   if (!deps.sessionInterrupted(sessionId)) {
-    setToolProgress(sessionId, toolId, {
-      message: typeof payload?.message === 'string' && payload.message ? payload.message : null,
-      percent: typeof payload?.percent === 'number' ? payload.percent : null
-    })
+    setToolProgress(sessionId, toolId, toolProgressFromPayload(payload))
   }
 
   return true

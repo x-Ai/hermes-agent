@@ -35,8 +35,8 @@ import {
 } from './group-round-prompt'
 import { isMissingSessionError, missingSessionError } from './group-session-errors'
 import type { GroupTurnTraceSink } from './group-trace'
-import { captureGroupTurnTrace } from './group-trace-capture'
-import { startGroupLiveTrace } from './group-trace-live'
+import { captureGroupTurnParts } from './group-trace-capture'
+import { finishedGroupTrace, newGroupActivityId, startGroupLiveTrace } from './group-trace-live'
 import type { GroupLiveTraceRecorder } from './group-trace-live'
 import {
   groupSessionCreateCwdParams,
@@ -1061,17 +1061,24 @@ function clearGroupTurnMarker(group: string, member: GroupMember, turn: string) 
 }
 
 /** Record the reasoning + tools behind a substantive reply into the caller's
- *  sink (group-trace.ts), folded under the speaker line. A pass left nothing
- *  worth showing. Kept out of the poll loop so its complexity does not grow. */
+ *  sink (group-trace.ts), drawn above its words. The live stream's parts win
+ *  (they carry tool output and timings); a turn heard without frames takes its
+ *  transcript's. A pass left nothing worth showing. Kept out of the poll loop
+ *  so its complexity does not grow. */
 function noteGroupReplyTrace(
   context: GroupTurnPollContext,
   messages: GroupTurnTranscriptMessage[],
   before: number,
   reply: string
 ) {
-  if (context.sink && !isGroupPassText(reply)) {
-    context.sink.trace = captureGroupTurnTrace(messages, before, reply, context.live?.outcomes())
+  if (!context.sink || isGroupPassText(reply)) {
+    return
   }
+
+  const live = context.live
+  const parts = live?.heardFrames() ? live.parts() : captureGroupTurnParts(messages, before)
+
+  context.sink.trace = finishedGroupTrace(live?.id ?? newGroupActivityId(), parts, reply)
 }
 
 async function pollGroupMemberTurn(context: GroupTurnPollContext): Promise<null | string> {
@@ -1131,7 +1138,7 @@ async function pollGroupMemberTurn(context: GroupTurnPollContext): Promise<null 
     const messages = Array.isArray(state?.messages) ? state.messages : []
     // The transcript so far is this beat's view of the turn for a gateway that
     // streams no tool progress; the live recorder ignores it once frames flow.
-    context.live?.notePoll(captureGroupTurnTrace(messages, before, null))
+    context.live?.notePoll(captureGroupTurnParts(messages, before))
     const busy = groupSessionBusy(state)
     // A clarify blocking inside the member's session is a question for the
     // HUMAN (#90694) — mirror it into the room store so a card renders, and
@@ -1531,7 +1538,7 @@ export async function harvestStrandedGroupReply(group: string, member: GroupMemb
         reply,
         strandedThread,
         undefined,
-        captureGroupTurnTrace(messages, strandedBefore, reply)
+        finishedGroupTrace(newGroupActivityId(), captureGroupTurnParts(messages, strandedBefore), reply)
       )
       updateGroupChat(group, (r: GroupChatRoom) => {
         const markKey = `${strandedThread}::${memberKey}`

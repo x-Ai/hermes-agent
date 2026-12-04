@@ -242,12 +242,18 @@ export function MemberStatusChip({
 /** Avatar column width shared by message, typing and notice rows, so every body starts on one edge. */
 export const ROOM_AVATAR_SIZE = 28
 const AVATAR_COLUMN = 'w-7 shrink-0'
+// The chat's gap between a turn's activity and its prose (`--turn-block-gap`), less the body's mt-0.5.
+const ROOM_ACTIVITY_GAP = 'mt-0.5 mb-[calc(var(--turn-block-gap)-0.125rem)] min-w-0'
 
 /** One transcript row: avatar, name and time over the body, like a chat thread. Members'
  *  bodies read like the main thread's assistant answer (bare markdown); the user's own body
- *  sits in the main thread's user bubble (`--dt-user-bubble` fill, transcript hairline). */
+ *  sits in the main thread's user bubble (`--dt-user-bubble` fill, transcript hairline).
+ *  `activity` is what the member did on the way to its reply (its thinking and tool runs, drawn
+ *  by the chat's renderer), between the name line and the body, kept out of the body's own
+ *  typography as the chat keeps it apart from the reply's prose. */
 export function RoomMessage({
   actions,
+  activity,
   author,
   avatar,
   badge,
@@ -256,6 +262,7 @@ export function RoomMessage({
   timestampMs
 }: {
   actions?: ReactNode
+  activity?: ReactNode
   author?: ReactNode
   avatar?: ReactNode
   badge?: ReactNode
@@ -286,6 +293,7 @@ export function RoomMessage({
             </div>
           )}
         </div>
+        {activity ? <div className={ROOM_ACTIVITY_GAP}>{activity}</div> : null}
         <div
           className={cn(
             ROOM_TEXT_SCALE,
@@ -334,14 +342,17 @@ export function RoomActivityRow({
 }
 
 /** The in-progress message a working member gets at the end of the transcript: its avatar on
- *  the message rows' edge, then typing dots and the chip's own words (`scout · terminal · 7s`). */
+ *  the message rows' edge, then typing dots and the chip's own words (`scout · terminal · 7s`),
+ *  and under them `children`, the member's activity so far. */
 export function RoomTypingRow({
   avatar,
+  children,
   labels,
   name,
   status: given
 }: {
   avatar: ReactNode
+  children?: ReactNode
   labels: RoomStatusLabels
   name: string
   status: BusyMember
@@ -352,27 +363,30 @@ export function RoomTypingRow({
   return (
     <div className="flex items-start gap-3 py-2" data-room-typing={status.kind}>
       <div className={cn(AVATAR_COLUMN, 'mt-0.5')}>{avatar}</div>
-      <Tip label={line}>
-        <div className="inline-flex min-w-0 items-center gap-2 rounded-2xl bg-(--ui-bg-quaternary) px-3 py-1.5">
-          <span aria-hidden="true" className="inline-flex shrink-0 gap-1">
-            {[0, 160, 320].map(delay => (
-              <span
-                className="size-1.5 animate-pulse rounded-full bg-(--ui-text-secondary)"
-                key={delay}
-                style={{ animationDelay: `${delay}ms` }}
-              />
-            ))}
-          </span>
-          <span
-            className={cn(
-              'min-w-0 truncate text-xs tabular-nums',
-              status.kind === 'stalled' ? STATUS_TONE.stalled : 'text-(--ui-text-secondary)'
-            )}
-          >
-            {`${name} · ${memberStatusText(status, labels)}`}
-          </span>
-        </div>
-      </Tip>
+      <div className="min-w-0 flex-1">
+        <Tip label={line}>
+          <div className="inline-flex max-w-full min-w-0 items-center gap-2 rounded-2xl bg-(--ui-bg-quaternary) px-3 py-1.5">
+            <span aria-hidden="true" className="inline-flex shrink-0 gap-1">
+              {[0, 160, 320].map(delay => (
+                <span
+                  className="size-1.5 animate-pulse rounded-full bg-(--ui-text-secondary)"
+                  key={delay}
+                  style={{ animationDelay: `${delay}ms` }}
+                />
+              ))}
+            </span>
+            <span
+              className={cn(
+                'min-w-0 truncate text-xs tabular-nums',
+                status.kind === 'stalled' ? STATUS_TONE.stalled : 'text-(--ui-text-secondary)'
+              )}
+            >
+              {`${name} · ${memberStatusText(status, labels)}`}
+            </span>
+          </div>
+        </Tip>
+        {children ? <div className="mt-2 min-w-0">{children}</div> : null}
+      </div>
     </div>
   )
 }

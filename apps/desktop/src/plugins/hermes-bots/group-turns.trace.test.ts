@@ -68,12 +68,10 @@ describe('group turn trace', () => {
     const reply = await room.turns.runGroupChatMemberTurn('Room', LOCAL_MEMBER, 'hi', 't1', [], sink)
 
     expect(reply).toBe('Config looks right.')
-    expect(sink.trace).toEqual({
-      steps: [
-        { kind: 'reasoning', text: 'I should read the config first.' },
-        { kind: 'tool', name: 'read_file', context: 'read config.yaml', args: '{\n  "path": "config.yaml"\n}' }
-      ]
-    })
+    // The transcript, hydrated as the chat hydrates it; the reply is the room entry's own text.
+    expect(sink.trace?.parts.map(part => part.type)).toEqual(['reasoning', 'tool-call'])
+    expect(sink.trace?.parts[0]).toMatchObject({ text: 'I should read the config first.' })
+    expect(sink.trace?.parts[1]).toMatchObject({ args: { path: 'config.yaml' }, toolName: 'read_file' })
   })
 
   it('leaves the sink empty when the member passes', async () => {
@@ -95,10 +93,10 @@ describe('group turn trace', () => {
     const reply = room.chat.$groupChats.get().Room?.log.find(entry => entry.from.kind === 'member')
 
     expect(reply?.text).toBe('Config looks right.')
-    expect(reply?.trace?.steps.map(step => step.kind)).toEqual(['reasoning', 'tool'])
+    expect(reply?.trace?.parts.map(part => part.type)).toEqual(['reasoning', 'tool-call'])
   })
 
-  it('shows the turn live from the gateway stream and joins the tool outcome into the reply', async () => {
+  it('shows the turn live from the gateway stream and keeps the stream’s activity for the reply', async () => {
     const listeners = new Map<string, Set<(event: unknown) => void>>()
 
     const emit = (type: string, session_id: string, payload: unknown) => {
@@ -113,9 +111,15 @@ describe('group turn trace', () => {
     const room = await loadRoom({
       turn: ({ session }) => {
         // Frames stream while the member works, keyed by the runtime id the turn owns.
-        emit('tool.start', session.runtime, { tool_id: 'c1', name: 'read_file', context: 'read config.yaml' })
+        emit('tool.start', session.runtime, { tool_id: 'c1', name: 'read_file', args: { path: 'config.yaml' } })
         seenLive = liveModule?.$groupLiveTraces.get()['Room::helper'] ?? null
-        emit('tool.complete', session.runtime, { tool_id: 'c1', name: 'read_file', summary: 'read 12 lines' })
+        emit('tool.complete', session.runtime, {
+          duration_s: 0.03,
+          name: 'read_file',
+          result: JSON.stringify({ content: 'model: x' }),
+          summary: 'read 12 lines',
+          tool_id: 'c1'
+        })
 
         return [
           { content: '', role: 'tool', name: 'read_file', context: 'read config.yaml', tool_call_id: 'c1' },
@@ -141,15 +145,22 @@ describe('group turn trace', () => {
     const reply = await room.turns.runGroupChatMemberTurn('Room', LOCAL_MEMBER, 'hi', 't1', [], sink)
 
     expect(reply).toBe('Config looks right.')
-    // Mid-turn, the live store carried the running tool.
-    expect((seenLive as { steps?: unknown[]; runningIndex?: unknown } | null)?.steps).toEqual([
-      { kind: 'tool', name: 'read_file', context: 'read config.yaml' }
+    // Mid-turn, the live store carried the running call: no result yet.
+    const live = seenLive as groupTraceLive.GroupLiveTrace | null
+
+    expect(live?.parts).toEqual([
+      expect.objectContaining({ toolCallId: 'c1', toolName: 'read_file', type: 'tool-call' })
     ])
-    expect((seenLive as { runningIndex?: unknown } | null)?.runningIndex).toBe(0)
-    // After the turn the live entry is gone and the reply's trace carries the outcome by tool_call_id.
+    expect(live?.parts[0]).not.toHaveProperty('result')
+    // After the turn the live entry is gone; the reply keeps the stream's account (output, timing)
+    // under the live block's id, where the stored transcript has no tool output.
     expect(liveModule.$groupLiveTraces.get()['Room::helper']).toBeUndefined()
-    expect(sink.trace?.steps).toEqual([
-      { kind: 'tool', name: 'read_file', context: 'read config.yaml', note: 'read 12 lines' }
+    expect(sink.trace?.id).toBe(live?.id)
+    expect(sink.trace?.parts).toEqual([
+      expect.objectContaining({
+        toolCallId: 'c1',
+        toolResultMetadata: expect.objectContaining({ duration_s: 0.03, summary: 'read 12 lines' })
+      })
     ])
   })
 })

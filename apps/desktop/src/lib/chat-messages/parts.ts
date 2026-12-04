@@ -635,6 +635,16 @@ export function appendReasoningPart(parts: ChatMessagePart[], delta: string, tim
   return appendStreamPart(parts, 'reasoning', delta, timestamp).parts
 }
 
+/** A whole reasoning block (`reasoning.available`) replaces the streamed reasoning
+ *  deltas, unless the reply already has text: the deltas showed it then. */
+export function settleReasoningParts(parts: ChatMessagePart[], text: string, timestamp?: number): ChatMessagePart[] {
+  if (partsText(parts).trim()) {
+    return parts
+  }
+
+  return [...parts.filter(part => part.type !== 'reasoning'), reasoningPart(text, timestamp)]
+}
+
 /**
  * `delta` less what the tail part's adopted stored reply already shows, and the
  * parts after that. A stamped delta is placed by its segment `offset`, so a

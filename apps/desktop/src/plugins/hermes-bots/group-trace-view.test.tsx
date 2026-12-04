@@ -1,203 +1,180 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { useStore } from '@nanostores/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { GroupTurnTrace } from './group-trace'
+import type { GroupLiveTrace } from './group-trace-live'
 import { translateBots } from './i18n-test-helper'
+import type { GroupMember } from './types'
 
-// The disclosure renders reasoning/text through the shell message renderer and
-// uses the plugin's own copy; the stub records what it was handed.
+// The room hands a member's activity to the chat's own renderer. The shared mock's
+// `ActivityTranscript` records what it was handed (id, running, part types); the renderer itself
+// is proven against the chat in activity-transcript.test.tsx.
 vi.mock('@hermes/plugin-sdk', async () => {
   const { pluginSdkMock, createGroupGateway } = await import('./group-test-utils')
-  const base = await pluginSdkMock(createGroupGateway().host)
-
-  const Button = ({ children, onClick, ...rest }: { children?: ReactNode; onClick?: () => void }) => (
-    <button onClick={onClick} {...rest}>
-      {children}
-    </button>
-  )
+  const { en } = await import('@/i18n/en')
 
   return {
-    ...base,
-    cn: (...values: unknown[]) => values.filter(Boolean).join(' '),
-    Codicon: () => null,
-    RowButton: Button,
-    MessageTextContent: ({ text }: { text: string }) => <span data-testid="trace-body">{text}</span>,
-    usePluginI18n: () => translateBots
+    ...(await pluginSdkMock(createGroupGateway().host)),
+    useI18n: () => ({ locale: 'en', t: en }),
+    usePluginI18n: () => translateBots,
+    useValue: useStore
   }
 })
 
-afterEach(cleanup)
+afterEach(async () => {
+  cleanup()
+  const { $groupLiveTraces } = await import('./group-trace-live')
 
-// Opening a disclosure reveals it in the room; jsdom has no scrollIntoView.
-beforeEach(() => {
-  Element.prototype.scrollIntoView = vi.fn()
+  $groupLiveTraces.set({})
 })
 
 const TRACE: GroupTurnTrace = {
   dropped: 2,
-  steps: [
-    { kind: 'reasoning', text: 'weighing the options' },
-    { kind: 'tool', name: 'read_file', context: 'read src/app.ts' },
-    { kind: 'tool', name: 'patch', failed: true, note: 'no such file' }
+  id: 'group-activity:turn-1',
+  parts: [
+    { text: 'weighing the options', type: 'reasoning' },
+    { args: { path: 'src/app.ts' }, toolCallId: 'c1', toolName: 'read_file', type: 'tool-call' }
   ]
 }
 
-async function renderView(trace = TRACE) {
-  const { GroupTurnTraceView } = await import('./group-trace-view')
+describe('GroupTurnActivity', () => {
+  it('draws a reply’s activity through the chat renderer under the trace’s own id', async () => {
+    const { GroupTurnActivity } = await import('./group-trace-view')
 
-  return render(<GroupTurnTraceView trace={trace} />)
-}
+    render(<GroupTurnActivity entryKey="entry-7" trace={TRACE} />)
 
-it('is collapsed by default — the header shows, the steps do not', async () => {
-  await renderView()
+    const transcript = screen.getByTestId('activity-transcript')
 
-  expect(screen.getByText('Thinking & actions')).toBeTruthy()
-  // Header summary: it thought and ran two tools.
-  expect(screen.getByText(/thought/)).toBeTruthy()
-  expect(screen.getByText(/2 tools/)).toBeTruthy()
-  expect(screen.queryByTestId('group-trace-steps')).toBeNull()
-})
-
-it('reveals the reasoning, tools, failure and omitted-count when opened', async () => {
-  await renderView()
-
-  fireEvent.click(screen.getByRole('button'))
-
-  expect(screen.getByTestId('group-trace-steps')).toBeTruthy()
-  expect(screen.getByText('weighing the options')).toBeTruthy()
-  expect(screen.getByText('read_file')).toBeTruthy()
-  expect(screen.getByText('patch')).toBeTruthy()
-  // A failed tool's note is prefixed with the localized "Failed" label.
-  expect(screen.getByText(/Failed: no such file/)).toBeTruthy()
-  // The earlier steps dropped to fit the budget are disclosed, not hidden silently.
-  expect(screen.getByText(/2 earlier steps hidden/)).toBeTruthy()
-})
-
-it('renders nothing for an empty trace', async () => {
-  const { container } = await renderView({ steps: [] })
-
-  expect(container.firstChild).toBeNull()
-})
-
-it('shows the live disclosure while a turn runs — collapsed, with the running tool marked when opened', async () => {
-  const [{ $groupLiveTraces }, { GroupLiveTurnTrace }] = await Promise.all([
-    import('./group-trace-live'),
-    import('./group-trace-view')
-  ])
-
-  $groupLiveTraces.set({
-    'Room::helper': {
-      group: 'Room',
-      memberKey: 'helper',
-      thread: 't1',
-      startedAt: 1,
-      runningIndex: 1,
-      steps: [
-        { kind: 'reasoning', text: 'thinking live' },
-        { kind: 'tool', name: 'terminal', context: 'npm test' }
-      ]
-    }
+    expect(transcript.dataset.activityId).toBe('group-activity:turn-1')
+    expect(transcript.dataset.running).toBeUndefined()
+    expect(transcript.textContent).toBe('reasoning,tool-call')
+    // Steps cut to fit the budget are disclosed, not hidden silently.
+    expect(screen.getByText('2 earlier steps hidden')).toBeTruthy()
   })
 
-  render(<GroupLiveTurnTrace group="Room" room={{ running: true, turn: { name: 'helper' } }} />)
+  it('draws a trace stored before traces were chat parts, named by its entry', async () => {
+    const { GroupTurnActivity } = await import('./group-trace-view')
 
-  expect(screen.getByText('Working…')).toBeTruthy()
-  expect(screen.queryByTestId('group-trace-steps')).toBeNull()
+    render(
+      <GroupTurnActivity
+        entryKey="entry-8"
+        trace={{
+          steps: [
+            { kind: 'reasoning', text: 'old' },
+            { kind: 'tool', name: 'terminal', context: 'ls' }
+          ]
+        }}
+      />
+    )
 
-  fireEvent.click(screen.getByRole('button'))
+    const transcript = screen.getByTestId('activity-transcript')
 
-  expect(screen.getByText('thinking live')).toBeTruthy()
-  expect(screen.getByTestId('group-trace-tool').dataset.running).toBe('true')
+    expect(transcript.dataset.activityId).toBe('group-activity:entry-8')
+    expect(transcript.textContent).toBe('reasoning,tool-call')
+    expect(screen.queryByText(/earlier step/)).toBeNull()
+  })
+
+  it('draws nothing for a reply without activity', async () => {
+    const { GroupTurnActivity } = await import('./group-trace-view')
+
+    expect(render(<GroupTurnActivity entryKey="a" />).container.firstChild).toBeNull()
+    expect(render(<GroupTurnActivity entryKey="b" trace={{ id: 'x', parts: [] }} />).container.firstChild).toBeNull()
+  })
 })
 
-it('shows no live disclosure for an idle room or a member without steps yet', async () => {
-  const [{ $groupLiveTraces }, { GroupLiveTurnTrace }] = await Promise.all([
-    import('./group-trace-live'),
-    import('./group-trace-view')
-  ])
+const HELPER: GroupMember = { name: 'helper', title: '' }
+const SCOUT: GroupMember = { name: 'scout', title: '' }
 
-  $groupLiveTraces.set({})
-
-  const idle = render(<GroupLiveTurnTrace group="Room" room={{ running: false, turn: null }} />)
-
-  expect(idle.container.firstChild).toBeNull()
-
-  const quiet = render(<GroupLiveTurnTrace group="Room" room={{ running: true, turn: { name: 'helper' } }} />)
-
-  expect(quiet.container.firstChild).toBeNull()
+const live = (member: GroupMember, startedAt: number, group = 'Room'): GroupLiveTrace => ({
+  group,
+  id: `group-activity:${member.name}`,
+  memberKey: member.name,
+  parts: [{ args: { command: 'go test' }, toolCallId: `${member.name}-1`, toolName: 'terminal', type: 'tool-call' }],
+  sessionId: `rt-${member.name}`,
+  startedAt,
+  thread: 't1'
 })
 
-const liveRoom = { running: true, turn: { name: 'helper' } }
+async function renderWorkingLine(room: { running?: boolean; turn?: GroupMember | null }, waiting = false) {
+  const { GroupWorkingLine } = await import('./group-working-line')
 
-function liveEntry(count: number) {
-  return {
-    'Room::helper': {
-      group: 'Room',
-      memberKey: 'helper',
-      thread: 't1',
-      startedAt: 1,
-      runningIndex: null,
-      steps: Array.from({ length: count }, (_, i) => ({ kind: 'text' as const, text: `step ${i}` }))
-    }
-  }
+  return render(
+    <GroupWorkingLine
+      activity={[]}
+      allMeta={{}}
+      avatar={member => <span data-avatar={member.name} />}
+      group="Room"
+      members={[HELPER, SCOUT]}
+      room={room}
+      waiting={waiting}
+    />
+  )
 }
 
-it('opens the live disclosure at the newest output, follows growth, and leaves a reader who scrolled up alone', async () => {
-  const [{ $groupLiveTraces }, { GroupLiveTurnTrace }] = await Promise.all([
-    import('./group-trace-live'),
-    import('./group-trace-view')
-  ])
+describe('GroupWorkingLine', () => {
+  it('gives each working member its own typing row with its live activity, oldest turn first', async () => {
+    const { $groupLiveTraces } = await import('./group-trace-live')
 
-  $groupLiveTraces.set(liveEntry(3))
-  const view = render(<GroupLiveTurnTrace group="Room" room={liveRoom} />)
+    $groupLiveTraces.set({
+      'Room::helper': live(HELPER, 20),
+      'Room::scout': live(SCOUT, 10),
+      'Other::helper': live(HELPER, 5, 'Other')
+    })
 
-  fireEvent.click(screen.getByRole('button'))
+    const { container } = await renderWorkingLine({ running: true, turn: HELPER })
+    const rows = [...container.querySelectorAll('[data-room-typing]')] as HTMLElement[]
 
-  const box = screen.getByTestId('group-trace-steps')
-  // The steps are their own scroll surface, and a wheel inside it stays inside it at either edge.
-  expect(box.className).toContain('overflow-y-auto')
-  expect(box.className).toContain('overscroll-contain')
-  // Opening also brings the block (header included) into the room's view.
-  expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+    expect(rows.map(row => row.querySelector('[data-avatar]')?.getAttribute('data-avatar'))).toEqual([
+      'scout',
+      'helper'
+    ])
+    expect(rows.map(row => within(row).getByTestId('activity-transcript').dataset.activityId)).toEqual([
+      'group-activity:scout',
+      'group-activity:helper'
+    ])
+    expect(rows.every(row => within(row).getByTestId('activity-transcript').dataset.running === 'true')).toBe(true)
+  })
 
-  // jsdom lays nothing out: give the box a viewport and a content height that grows with the trace.
-  let contentHeight = 500
-  Object.defineProperty(box, 'clientHeight', { configurable: true, get: () => 100 })
-  Object.defineProperty(box, 'scrollHeight', { configurable: true, get: () => contentHeight })
+  it('settles a member’s activity while it writes its reply', async () => {
+    const { $groupLiveTraces } = await import('./group-trace-live')
 
-  // Growth while following pins the view to the bottom.
-  $groupLiveTraces.set(liveEntry(4))
-  contentHeight = 600
-  view.rerender(<GroupLiveTurnTrace group="Room" room={liveRoom} />)
-  expect(box.scrollTop).toBe(600)
+    $groupLiveTraces.set({ 'Room::helper': { ...live(HELPER, 10), replying: true } })
 
-  // The reader scrolls up to read: later growth must not yank them back down.
-  box.scrollTop = 120
-  fireEvent.scroll(box)
-  $groupLiveTraces.set(liveEntry(5))
-  contentHeight = 700
-  view.rerender(<GroupLiveTurnTrace group="Room" room={liveRoom} />)
-  expect(box.scrollTop).toBe(120)
+    await renderWorkingLine({ running: true, turn: HELPER })
 
-  // Back within reach of the bottom: following resumes on the next growth.
-  box.scrollTop = 700 - 100 - 10
-  fireEvent.scroll(box)
-  $groupLiveTraces.set(liveEntry(6))
-  contentHeight = 800
-  view.rerender(<GroupLiveTurnTrace group="Room" room={liveRoom} />)
-  expect(box.scrollTop).toBe(800)
-})
+    expect(screen.getByTestId('activity-transcript').dataset.running).toBeUndefined()
+  })
 
-it('opens a finished disclosure at its start, never pinned to the bottom', async () => {
-  await renderView()
+  it('keeps the plain typing row for the member on turn until its activity arrives', async () => {
+    const { $groupLiveTraces } = await import('./group-trace-live')
 
-  fireEvent.click(screen.getByRole('button'))
+    $groupLiveTraces.set({ 'Room::scout': live(SCOUT, 10) })
 
-  const box = screen.getByTestId('group-trace-steps')
-  Object.defineProperty(box, 'clientHeight', { configurable: true, get: () => 100 })
-  Object.defineProperty(box, 'scrollHeight', { configurable: true, get: () => 900 })
+    const { container } = await renderWorkingLine({ running: true, turn: HELPER })
+    const rows = [...container.querySelectorAll('[data-room-typing]')] as HTMLElement[]
 
-  expect(box.scrollTop).toBe(0)
-  expect(box.className).toContain('overscroll-contain')
+    expect(rows).toHaveLength(2)
+    expect(rows[1].querySelector('[data-avatar]')?.getAttribute('data-avatar')).toBe('helper')
+    expect(within(rows[1]).queryByTestId('activity-transcript')).toBeNull()
+  })
+
+  it('keeps the waiting line beside the live activity while a member waits on the user', async () => {
+    const { $groupLiveTraces } = await import('./group-trace-live')
+
+    $groupLiveTraces.set({ 'Room::helper': live(HELPER, 10) })
+
+    await renderWorkingLine({ running: true, turn: HELPER }, true)
+
+    expect(screen.getByTestId('activity-transcript')).toBeTruthy()
+    expect(screen.getByText(translateBots('group.waitingForAnswer'))).toBeTruthy()
+  })
+
+  it('shows nothing once the room is idle', async () => {
+    const { $groupLiveTraces } = await import('./group-trace-live')
+
+    $groupLiveTraces.set({ 'Room::helper': live(HELPER, 10) })
+
+    expect((await renderWorkingLine({ running: false, turn: null })).container.firstChild).toBeNull()
+  })
 })

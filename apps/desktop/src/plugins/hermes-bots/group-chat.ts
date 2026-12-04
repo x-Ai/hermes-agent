@@ -18,7 +18,12 @@ import { durableGroupChatRoom } from './group-chat-record'
 import { groupChatSyncEntryKey, groupChatSyncMemberKey } from './group-chat-sync-keys'
 import { gatewayGroupEngine, gatewayGroupIdentityConflicts, type GroupEngine, stickyGroupEngine } from './group-engine'
 import { durableGroupHandle, groupHandleProjection, mergeGroupHandleField } from './group-handle-sync'
-import { isGroupTurnTrace, retainGroupTraces } from './group-trace'
+import {
+  GROUP_CHAT_HOSTED_TRACE_RETAIN_CHARS,
+  GROUP_CHAT_TRACE_RETAIN_CHARS,
+  isGroupTurnTrace,
+  retainGroupTraces
+} from './group-trace'
 import type { GroupTurnTrace } from './group-trace'
 import { groupWorkspaceProjection, mergeGroupWorkspaceFields } from './group-workspace-sync'
 import { groupMemberReferencesConnection, markOrphanedGroupMemberDescriptor } from './hygiene'
@@ -1561,7 +1566,8 @@ export function trimGroupChatLog(
   log: GroupMessage[],
   watermarks: Record<string, number>,
   limit = GROUP_CHAT_LOG_RETAIN,
-  chars = GROUP_CHAT_LOG_RETAIN_CHARS
+  chars = GROUP_CHAT_LOG_RETAIN_CHARS,
+  traceChars = GROUP_CHAT_TRACE_RETAIN_CHARS
 ) {
   const capped = log.map(entry =>
     entry.text.length > GROUP_CHAT_HISTORY_LINE_CHARS
@@ -1587,7 +1593,7 @@ export function trimGroupChatLog(
       // Entry text is count/char-bounded above; traces carry their own budget
       // (the oldest lose their trace, never their text) so a room of
       // tool-heavy turns can't bloat the persisted log.
-      log: retainGroupTraces(capped),
+      log: retainGroupTraces(capped, traceChars),
       watermarks
     }
   }
@@ -1600,7 +1606,7 @@ export function trimGroupChatLog(
   }
 
   return {
-    log: retainGroupTraces(capped.slice(drop)),
+    log: retainGroupTraces(capped.slice(drop), traceChars),
     watermarks: trimmed
   }
 }
@@ -1634,7 +1640,16 @@ export function updateGroupChat(
     }
   })
 
-  const bounded = trimGroupChatLog(next.log, next.watermarks)
+  // A hosted room's projection lives in memory only (durableGroupChatRooms leaves it out), so it
+  // keeps far more of its members' activity than a room persisted to localStorage.
+  const bounded = trimGroupChatLog(
+    next.log,
+    next.watermarks,
+    GROUP_CHAT_LOG_RETAIN,
+    GROUP_CHAT_LOG_RETAIN_CHARS,
+    next.canonical ? GROUP_CHAT_HOSTED_TRACE_RETAIN_CHARS : GROUP_CHAT_TRACE_RETAIN_CHARS
+  )
+
   next.log = bounded.log
   next.watermarks = bounded.watermarks
   all[group] = next
@@ -1760,7 +1775,7 @@ export function appendGroupChatEntry(
 
   // The member's reasoning + tool calls for this reply (group-trace.ts).
   // Guarded so a malformed shape never reaches storage or the renderer.
-  if (isGroupTurnTrace(trace) && trace.steps.length) {
+  if (isGroupTurnTrace(trace) && trace.parts.length) {
     entry.trace = trace
   }
 

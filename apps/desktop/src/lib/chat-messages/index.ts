@@ -16,6 +16,7 @@ export {
   reasoningPart,
   reasoningTextFromDetails,
   renderMediaTags,
+  settleReasoningParts,
   textPart
 } from './parts'
 export type { UnspokenTurnSpeech } from './parts'
@@ -29,6 +30,7 @@ export {
   spliceOlderPreservedRows
 } from './reconciliation'
 export {
+  completeOpenStreamParts,
   concatPartsByToolCall,
   hasUnresolvedToolCall,
   isRedeliveredToolEvent,

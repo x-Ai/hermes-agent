@@ -1769,6 +1769,7 @@ body.guest-pointer-lock :is(webview, iframe) {
 /* Scope typography, not zoom: pane geometry and surrounding chrome stay put.
    The editor owns its scope too, including inline edits and floating composers. */
 [data-slot='aui_thread-content'],
+[data-slot='aui_activity-transcript'],
 [data-slot='composer-rich-input'] {
   --conversation-text-scale: var(--chat-text-scale, 1);
   --conversation-text-font-size: calc(var(--conversation-text-base-size) * var(--chat-text-scale, 1));
@@ -1782,6 +1783,12 @@ body.guest-pointer-lock :is(webview, iframe) {
   padding-left: var(--message-text-indent);
   font-size: var(--conversation-text-font-size);
   line-height: 1.5;
+}
+
+/* A turn drawn outside the thread (ActivityTranscript) sits flush with the column it is placed in:
+   the thread's indent lines replies up with its user bubbles, and there are none here. */
+[data-slot='aui_activity-transcript'] {
+  --message-text-indent: 0rem;
 }
 
 [data-slot='aui_assistant-message-root'] {

@@ -36,6 +36,14 @@ export function $toolProgressFor(sessionId: string, toolCallId: string): Readabl
   return cached
 }
 
+/** The reading a `tool.progress` frame carries. */
+export function toolProgressFromPayload(payload: { message?: unknown; percent?: unknown } | undefined): ToolProgress {
+  return {
+    message: typeof payload?.message === 'string' && payload.message ? payload.message : null,
+    percent: typeof payload?.percent === 'number' ? payload.percent : null
+  }
+}
+
 export function setToolProgress(sessionId: string, toolCallId: string, progress: ToolProgress): void {
   if (!sessionId || !toolCallId) {
     return

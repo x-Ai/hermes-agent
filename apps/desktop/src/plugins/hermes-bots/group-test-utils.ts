@@ -633,7 +633,31 @@ export async function pluginSdkMock(host: Record<string, unknown>) {
   const { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } =
     await import('@/components/ui/context-menu')
 
+  // A member's activity reduces through the chat stream's real reducers; the room's tests read what
+  // reaches the chat renderer, which draws it in its own test (activity-transcript.test.tsx).
+  const activity = await import('@/app/session/hooks/use-message-stream/activity-frames')
+  const { createElement } = await import('react')
+
+  const ActivityTranscript = ({ id, parts, running }: { id: string; parts: { type: string }[]; running?: boolean }) =>
+    parts.length
+      ? createElement(
+          'div',
+          {
+            'data-activity-id': id,
+            'data-running': running ? 'true' : undefined,
+            'data-testid': 'activity-transcript'
+          },
+          parts.map(part => part.type).join(',')
+        )
+      : null
+
   return {
+    ACTIVITY_FRAME_TYPES: activity.ACTIVITY_FRAME_TYPES,
+    ActivityTranscript,
+    activityPartsFromRows: activity.activityPartsFromRows,
+    applyActivityFrame: activity.applyActivityFrame,
+    endActivityToolProgress: activity.endActivityToolProgress,
+    noteActivityToolProgress: activity.noteActivityToolProgress,
     Textarea,
     ContextMenu,
     ContextMenuContent,

@@ -22,6 +22,7 @@ import { AnsiText } from '@/components/assistant-ui/ansi-text'
 import { MarkdownImage } from '@/components/assistant-ui/markdown-text'
 import { SET_THEME_TOOL, setThemeCall } from '@/components/assistant-ui/theme-picker/args'
 import { TimelineTimestamp } from '@/components/assistant-ui/thread/timeline-timestamp'
+import { useTranscriptSurface } from '@/components/assistant-ui/thread/transcript-surface'
 import { useElapsedSeconds } from '@/components/chat/activity-timer'
 import { ActivityTimerText } from '@/components/chat/activity-timer-text'
 import { CompactMarkdown } from '@/components/chat/compact-markdown'
@@ -369,6 +370,22 @@ function ToolRunningMeta({ seconds, toolCallId = '' }: { seconds: number; toolCa
   )
 }
 
+/** A tool's output image, unless the transcript keeps another machine's files inert
+ *  (`TranscriptSurface.previewOnly`): that path is not a file here. */
+function useShownToolImage(imageUrl: string | undefined): string | undefined {
+  const { previewOnly } = useTranscriptSurface()
+
+  return previewOnly ? undefined : imageUrl
+}
+
+function ToolOutputImage({ alt, src }: { alt: string; src: string }) {
+  return (
+    <div className="max-w-72 overflow-hidden rounded-[0.25rem] border border-(--ui-stroke-tertiary)">
+      <MarkdownImage alt={alt} src={src} />
+    </div>
+  )
+}
+
 function ToolEntry({ part }: ToolEntryProps) {
   const { t } = useI18n()
   const copy = t.assistant.tool
@@ -448,6 +465,8 @@ function ToolEntry({ part }: ToolEntryProps) {
 
     return buildToolView(p, inlineDiff)
   }, [inlineDiff, isPending, result, stablePart])
+
+  const imageUrl = useShownToolImage(view.imageUrl)
 
   // Keep counts and saved disclosure intent, but never mount code while hidden.
   // Failed edits still expose their explanation.
@@ -532,7 +551,7 @@ function ToolEntry({ part }: ToolEntryProps) {
   const hasExpandableContent =
     !summaryOnly &&
     Boolean(
-      view.imageUrl ||
+      imageUrl ||
       showInlineDiff ||
       showDetail ||
       hasSearchHits ||
@@ -693,11 +712,7 @@ function ToolEntry({ part }: ToolEntryProps) {
           {part.toolName === 'terminal' && toolViewMode !== 'technical' && (
             <TerminalTranscript command={view.terminalCommand} exitCode={view.terminalExitCode} />
           )}
-          {view.imageUrl && (
-            <div className="max-w-72 overflow-hidden rounded-[0.25rem] border border-(--ui-stroke-tertiary)">
-              <MarkdownImage alt={copy.outputAlt} src={view.imageUrl} />
-            </div>
-          )}
+          {imageUrl && <ToolOutputImage alt={copy.outputAlt} src={imageUrl} />}
           {hasSearchHits && view.searchHits && (
             <div className="max-w-full text-xs leading-relaxed text-(--ui-text-secondary)">
               {view.searchQuery && (

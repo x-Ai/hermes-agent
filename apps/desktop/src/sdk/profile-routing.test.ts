@@ -32,6 +32,8 @@ vi.mock('@/store/session', async () => {
 
   return {
     $activeSessionId: atom(null),
+    // Read at import by the coding-status store, which the SDK's chat renderer exports reach.
+    $busy: atom(false),
     $connection: atom(null),
     $cronSessions: atom([]),
     $currentCwd: atom(''),
@@ -42,6 +44,7 @@ vi.mock('@/store/session', async () => {
     $selectedStoredSessionId: atom(null),
     $sessions: atom([]),
     $unreadFinishedSessionIds: atom([]),
+    $workspaceCwdOwner: atom(null),
     lineageAliases: (storedId: string) => [storedId],
     rememberedSessionProfile: (_sessions: unknown, _sessionId: null | string, activeProfile: null | string) =>
       (activeProfile ?? '').trim() || 'default',
@@ -50,7 +53,8 @@ vi.mock('@/store/session', async () => {
       session.id === storedSessionId || session._lineage_root_id === storedSessionId,
     sessionPinId: (session: LineageRow) => session._lineage_root_id ?? session.id,
     setSessionOwnerHint: vi.fn(),
-    setResumeExhaustedSessionId: vi.fn()
+    setResumeExhaustedSessionId: vi.fn(),
+    workspaceCwdBelongsToSelectedSession: () => true
   }
 })
 // The focused session is driven directly; everything else in session-focus

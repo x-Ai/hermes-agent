@@ -345,7 +345,7 @@ describe('startCanonicalRoomViewer', () => {
       thread_id: 't1',
       turn_id: 'turn-2'
     })
-    expect($groupLiveTraces.get()[`${KEY}::alpha`]?.steps.map(step => step.kind)).toEqual(['tool'])
+    expect($groupLiveTraces.get()[`${KEY}::alpha`]?.parts.map(part => part.type)).toEqual(['tool-call'])
     expect($groupChats.get()[KEY].turn?.name).toBe('alpha')
 
     const stateReads = () => calls.filter(([method]) => method === 'groups.state').length

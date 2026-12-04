@@ -20,6 +20,7 @@ import { setThemeCall } from '@/components/assistant-ui/theme-picker/args'
 import { ThemeTool } from '@/components/assistant-ui/theme-picker/theme-tool'
 import { AgentDeliveryNotice, deliveryTargetFromCommand } from '@/components/assistant-ui/thread/agent-delivery'
 import { TimelineTimestamp } from '@/components/assistant-ui/thread/timeline-timestamp'
+import { useTranscriptSurface } from '@/components/assistant-ui/thread/transcript-surface'
 import { DelegateTool } from '@/components/assistant-ui/tool/delegate'
 import { ToolFallback, ToolGroupSlot } from '@/components/assistant-ui/tool/fallback'
 import { parseMaybeObject, toolCallFailed } from '@/components/assistant-ui/tool/fallback-model'
@@ -52,11 +53,13 @@ const settledWithoutResult = ({ completedAt, result }: TimelineToolCallProps): b
 const ImageGenerateTool: FC<TimelineToolCallProps> = props => {
   const { args, completedAt, result, timestamp } = props
   const aspectRatio = typeof args?.aspect_ratio === 'string' ? args.aspect_ratio : undefined
+  const { previewOnly } = useTranscriptSurface()
 
   // The image card owns successful generations. Failed or malformed results
   // still need the normal tool row: it extracts the error text and gives the
   // user an honest, expandable failure rather than silently dropping the call.
-  if (settledWithoutResult(props) || (result !== undefined && !generatedImageFromResult(result))) {
+  // Another machine's image path is not a file here: the plain row names it.
+  if (previewOnly || settledWithoutResult(props) || (result !== undefined && !generatedImageFromResult(result))) {
     return <ToolFallback {...props} />
   }
 
@@ -211,6 +214,7 @@ const TimelineMarkdownText: FC<TimelineTextPartProps> = ({ completedAt, status, 
   const { locale, t } = useI18n()
   const { text } = useMessagePartText()
   const textDirection = useForcedTextDirection()
+  const { disableArtifacts, previewOnly } = useTranscriptSurface()
 
   // assistant-ui adds an empty continuation after a tool starts. It is not
   // prose yet and must not create paragraph spacing above pending approvals.
@@ -222,7 +226,9 @@ const TimelineMarkdownText: FC<TimelineTextPartProps> = ({ completedAt, status, 
     <>
       <TimelineTimestamp className="mb-0.5 block" completedAt={completedAt} timestamp={timestamp} />
       <MarkdownTextContent
+        disableArtifacts={disableArtifacts}
         isRunning={status.type === 'running'}
+        previewOnly={previewOnly}
         text={localizeAssistantTranscriptText(text, t.assistant.thread, locale)}
         textDirection={textDirection}
       />
@@ -458,6 +464,7 @@ const ReasoningTextPart: ReasoningMessagePartComponent = () => {
   // when a ChainOfThought component is registered).
   const showReasoning = useStore($showReasoning)
   const textDirection = useForcedTextDirection()
+  const { previewOnly } = useTranscriptSurface()
 
   if (!showReasoning) {
     return null
@@ -468,6 +475,7 @@ const ReasoningTextPart: ReasoningMessagePartComponent = () => {
       containerClassName="text-xs leading-snug text-muted-foreground/85"
       containerProps={{ 'data-slot': 'aui_reasoning-text' } as ComponentProps<'div'>}
       isRunning={status.type === 'running' || messageRunning}
+      previewOnly={previewOnly}
       scratchpad
       text={separateGluedReasoningBlocks(text.trimStart())}
       textDirection={textDirection}

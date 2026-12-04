@@ -1,17 +1,17 @@
 /**
  * `room.activity` frames (a watched canonical room's members at work, see
  * `tui_gateway/hosted_room_activity_feed.py`) turned into what the legacy room
- * already renders: the live trace box under the working line
+ * already renders: each working member's live activity at the end of the log
  * (`$groupLiveTraces`, through the same recorder the legacy turn poll feeds),
- * the per-member usage rows of the context chips, the finished trace a member
- * reply folds under its speaker line, and a transient "who is working now"
+ * the per-member usage rows of the context chips, the finished activity a
+ * member reply draws above its words, and a transient "who is working now"
  * between two polls of `groups.live`.
  */
 
 import { noteGroupSessionRuntime, recordGroupSessionUsageEvent } from './group-context-usage'
 import { groupMemberKey } from './group-membership'
-import { boundGroupTrace, type GroupTurnTrace } from './group-trace'
-import { $groupLiveTraces, type GroupLiveTraceRecorder, startGroupLiveTrace } from './group-trace-live'
+import { GROUP_HOSTED_TRACE_CHARS, type GroupTurnTrace } from './group-trace'
+import { finishedGroupTrace, type GroupLiveTraceRecorder, startGroupLiveTrace } from './group-trace-live'
 import type { GroupMember } from './types'
 
 export interface RoomActivityFrame {
@@ -40,10 +40,13 @@ interface LiveTurn {
 
 /** Activity kind → the session frame type the legacy recorder understands. */
 const FRAME_TYPE_BY_KIND: Record<string, string> = {
+  // The reply's tokens: not activity, but the first one settles the activity before it.
+  'message.delta': 'message.delta',
   'message.interim': 'message.interim',
   'reasoning.available': 'reasoning.available',
   'reasoning.delta': 'reasoning.delta',
   'tool.completed': 'tool.complete',
+  'tool.progress': 'tool.progress',
   'tool.started': 'tool.start'
 }
 
@@ -71,28 +74,40 @@ export function canonicalLiveTurn(group: string): { member: GroupMember; thread:
   return turn ? { member: turn.member, thread: turn.thread } : null
 }
 
+/** The member's live turn that `frame` belongs to, if one is recording. */
+function matchingLiveTurn(group: string, member: GroupMember, frame: RoomActivityFrame): LiveTurn | null {
+  const existing = liveTurns.get(group)?.get(groupMemberKey(member))
+
+  if (
+    !existing ||
+    existing.sessionId !== frame.session_id ||
+    (existing.turnId !== null && existing.turnId !== (frame.turn_id || null))
+  ) {
+    return null
+  }
+
+  existing.turnId = frame.turn_id || existing.turnId
+
+  return existing
+}
+
 function ensureLiveTurn(
   group: string,
   member: GroupMember,
   frame: RoomActivityFrame,
   hooks: RoomActivityHooks
 ): LiveTurn {
-  const byMember = liveTurns.get(group) || new Map<string, LiveTurn>()
-  const memberKey = groupMemberKey(member)
-  const existing = byMember.get(memberKey)
-  const thread = frame.thread_id || 'legacy'
+  const matched = matchingLiveTurn(group, member, frame)
 
-  if (
-    existing &&
-    existing.sessionId === frame.session_id &&
-    (existing.turnId === null || existing.turnId === (frame.turn_id || null))
-  ) {
-    existing.turnId = frame.turn_id || existing.turnId
-
-    return existing
+  if (matched) {
+    return matched
   }
 
-  existing?.recorder.stop()
+  const byMember = liveTurns.get(group) || new Map<string, LiveTurn>()
+  const memberKey = groupMemberKey(member)
+  const thread = frame.thread_id || 'legacy'
+
+  byMember.get(memberKey)?.recorder.stop()
   const handlers = new Map<string, Set<FrameHandler>>()
 
   const recorder = startGroupLiveTrace(group, member, thread, new Set([frame.session_id]), {
@@ -132,9 +147,9 @@ function finishLiveTurn(group: string, member: GroupMember, turnId: null | strin
     return
   }
 
-  const liveKey = `${group}::${memberKey}`
-  const steps = $groupLiveTraces.get()[liveKey]?.steps || []
-  const trace = boundGroupTrace(steps)
+  // The reply's words are its own log entry: its tokens only settle the activity, never join it.
+  // The projection is held in memory only: a hosted room's traces get the larger budget.
+  const trace = finishedGroupTrace(turn.recorder.id, turn.recorder.parts(), null, GROUP_HOSTED_TRACE_CHARS)
   const id = turnId || turn.turnId
 
   if (trace && id) {
@@ -194,9 +209,11 @@ export function handleRoomActivity(
     return
   }
 
-  const turn = ensureLiveTurn(group, member, frame, hooks)
+  // A reply token only settles a turn whose activity is showing; on its own it starts no turn.
+  const turn =
+    type === 'message.delta' ? matchingLiveTurn(group, member, frame) : ensureLiveTurn(group, member, frame, hooks)
 
-  for (const handler of turn.handlers.get(type) || []) {
+  for (const handler of turn?.handlers.get(type) || []) {
     handler({ payload: frame.payload, session_id: frame.session_id, type })
   }
 }

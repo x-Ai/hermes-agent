@@ -329,7 +329,8 @@ function toolResultMetadata(
   }
 }
 
-function completeOpenStreamParts(parts: ChatMessagePart[], completedAt: number): ChatMessagePart[] {
+/** Close the open text and reasoning parts: a tool call or a sealed reply is the boundary after them. */
+export function completeOpenStreamParts(parts: ChatMessagePart[], completedAt: number): ChatMessagePart[] {
   const next = parts.slice()
 
   for (let index = 0; index < next.length; index += 1) {

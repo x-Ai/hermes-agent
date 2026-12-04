@@ -6,6 +6,13 @@ import path from 'node:path'
 import { afterEach, expect, test, vi } from 'vitest'
 
 vi.mock('electron', () => ({ app: {}, ipcMain: {} }))
+// The journal runs under Node: the real SDK index also carries the chat's renderer, which needs a DOM.
+// The send module reaches the SDK only for these.
+vi.mock('@hermes/plugin-sdk', async () => ({
+  atom: (await import('nanostores')).atom,
+  randomUuid: (await import('@hermes/shared')).randomUuid,
+  usePluginI18n: () => (key: string) => key
+}))
 // Keep native implementation out of the renderer TypeScript project while
 // exercising the real atomic-file implementation in this Node fixture.
 const nativeModule = '../../../electron/prepared-submissions'

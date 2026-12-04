@@ -1,3 +1,4 @@
+import type { ChatMessagePart } from '@hermes/plugin-sdk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { runTimersInline } from './group-test-utils'
@@ -37,76 +38,109 @@ function gatewayStream() {
 }
 
 const MEMBER: GroupMember = { name: 'helper', title: '' }
+const OTHER: GroupMember = { name: 'scout', title: '' }
 const KEY = 'Room::helper'
 
-async function load() {
-  vi.resetModules()
+// One module generation for the whole file: the SDK mock survives `vi.resetModules()`, so a reset
+// would leave the test reading stores the mocked reducers never write. Each test clears them instead.
+const load = () => import('./group-trace-live')
 
-  return import('./group-trace-live')
-}
+const shape = (parts: ChatMessagePart[] | undefined) =>
+  (parts ?? []).map(part =>
+    part.type === 'tool-call' ? `tool:${part.toolName}` : `${part.type}:${'text' in part ? part.text : ''}`
+  )
+
+const toolCall = (parts: ChatMessagePart[] | undefined, id: string) =>
+  parts?.find(
+    (part): part is Extract<ChatMessagePart, { type: 'tool-call' }> =>
+      part.type === 'tool-call' && part.toolCallId === id
+  )
 
 beforeEach(() => {
   runTimersInline()
 })
 
-afterEach(() => {
+afterEach(async () => {
   vi.unstubAllGlobals()
+  const [{ $groupLiveTraces }, { $toolProgress }] = await Promise.all([load(), import('@/store/tool-progress')])
+
+  $groupLiveTraces.set({})
+  $toolProgress.set({})
 })
 
 describe('startGroupLiveTrace', () => {
-  it('assembles reasoning, tool and interim frames of the turn, ignoring other sessions', async () => {
+  it('reduces the turn’s frames into chat parts, a call live until its completion lands', async () => {
     const live = await load()
     const stream = gatewayStream()
-    const recorder = live.startGroupLiveTrace('Room', MEMBER, 't1', new Set(['rt-1']), stream)
+    live.startGroupLiveTrace('Room', MEMBER, 't1', new Set(['rt-1']), stream)
 
     stream.emit('reasoning.delta', 'rt-1', { text: 'Let me ' })
     stream.emit('reasoning.delta', 'rt-1', { text: 'look.' })
     stream.emit('reasoning.delta', 'rt-other', { text: 'NOT OURS' })
-    stream.emit('tool.start', 'rt-1', {
-      tool_id: 'c1',
-      name: 'read_file',
-      context: 'read a.ts',
-      args: { path: 'a.ts' }
-    })
+    stream.emit('tool.start', 'rt-1', { tool_id: 'c1', name: 'terminal', args: { command: 'go test' } })
 
     let entry = live.$groupLiveTraces.get()[KEY]
 
-    expect(entry?.steps).toEqual([
-      { kind: 'reasoning', text: 'Let me look.' },
-      { kind: 'tool', name: 'read_file', context: 'read a.ts', args: '{\n  "path": "a.ts"\n}' }
-    ])
-    // The tool has started and not finished: it is the running step.
-    expect(entry?.runningIndex).toBe(1)
+    expect(shape(entry?.parts)).toEqual(['reasoning:Let me look.', 'tool:terminal'])
+    expect(entry?.sessionId).toBe('rt-1')
+    expect(toolCall(entry?.parts, 'c1')?.result).toBeUndefined()
 
     stream.emit('tool.complete', 'rt-1', {
-      tool_id: 'c1',
-      name: 'read_file',
-      result: { success: true, output: 'line1\nline2' },
-      summary: 'read 2 lines in 0.1s'
+      duration_s: 0.4,
+      name: 'terminal',
+      result: JSON.stringify({ exit_code: 0, output: 'ok' }),
+      tool_id: 'c1'
     })
     stream.emit('message.interim', 'rt-1', { text: 'Checking one more thing.' })
-    // A completion whose start frame was gated off still lands as a step.
-    stream.emit('tool.complete', 'rt-1', { tool_id: 'c2', name: 'patch', result: { error: 'no such file' } })
 
     entry = live.$groupLiveTraces.get()[KEY]
 
-    expect(entry?.steps).toEqual([
-      { kind: 'reasoning', text: 'Let me look.' },
-      {
-        kind: 'tool',
-        name: 'read_file',
-        context: 'read a.ts',
-        args: '{\n  "path": "a.ts"\n}',
-        note: 'read 2 lines in 0.1s'
-      },
-      { kind: 'text', text: 'Checking one more thing.' },
-      { kind: 'tool', name: 'patch', failed: true, note: 'no such file' }
-    ])
-    expect(entry?.runningIndex).toBeNull()
-    expect(recorder.outcomes()).toEqual({
-      c1: { note: 'read 2 lines in 0.1s' },
-      c2: { failed: true, note: 'no such file' }
-    })
+    expect(shape(entry?.parts)).toEqual(['reasoning:Let me look.', 'tool:terminal', 'text:Checking one more thing.'])
+    expect(toolCall(entry?.parts, 'c1')).toMatchObject({ toolResultMetadata: { duration_s: 0.4 } })
+  })
+
+  it('keeps parallel members apart: each member’s frames build its own activity', async () => {
+    const live = await load()
+    const stream = gatewayStream()
+    live.startGroupLiveTrace('Room', MEMBER, 't1', new Set(['rt-1']), stream)
+    live.startGroupLiveTrace('Room', OTHER, 't1', new Set(['rt-2']), stream)
+
+    stream.emit('tool.start', 'rt-1', { tool_id: 'a', name: 'read_file', args: { path: 'a.go' } })
+    stream.emit('tool.start', 'rt-2', { tool_id: 'b', name: 'web_search', args: { query: 'hermes' } })
+    stream.emit('reasoning.delta', 'rt-2', { text: 'scout thinks' })
+
+    const all = live.$groupLiveTraces.get()
+
+    expect(shape(all['Room::helper']?.parts)).toEqual(['tool:read_file'])
+    expect(shape(all['Room::scout']?.parts)).toEqual(['tool:web_search', 'reasoning:scout thinks'])
+    expect(all['Room::helper']?.id).not.toBe(all['Room::scout']?.id)
+  })
+
+  it('settles the activity once the reply streams, as the chat’s settles once text follows it', async () => {
+    const live = await load()
+    const stream = gatewayStream()
+    const recorder = live.startGroupLiveTrace('Room', MEMBER, 't1', new Set(['rt-1']), stream)
+
+    // A reply token before any activity has nothing to settle, and is not a frame of the activity.
+    stream.emit('message.delta', 'rt-1', { text: 'Hi' })
+
+    expect(live.$groupLiveTraces.get()[KEY]).toBeUndefined()
+    expect(recorder.heardFrames()).toBe(false)
+
+    stream.emit('reasoning.delta', 'rt-1', { text: 'Thinking it over.' })
+
+    expect(live.$groupLiveTraces.get()[KEY]?.replying).toBe(false)
+
+    stream.emit('message.delta', 'rt-1', { text: 'The answer' })
+
+    expect(live.$groupLiveTraces.get()[KEY]?.replying).toBe(true)
+    expect(shape(live.$groupLiveTraces.get()[KEY]?.parts)).toEqual(['reasoning:Thinking it over.'])
+
+    // The model goes on to a tool: its words were interim, and the activity is live again.
+    stream.emit('message.interim', 'rt-1', { text: 'The answer' })
+    stream.emit('tool.start', 'rt-1', { tool_id: 'c1', name: 'terminal', args: { command: 'ls' } })
+
+    expect(live.$groupLiveTraces.get()[KEY]?.replying).toBe(false)
   })
 
   it('adopts the poll transcript only while no frame has arrived', async () => {
@@ -114,39 +148,59 @@ describe('startGroupLiveTrace', () => {
     const stream = gatewayStream()
     const recorder = live.startGroupLiveTrace('Room', MEMBER, 't1', new Set(['rt-1']), stream)
 
-    recorder.notePoll({ steps: [{ kind: 'tool', name: 'terminal', context: 'ls' }] })
+    const polled = [
+      { args: { command: 'ls' }, toolCallId: 'p1', toolName: 'terminal', type: 'tool-call' }
+    ] as ChatMessagePart[]
 
-    expect(live.$groupLiveTraces.get()[KEY]?.steps).toEqual([{ kind: 'tool', name: 'terminal', context: 'ls' }])
+    recorder.notePoll(polled)
+
+    expect(shape(live.$groupLiveTraces.get()[KEY]?.parts)).toEqual(['tool:terminal'])
+    expect(recorder.heardFrames()).toBe(false)
 
     // The stream speaks: it is the authoritative, ordered account from here on.
-    stream.emit('tool.start', 'rt-1', { tool_id: 'c9', name: 'web_search', context: 'search hermes' })
-    recorder.notePoll({ steps: [{ kind: 'tool', name: 'IGNORED' }] })
+    stream.emit('tool.start', 'rt-1', { tool_id: 'c9', name: 'web_search', args: { query: 'hermes' } })
+    recorder.notePoll(polled)
 
-    expect(live.$groupLiveTraces.get()[KEY]?.steps).toEqual([
-      { kind: 'tool', name: 'web_search', context: 'search hermes' }
-    ])
+    expect(shape(live.$groupLiveTraces.get()[KEY]?.parts)).toEqual(['tool:web_search'])
+    expect(recorder.heardFrames()).toBe(true)
   })
 
-  it('stop removes the entry, unsubscribes, and keeps the outcomes for the finished trace', async () => {
+  it('shows a call’s live progress on its session and retires it when the turn stops', async () => {
     const live = await load()
+    const { $toolProgress } = await import('@/store/tool-progress')
     const stream = gatewayStream()
     const recorder = live.startGroupLiveTrace('Room', MEMBER, 't1', new Set(['rt-1']), stream)
 
-    stream.emit('tool.start', 'rt-1', { tool_id: 'c1', name: 'read_file' })
-    stream.emit('tool.complete', 'rt-1', { tool_id: 'c1', name: 'read_file', summary: 'read 1 file' })
+    stream.emit('tool.start', 'rt-1', { tool_id: 'c1', name: 'mcp__meshy__refine' })
+    stream.emit('tool.progress', 'rt-1', { message: 'refining mesh', percent: 40, tool_id: 'c1' })
 
-    expect(live.$groupLiveTraces.get()[KEY]).toBeTruthy()
-    expect(stream.listening()).toBeGreaterThan(0)
+    expect(Object.values($toolProgress.get())).toEqual([{ message: 'refining mesh', percent: 40 }])
 
     recorder.stop()
 
+    expect($toolProgress.get()).toEqual({})
+  })
+
+  it('stop removes its own entry and unsubscribes; late frames are not resurrected', async () => {
+    const live = await load()
+    const stream = gatewayStream()
+    const first = live.startGroupLiveTrace('Room', MEMBER, 't1', new Set(['rt-1']), stream)
+
+    stream.emit('tool.start', 'rt-1', { tool_id: 'c1', name: 'read_file' })
+
+    const next = live.startGroupLiveTrace('Room', MEMBER, 't1', new Set(['rt-1b']), stream)
+
+    stream.emit('tool.start', 'rt-1b', { tool_id: 'c2', name: 'terminal' })
+    // The previous turn's stop lands after the next turn's first flush: that turn stays.
+    first.stop()
+
+    expect(shape(live.$groupLiveTraces.get()[KEY]?.parts)).toEqual(['tool:terminal'])
+
+    next.stop()
+    stream.emit('tool.start', 'rt-1b', { tool_id: 'c3', name: 'late' })
+
     expect(live.$groupLiveTraces.get()[KEY]).toBeUndefined()
     expect(stream.listening()).toBe(0)
-    expect(recorder.outcomes()).toEqual({ c1: { note: 'read 1 file' } })
-
-    // Late frames after the turn ended are not resurrected into the store.
-    stream.emit('tool.start', 'rt-1', { tool_id: 'c3', name: 'late' })
-    expect(live.$groupLiveTraces.get()[KEY]).toBeUndefined()
   })
 
   it('coalesces reasoning deltas into one repaint per tick', async () => {
@@ -166,7 +220,7 @@ describe('startGroupLiveTrace', () => {
 
       vi.advanceTimersByTime(200)
 
-      expect(live.$groupLiveTraces.get()[KEY]?.steps).toEqual([{ kind: 'reasoning', text: 'ab' }])
+      expect(shape(live.$groupLiveTraces.get()[KEY]?.parts)).toEqual(['reasoning:ab'])
     } finally {
       vi.useRealTimers()
     }
@@ -177,9 +231,9 @@ describe('startGroupLiveTrace', () => {
     // The scripted host has no onEvent, and no deps are injected.
     const recorder = live.startGroupLiveTrace('Room', MEMBER, 't1', new Set(['rt-1']))
 
-    recorder.notePoll({ steps: [{ kind: 'reasoning', text: 'from the transcript' }] })
+    recorder.notePoll([{ text: 'from the transcript', type: 'reasoning' }] as ChatMessagePart[])
 
-    expect(live.$groupLiveTraces.get()[KEY]?.steps).toEqual([{ kind: 'reasoning', text: 'from the transcript' }])
+    expect(shape(live.$groupLiveTraces.get()[KEY]?.parts)).toEqual(['reasoning:from the transcript'])
 
     recorder.stop()
 
@@ -187,24 +241,27 @@ describe('startGroupLiveTrace', () => {
   })
 })
 
-describe('groupToolOutcomeFromFrame', () => {
-  it('reads the gateway summary first, then an error, then the first output line', async () => {
-    const { groupToolOutcomeFromFrame } = await load()
+describe('finishedGroupTrace', () => {
+  it('keeps the turn’s id and activity, without the reply’s own words or a pass', async () => {
+    const { finishedGroupTrace } = await load()
 
-    expect(groupToolOutcomeFromFrame({ summary: 'ran in 2s', result: { output: 'ignored' } })).toEqual({
-      note: 'ran in 2s'
-    })
-    expect(groupToolOutcomeFromFrame({ result: { success: false, error: 'boom' } })).toEqual({
-      failed: true,
-      note: 'boom'
-    })
-    expect(groupToolOutcomeFromFrame({ result: { output: 'first line\nsecond' } })).toEqual({ note: 'first line' })
-    expect(groupToolOutcomeFromFrame({ result: 'plain text result\nmore' })).toEqual({ note: 'plain text result' })
-  })
+    const parts = [
+      { text: 'thinking', type: 'reasoning' },
+      { text: '(pass)', type: 'text' },
+      { args: { command: 'ls' }, toolCallId: 'c1', toolName: 'terminal', type: 'tool-call' },
+      { text: 'The  answer.', type: 'text' }
+    ] as ChatMessagePart[]
 
-  it('does not call a successful result failed because it carries an error field', async () => {
-    const { groupToolOutcomeFromFrame } = await load()
+    const trace = finishedGroupTrace('group-activity:1', parts, 'The answer.')
 
-    expect(groupToolOutcomeFromFrame({ result: { success: true, error: '', output: 'ok' } })).toEqual({ note: 'ok' })
+    expect(trace?.id).toBe('group-activity:1')
+    expect(shape(trace?.parts)).toEqual(['reasoning:thinking', 'tool:terminal'])
+    expect(
+      finishedGroupTrace(
+        'group-activity:2',
+        [{ text: 'The answer.', type: 'text' }] as ChatMessagePart[],
+        'The answer.'
+      )
+    ).toBeNull()
   })
 })
