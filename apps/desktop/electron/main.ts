@@ -72,7 +72,8 @@ import {
 } from './api-transport'
 import { appIconCandidates, resolveAppIcon, shouldOverrideDockIcon } from './app-icon'
 import { stageAppInstallerFile } from './app-installer-file'
-import { appMenuCopy, type AppMenuLocale, resolveAppMenuLocale } from './app-menu-copy'
+import { createAppLocaleStore } from './app-locale'
+import { appMenuCopy, resolveAppMenuLocale } from './app-menu-copy'
 import { createAppRelauncher, relaunchApp } from './app-relaunch'
 import {
   appVersionInfo,
@@ -527,6 +528,7 @@ import {
   quitPromptFor,
   shouldGuardWindowClose
 } from './quit-guard'
+import { quitGuardCopy } from './quit-guard-copy'
 import {
   backendQuitNeedsWait,
   backendTeardownOptions,
@@ -3395,36 +3397,17 @@ function writeZoomState(zoomLevel) {
   }
 }
 
-// The language the renderer last announced for the native menus (application,
-// Window, tray), kept so the first menu of the next launch already matches the
-// window about to appear; before any announcement the OS locale decides.
-const APP_MENU_LOCALE_PATH = path.join(app.getPath('userData'), 'app-locale.json')
+// The language the renderer renders (app-locale.ts), for the native menus and the quit confirmation.
+const appLocale = createAppLocaleStore({
+  file: path.join(app.getPath('userData'), 'app-locale.json'),
+  log: rememberLog,
+  osLocale: () => app.getLocale(),
+  write: writeFileAtomic
+})
 
-let appMenuLocale: AppMenuLocale | null = null
+const currentAppMenuLocale = () => resolveAppMenuLocale(appLocale.current())
+
 let applicationMenuInstalled = false
-
-function currentAppMenuLocale(): AppMenuLocale {
-  if (appMenuLocale) {
-    return appMenuLocale
-  }
-
-  try {
-    appMenuLocale = resolveAppMenuLocale(JSON.parse(fs.readFileSync(APP_MENU_LOCALE_PATH, 'utf8'))?.locale)
-  } catch {
-    appMenuLocale = resolveAppMenuLocale(app.getLocale())
-  }
-
-  return appMenuLocale
-}
-
-function writeAppMenuLocale(locale: AppMenuLocale) {
-  try {
-    fs.mkdirSync(path.dirname(APP_MENU_LOCALE_PATH), { recursive: true })
-    writeFileAtomic(APP_MENU_LOCALE_PATH, JSON.stringify({ locale }, null, 2))
-  } catch (error) {
-    rememberLog(`[menu] locale persist failed: ${error?.message || error}`)
-  }
-}
 
 // Match the backend's source resolution but bias toward a real git checkout.
 // Dev → SOURCE_REPO_ROOT. Packaged/CLI install → ACTIVE_HERMES_ROOT.
@@ -16118,14 +16101,9 @@ ipcMain.on('hermes:native-theme', (_event, mode) => {
 // The language the renderer renders drives the native application, Window and
 // tray menus, which Electron never localizes on its own.
 ipcMain.on('hermes:app-locale', (_event, locale) => {
-  const next = resolveAppMenuLocale(locale)
-
-  if (next === currentAppMenuLocale()) {
+  if (!appLocale.announce(locale)) {
     return
   }
-
-  appMenuLocale = next
-  writeAppMenuLocale(next)
 
   if (IS_MAC && applicationMenuInstalled) {
     Menu.setApplicationMenu(buildApplicationMenu())
@@ -17547,7 +17525,7 @@ function heldQuitForActiveWork(event: Electron.Event): boolean {
   // before the guard runs), so merge in the last summary any renderer sent.
   const work = mergeActiveWork([...activeWorkByWebContents.values(), lastActiveWorkSeen])
 
-  const prompt = quitPromptFor(work, isQuittingForHandoff, quitStopsBackendWork())
+  const prompt = quitPromptFor(work, isQuittingForHandoff, quitStopsBackendWork(), quitGuardCopy(appLocale.current()))
 
   // A tray quit with live work still needs the ordinary visible confirmation.
   if (prompt && minimizeToTray.status().available) {

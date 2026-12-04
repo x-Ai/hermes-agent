@@ -10,6 +10,8 @@
 // running after the app quits, exactly like a remote URL or Hermes Cloud
 // backend, so those prompts say so instead of warning about lost work (#79579).
 
+import { QUIT_GUARD_COPY, type QuitGuardCopy } from './quit-guard-copy'
+
 const MAX_LISTED = 4
 
 export interface ActiveWork {
@@ -94,12 +96,14 @@ export function backendOwnedByApp({ ownedBackendCount, primaryRouteKind }: Backe
  * would strand the detached script waiting on a PID that never exits.
  *
  * `backendOwned` (see backendOwnedByApp) picks the copy: an owned backend dies
- * with the app, a remote/cloud one keeps working after it closes.
+ * with the app, a remote/cloud one keeps working after it closes. `copy` is the
+ * table for the language the renderer renders (quit-guard-copy.ts).
  */
 export function quitPromptFor(
   work: ActiveWork,
   quittingForHandoff: boolean,
-  backendOwned: boolean = true
+  backendOwned: boolean = true,
+  copy: QuitGuardCopy = QUIT_GUARD_COPY.en
 ): null | QuitPrompt {
   if (quittingForHandoff || work.count < 1) {
     return null
@@ -110,22 +114,16 @@ export function quitPromptFor(
   const lines = listed.map(title => `• ${title}`)
 
   if (remaining > 0) {
-    lines.push(remaining === 1 ? '• 1 more' : `• ${remaining} more`)
+    lines.push(`• ${copy.more(remaining)}`)
   }
 
   return {
-    buttons: backendOwned ? ['Keep Running', 'Quit Anyway'] : ['Cancel', 'Quit'],
-    detail: [
-      lines.join('\n'),
-      lines.length > 0 ? '' : null,
-      backendOwned
-        ? 'Quitting stops the agent mid-turn. Any work it has not finished writing is lost.'
-        : 'The agent keeps running on the gateway. Quitting only closes Hermes on this computer; reconnect later to see the results.'
-    ]
+    buttons: backendOwned ? copy.ownedButtons : copy.attachedButtons,
+    detail: [lines.join('\n'), lines.length > 0 ? '' : null, backendOwned ? copy.ownedDetail : copy.attachedDetail]
       .filter(line => line !== null)
       .join('\n')
       .trim(),
-    message: work.count === 1 ? 'Hermes is still working on 1 chat.' : `Hermes is still working on ${work.count} chats.`
+    message: copy.working(work.count)
   }
 }
 

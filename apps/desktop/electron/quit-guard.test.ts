@@ -10,6 +10,7 @@ import {
   quitPromptFor,
   shouldGuardWindowClose
 } from './quit-guard'
+import { QUIT_GUARD_COPY } from './quit-guard-copy'
 
 test('normalizeActiveWork drops junk and keeps the count at least the title count', () => {
   assert.deepEqual(normalizeActiveWork(null), { count: 0, titles: [] })
@@ -104,6 +105,18 @@ for (const primaryRouteKind of [null, 'remote', 'cloud'] as const) {
     assert.notDeepEqual(prompt.buttons, ['Keep Running', 'Quit Anyway'])
   })
 }
+
+test('quitPromptFor speaks the language the renderer announced', () => {
+  // One titled chat and one untitled, on the local gateway: the dialog a zh user quits through.
+  const prompt = quitPromptFor({ count: 2, titles: ['Fix login'] }, false, false, QUIT_GUARD_COPY.zh)
+
+  assert.deepEqual(prompt, {
+    buttons: ['取消', '退出'],
+    detail:
+      '• Fix login\n• 还有 1 个\n\n智能体会继续在网关上运行，退出只会关闭这台电脑上的 Hermes，稍后重新连接即可查看结果',
+    message: 'Hermes 仍在处理 2 个对话'
+  })
+})
 
 // -- shouldGuardWindowClose -------------------------------------------------
 
