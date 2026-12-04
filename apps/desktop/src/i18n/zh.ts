@@ -6171,52 +6171,52 @@ export const zhOverrides = {
         provider_policy_blocked: {
           title: (provider, model) => `${provider} 设置阻止了 ${model || '此模型'}`,
           body: provider =>
-            `你的 ${provider} 隐私设置排除了此模型的所有端点。请在 ${provider} 上更改设置，或选择其他模型。`
+            `你的 ${provider} 隐私设置排除了此模型的所有端点，请在 ${provider} 上更改设置，或选择其他模型`
         },
         content_policy_blocked: {
           title: provider => `${provider} 拒绝了此消息`,
-          body: provider => `${provider} 的安全过滤器拒绝了它。请修改消息后重新发送。`
+          body: provider => `${provider} 的安全过滤器拒绝了它，请修改消息后重新发送`
         },
         format_error: {
           title: provider => `${provider} 拒绝了此请求`,
-          body: provider => `${provider} 无法接受此对话的结构。请切换服务商；若问题持续，请新建聊天。`
+          body: provider => `${provider} 无法接受此对话的结构，请切换服务商，若问题持续，请新建聊天`
         },
         invalid_response: {
           title: '无法读取回复',
-          body: provider => `${provider} 返回了空的或损坏的回复。请稍后重试。`
+          body: provider => `${provider} 返回了空的或损坏的回复，请稍后重试`
         },
         empty_response: {
           title: '未能获得回复',
-          body: provider => `${provider} 没有为此消息返回内容。请稍后重试。`
+          body: provider => `${provider} 没有为此消息返回内容，请稍后重试`
         },
         rate_limit: {
           title: provider => `${provider} 当前繁忙`,
-          body: provider => `你已达到 ${provider} 的速率限制。请稍等片刻后重试。`
+          body: provider => `你已达到 ${provider} 的速率限制，请稍等片刻后重试`
         },
         upstream_rate_limit: {
           title: (_provider, model) => `${model || '此模型'} 当前繁忙`,
           body: (provider, model) =>
-            `${model || '此模型'} 在 ${provider} 的上游受到速率限制，与你的账户无关。请稍后重试。`
+            `${model || '此模型'} 在 ${provider} 的上游受到速率限制，与你的账户无关，请稍后重试`
         },
         overloaded: {
           title: provider => `${provider} 当前繁忙`,
-          body: provider => `${provider} 负载过高，无法处理此请求。请稍后重试。`
+          body: provider => `${provider} 负载过高，无法处理此请求，请稍后重试`
         },
         server_error: {
           title: provider => `${provider} 出现问题`,
-          body: provider => `${provider} 返回了服务器错误。请稍后重试。`
+          body: provider => `${provider} 返回了服务器错误，请稍后重试`
         },
         timeout: {
           title: provider => `无法连接 ${provider}`,
-          body: provider => `Hermes 无法连接到 ${provider}。请检查网络连接后重试。`
+          body: provider => `Hermes 无法连接到 ${provider}，请检查网络连接后重试`
         },
         ssl_cert_verification: {
           title: provider => `无法验证 ${provider} 的连接`,
-          body: provider => `代理或过时的证书存储阻止了与 ${provider} 的安全连接。设置指南介绍了修复方法。`
+          body: provider => `代理或过时的证书存储阻止了与 ${provider} 的安全连接，设置指南介绍了修复方法`
         },
         usage_window: {
           title: '包含用量已用完',
-          body: '你的方案包含的用量已用完，将在重置后恢复。在 /billing topup 中添加额度即可继续'
+          body: '你的方案包含的用量已用完，将在重置后恢复，在 /billing topup 中添加额度即可继续'
         },
         SESSION_OWNER_BUSY: {
           title: 'Hermes 正在此对话中忙碌',
