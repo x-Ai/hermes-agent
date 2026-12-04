@@ -10,6 +10,8 @@ from collections.abc import Mapping
 import functools
 from typing import Any, Optional
 
+from agent.auxiliary_client_probe import _AuxProbeClientStub
+
 _SCHEMES = ("bearer", "x-api-key")
 
 
@@ -94,7 +96,9 @@ def accept_omitted_bearer(client: Any) -> Any:
     request, so a client built from :func:`auth_scheme_default_headers` raised ``TypeError`` before
     sending anything. The client-level omission is the same deliberate choice made once (the key
     rides in ``x-api-key``); the class switch keeps it across ``copy()`` / ``with_options()``.
-    Any other client (or a test double) is returned unchanged."""
-    if _omits_bearer(getattr(client, "_custom_headers", None)):
+    Any other client (or a test double) is returned unchanged, the ``aux_probe_mode`` stand-in
+    included: an availability check sends nothing through it, and it raises on every attribute it
+    was not built with."""
+    if not isinstance(client, _AuxProbeClientStub) and _omits_bearer(getattr(client, "_custom_headers", None)):
         client.__class__ = _bearer_optional(type(client))
     return client
