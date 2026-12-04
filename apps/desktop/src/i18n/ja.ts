@@ -2232,7 +2232,22 @@ export const jaOverrides = {
         waitingApproval: '承認を待機中…',
         grantFailed: '権限をリクエストできませんでした',
         approveTitle: 'システム設定で承認してください',
-        approveMessage: 'macOS に CuaDriver に帰属する権限ダイアログが表示されます。承認後、ここに戻ってください。'
+        approveMessage: 'macOS に CuaDriver に帰属する権限ダイアログが表示されます。承認後、ここに戻ってください。',
+        checkLabels: {
+          binary: 'バイナリ',
+          'install dir': 'インストール先',
+          'home dir': 'ホームディレクトリ',
+          telemetry: 'テレメトリ',
+          'legacy LaunchAgent': '旧 LaunchAgent',
+          'legacy update script': '旧アップデートスクリプト',
+          'TCC + cdhash report': 'TCC と cdhash のレポート',
+          'duplicate copies': '重複コピー',
+          'permission rows': '権限の登録'
+        },
+        checkMessages: {
+          duplicateCopies:
+            'macOS は {app} の別のコピーを {count} 個認識しています。{path} ではなく、そのいずれかを起動したり、権限をそちらに結び付けたりすることがあります。'
+        }
       },
       browserRealProfile: {
         label: '実際のブラウザプロファイルを使用',

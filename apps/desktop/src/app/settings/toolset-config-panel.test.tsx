@@ -188,6 +188,19 @@ describe('localizedModelDescription', () => {
     // English (no tokens) is untouched.
     expect(localizedModelDescription(compact, {}, {}, {})).toBe(compact.strengths)
   })
+
+  it('gives a model id two providers share each provider its own description', () => {
+    const zh = TRANSLATIONS.zh.settings.toolsets
+
+    // OpenRouter and DeepInfra both list google/veo-3.1, with different English.
+    const describeRow = (strengths: string) =>
+      localizedModelDescription({ id: 'google/veo-3.1', strengths }, zh.modelDescriptions, zh.tagCopy, tokens)
+
+    expect(describeRow('4-8s, 720p/1080p/4K, audio, i2v')).toBe('4–8 秒，720p/1080p/4K，音频，图生视频')
+    expect(describeRow('Veo 3.1 is the latest text-to-video model from Google that generates high-fideli')).toContain(
+      '文生视频'
+    )
+  })
 })
 
 describe('ToolsetConfigPanel', () => {

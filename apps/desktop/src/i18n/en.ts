@@ -2548,7 +2548,9 @@ export const en: Translations = {
         waitingApproval: 'Waiting for approval…',
         grantFailed: 'Could not request permissions',
         approveTitle: 'Approve in System Settings',
-        approveMessage: 'macOS will show a permission dialog attributed to CuaDriver. Approve it, then return here.'
+        approveMessage: 'macOS will show a permission dialog attributed to CuaDriver. Approve it, then return here.',
+        checkLabels: {},
+        checkMessages: {}
       },
       browserRealProfile: {
         label: 'Use My Real Browser Profile',

@@ -153,7 +153,24 @@ export const zhToolsetTagCopy: ToolsetsCopy['tagCopy'] = {
   'LTX 2.3/2.5, Pixverse, Seedance 2.0/2.5/Mini, Veo 3.1, MiniMax H3, FLUX 3, Kling 3.0/4K/O3, Wan 3.0, Happy Horse, Grok Imagine, Gemini Omni — text-to-video & image-to-video':
     'LTX 2.3/2.5、Pixverse、Seedance 2.0/2.5/Mini、Veo 3.1、MiniMax H3、FLUX 3、Kling 3.0/4K/O3、Wan 3.0、Happy Horse、Grok Imagine、Gemini Omni — 文生视频与图生视频',
   'Veo 3.1, Sora 2 Pro, Kling 3, Seedance 2, Wan 3, Hailuo 3, Grok Imagine & more — live catalog; text-to-video, image-to-video & reference-to-video; uses OPENROUTER_API_KEY':
-    'Veo 3.1、Sora 2 Pro、Kling 3、Seedance 2、Wan 3、Hailuo 3、Grok Imagine 等 — 实时目录，支持文生视频、图生视频与参考生视频，需要 OPENROUTER_API_KEY'
+    'Veo 3.1、Sora 2 Pro、Kling 3、Seedance 2、Wan 3、Hailuo 3、Grok Imagine 等 — 实时目录，支持文生视频、图生视频与参考生视频，需要 OPENROUTER_API_KEY',
+  'LTX 2.3/2.5, Pixverse, Seedance 2.0/2.5/Mini, Veo 3.1, MiniMax H3, FLUX 3, Kling 3.0/4K/O3, Wan 2.7/3.0, Happy Horse, Grok Imagine, Gemini Omni — text-to-video & image-to-video':
+    'LTX 2.3/2.5、Pixverse、Seedance 2.0/2.5/Mini、Veo 3.1、MiniMax H3、FLUX 3、Kling 3.0/4K/O3、Wan 2.7/3.0、Happy Horse、Grok Imagine、Gemini Omni — 文生视频与图生视频',
+  'Krea 3 — generates and edits images ($0.03 at 1K, $0.06 at 2K) — and Krea 2 Medium ($0.03), Large ($0.06), Medium Turbo ($0.015) with style transfer and moodboards. Direct key or managed Nous Subscription gateway.':
+    'Krea 3 — 生成与编辑图像（1K $0.03，2K $0.06）— 以及 Krea 2 Medium ($0.03)、Large ($0.06)、Medium Turbo ($0.015)，支持风格迁移与情绪板，可直连密钥或经托管 Nous 订阅网关',
+  'Managed image generation (FAL, Krea 3 and Krea 2, Nous Portal models) billed to your subscription':
+    '托管图像生成（FAL、Krea 3 与 Krea 2、Nous Portal 模型），费用计入你的订阅',
+  'Fast, reliable fallback with good layout adherence': '快速可靠的备用模型，布局遵循能力良好',
+  'Highest fidelity; best prompt adherence; slower on OpenRouter':
+    '保真度最高、提示词遵循能力最佳，经 OpenRouter 使用时速度较慢',
+  'Gemini image family, sub-2s, 14 aspect ratios incl. extreme':
+    'Gemini 图像系列，不到 2 秒，支持 14 种含极端比例的宽高比',
+  'Nano Banana 2 Lite enables high speed image generation a reality, while keeping the high quality editing of Nano Banana.':
+    '高速生成图像，同时保留 Nano Banana 的高质量编辑能力',
+  'Nano Banana Pro (Gemini 3 Pro Image) is designed to tackle the most challenging image generation by incorporating state-of-the-art reasoning capabilities. It is the best model for complex and multi-turn image generation and editing.':
+    'Nano Banana Pro（Gemini 3 Pro Image）融合先进推理能力，可应对最具挑战性的图像生成，最适合复杂、多轮的图像生成与编辑',
+  'Veo 3.1 is the latest text-to-video model from Google that generates high-fideli':
+    'Google 最新文生视频模型，可由简单提示词生成带同步音频的高保真电影级视频'
 }
 
 export const zhModelLabels: ToolsetsCopy['modelLabels'] = {
@@ -204,7 +221,8 @@ export const zhModelSpeeds: ToolsetsCopy['modelSpeeds'] = {
   '~120-300s': '约 120–300 秒',
   '~2min': '约 2 分钟',
   '<2s': '少于 2 秒',
-  '~5-20s': '约 5–20 秒'
+  '~5-20s': '约 5–20 秒',
+  '~5s (1K) / ~40s (2K, high thinking)': '约 5 秒（1K）/ 约 40 秒（2K，深度思考）'
 }
 
 export const zhModelDescriptions: ToolsetsCopy['modelDescriptions'] = {
@@ -232,7 +250,6 @@ export const zhModelDescriptions: ToolsetsCopy['modelDescriptions'] = {
   'ideogram/v4/fast': '通过 rendering_speed 提供 Ideogram V4 多档质量',
   'alibaba/qwen-image-3/text-to-image': '复杂中英文字渲染，分辨率可由提示词控制',
   'microsoft/mai-image-2.5-pro': '微软旗舰模型，适合主视觉与精确排版',
-  'google/nano-banana-2-lite': 'Gemini 图像系列，不到 2 秒，支持 14 种含极端比例的宽高比',
   'fal-ai/recraft/v4.1/text-to-image': '以设计为先的栅格图像，适合品牌系统与编辑设计',
   'openai/gpt-image-2.5/flare/text-to-image': '日常创作，自然光影与纹理',
   'openai/gpt-image-2.5/sunburst/text-to-image': '精细编辑，主体与构图保持一致',
@@ -249,8 +266,6 @@ export const zhModelDescriptions: ToolsetsCopy['modelDescriptions'] = {
   'gpt-image-2.5-sunburst-high': '适合精细图像生成与编辑',
   'gpt-image-2.5-sunburst-xhigh': '适合精细图像生成与编辑',
   'gpt-image-2.5-sunburst-max': '适合精细图像生成与编辑',
-  'openai/gpt-5.4-image-2': '保真度最高、提示词遵循能力最佳，经 OpenRouter 使用时速度较慢',
-  'google/gemini-3-pro-image': '快速可靠的备用模型，布局遵循能力良好',
   'google/gemini-3.1-flash-lite-image': '价格低、速度快，支持 14 种精确宽高比和 14 张参考图',
   'google/gemini-3.1-flash-image': '宽高比与 Lite 相同，另支持分辨率控制（512/1K/2K/4K）',
   'openai/gpt-image-2': '编辑保真度最佳，最多 16 张参考图，提示词遵循能力最强',
@@ -274,9 +289,9 @@ export const zhModelDescriptions: ToolsetsCopy['modelDescriptions'] = {
   'minimax-h3-max': 'FAL 后训练的 MiniMax H3，质量、提示词遵循与美感表现顶尖，数秒内生成 768p、5–15 秒视频',
   'flux-3': 'Black Forest Labs 前沿视频模型，原生音频，5–20 秒，支持 8 种宽高比',
   'grok-imagine-1.5': 'xAI，快速生成带音频的风格化视频，1–15 秒，每秒成本低',
-  'gemini-omni-flash': 'Google，图生视频，支持音频与符合物理规律的运动，3–10 秒',
+  'gemini-omni-flash': 'Google，文生视频与图生视频，原生音频，符合物理规律的运动，最高 4K，3–10 秒',
   'kling-v3-4k': '4K 输出，原生中英文音频，3–15 秒',
-  'happy-horse': '阿里巴巴，新模型，公开文档较少，采用保守默认设置',
+  'happy-horse': '阿里巴巴旗舰模型，1080p，原生音频与多语言口型同步，3–15 秒，支持 9 种宽高比',
   'grok-imagine-video': '支持文生视频，同时兼容旧版图生视频流程',
   'grok-imagine-video-1.5': 'xAI 最新图生视频模型',
   'black-forest-labs/FLUX-1-schnell': '120 亿参数的蒸馏流模型，可在 1–4 步内快速生成高质量图像，提示词遵循能力强',
@@ -318,8 +333,6 @@ export const zhModelDescriptions: ToolsetsCopy['modelDescriptions'] = {
   'nvidia/Cosmos3-Nano': '统一理解与生成的世界基础模型，通过推理器与生成器共享潜在表示，生成写实且时间一致的模拟',
   'Pixverse/Pixverse-T2V-HD': 'PixVerse 1080p 高保真模式，显著提升锐度、清晰度与细节，适合精致的专业项目',
   'Pixverse/Pixverse-T2V': 'PixVerse 720p 快速可靠模式，适合预览和社交媒体内容，优先保障生成速度',
-  'google/veo-3.1-fast': 'Google 最新文生视频模型，可由简单提示词生成带同步音频的高保真电影级视频',
-  'google/veo-3.1': 'Google 最新文生视频模型，可由简单提示词生成带同步音频的高保真电影级视频',
   'fal-ai/kling-image/v3/text-to-image': '快手，写实细节出色，原生 2K 价格低廉，宽高比选择丰富',
   'meta/muse-image/text-to-image': 'Meta，写实与文字排版兼顾，价格亲民',
   'Bria/remove_background_guided':
@@ -333,7 +346,22 @@ export const zhModelDescriptions: ToolsetsCopy['modelDescriptions'] = {
   'kling-v3-pro': 'Kling 3.0 最高画质档，电影级运动，原生音频，3–15 秒',
   'kling-o3': '快手前沿模型，原生多镜头叙事，可选音频，3–15 秒',
   'wan-3.0': '阿里巴巴最新一代，2–30 秒片段，原生音频，最高 1080p，支持口型同步',
-  'wan-3.0-prime': '阿里巴巴高级档，迭代更快、保真度更高，2–30 秒，原生音频'
+  'wan-3.0-prime': '阿里巴巴高级档，迭代更快、保真度更高，2–30 秒，原生音频',
+  'openai/gpt-image-2.6/flare/text-to-image': 'OpenAI 最新图像模型，适合日常创作与编辑',
+  'openai/gpt-image-2.6/sunburst/text-to-image': 'OpenAI 最新图像模型，擅长精细编辑并保持一致',
+  'krea-3': '按指令生成图像或编辑现有图像，保持产品、角色、标志与文字一致',
+  'x-ai/grok-imagine-image-2.0': '写实效果出色，支持最丰富的特殊宽高比（9:19.5、20:9、2:1 等），1K/2K，低/中质量档',
+  'Bria/fibo-2.0':
+    'Bria 最新的原生 JSON 文生图模型 FIBO 2.0，接替 FIBO 1.0 与 1.5，可用结构化提示词控制光线、构图与相机，仅使用授权数据训练，可安全商用',
+  'Lightricks/LTX-2.3-Pro':
+    'Lightricks 更高保真的 LTX-2.3 模型，可由文本或首帧生成横屏或竖屏视频，最高 4K、24–50 fps，带同步音频，片段时长 6、8 或 10 秒',
+  'Lightricks/LTX-2.3-Fast':
+    'Lightricks 成本最低的视频模型，可由文本或首帧生成横屏或竖屏视频，最高 4K、24–50 fps，带同步音频，片段最长 20 秒',
+  'Lightricks/LTX-2.5-Pro':
+    'Lightricks 更高保真的 LTX-2.5 模型，可由文本或首帧生成 16:9、9:16、1:1、3:2 或 2:3 视频，最高 4K、24–50 fps，带同步音频与原生多镜头，片段时长 6、8 或 10 秒',
+  'Lightricks/LTX-2.5-Fast':
+    'Lightricks 速度优化的 LTX-2.5 模型，可由文本或首帧生成 16:9、9:16、1:1、3:2 或 2:3 视频，最高 4K、24–50 fps，带同步音频与原生多镜头，片段最长 20 秒',
+  'wan-2.7': '阿里巴巴，1080p，自动生成音频，支持多镜头提示词，2–15 秒'
 }
 
 export const zhModelPrices: ToolsetsCopy['modelPrices'] = {
@@ -429,7 +457,12 @@ export const zhModelPrices: ToolsetsCopy['modelPrices'] = {
   'kling-v3-pro': '高级',
   'kling-o3': '高级',
   'wan-3.0': '高级',
-  'wan-3.0-prime': '高级'
+  'wan-3.0-prime': '高级',
+  'openai/gpt-image-2.6/flare/text-to-image': '按 Token 计费',
+  'openai/gpt-image-2.6/sunburst/text-to-image': '按 Token 计费',
+  'krea-3': '$0.03（1K）/ $0.06（2K），每张参考图 +$0.02（1K）或 $0.07（2K），深度思考 +$0.02',
+  'Bria/fibo-2.0': '$0.0400/张图',
+  'wan-2.7': '高级'
 }
 
 export const zhModelStrengthTokens: ToolsetsCopy['modelStrengthTokens'] = {

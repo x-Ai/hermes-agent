@@ -8,6 +8,7 @@ import { upsertDesktopActionTask } from '@/store/activity'
 import { notify, notifyError } from '@/store/notifications'
 import type { ComputerUseStatus } from '@/types/hermes'
 
+import { localizedCheckLabel, localizedCheckMessage } from './computer-use-checks'
 import { Pill } from './primitives'
 
 interface ComputerUsePanelProps {
@@ -202,7 +203,7 @@ export function ComputerUsePanel({ onConfiguredChange }: ComputerUsePanelProps) 
       {failingChecks.map(c => (
         <p className="px-1 text-[0.7rem] text-muted-foreground" key={c.label}>
           <AlertTriangle className="mr-1 inline size-3" />
-          {c.label}: {c.message}
+          {localizedCheckLabel(c.label, copy)}: {localizedCheckMessage(c.message, copy)}
         </p>
       ))}
 

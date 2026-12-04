@@ -148,7 +148,24 @@ export const zhHantToolsetTagCopy: ToolsetsCopy['tagCopy'] = {
   'Zig headless browser spawned by Hermes, text-only (no screenshots)':
     '由 Hermes 啟動的 Zig 無頭瀏覽器，僅支援文字（不支援截圖）',
   "A2A (Agent-to-Agent) protocol v1.0 support for Hermes Agent — both directions of the open Linux Foundation standard for inter-agent communication. OUTBOUND (client tools): a2a_discover, a2a_call, a2a_list, a2a_history, and a2a_orchestrate let the agent fetch another agent's Agent Card and send it tasks over JSON-RPC — works with any A2A-compliant peer (Hermes, LangChain, CrewAI, Google ADK, OpenClaw, ...). INBOUND (platform adapter): exposes Hermes as an A2A-discoverable agent. An Agent Card is served at /.well-known/agent-card.json (v1.0 canonical path; legacy agent.json also answers) and incoming tasks are routed into the agent's live gateway session like any other platform — so the agent that replies is the same one talking to its user, with full memory and context, not a throwaway clone. Security is on by default: no bearer Token configured => localhost-only bind. Inbound task text passes through prompt-injection filters; outbound text is scrubbed of credential-shaped strings; every exchange is audit-logged and persisted to disk outside the context-compaction pipeline so conversations survive compaction and restarts. Pure stdlib transport (http.server + urllib) — no a2a-sdk dependency required.":
-    'A2A（Agent-to-Agent，代理間協定）v1.0 支援 Hermes Agent——實現 Linux 基金會開放標準的雙向代理間通訊。OUTBOUND（用戶端工具）：a2a_discover、a2a_call、a2a_list、a2a_history 和 a2a_orchestrate 讓代理取得其他代理的 Agent Card 並透過 JSON-RPC 傳送任務——相容任何 A2A 相容節點（Hermes、LangChain、CrewAI、Google ADK、OpenClaw 等）。INBOUND（平台轉接器）：將 Hermes 公開為可被 A2A 探索的代理。Agent Card 在 /.well-known/agent-card.json 提供（v1.0 規範路徑，舊版 agent.json 也支援），傳入任務會被路由到代理的即時閘道工作階段中，就像其他平台一樣——因此回應的代理是與使用者對話的同一個，擁有完整記憶和上下文，而非臨時複製體。預設開啟安全機制：未設定 bearer Token 則僅繫結 localhost。傳入任務文字會經過提示注入過濾，傳出文字會清除憑證型字串，每次交換都會記錄稽核日誌並持久化到磁碟（不在上下文壓縮流程內），因此對話可以在壓縮和重啟後繼續。純標準函式庫傳輸（http.server + urllib）——無需 a2a-sdk 相依。'
+    'A2A（Agent-to-Agent，代理間協定）v1.0 支援 Hermes Agent——實現 Linux 基金會開放標準的雙向代理間通訊。OUTBOUND（用戶端工具）：a2a_discover、a2a_call、a2a_list、a2a_history 和 a2a_orchestrate 讓代理取得其他代理的 Agent Card 並透過 JSON-RPC 傳送任務——相容任何 A2A 相容節點（Hermes、LangChain、CrewAI、Google ADK、OpenClaw 等）。INBOUND（平台轉接器）：將 Hermes 公開為可被 A2A 探索的代理。Agent Card 在 /.well-known/agent-card.json 提供（v1.0 規範路徑，舊版 agent.json 也支援），傳入任務會被路由到代理的即時閘道工作階段中，就像其他平台一樣——因此回應的代理是與使用者對話的同一個，擁有完整記憶和上下文，而非臨時複製體。預設開啟安全機制：未設定 bearer Token 則僅繫結 localhost。傳入任務文字會經過提示注入過濾，傳出文字會清除憑證型字串，每次交換都會記錄稽核日誌並持久化到磁碟（不在上下文壓縮流程內），因此對話可以在壓縮和重啟後繼續。純標準函式庫傳輸（http.server + urllib）——無需 a2a-sdk 相依。',
+  'LTX 2.3/2.5, Pixverse, Seedance 2.0/2.5/Mini, Veo 3.1, MiniMax H3, FLUX 3, Kling 3.0/4K/O3, Wan 2.7/3.0, Happy Horse, Grok Imagine, Gemini Omni — text-to-video & image-to-video':
+    'LTX 2.3/2.5、Pixverse、Seedance 2.0/2.5/Mini、Veo 3.1、MiniMax H3、FLUX 3、Kling 3.0/4K/O3、Wan 2.7/3.0、Happy Horse、Grok Imagine、Gemini Omni——文生影片與圖生影片',
+  'Krea 3 — generates and edits images ($0.03 at 1K, $0.06 at 2K) — and Krea 2 Medium ($0.03), Large ($0.06), Medium Turbo ($0.015) with style transfer and moodboards. Direct key or managed Nous Subscription gateway.':
+    'Krea 3——生成與編輯圖像（1K $0.03，2K $0.06）——以及 Krea 2 Medium ($0.03)、Large ($0.06)、Medium Turbo ($0.015)，支援風格轉移與情緒板。可直連金鑰或經託管 Nous 訂閱閘道。',
+  'Managed image generation (FAL, Krea 3 and Krea 2, Nous Portal models) billed to your subscription':
+    '託管圖像生成（FAL、Krea 3 與 Krea 2、Nous Portal 模型），費用計入你的訂閱',
+  'Fast, reliable fallback with good layout adherence': '快速可靠的備用模型，版面遵循能力良好',
+  'Highest fidelity; best prompt adherence; slower on OpenRouter':
+    '保真度最高、提示詞遵循能力最佳，經 OpenRouter 使用時速度較慢',
+  'Gemini image family, sub-2s, 14 aspect ratios incl. extreme':
+    'Gemini 圖像系列，不到 2 秒，支援 14 種含極端比例的長寬比',
+  'Nano Banana 2 Lite enables high speed image generation a reality, while keeping the high quality editing of Nano Banana.':
+    '高速生成圖像，同時保留 Nano Banana 的高品質編輯能力',
+  'Nano Banana Pro (Gemini 3 Pro Image) is designed to tackle the most challenging image generation by incorporating state-of-the-art reasoning capabilities. It is the best model for complex and multi-turn image generation and editing.':
+    'Nano Banana Pro（Gemini 3 Pro Image）融合先進推理能力，可應對最具挑戰性的圖像生成，最適合複雜、多輪的圖像生成與編輯',
+  'Veo 3.1 is the latest text-to-video model from Google that generates high-fideli':
+    'Google 最新文生影片模型，可由簡單提示詞生成帶同步音訊的高保真電影級影片'
 }
 
 export const zhHantModelLabels: ToolsetsCopy['modelLabels'] = {
@@ -199,7 +216,8 @@ export const zhHantModelSpeeds: ToolsetsCopy['modelSpeeds'] = {
   '~60-180s': '約 60–180 秒',
   '~60-240s': '約 60–240 秒',
   '~120-300s': '約 120–300 秒',
-  '~2min': '約 2 分鐘'
+  '~2min': '約 2 分鐘',
+  '~5s (1K) / ~40s (2K, high thinking)': '約 5 秒（1K）/ 約 40 秒（2K，深度思考）'
 }
 
 export const zhHantModelDescriptions: ToolsetsCopy['modelDescriptions'] = {
@@ -227,7 +245,6 @@ export const zhHantModelDescriptions: ToolsetsCopy['modelDescriptions'] = {
   'ideogram/v4/fast': '透過 rendering_speed 提供 Ideogram V4 多檔品質',
   'alibaba/qwen-image-3/text-to-image': '複雜中英文字渲染，解析度可由提示詞控制',
   'microsoft/mai-image-2.5-pro': '微軟旗艦模型，適合主視覺與精確排版',
-  'google/nano-banana-2-lite': 'Gemini 圖像系列，不到 2 秒，支援 14 種含極端比例的長寬比',
   'fal-ai/recraft/v4.1/text-to-image': '以設計為先的點陣圖像，適合品牌系統與編輯設計',
   'openai/gpt-image-2.5/flare/text-to-image': '日常創作，自然光影與紋理',
   'openai/gpt-image-2.5/sunburst/text-to-image': '精細編輯，主體與構圖保持一致',
@@ -244,8 +261,6 @@ export const zhHantModelDescriptions: ToolsetsCopy['modelDescriptions'] = {
   'gpt-image-2.5-sunburst-high': '適合精細圖像生成與編輯',
   'gpt-image-2.5-sunburst-xhigh': '適合精細圖像生成與編輯',
   'gpt-image-2.5-sunburst-max': '適合精細圖像生成與編輯',
-  'openai/gpt-5.4-image-2': '保真度最高、提示詞遵循能力最佳，經 OpenRouter 使用時速度較慢',
-  'google/gemini-3-pro-image': '快速可靠的備用模型，版面遵循能力良好',
   'google/gemini-3.1-flash-lite-image': '價格低、速度快，支援 14 種精確長寬比和 14 張參考圖',
   'google/gemini-3.1-flash-image': '長寬比與 Lite 相同，另支援解析度控制（512/1K/2K/4K）',
   'openai/gpt-image-2': '編輯保真度最佳，最多 16 張參考圖，提示詞遵循能力最強',
@@ -269,9 +284,9 @@ export const zhHantModelDescriptions: ToolsetsCopy['modelDescriptions'] = {
   'minimax-h3-max': 'FAL 後訓練的 MiniMax H3，品質、提示詞遵循與美感表現頂尖，數秒內生成 768p、5–15 秒影片',
   'flux-3': 'Black Forest Labs 前沿影片模型，原生音訊，5–20 秒，支援 8 種長寬比',
   'grok-imagine-1.5': 'xAI，快速生成帶音訊的風格化影片，1–15 秒，每秒成本低',
-  'gemini-omni-flash': 'Google，圖生影片，支援音訊與符合物理規律的運動，3–10 秒',
+  'gemini-omni-flash': 'Google，文生影片與圖生影片，原生音訊，符合物理規律的運動，最高 4K，3–10 秒',
   'kling-v3-4k': '4K 輸出，原生中英文音訊，3–15 秒',
-  'happy-horse': '阿里巴巴，新模型，公開文件較少，採用保守預設設定',
+  'happy-horse': '阿里巴巴旗艦模型，1080p，原生音訊與多語言對嘴，3–15 秒，支援 9 種長寬比',
   'grok-imagine-video': '支援文生影片，同時相容舊版圖生影片流程',
   'grok-imagine-video-1.5': 'xAI 最新圖生影片模型',
   'black-forest-labs/FLUX-1-schnell': '120 億參數的蒸餾流模型，可在 1–4 步內快速生成高品質圖像，提示詞遵循能力強',
@@ -313,8 +328,6 @@ export const zhHantModelDescriptions: ToolsetsCopy['modelDescriptions'] = {
   'nvidia/Cosmos3-Nano': '統一理解與生成的世界基礎模型，透過推理器與生成器共享潛在表示，生成寫實且時間一致的模擬',
   'Pixverse/Pixverse-T2V-HD': 'PixVerse 1080p 高保真模式，顯著提升銳利度、清晰度與細節，適合精緻的專業專案',
   'Pixverse/Pixverse-T2V': 'PixVerse 720p 快速可靠模式，適合預覽和社群媒體內容，優先保障生成速度',
-  'google/veo-3.1-fast': 'Google 最新文生影片模型，可由簡單提示詞生成帶同步音訊的高保真電影級影片',
-  'google/veo-3.1': 'Google 最新文生影片模型，可由簡單提示詞生成帶同步音訊的高保真電影級影片',
   'fal-ai/kling-image/v3/text-to-image': '快手，寫實細節出色，原生 2K 價格低廉，長寬比選擇豐富',
   'meta/muse-image/text-to-image': 'Meta，寫實與文字排版兼顧，價格親民',
   'Bria/remove_background_guided':
@@ -328,7 +341,22 @@ export const zhHantModelDescriptions: ToolsetsCopy['modelDescriptions'] = {
   'kling-v3-pro': 'Kling 3.0 最高畫質檔，電影級運動，原生音訊，3–15 秒',
   'kling-o3': '快手前沿模型，原生多鏡頭敘事，可選音訊，3–15 秒',
   'wan-3.0': '阿里巴巴最新一代，2–30 秒片段，原生音訊，最高 1080p，支援對嘴同步',
-  'wan-3.0-prime': '阿里巴巴進階檔，迭代更快、保真度更高，2–30 秒，原生音訊'
+  'wan-3.0-prime': '阿里巴巴進階檔，迭代更快、保真度更高，2–30 秒，原生音訊',
+  'openai/gpt-image-2.6/flare/text-to-image': 'OpenAI 最新圖像模型，適合日常創作與編輯',
+  'openai/gpt-image-2.6/sunburst/text-to-image': 'OpenAI 最新圖像模型，擅長精細編輯並保持一致',
+  'krea-3': '依指令生成圖像或編輯現有圖像，保持產品、角色、標誌與文字一致',
+  'x-ai/grok-imagine-image-2.0': '寫實效果出色，支援最豐富的特殊長寬比（9:19.5、20:9、2:1 等），1K/2K，低/中品質檔',
+  'Bria/fibo-2.0':
+    'Bria 最新的原生 JSON 文生圖模型 FIBO 2.0，接替 FIBO 1.0 與 1.5，可用結構化提示詞控制光線、構圖與相機，僅使用授權資料訓練，可安全商用',
+  'Lightricks/LTX-2.3-Pro':
+    'Lightricks 更高保真的 LTX-2.3 模型，可由文字或首幀生成橫向或直向影片，最高 4K、24–50 fps，帶同步音訊，片段長度 6、8 或 10 秒',
+  'Lightricks/LTX-2.3-Fast':
+    'Lightricks 成本最低的影片模型，可由文字或首幀生成橫向或直向影片，最高 4K、24–50 fps，帶同步音訊，片段最長 20 秒',
+  'Lightricks/LTX-2.5-Pro':
+    'Lightricks 更高保真的 LTX-2.5 模型，可由文字或首幀生成 16:9、9:16、1:1、3:2 或 2:3 影片，最高 4K、24–50 fps，帶同步音訊與原生多鏡頭，片段長度 6、8 或 10 秒',
+  'Lightricks/LTX-2.5-Fast':
+    'Lightricks 速度最佳化的 LTX-2.5 模型，可由文字或首幀生成 16:9、9:16、1:1、3:2 或 2:3 影片，最高 4K、24–50 fps，帶同步音訊與原生多鏡頭，片段最長 20 秒',
+  'wan-2.7': '阿里巴巴，1080p，自動生成音訊，支援多鏡頭提示詞，2–15 秒'
 }
 
 export const zhHantModelPrices: ToolsetsCopy['modelPrices'] = {
@@ -424,7 +452,12 @@ export const zhHantModelPrices: ToolsetsCopy['modelPrices'] = {
   'kling-v3-pro': '進階',
   'kling-o3': '進階',
   'wan-3.0': '進階',
-  'wan-3.0-prime': '進階'
+  'wan-3.0-prime': '進階',
+  'openai/gpt-image-2.6/flare/text-to-image': '按 Token 計費',
+  'openai/gpt-image-2.6/sunburst/text-to-image': '按 Token 計費',
+  'krea-3': '$0.03（1K）/ $0.06（2K），每張參考圖 +$0.02（1K）或 $0.07（2K），深度思考 +$0.02',
+  'Bria/fibo-2.0': '$0.0400/張圖',
+  'wan-2.7': '進階'
 }
 
 export const zhHantModelStrengthTokens: ToolsetsCopy['modelStrengthTokens'] = {

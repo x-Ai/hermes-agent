@@ -2259,7 +2259,22 @@ export const ruOverrides = {
         waitingApproval: 'Ожидание подтверждения…',
         grantFailed: 'Не удалось запросить разрешения',
         approveTitle: 'Подтвердите в Системных настройках',
-        approveMessage: 'macOS покажет запрос разрешения от имени CuaDriver. Подтвердите его и вернитесь сюда.'
+        approveMessage: 'macOS покажет запрос разрешения от имени CuaDriver. Подтвердите его и вернитесь сюда.',
+        checkLabels: {
+          binary: 'исполняемый файл',
+          'install dir': 'папка установки',
+          'home dir': 'домашний каталог',
+          telemetry: 'телеметрия',
+          'legacy LaunchAgent': 'устаревший LaunchAgent',
+          'legacy update script': 'устаревший скрипт обновления',
+          'TCC + cdhash report': 'отчёт TCC и cdhash',
+          'duplicate copies': 'дубликаты',
+          'permission rows': 'записи разрешений'
+        },
+        checkMessages: {
+          duplicateCopies:
+            'Других копий {app}, известных macOS: {count}. Вместо {path} macOS может открыть одну из них или привязать к ней разрешения.'
+        }
       },
       browserRealProfile: {
         label: 'Использовать мой настоящий профиль браузера',

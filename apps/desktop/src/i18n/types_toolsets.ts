@@ -119,6 +119,11 @@ export interface ToolsetsTranslations {
     grantFailed: string
     approveTitle: string
     approveMessage: string
+    /** cua-driver `doctor` probe labels, keyed by the verbatim label the driver reports. */
+    checkLabels: Record<string, string>
+    /** Doctor messages the panel recognizes, keyed by template id (`computer-use-checks.ts`);
+     *  `{count}`, `{app}` and `{path}` come from the driver's message. An unknown message stays verbatim. */
+    checkMessages: Record<string, string>
   }
   browserRealProfile: {
     label: string

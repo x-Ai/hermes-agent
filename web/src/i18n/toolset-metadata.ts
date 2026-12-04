@@ -200,7 +200,25 @@ const ZH_PROVIDER_TAGS: Record<string, string> = {
   "LTX, Pixverse, Seedance 2.0/2.5/Mini, Veo 3.1, MiniMax H3, FLUX 3, Kling 4K, Happy Horse, Wan 2.2 — text-to-video & image-to-video":
     "LTX、Pixverse、Seedance 2.0/2.5/Mini、Veo 3.1、MiniMax H3、FLUX 3、Kling 4K、Happy Horse、Wan 2.2 — 文生视频与图生视频",
   "A2A (Agent-to-Agent) protocol v1.0 support for Hermes Agent — both directions of the open Linux Foundation standard for inter-agent communication. OUTBOUND (client tools): a2a_discover, a2a_call, a2a_list, a2a_history, and a2a_orchestrate let the agent fetch another agent's Agent Card and send it tasks over JSON-RPC — works with any A2A-compliant peer (Hermes, LangChain, CrewAI, Google ADK, OpenClaw, ...). INBOUND (platform adapter): exposes Hermes as an A2A-discoverable agent. An Agent Card is served at /.well-known/agent-card.json (v1.0 canonical path; legacy agent.json also answers) and incoming tasks are routed into the agent's live gateway session like any other platform — so the agent that replies is the same one talking to its user, with full memory and context, not a throwaway clone. Security is on by default: no bearer Token configured => localhost-only bind. Inbound task text passes through prompt-injection filters; outbound text is scrubbed of credential-shaped strings; every exchange is audit-logged and persisted to disk outside the context-compaction pipeline so conversations survive compaction and restarts. Pure stdlib transport (http.server + urllib) — no a2a-sdk dependency required.":
-    "A2A（Agent-to-Agent，智能体间协议）v1.0 支持 Hermes Agent — 实现 Linux 基金会开放标准的双向智能体间通信，OUTBOUND（客户端工具）：a2a_discover、a2a_call、a2a_list、a2a_history 和 a2a_orchestrate 让智能体获取其他智能体的 Agent Card 并通过 JSON-RPC 发送任务 — 兼容任何 A2A 兼容节点（Hermes、LangChain、CrewAI、Google ADK、OpenClaw 等），INBOUND（平台适配器）：将 Hermes 暴露为可被 A2A 发现的智能体，Agent Card 在 /.well-known/agent-card.json 提供（v1.0 规范路径，旧版 agent.json 也支持），传入任务会被路由到智能体的实时网关会话中，就像其他平台一样 — 因此响应的智能体是与用户对话的同一个，拥有完整内存和上下文，而非临时克隆体，默认开启安全机制：未配置 bearer Token 则仅绑定 localhost，入站任务文本会经过提示注入过滤，出站文本会清洗凭据型字符串，每次交换都会审计日志并持久化到磁盘（不在上下文压缩流程内），因此对话可以在压缩和重启后继续，纯标准库传输（http.server + urllib） — 无需 a2a-sdk 依赖"
+    "A2A（Agent-to-Agent，智能体间协议）v1.0 支持 Hermes Agent — 实现 Linux 基金会开放标准的双向智能体间通信，OUTBOUND（客户端工具）：a2a_discover、a2a_call、a2a_list、a2a_history 和 a2a_orchestrate 让智能体获取其他智能体的 Agent Card 并通过 JSON-RPC 发送任务 — 兼容任何 A2A 兼容节点（Hermes、LangChain、CrewAI、Google ADK、OpenClaw 等），INBOUND（平台适配器）：将 Hermes 暴露为可被 A2A 发现的智能体，Agent Card 在 /.well-known/agent-card.json 提供（v1.0 规范路径，旧版 agent.json 也支持），传入任务会被路由到智能体的实时网关会话中，就像其他平台一样 — 因此响应的智能体是与用户对话的同一个，拥有完整内存和上下文，而非临时克隆体，默认开启安全机制：未配置 bearer Token 则仅绑定 localhost，入站任务文本会经过提示注入过滤，出站文本会清洗凭据型字符串，每次交换都会审计日志并持久化到磁盘（不在上下文压缩流程内），因此对话可以在压缩和重启后继续，纯标准库传输（http.server + urllib） — 无需 a2a-sdk 依赖",
+  "whisper-large-v3-turbo, whisper-large-v3 — very fast":
+    "whisper-large-v3-turbo、whisper-large-v3 — 速度极快",
+  "Grok Voice Transcribe — uses xAI Grok OAuth or XAI_API_KEY":
+    "Grok Voice Transcribe — 使用 xAI Grok OAuth 或 XAI_API_KEY",
+  "voxtral-mini-latest — multilingual":
+    "voxtral-mini-latest — 多语言",
+  "Search runs on the provider side (needs the Codex Responses transport + an openai-codex login); search only, extraction still uses another backend":
+    "搜索由提供方侧执行（需要 Codex Responses 传输方式并登录 openai-codex），仅支持搜索，内容提取仍使用其他后端",
+  "Managed image generation (FAL, Krea 3 and Krea 2, Nous Portal models) billed to your subscription":
+    "托管图像生成（FAL、Krea 3 与 Krea 2、Nous Portal 模型），费用计入你的订阅",
+  "Krea 3 — generates and edits images ($0.03 at 1K, $0.06 at 2K) — and Krea 2 Medium ($0.03), Large ($0.06), Medium Turbo ($0.015) with style transfer and moodboards. Direct key or managed Nous Subscription gateway.":
+    "Krea 3 — 生成与编辑图像（1K $0.03，2K $0.06）— 以及 Krea 2 Medium ($0.03)、Large ($0.06)、Medium Turbo ($0.015)，支持风格迁移与情绪板，可直连密钥或经托管 Nous 订阅网关",
+  "GPT Image 2 / 2.5 Flare / 2.5 Sunburst — text-to-image & image editing":
+    "GPT Image 2 / 2.5 Flare / 2.5 Sunburst — 文生图与图像编辑",
+  "LTX 2.3/2.5, Pixverse, Seedance 2.0/2.5/Mini, Veo 3.1, MiniMax H3, FLUX 3, Kling 3.0/4K/O3, Wan 2.7/3.0, Happy Horse, Grok Imagine, Gemini Omni — text-to-video & image-to-video":
+    "LTX 2.3/2.5、Pixverse、Seedance 2.0/2.5/Mini、Veo 3.1、MiniMax H3、FLUX 3、Kling 3.0/4K/O3、Wan 2.7/3.0、Happy Horse、Grok Imagine、Gemini Omni — 文生视频与图生视频",
+  "Veo 3.1, Sora 2 Pro, Kling 3, Seedance 2, Wan 3, Hailuo 3, Grok Imagine & more — live catalog; text-to-video, image-to-video & reference-to-video; uses OPENROUTER_API_KEY":
+    "Veo 3.1、Sora 2 Pro、Kling 3、Seedance 2、Wan 3、Hailuo 3、Grok Imagine 等 — 实时目录，支持文生视频、图生视频与参考生视频，需要 OPENROUTER_API_KEY",
 };
 
 const ZH_ENV_PROMPTS: Record<string, string> = {

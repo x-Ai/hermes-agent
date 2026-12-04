@@ -2904,7 +2904,22 @@ export const zhOverrides = {
         waitingApproval: '等待批准…',
         grantFailed: '无法请求权限',
         approveTitle: '请在系统设置中批准',
-        approveMessage: 'macOS 将显示一个归属于 CuaDriver 的权限对话框，批准后返回此处'
+        approveMessage: 'macOS 将显示一个归属于 CuaDriver 的权限对话框，批准后返回此处',
+        checkLabels: {
+          binary: '二进制文件',
+          'install dir': '安装位置',
+          'home dir': '主目录',
+          telemetry: '遥测',
+          'legacy LaunchAgent': '旧版 LaunchAgent',
+          'legacy update script': '旧版更新脚本',
+          'TCC + cdhash report': 'TCC 与 cdhash 报告',
+          'duplicate copies': '重复副本',
+          'permission rows': '权限记录'
+        },
+        checkMessages: {
+          duplicateCopies:
+            'macOS 还登记了另外 {count} 个 {app} 副本，可能会打开其中一个，或把权限记在它名下，而不是 {path}'
+        }
       },
       browserRealProfile: {
         label: '使用我的真实浏览器配置文件',

@@ -1555,7 +1555,22 @@ export const arSettings = {
         waitingApproval: 'في انتظار الموافقة…',
         grantFailed: 'تعذّر طلب الأذونات',
         approveTitle: 'وافق في إعدادات النظام',
-        approveMessage: 'سيعرض macOS مربع أذونات منسوباً إلى CuaDriver. وافق عليه ثم عُد إلى هنا.'
+        approveMessage: 'سيعرض macOS مربع أذونات منسوباً إلى CuaDriver. وافق عليه ثم عُد إلى هنا.',
+        checkLabels: {
+          binary: 'الملف التنفيذي',
+          'install dir': 'مجلد التثبيت',
+          'home dir': 'المجلد الرئيسي',
+          telemetry: 'القياس عن بُعد',
+          'legacy LaunchAgent': 'LaunchAgent القديم',
+          'legacy update script': 'سكربت التحديث القديم',
+          'TCC + cdhash report': 'تقرير TCC وcdhash',
+          'duplicate copies': 'نسخ مكررة',
+          'permission rows': 'سجلات الأذونات'
+        },
+        checkMessages: {
+          duplicateCopies:
+            'عدد النسخ الأخرى من {app} التي يعرفها macOS: {count}. قد يفتح macOS إحداها أو ينسب إليها الأذونات بدلًا من {path}.'
+        }
       },
       browserRealProfile: {
         label: 'استخدام ملفي الشخصي الحقيقي في المتصفح',

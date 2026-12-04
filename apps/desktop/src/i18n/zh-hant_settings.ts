@@ -2022,7 +2022,22 @@ export const zhHantSettings = {
         waitingApproval: '等待核准…',
         grantFailed: '無法要求權限',
         approveTitle: '請在系統設定中核准',
-        approveMessage: 'macOS 將顯示一個歸屬於 CuaDriver 的權限對話框。核准後返回此處。'
+        approveMessage: 'macOS 將顯示一個歸屬於 CuaDriver 的權限對話框。核准後返回此處。',
+        checkLabels: {
+          binary: '二進位檔',
+          'install dir': '安裝位置',
+          'home dir': '主目錄',
+          telemetry: '遙測',
+          'legacy LaunchAgent': '舊版 LaunchAgent',
+          'legacy update script': '舊版更新指令碼',
+          'TCC + cdhash report': 'TCC 與 cdhash 報告',
+          'duplicate copies': '重複副本',
+          'permission rows': '權限記錄'
+        },
+        checkMessages: {
+          duplicateCopies:
+            'macOS 還登記了另外 {count} 個 {app} 副本，可能會開啟其中一個，或把權限記在它名下，而不是 {path}。'
+        }
       },
       browserRealProfile: {
         label: '使用我的真實瀏覽器設定檔',
