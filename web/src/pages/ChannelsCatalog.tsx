@@ -4,6 +4,7 @@ import { Badge } from "@nous-research/ui/ui/components/badge";
 import { Button } from "@nous-research/ui/ui/components/button";
 import { Card, CardContent } from "@nous-research/ui/ui/components/card";
 import { Spinner } from "@nous-research/ui/ui/components/spinner";
+import { localizeCatalogPlatformText } from "@hermes/shared/catalog-platform-text";
 import { api } from "@/lib/api";
 import type { CatalogMessagingPlatform } from "@/lib/api";
 import { errorMessage } from "@/lib/api-error";
@@ -53,7 +54,7 @@ export function AvailablePlatforms({
   onInstalled: (platformIds: string[]) => Promise<void>;
   showToast: (message: string, type: "success" | "error") => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const copy = t.channelsCatalog;
   const [busy, setBusy] = useState<string | null>(null);
   const [failures, setFailures] = useState<Record<string, RowFailure>>({});
@@ -112,11 +113,13 @@ export function AvailablePlatforms({
                   {badge && <Badge tone={badge.tone}>{badge.label(copy)}</Badge>}
                 </div>
                 {row.summary && (
-                  <span className="text-xs text-muted-foreground">{row.summary}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {localizeCatalogPlatformText(row.summary, locale)}
+                  </span>
                 )}
                 {row.disclosure && (
                   <span className="text-xs text-muted-foreground">
-                    {copy.disclosure} {row.disclosure}
+                    {copy.disclosure} {localizeCatalogPlatformText(row.disclosure, locale)}
                   </span>
                 )}
                 {row.blocked && (

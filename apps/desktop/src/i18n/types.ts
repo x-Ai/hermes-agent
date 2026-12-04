@@ -2353,6 +2353,9 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       notInstalled: string
       intro: (name: string) => string
       disclosure: string
+      /** A row's summary and disclosure keyed by the exact English sentence the catalog API sends;
+       *  a new or reworded catalog sentence falls back unchanged. */
+      catalogText: Record<string, string>
       install: string
       installing: string
       installed: (name: string) => string

@@ -3240,6 +3240,7 @@ export const en: Translations = {
       intro: (name: string) =>
         `${name} is a plugin from the Hermes catalog. Install turns it on, then you can enter its credentials here.`,
       disclosure: 'Disclosure:',
+      catalogText: {},
       install: 'Install',
       installing: 'Installing…',
       installed: (name: string) => `${name} installed`,

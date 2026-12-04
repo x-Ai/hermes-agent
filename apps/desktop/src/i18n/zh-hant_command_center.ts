@@ -1,3 +1,5 @@
+import { CATALOG_PLATFORM_TEXT } from '@hermes/shared/catalog-platform-text'
+
 import type { TranslationOverrides } from './define-locale'
 import { zhHantCronControl } from './zh-hant_cron_control'
 
@@ -238,6 +240,7 @@ export const zhHantCommandCenter = {
       notInstalled: '未安裝',
       intro: (name: string) => `${name} 是 Hermes 目錄中的外掛。安裝後即啟用，接著可在此填寫憑證。`,
       disclosure: '揭露：',
+      catalogText: CATALOG_PLATFORM_TEXT['zh-hant'],
       install: '安裝',
       installing: '正在安裝…',
       installed: (name: string) => `已安裝 ${name}`,

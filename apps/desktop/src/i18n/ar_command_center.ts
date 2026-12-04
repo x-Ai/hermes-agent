@@ -1,3 +1,5 @@
+import { CATALOG_PLATFORM_TEXT } from '@hermes/shared/catalog-platform-text'
+
 import { arCronControl } from './ar_cron_control'
 import { AR_PLURAL } from './ar_plural'
 import type { TranslationOverrides } from './define-locale'
@@ -259,6 +261,7 @@ export const arCommandCenter = {
       notInstalled: 'غير مثبّت',
       intro: (name: string) => `${name} إضافة من كتالوج Hermes. يفعّلها التثبيت، ثم يمكنك إدخال بيانات اعتمادها هنا.`,
       disclosure: 'إفصاح:',
+      catalogText: CATALOG_PLATFORM_TEXT.ar,
       install: 'تثبيت',
       installing: 'جارٍ التثبيت…',
       installed: (name: string) => `تم تثبيت ${name}`,

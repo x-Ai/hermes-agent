@@ -1,4 +1,6 @@
 // health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, multiplier/Free chips, the limit card), one key per string
+import { CATALOG_PLATFORM_TEXT } from '@hermes/shared/catalog-platform-text'
+
 import { defineFieldCopy } from '@/app/settings/field-copy'
 
 import { defineLocale, type TranslationOverrides } from './define-locale'
@@ -2976,6 +2978,7 @@ export const ruOverrides = {
       intro: (name: string) =>
         `${name} — плагин из каталога Hermes. Установка включит его, затем здесь можно ввести учётные данные.`,
       disclosure: 'Раскрытие:',
+      catalogText: CATALOG_PLATFORM_TEXT.ru,
       install: 'Установить',
       installing: 'Установка…',
       installed: (name: string) => `${name} установлен`,

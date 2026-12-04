@@ -1,4 +1,6 @@
 // health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, multiplier/Free chips, the limit card), one key per string
+import { CATALOG_PLATFORM_TEXT } from '@hermes/shared/catalog-platform-text'
+
 import { defineFieldCopy } from '@/app/settings/field-copy'
 
 import { defineLocale, type TranslationOverrides } from './define-locale'
@@ -3933,6 +3935,7 @@ export const zhOverrides = {
       notInstalled: '未安装',
       intro: (name: string) => `${name} 是 Hermes 目录中的插件。安装后即启用，然后可在此填写凭据`,
       disclosure: '披露：',
+      catalogText: CATALOG_PLATFORM_TEXT.zh,
       install: '安装',
       installing: '正在安装…',
       installed: (name: string) => `已安装 ${name}`,

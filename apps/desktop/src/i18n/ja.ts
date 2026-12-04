@@ -1,4 +1,6 @@
 // health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, multiplier/Free chips, the limit card), one key per string
+import { CATALOG_PLATFORM_TEXT } from '@hermes/shared/catalog-platform-text'
+
 import { defineFieldCopy } from '@/app/settings/field-copy'
 
 import { defineLocale, type TranslationOverrides } from './define-locale'
@@ -3111,6 +3113,7 @@ export const jaOverrides = {
       intro: (name: string) =>
         `${name} は Hermes カタログのプラグインです。インストールすると有効になり、ここで認証情報を入力できます。`,
       disclosure: '開示:',
+      catalogText: CATALOG_PLATFORM_TEXT.ja,
       install: 'インストール',
       installing: 'インストール中…',
       installed: (name: string) => `${name} をインストールしました`,
