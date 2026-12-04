@@ -1,11 +1,70 @@
 """A workspace move clears the saved terminal cwd too (#41128 follow-up): the next command after a
-move runs in the new folder even when the session had ``cd``-ed before it."""
+move runs in the new folder even when the session had ``cd``-ed before it. The file tools read the
+same record, so they agree with the terminal before and after the move."""
+import json
+import os
+
 import pytest
 
 from gateway.session_terminal_cwd import persist_turn_cwd, restore_turn_cwd
 from tests.fixtures.storage_holder import raw_holder
 from tests.gateway.test_session_resume_config_refresh import (
     _Backend, _call, _connect, _home, _mutate, _owner_authority, _policy, _terminal)
+
+
+def _read(authority, sid, path):
+    """One read_file as the session's turn makes it: ``_terminal``'s binding (the route as session key,
+    the session id as task id)."""
+    from gateway.session_context import clear_session_vars, set_session_vars
+    from gateway.session_policy import policy_scope
+    from tools.registry import registry
+    tokens = set_session_vars(platform='local', session_key=authority.sessions[sid].route, session_id=sid)
+    try:
+        with policy_scope(_policy(authority, sid), authority=authority):
+            return json.loads(registry.dispatch('read_file', {'path': path}, task_id=sid))
+    finally:
+        clear_session_vars(tokens)
+
+
+@pytest.mark.asyncio
+@pytest.mark.platforms('posix')
+async def test_file_tools_start_in_each_sessions_folder_follow_its_own_cd_and_its_move(tmp_path, monkeypatch):
+    """Bot Mode runs each group member in its own session, created in the folder the room picks for it
+    (its own folder, else the thread's, else the room's) and moved when that pick changes. Its file tools
+    agree with its terminal: they start in its folder, follow its own ``cd`` and never another session's,
+    and a move after a ``cd`` wins, because the move drops the record the ``cd`` left."""
+    from tools import file_tools, terminal_tool
+    monkeypatch.setattr(terminal_tool, '_active_environments', {})
+    monkeypatch.setattr(terminal_tool, '_session_cwd', {})
+    monkeypatch.setattr(file_tools, '_file_ops_cache', {})
+    home = _home(monkeypatch)
+    files = ('alpha/top.txt', 'alpha/sub/inner.txt', 'beta/notes.txt', 'beta/other.txt', 'gamma/notes.txt')
+    for rel in files:
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(f'{rel} body\n')
+    store, authority = await _owner_authority(home)
+    owner = _connect(authority)
+
+    async def member(name):  # the Desktop's member-session create (group-turns.ts): a picked folder
+        return (await _call(owner, 'session.create', request_id=name, source='gui', cwd=str(tmp_path / name),
+                            cwd_explicit=True, follow_profile_config=True))['session_id']
+
+    def content(sid, path):  # each file is read once: a repeat read answers "unchanged" without content
+        return _read(authority, sid, path).get('content', '')
+    try:
+        alpha, beta = await member('alpha'), await member('beta')
+        assert 'alpha/top.txt body' in content(alpha, 'top.txt')
+        assert 'beta/notes.txt body' in content(beta, 'notes.txt')
+        assert _terminal(authority, alpha, 'cd sub')['exit_code'] == 0
+        assert 'alpha/sub/inner.txt body' in content(alpha, 'inner.txt')
+        assert 'beta/other.txt body' in content(beta, 'other.txt')
+        await _mutate(owner, store, alpha, 'move', 'workspace', {'cwd': str(tmp_path / 'gamma')})
+        assert 'gamma/notes.txt body' in content(alpha, 'notes.txt')
+        pwd = _terminal(authority, alpha, 'pwd')['output'].strip()
+        assert os.path.realpath(pwd) == os.path.realpath(tmp_path / 'gamma')
+    finally:
+        await owner.close()
+        store.close_all_db_handles()
 
 
 @pytest.mark.asyncio

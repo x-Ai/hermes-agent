@@ -169,14 +169,16 @@ def _registered_task_cwd_override(task_id: str = "default") -> str | None:
 def _authoritative_workspace_root(task_id: str = "default") -> str | None:
     """Best-effort absolute workspace root, or ``None`` when no reliable anchor exists.
 
-    Order: (1) the session's own cwd record (per-session, so one session's
-    ``cd`` never leaks into another); (2) a registered raw-keyed cwd override
-    (TUI/Desktop/ACP); (3) a sentinel-free absolute ``$TERMINAL_CWD``.
+    Order: (1) the session's own cwd record, where its terminal last ``cd``'d
+    (``get_task_session_cwd``: per-session, so one session's ``cd`` never leaks
+    into another); (2) a registered raw-keyed cwd override (TUI/Desktop/ACP);
+    (3) a sentinel-free absolute ``$TERMINAL_CWD``.
     """
     try:
-        from tools.terminal_tool import get_session_cwd
+        # health: allow PLC0415 -- terminal_backends never loads the terminal tool at import (the tool builds on it)
+        from tools.terminal_tool import get_task_session_cwd
 
-        recorded = get_session_cwd(task_id)
+        recorded = get_task_session_cwd(task_id)
     except Exception:
         recorded = None
     from terminal_backends.hosted_scope import hosted_scope
@@ -223,10 +225,11 @@ def _ssh_remote_anchor(task_id: str) -> str:
     host path) is skipped. ``coerce_ssh_remote_cwd`` maps the host subprocess home back to ``~``.
     """
     from agent.runtime_cwd import scope_terminal_cwd
-    from tools.terminal_tool import get_session_cwd, resolve_task_overrides
+    # health: allow PLC0415 -- read per call, where tests patch them on the terminal tool, which builds on this package
+    from tools.terminal_tool import get_task_session_cwd, resolve_task_overrides
     from terminal_backends.config import coerce_ssh_remote_cwd
 
-    for raw in (get_session_cwd(task_id), resolve_task_overrides(task_id).get("cwd"), scope_terminal_cwd()):
+    for raw in (get_task_session_cwd(task_id), resolve_task_overrides(task_id).get("cwd"), scope_terminal_cwd()):
         text = str(raw or "").strip()
         if text.lower() not in _TERMINAL_CWD_SENTINELS and (text.startswith("~") or posixpath.isabs(text)):
             return coerce_ssh_remote_cwd(text, "ssh")

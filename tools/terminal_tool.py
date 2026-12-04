@@ -38,6 +38,7 @@ def _redact_terminal_error_text(value: Any) -> str:
     return redact_sensitive_text("" if value is None else str(value), force=True)
 
 
+from agent.delegation_context import is_delegated_child_context
 from tools.registry import tool_error
 from terminal_backends.lifecycle import (
     _call_in_flight, _cleanup_inactive_envs, _create_configured_env,
@@ -54,7 +55,7 @@ from tools.terminal_tool_workspace import (
     _is_host_path, _is_sandbox_path, _translate_mounted_cwd,
     _mounted_workspace_key, _resolve_workspace_mount_for_task, _resolve_workspace_per_session,
     _workspace_cwd_for_task, _workspace_mount_path, _workspace_per_session_enabled,
-    resolve_workspace_mount,
+    get_session_execution_cwd, resolve_workspace_mount,
 )
 from terminal_backends.backends import (
     _REQUIREMENT_CHECKERS, _VERCEL_SANDBOX_DEFAULT_CWD, _check_plugin_requirements,
@@ -145,6 +146,7 @@ def _container_profile() -> str:
 
 from approval.gate import (
     check_all_command_guards as _check_all_guards_impl,
+    get_current_session_key,
 )
 
 
@@ -313,29 +315,28 @@ def get_session_cwd(session_key: Optional[str]) -> Optional[str]:
         return _session_cwd.get(_qualify_task_key(str(session_key or "default")))
 
 
-def get_session_execution_cwd(session_key: Optional[str]) -> Optional[str]:
-    """Return a session cwd translated into the selected backend namespace."""
-    recorded = get_session_cwd(session_key)
-    config = _get_env_config()
-    env_type = str(config.get("env_type") or "local").strip().lower()
-    if not _is_container_backend(env_type):
-        return recorded
-    # With cwd mounting enabled, an existing host directory can still look like a valid absolute
-    # container path (notably /private/var/... on macOS). Translate a mountable recorded path before
-    # accepting it verbatim as an in-container cwd.
-    if recorded:
-        mount_enabled = bool(config.get("docker_mount_cwd_to_workspace"))
-        if mount_enabled and resolve_workspace_mount(recorded)[0]:
-            return str(config.get("workspace_mount_path") or _DEFAULT_WORKSPACE_MOUNT_PATH)
-        if not _is_unusable_container_cwd(recorded):
-            return recorded
-    mount_source, container_cwd = _resolve_workspace_mount_for_task(session_key, config)
-    if mount_source and container_cwd:
-        return container_cwd
-    if _resolve_task_host_cwd(config, session_key):
-        return str(config.get("workspace_mount_path") or _DEFAULT_WORKSPACE_MOUNT_PATH)
-    fallback = config.get("cwd")
-    return str(fallback) if isinstance(fallback, str) and fallback.strip() else None
+def session_cwd_key(task_id: Optional[str]) -> str:
+    """The key a tool call's ``cd`` state is recorded under: the bound session key, else *task_id*.
+
+    A gateway turn gives its tools the session id as task id, while the chat's cwd belongs to its
+    routing key, which survives compression and is what a restart restores
+    (``gateway.session_terminal_cwd``). A delegated child keys its own task id: it inherits the
+    parent's session key, and siblings sharing that key would run in one another's directory."""
+    session_key = get_current_session_key(default="") or (task_id or "")
+    return (task_id or session_key) if is_delegated_child_context() else session_key
+
+
+def get_task_session_cwd(task_id: Optional[str]) -> Optional[str]:
+    """The cwd of the session a tool call with *task_id* runs in: the record the terminal keeps under
+    :func:`session_cwd_key`, else one written under the task id itself before any command ran (a
+    workspace override, a cron job's workdir, a delegated child's seed). The surfaces that must agree
+    with the terminal read it here: the file tools, ``execute_code`` and a delegated child's start
+    resolve where the terminal last ``cd``'d."""
+    key = session_cwd_key(task_id)
+    recorded = get_session_cwd(key)
+    if recorded is None and task_id and task_id != key:
+        recorded = get_session_cwd(task_id)
+    return recorded
 
 
 def clear_session_cwd(session_key: str) -> None:
@@ -1728,19 +1729,10 @@ def terminal_tool(
         with _call_in_flight(plan.effective_task_id, task_id), shell_state_scope(_shell_state_chain(task_id)):
             env_type, cwd, effective_task_id = plan.env_type, plan.cwd, plan.effective_task_id
 
-            # Session key for cwd records: the contextvar doesn't cross tool-worker
-            # threads, so fall back to the raw task_id (the top-level agent's
-            # session_key) as a stable anchor.
-            from approval.gate import get_current_session_key
-
+            # The session key (approvals, completion routing) falls back to the raw task_id,
+            # the top-level agent's session key, where no turn bound one.
             session_key = get_current_session_key(default="") or (task_id or "")
-            # A delegated child inherits its parent's session key (approvals, completion routing),
-            # but its cwd is its own: seed_workspace records it under the child's task id, and
-            # sibling children share the parent's key, so reading cwd by that key runs one child
-            # in another's directory (its isolation worktree).
-            from agent.delegation_context import is_delegated_child_context
-
-            cwd_key = (task_id or session_key) if is_delegated_child_context() else session_key
+            cwd_key = session_cwd_key(task_id)
 
             # The supervised-gateway identity probe ends in a kernel process query
             # (psutil create_time) that has wedged for the better part of an hour on

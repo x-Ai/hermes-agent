@@ -302,6 +302,24 @@ def test_v4a_patch_applies_to_resolved_workspace_not_backend_cwd(
     assert (decoy / "target.py").read_text() == "DECOY_ORIGINAL\n"
 
 
+def test_search_root_is_the_sessions_own_cwd_not_a_shared_envs(_two_worktree_sessions, monkeypatch):
+    """Sessions sharing one terminal env each search their own recorded cwd. The env's live cwd is wherever the
+    session that ran the last command went (B's worktree here): the leak the per-session record closed for the other
+    file tools."""
+    wt_a, wt_b, _main = _two_worktree_sessions
+    (wt_a / "only_a.py").write_text("needle\n")
+    (wt_b / "only_b.py").write_text("needle\n")
+    from terminal_backends.local import LocalEnvironment
+    from tools.file_operations import ShellFileOperations
+
+    shared = ShellFileOperations(LocalEnvironment(cwd=str(wt_b)))
+    monkeypatch.setattr(ft, "_get_file_ops", lambda task_id="default": shared)
+
+    found = json.loads(ft.search_tool("needle", path=".", task_id="sess-a"))
+
+    assert [os.path.normpath(m["path"]) for m in found.get("matches", [])] == ["only_a.py"], found
+
+
 @pytest.mark.platforms("posix")
 @pytest.mark.parametrize("header,safe_root,content,dest", [
     ("*** Delete File: local.yaml", False, "shared: true\n", None),

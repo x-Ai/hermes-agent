@@ -305,15 +305,15 @@ def _resolve_workspace_hint(parent_agent) -> Optional[str]:
             _get_env_config,
             _is_container_backend,
             _is_unusable_container_cwd,
-            get_session_cwd,
             get_session_execution_cwd,
+            get_task_session_cwd,
         )
 
         config = _get_env_config()
         env_type = str(config.get("env_type") or "local").strip().lower()
         if _is_container_backend(env_type):
             parent_task_id = getattr(parent_agent, "_current_task_id", None)
-            recorded_cwd = get_session_cwd(parent_task_id)
+            recorded_cwd = get_task_session_cwd(parent_task_id)
             mount_enabled = env_type == "docker" and bool(config.get("docker_mount_cwd_to_workspace"))
             if (
                 recorded_cwd and not _is_unusable_container_cwd(recorded_cwd)

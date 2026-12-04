@@ -1,6 +1,7 @@
 """Workspace mount resolution for the Docker sandbox (``terminal.docker_mount_cwd_to_workspace`` and the
 fork's per-session / custom-target switches): which host directory becomes the bind source, which
-in-container path it lands on, and which paths are the sandbox's own and must never be re-mounted.
+in-container path it lands on (and so where a session's recorded cwd runs), and which paths are the
+sandbox's own and must never be re-mounted.
 
 Sibling of :mod:`tools.terminal_tool` (the facade imports these names; patch them there).
 """
@@ -13,7 +14,7 @@ import os
 import posixpath
 from typing import Any, Optional
 
-from terminal_backends.config import _is_host_cwd, _tenv
+from terminal_backends.config import _is_container_backend, _is_host_cwd, _is_unusable_container_cwd, _tenv
 
 logger = logging.getLogger(__name__)
 
@@ -120,6 +121,35 @@ def _translate_mounted_cwd(
     if tail in (".", ""):
         return mount_target
     return posixpath.join(mount_target, *tail.split(os.sep))
+
+
+def get_session_execution_cwd(task_id: Optional[str]) -> Optional[str]:
+    """Return *task_id*'s session cwd (``terminal_tool.get_task_session_cwd``) translated into the
+    selected backend namespace."""
+    # health: allow PLC0415 -- the facade imports this module at its top; its config and cwd store are read per call
+    from tools.terminal_tool import _get_env_config, _resolve_task_host_cwd, get_task_session_cwd
+
+    recorded = get_task_session_cwd(task_id)
+    config = _get_env_config()
+    env_type = str(config.get("env_type") or "local").strip().lower()
+    if not _is_container_backend(env_type):
+        return recorded
+    # With cwd mounting enabled, an existing host directory can still look like a valid absolute
+    # container path (notably /private/var/... on macOS). Translate a mountable recorded path before
+    # accepting it verbatim as an in-container cwd.
+    if recorded:
+        mount_enabled = bool(config.get("docker_mount_cwd_to_workspace"))
+        if mount_enabled and resolve_workspace_mount(recorded)[0]:
+            return str(config.get("workspace_mount_path") or _DEFAULT_WORKSPACE_MOUNT_PATH)
+        if not _is_unusable_container_cwd(recorded):
+            return recorded
+    mount_source, container_cwd = _resolve_workspace_mount_for_task(task_id, config)
+    if mount_source and container_cwd:
+        return container_cwd
+    if _resolve_task_host_cwd(config, task_id):
+        return str(config.get("workspace_mount_path") or _DEFAULT_WORKSPACE_MOUNT_PATH)
+    fallback = config.get("cwd")
+    return str(fallback) if isinstance(fallback, str) and fallback.strip() else None
 
 
 def _workspace_cwd_for_task(task_id: Optional[str], config_cwd: str = "") -> str:

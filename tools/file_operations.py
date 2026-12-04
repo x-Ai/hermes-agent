@@ -19,7 +19,9 @@ import logging
 import secrets
 import time
 from abc import ABC, abstractmethod
-from typing import Optional, Dict
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Iterator, Optional, Dict
 from pathlib import Path
 
 from tools.binary_extensions import has_binary_extension
@@ -37,6 +39,29 @@ logger = logging.getLogger(__name__)
 
 # Controller home; SearchMixin reads it (tests monkeypatch it here).
 _HOME = str(Path.home())
+
+# The directory one tool call's relative paths resolve in (``anchored_cwd``).
+_ANCHORED_CWD: ContextVar[Optional[str]] = ContextVar("file_ops_anchored_cwd", default=None)
+
+
+@contextmanager
+def anchored_cwd(cwd: Optional[str]) -> Iterator[None]:
+    """Resolve this context's relative backend paths in *cwd* (nothing changes for None).
+
+    The file tools resolve every path against the task's own working directory
+    (``terminal_backends.workspace_paths``) and hand the backend an absolute one; a call that
+    must pass a relative path through (a search root, whose matches print relative to it)
+    pins that directory here instead, so its commands and host-side joins agree with the tool
+    layer, never with the shared env's live cwd (wherever the terminal last ``cd``'d)."""
+    if not cwd:
+        yield
+        return
+    token = _ANCHORED_CWD.set(cwd)
+    try:
+        yield
+    finally:
+        _ANCHORED_CWD.reset(token)
+
 
 # --- Binary-content identification -------------------------------------------
 
@@ -217,10 +242,11 @@ class ShellFileOperations(LintMixin, SearchMixin, FileOperations):
     """File operations over any terminal backend exposing ``execute(command, cwd)``
     returning ``{"output": str, "returncode": int}``.
 
-    cwd rule: every ``_exec`` prefers the LIVE ``env.cwd`` so a ``cd`` run via the
-    terminal tool is picked up immediately; the init-time ``self.cwd`` is only a
-    fallback for envs that don't track cwd (using it for every call once made
-    patches "succeed" with a plausible diff while landing in the wrong directory).
+    cwd rule (``_cwd``): a relative path resolves in the calling tool's pinned directory
+    (``anchored_cwd``), else the LIVE ``env.cwd`` so a ``cd`` run via the terminal tool is
+    picked up immediately; the init-time ``self.cwd`` is only a fallback for envs that don't
+    track cwd (using it for every call once made patches "succeed" with a plausible diff
+    while landing in the wrong directory).
     """
 
     def __init__(self, terminal_env, cwd: str | None = None):
@@ -235,16 +261,20 @@ class ShellFileOperations(LintMixin, SearchMixin, FileOperations):
         self._rg_resolution_cache: dict[str, str] = {}
         self._rg_modified_capability: dict[str, Optional[str]] = {}
 
+    def _cwd(self) -> str:
+        """The directory relative paths resolve in (the class docstring's cwd rule)."""
+        return _ANCHORED_CWD.get() or getattr(self.env, "cwd", None) or self.cwd
+
     def _exec(self, command: str, cwd: str | None = None, timeout: int | None = None,
               stdin_data: str | None = None) -> ExecuteResult:
-        """Run ``command`` on the backend. cwd: explicit arg → live ``env.cwd`` →
-        init-time ``self.cwd``. ``stdin_data`` is piped (bypasses ARG_MAX)."""
+        """Run ``command`` on the backend in ``cwd``, else ``_cwd()``. ``stdin_data`` is
+        piped (bypasses ARG_MAX)."""
         kwargs = {}
         if timeout:
             kwargs['timeout'] = timeout
         if stdin_data is not None:
             kwargs['stdin_data'] = stdin_data
-        effective_cwd = cwd or getattr(self.env, 'cwd', None) or self.cwd
+        effective_cwd = cwd or self._cwd()
         result = self.env.execute(command, cwd=effective_cwd, **kwargs)
         exit_code = result.get("returncode", 0)
         output = result.get("output", "")
@@ -356,8 +386,7 @@ class ShellFileOperations(LintMixin, SearchMixin, FileOperations):
             exit_code=1)
         if self._native_read_enabled():
             import stat as _stat
-            full = path if os.path.isabs(path) else os.path.join(
-                getattr(self.env, "cwd", None) or self.cwd, path)
+            full = self._native_path(path)
             try:
                 # One lookup, not two: a stat-then-open pair can have the path swapped for a FIFO in
                 # between, and that open blocks this thread forever (no backend timeout covers it).
@@ -945,8 +974,8 @@ class ShellFileOperations(LintMixin, SearchMixin, FileOperations):
         return sys.platform != "win32" and self._lsp_local_only()
 
     def _native_path(self, path: str) -> str:
-        """``path`` resolved the way the shell resolves it: against the live backend cwd."""
-        return path if os.path.isabs(path) else os.path.join(getattr(self.env, "cwd", None) or self.cwd, path)
+        """``path`` resolved the way the shell resolves it: against ``_cwd()``."""
+        return path if os.path.isabs(path) else os.path.join(self._cwd(), path)
 
     def _read_file_native(self, path: str, offset: int, limit: int) -> ReadResult:
         """``read_file`` without a shell — same contract as the shell path, byte for
@@ -960,8 +989,7 @@ class ShellFileOperations(LintMixin, SearchMixin, FileOperations):
         unexpected OSError hands over to the shell path."""
         import stat as _stat
 
-        full = path if os.path.isabs(path) else os.path.join(
-            getattr(self.env, "cwd", None) or self.cwd, path)
+        full = self._native_path(path)
         try:
             st = os.stat(full)
         except (FileNotFoundError, NotADirectoryError):

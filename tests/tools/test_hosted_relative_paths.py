@@ -217,3 +217,23 @@ def test_hosted_relative_path_outside_the_terminal_cwd_still_warns(provider, mon
         "('/srv/app')."), escaped
     assert inside.get("resolved_path") == "/srv/app/in.txt" and "_warning" not in inside, inside
     assert not any(host_path in json.dumps([escaped, inside]) for host_path in host_paths)
+
+
+def test_hosted_relative_search_runs_where_a_relative_read_resolves(provider, monkeypatch, host_paths):
+    """A relative search root resolves in the file tools' anchor (where the hosted terminal starts), never in the
+    sandbox env's live cwd, which follows the last ``cd`` on a shared env: the relative paths a search prints must
+    open with read_file. An absolute root needs no anchor, so it pins none."""
+    monkeypatch.setenv("TERMINAL_CWD", "/srv/app")
+    _, ran = _record_cwds(monkeypatch)
+    with c._bind(A):
+        written = c.call_tool("write_file", {"path": "rel.txt", "content": "x\n"}, task_id="t")
+        c._env_for("t").cwd = "/srv/elsewhere"  # another session's ``cd`` on the shared sandbox env
+        seen = len(ran)
+        c.call_tool("search_files", {"pattern": "x", "path": "."}, task_id="t")
+        relative = ran[seen:]
+        seen = len(ran)
+        c.call_tool("search_files", {"pattern": "x", "path": "/srv/data"}, task_id="t")
+        absolute = ran[seen:]
+    assert written.get("resolved_path") == "/srv/app/rel.txt", written
+    assert relative and {cwd for _, cwd in relative} == {"/srv/app"}, relative
+    assert absolute and {cwd for _, cwd in absolute} == {"/srv/elsewhere"}, absolute

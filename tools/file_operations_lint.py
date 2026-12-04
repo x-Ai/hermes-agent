@@ -138,7 +138,7 @@ _FAIL_CLOSED_INPROC_EXTS = frozenset({'.json', '.yaml', '.yml', '.toml'})
 
 
 class LintMixin:
-    """Post-write syntax lint + LSP diagnostics. Requires ``_exec``,
+    """Post-write syntax lint + LSP diagnostics. Requires ``_exec``, ``_cwd``,
     ``_has_command``, ``_escape_shell_arg``, ``_escape_native_tool_arg`` and
     ``env`` from the host class."""
 
@@ -206,7 +206,7 @@ class LintMixin:
         executable = shutil.which(tool, path=with_hermes_node_path({"PATH": ""})["PATH"])
         if executable is None:
             return None
-        cwd = getattr(self.env, "cwd", None) or self.cwd
+        cwd = self._cwd()
         if _IS_WINDOWS:
             path, cwd = _msys_to_windows_path(path), cwd and _msys_to_windows_path(cwd)
         try:
@@ -259,7 +259,7 @@ class LintMixin:
         from hermes_cli.config import load_config_readonly
         lsp_cfg = load_config_readonly().get("lsp")
         trusted = parse_trusted_workspaces(lsp_cfg.get("trusted_workspaces") if isinstance(lsp_cfg, dict) else None)
-        return not is_trusted_workspace(getattr(self.env, "cwd", None) or self.cwd, trusted, operator_workspace_roots())
+        return not is_trusted_workspace(self._cwd(), trusted, operator_workspace_roots())
 
     def _lsp_service(self):
         """The active LSPService, or None on a non-local backend / any failure.

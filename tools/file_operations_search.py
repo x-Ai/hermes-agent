@@ -58,12 +58,11 @@ _ACTIVE_FILENAME_SEARCH_ROOTS: set[tuple[str, str, str]] = set()
 _FILENAME_SEARCH_WAIT_SECONDS = 0.05
 
 
-def _normalized_filename_search_root(env: Any, root: str, fallback_cwd: str) -> str:
-    """Normalize a filename-walk root without resolving remote paths locally."""
+def _normalized_filename_search_root(env: Any, root: str, cwd: str) -> str:
+    """Normalize a filename-walk root (relative to ``cwd``) without resolving remote paths locally."""
     from terminal_backends.environment import env_uses_host_filesystem
     from terminal_backends.local import _IS_WINDOWS, _msys_to_windows_path
 
-    cwd = getattr(env, "cwd", None) or fallback_cwd
     if env_uses_host_filesystem(env):
         if _IS_WINDOWS:
             root = _msys_to_windows_path(root)
@@ -76,11 +75,11 @@ def _normalized_filename_search_root(env: Any, root: str, fallback_cwd: str) -> 
     return posixpath.normpath(root)
 
 
-def _filename_search_root_keys(env: Any, roots: list[str], fallback_cwd: str) -> tuple[tuple[str, str, str], ...]:
+def _filename_search_root_keys(env: Any, roots: list[str], cwd: str) -> tuple[tuple[str, str, str], ...]:
     """Unique backend/root admission keys in deterministic order."""
     env_type = type(env)
     return tuple(sorted({
-        (env_type.__module__, env_type.__qualname__, _normalized_filename_search_root(env, root, fallback_cwd))
+        (env_type.__module__, env_type.__qualname__, _normalized_filename_search_root(env, root, cwd))
         for root in roots}))
 
 
@@ -535,8 +534,8 @@ def _find_literal_path_expressions(roots: list[str]) -> list[str]:
 
 class SearchMixin:
     """File-name and content search via rg with find/grep fallbacks. Requires
-    ``_exec``, ``_has_command``, ``_expand_path``, ``_escape_shell_arg``,
-    ``_escape_native_tool_arg``, ``env``, ``cwd``, ``_command_cache``,
+    ``_exec``, ``_cwd``, ``_native_path``, ``_has_command``, ``_expand_path``, ``_escape_shell_arg``,
+    ``_escape_native_tool_arg``, ``env``, ``_command_cache``,
     ``_rg_resolution_cache`` and ``_rg_modified_capability`` from the host class."""
 
     # --- rg resolution --------------------------------------------------------
@@ -627,7 +626,7 @@ class SearchMixin:
         ``fetch_limit`` lines meant for results; it is prepended to stdout. ``row_mark``
         prefixes each stdout line, like the shell path's ``| sed``."""
         from terminal_backends.local import _kill_process_group_posix, _make_run_env
-        cwd = getattr(self.env, "cwd", None) or self.cwd
+        cwd = self._cwd()
         args = shlex.split(" ".join(argv))
         try:
             proc = subprocess.Popen(
@@ -734,7 +733,7 @@ class SearchMixin:
         if env is not None and getattr(env, "is_local", True) is False:
             return []
         from tools import file_operations as _fo  # lazy: _HOME is monkeypatched there
-        cwd = getattr(self.env, "cwd", None) or self.cwd
+        cwd = self._cwd()
         return _macos_protected_search_exclusions(path, cwd=cwd, home=_fo._HOME, platform=sys.platform)
 
     def _protected_prune_paths(self, path: str) -> list[str]:
@@ -744,7 +743,7 @@ class SearchMixin:
     def _effective_macos_search_exclusions(self, roots: list[str]) -> list[tuple[str, str, str]]:
         """Unique ``(root, relative, absolute)`` exclusions across ``roots``, never
         pruning a root the caller chose explicitly."""
-        cwd = getattr(self.env, "cwd", None) or self.cwd
+        cwd = self._cwd()
         use_posix_paths = _posix_roots(roots)
 
         def normalized(root: str) -> str:
@@ -790,7 +789,7 @@ class SearchMixin:
 
     def _root_under_hidden_dir(self, path: str) -> bool:
         """True when the search root or any ancestor is dot-named (``~/.hermes/skills``)."""
-        root = _normalized_filename_search_root(self.env, path or ".", self.cwd)
+        root = _normalized_filename_search_root(self.env, path or ".", self._cwd())
         return any(part.startswith(".") and part not in (".", "..") for part in root.replace("\\", "/").split("/"))
 
     def _rg_exclusion_globs(self, path: str) -> list[str]:
@@ -804,7 +803,7 @@ class SearchMixin:
         """Existence probe; stdout contains "exists" or "not_found" (or the probe's
         ``cwd_error`` when the exec wrapper itself failed)."""
         if self._native_read_enabled():
-            full = path if os.path.isabs(path) else os.path.join(getattr(self.env, "cwd", None) or self.cwd, path)
+            full = self._native_path(path)
             return ExecuteResult(stdout="exists" if os.path.exists(full) else "not_found")
         return self._exec(f"test -e {self._escape_shell_arg(path)} && echo exists || echo not_found")
 
@@ -981,7 +980,7 @@ class SearchMixin:
             if _IS_WINDOWS:
                 value = _msys_to_windows_path(value).replace("\\", "/")
             if not os.path.isabs(value):
-                value = os.path.join(getattr(self.env, "cwd", None) or self.cwd, value)
+                value = os.path.join(self._cwd(), value)
             # Classify the linked target, not the link: ``find -H`` now follows an
             # operand symlink, so a link pointing at $HOME (or at the filesystem root)
             # must not slip a recursive find past this guard (#116270). Local-only by
@@ -1143,7 +1142,7 @@ class SearchMixin:
                 capability_error = self._modified_rg_capability_error(rg_executable)
                 if capability_error:
                     return SearchResult(error=capability_error)
-            keys = _filename_search_root_keys(self.env, roots, self.cwd)
+            keys = _filename_search_root_keys(self.env, roots, self._cwd())
             if not _acquire_filename_search_roots(keys):
                 return SearchResult(error=_ADMISSION_INTERRUPTED_ERROR)
             try:
@@ -1201,7 +1200,7 @@ class SearchMixin:
         else:
             cmd = "set -o pipefail; " + base + f" -print | head -n {fetch_limit}"
 
-        keys = _filename_search_root_keys(self.env, roots, self.cwd)
+        keys = _filename_search_root_keys(self.env, roots, self._cwd())
         if not _acquire_filename_search_roots(keys):
             return SearchResult(error=_ADMISSION_INTERRUPTED_ERROR)
         try:
@@ -1241,7 +1240,7 @@ class SearchMixin:
         if len(roots) > 1 and effective_exclusions and _posix_roots(roots):
             # Several roots: rg globs are root-relative, so cd to the common ancestor
             # and express roots + exclusions relative to it.
-            cwd = getattr(self.env, "cwd", None) or self.cwd
+            cwd = self._cwd()
             absolute_roots = [
                 posixpath.normpath(root if posixpath.isabs(root) else posixpath.join(cwd, root))
                 for root in roots]

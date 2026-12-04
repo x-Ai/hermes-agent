@@ -24,7 +24,7 @@ from tools.patch_parser import PATCH_SHAPE_ERROR, PatchShape, patch_shape
 from tools.binary_extensions import has_binary_extension
 from tools.skill_provenance import is_background_review
 from tools.file_operations import (
-    ShellFileOperations, normalize_read_pagination, normalize_search_pagination)
+    ShellFileOperations, anchored_cwd, normalize_read_pagination, normalize_search_pagination)
 from tools.file_operations_common import (
     DEFAULT_READ_LIMIT, cell_read_fields, count_conflict_blocks, directory_listing, settle_tail, tail_offset,
     tail_request, tail_start)
@@ -269,13 +269,13 @@ def _create_terminal_env_for_file_ops(raw_task_id: str, task_id: str):
     from tools.terminal_tool import (
         _create_configured_env, _get_env_config, _is_mounted_host_cwd, _is_unusable_container_cwd,
         _resolve_task_host_cwd, _resolve_workspace_mount_for_task, _select_image,
-        get_session_cwd, resolve_task_overrides)
+        get_task_session_cwd, resolve_task_overrides)
 
     config = _get_env_config()
     env_type = config["env_type"]
     overrides = resolve_task_overrides(raw_task_id)
     try:
-        recorded_cwd = get_session_cwd(raw_task_id)
+        recorded_cwd = get_task_session_cwd(raw_task_id)
     except Exception:
         recorded_cwd = None
     cwd = coerce_ssh_remote_cwd(overrides.get("cwd") or recorded_cwd or config["cwd"], env_type)
@@ -330,7 +330,7 @@ def _get_file_ops(task_id: str = "default") -> ShellFileOperations:
     from tools.terminal_tool import (
         _active_environments, _env_lock, _last_activity, _start_cleanup_thread,
         _creation_locks, _creation_locks_lock, _resolve_container_task_id,
-        get_session_cwd, record_session_cwd)
+        get_task_session_cwd, record_session_cwd)
 
     raw_task_id = task_id or "default"
     task_id = _resolve_container_task_id(raw_task_id)
@@ -354,7 +354,7 @@ def _get_file_ops(task_id: str = "default") -> ShellFileOperations:
             old_cwd = getattr(cached, "cwd", None)
             if old_cwd:
                 try:
-                    if get_session_cwd(raw_task_id) is None:
+                    if get_task_session_cwd(raw_task_id) is None:
                         record_session_cwd(raw_task_id, old_cwd)
                 except Exception:
                     pass
@@ -1119,6 +1119,21 @@ def patch_tool(mode: str | None = None, path: str | None = None, old_string: str
         return tool_error(str(e))
 
 
+def _relative_search_anchor(path: str, task_id: str) -> str | None:
+    """The directory a relative search root resolves in: the task's own base, where read_file
+    resolves the relative paths the search prints. The backend's live cwd follows the last terminal
+    ``cd`` (another session's, on a shared env), so a root resolved there lists files read_file
+    cannot open. None for an absolute or ``~`` root, which needs no anchor (pinning one the backend
+    lacks would fail it at ``cd``), and when no anchor is known: a hosted relative path is then the
+    sandbox's to anchor."""
+    if path.startswith(("~", "/")) or os.path.isabs(path):
+        return None
+    try:
+        return str(_resolve_base_dir(task_id))
+    except (OSError, ValueError):
+        return None
+
+
 def search_tool(pattern: str, target: str = "content", path: str = ".",
                 file_glob: str | None = None, limit: int = 50, offset: int = 0,
                 output_mode: str = "content", context: int = 0,
@@ -1169,9 +1184,12 @@ def search_tool(pattern: str, target: str = "content", path: str = ".",
         if cached_search_nf is not None:
             return cached_search_nf
 
-        result = _get_file_ops(task_id).search(
-            pattern=pattern, path=path, target=target, file_glob=file_glob,
-            limit=limit, offset=offset, output_mode=output_mode, context=context, order=order)
+        file_ops = _get_file_ops(task_id)
+        anchor = _relative_search_anchor(path, task_id)
+        with anchored_cwd(anchor):
+            result = file_ops.search(
+                pattern=pattern, path=path, target=target, file_glob=file_glob,
+                limit=limit, offset=offset, output_mode=output_mode, context=context, order=order)
         omitted = _filter_read_blocked_search_results(result, task_id)
         for m in getattr(result, "matches", None) or ():
             if getattr(m, "content", None):
@@ -1212,9 +1230,10 @@ def search_tool(pattern: str, target: str = "content", path: str = ".",
                 "or narrow with a more specific pattern or file_glob."
             )
         elif target == "content" and offset == 0 and not is_programmatic_read():
-            _note_search_complete(_get_file_ops(task_id), result, result_dict,
-                                  pattern=pattern, path=path, file_glob=file_glob, output_mode=output_mode,
-                                  task_id=task_id)
+            with anchored_cwd(anchor):
+                _note_search_complete(file_ops, result, result_dict,
+                                      pattern=pattern, path=path, file_glob=file_glob, output_mode=output_mode,
+                                      task_id=task_id)
         return json.dumps(result_dict, ensure_ascii=False)
     except Exception as e:
         return tool_error(str(e))
