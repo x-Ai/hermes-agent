@@ -100,8 +100,14 @@ def _is_generative(entry: dict[str, Any]) -> bool:
     return bool(entry.get("supported_durations"))
 
 
+def _durations(entry: dict[str, Any]) -> list[int]:
+    """Clip lengths in seconds. Seedance 2.5 also lists -1 (the API's "auto" length), which is not a duration: as a
+    minimum it showed "-1-30s" in the picker and in the schema, and a short request snapped to it and ran as auto."""
+    return [int(d) for d in entry.get("supported_durations") or [] if isinstance(d, (int, float)) and d > 0]
+
+
 def _entry_capabilities(entry: dict[str, Any]) -> dict[str, Any]:
-    durations = [int(d) for d in entry.get("supported_durations") or [] if isinstance(d, (int, float))]
+    durations = _durations(entry)
     return {
         "modalities": ["text", "image"] if entry.get("supported_frame_images") else ["text"],
         "aspect_ratios": list(entry.get("supported_aspect_ratios") or _ALL_ASPECT_RATIOS),
@@ -136,7 +142,7 @@ def _build_payload(
     if resolution:
         payload["resolution"] = _nearest(resolution, list(entry.get("supported_resolutions") or []), _RESOLUTION_HEIGHT)
     if duration:
-        payload["duration"] = int(_nearest(int(duration), list(entry.get("supported_durations") or [])))
+        payload["duration"] = int(_nearest(int(duration), _durations(entry)))
     if image_url:
         payload["frame_images"] = [{**_image_part(image_url), "frame_type": "first_frame"}]
     if reference_image_urls:

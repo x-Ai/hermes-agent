@@ -57,6 +57,19 @@ def test_payload_clamps_to_model_limits_and_drops_unsupported_toggles():
     assert veo["duration"] == 4 and veo["generate_audio"] is False and veo["seed"] == 7
 
 
+
+def test_auto_length_sentinel_is_not_a_duration(monkeypatch):
+    """Seedance 2.5 lists -1 ("auto") among its 4-30 s durations: the picker and the schema say 4-30 s,
+    and a request shorter than 4 s gets the shortest real clip instead of silently running as auto."""
+    seedance = {**_VEO, "id": "bytedance/seedance-2.5", "supported_durations": [-1, *range(4, 31)]}
+    provider = _provider(monkeypatch, [seedance], configured=seedance["id"])
+    assert provider.list_models()[0]["strengths"].startswith("4-30s, ")
+    assert provider.capabilities()["min_duration"] == 4
+
+    payload = _build_payload(seedance, model=seedance["id"], prompt="p", image_url=None, reference_image_urls=None,
+                             duration=1, aspect_ratio="16:9", resolution="720p", audio=None, seed=None)
+    assert payload["duration"] == 4
+
 @dataclass
 class _Response:
     payload: dict
