@@ -902,6 +902,107 @@ export const dashboardEn = {
     commandRequired: 'Command is required',
     hookCreated: 'Hook created',
     hookRemoved: 'Hook removed'
+  },
+  /** System page "move to a single Hermes" card (`components/BackendMigrationCard.tsx`) and the plan lines
+   *  `lib/backend-migration.ts` builds for it. The engine's own sentences are localized separately
+   *  (`backend-migration-metadata.ts`). */
+  backendMigration: {
+    title: 'Move to a single Hermes',
+    confirmTitle: 'Move to a single Hermes?',
+    moveNow: 'Move now',
+    move: 'Move',
+    showStepsAnyway: 'Show the steps anyway',
+    sortOutFirst: 'Sort out the points above first',
+    checkAgain: 'Check again',
+    tryAgain: 'Try again',
+    reload: 'Reload',
+    signInAgainButton: 'Sign in again',
+    /** Between the sentences of one paragraph: English sentences keep their own full stop. */
+    sentenceSeparator: ' ',
+    finding: 'An older Hermes server is running {where}. Phones and browsers that use it talk to a second copy of Hermes.',
+    onPort: 'on port {port}',
+    onThisComputer: 'on this computer',
+    switchedOffStaysAt: 'The older server is switched off; the web app stays at {address}.',
+    switchedOffStays: 'The older server is switched off; the web app stays where it is.',
+    takesOverSame: 'Hermes itself takes over the same address ({address}); nothing becomes reachable from anywhere new.',
+    takesOverAt: 'Hermes itself takes over {address}.',
+    takesOverIts: 'Hermes itself takes over its address.',
+    pages: "this dashboard's pages ({pages} and its other pages)",
+    /** The dashboard's main pages as its sidebar labels them (`app.nav`). */
+    dashboardPages: 'Sessions, Analytics, Logs, Cron, Skills, Plugins, MCP, Channels, Pairing, Config, Keys, System',
+    webappStaysOn: 'The web app stays on {address} and {pages} are not served there.',
+    addressStopsAnswering: "This dashboard's address stops answering: {pages} are not served at the web app's address either.",
+    servesWebapp:
+      '{address} then serves the Hermes web app (the browser version of Hermes Desktop), not this dashboard: {pages} are not served there.',
+    servesWebappHere:
+      'This address then serves the Hermes web app (the browser version of Hermes Desktop), not this dashboard: {pages} are not served there.',
+    opensAsToday: 'The web app opens at its address the way it does today.',
+    launchLink:
+      'No sign-in is set up on this loopback address, so typing or reloading it does not open the web app: run {command} on this computer, which opens it through a one-use link.',
+    sameCredentials: 'The same username and password keep working. Everyone signs in once more afterwards.',
+    signInOnceMore: 'Everyone signs in once more afterwards.',
+    bundleFirst: 'The web app is built first; this can take a few minutes.',
+    startsByItself: 'Hermes is set up to start by itself when this computer starts.',
+    unavailableDuringSwitch: 'The address is unavailable for a few seconds during the switch.',
+    putBack: 'If anything goes wrong, everything is put back the way it was.',
+    keepDashboardByHand: 'To keep this dashboard at this address, do not carry out the move.',
+    keepDashboard:
+      'To keep this dashboard at this address, do not move it. After a finished move, {command} on this computer puts it back.',
+    confirmStops: 'This page stops working while Hermes takes over {address}.',
+    confirmStopsHere: 'This page stops working while Hermes takes over this address.',
+    afterStaysSame: "Afterwards the web app stays on {address} and this dashboard's pages are not served there.",
+    afterStaysElsewhere:
+      "Afterwards this address stops answering and the web app stays where it is; this dashboard's pages are not part of the web app.",
+    afterServes:
+      "Afterwards {address} serves the Hermes web app instead of this dashboard, and this dashboard's pages are not part of it.",
+    afterServesHere:
+      "Afterwards this address serves the Hermes web app instead of this dashboard, and this dashboard's pages are not part of it.",
+    forced: 'Running chats are stopped, and messaging and the gateway are unavailable for a few seconds.',
+    putBackDuringMove: 'If anything goes wrong during the move, everything is put back.',
+    undoFinished: 'To undo a finished move, run {command} on this computer.',
+    launchWayIn: 'No sign-in is set up on this loopback address: open the web app by running {command} on this computer.',
+    signInSame: 'Sign in again at this same address.',
+    signInSameOrLaunch:
+      'Sign in again at this same address (on a loopback address with no sign-in, run {command} on this computer instead).',
+    starting: 'Starting the move…',
+    checking: 'Finding out whether the move started…',
+    switching: 'Switching over: this address is unavailable until Hermes answers on it again…',
+    switchingDetail:
+      'A move that waits for running work, or puts everything back, can take several minutes. On this computer, see where it stands with {command}',
+    notKnownYet: 'It is not known yet whether the move started. On this computer, see where it stands with {command}',
+    noAnswer:
+      'This address has not answered for a while, so how the move ended is not known. On this computer, see where it stands with {command}',
+    stalled: 'The move stopped part-way ({step}). On this computer, run {command} to put everything back.',
+    done: 'Done. Hermes now answers {where} with the Hermes web app, not this dashboard. {wayIn} To undo it, run {command} on this computer.',
+    atAddress: 'at {address}',
+    atSameAddress: 'at the same address',
+    rolledBack: 'The move did not work, so everything was put back the way it was. Reason: {reason}',
+    manual: 'The move failed and could not be fully undone ({reason}).',
+    restored: 'The earlier move was undone; the older server is back.',
+    notStarted: 'The move did not start. Its last words:',
+    signInLaunch:
+      "This address restarted, so this page's access ended. No sign-in is set up on this loopback address: if the move worked, the address serves the Hermes web app instead of this dashboard, and you open it by running {command} on this computer. If the move was put back, reloading opens this dashboard again.",
+    signInStays:
+      "This address restarted, so this page's access ended. If the move worked, the Hermes web app opens at its address the way it does today. Reload to see how the move ended.",
+    signInAgain:
+      'This address restarted, so your sign-in ended. Sign in again at this same address to see how the move ended: if it worked, you will see the Hermes web app instead of this dashboard.',
+    signInLoopback: 'On a loopback address with no sign-in, run {command} on this computer instead.',
+    cannotMoveHere: 'This server cannot be moved from here.',
+    followSteps: 'Follow these steps:',
+    runOnThisComputer: 'On this computer, run:',
+    saveBothWarning:
+      'Before running these steps, save a copy of your current config.yaml and .env: the steps may replace or remove them. To keep changes you made to those files, merge them into any backup copy a step copies back (before you run it), or re-apply them after the last step.',
+    /** The engine's step names (`run.step(...)`); an unknown one is shown as its name. */
+    steps: {
+      preflight: 'Checking',
+      manifest: 'Saving how things are now',
+      webapp_bundle: 'Building the web app',
+      write_config: 'Writing the settings',
+      gateway_service: 'Setting Hermes up to start by itself',
+      stop_old_backend: 'Switching off the older server',
+      start_gateway: 'Starting Hermes on the same address',
+      verify: 'Checking the address answers'
+    }
   }
 } as const
 
@@ -1786,6 +1887,92 @@ export const dashboardZh: DashboardCopy = {
     commandRequired: '必须填写命令',
     hookCreated: '钩子已创建',
     hookRemoved: '钩子已移除'
+  },
+  backendMigration: {
+    title: '迁移到单一 Hermes',
+    confirmTitle: '迁移到单一 Hermes？',
+    moveNow: '立即迁移',
+    move: '迁移',
+    showStepsAnyway: '仍然显示步骤',
+    sortOutFirst: '请先处理上面列出的问题',
+    checkAgain: '再次检查',
+    tryAgain: '重试',
+    reload: '重新加载',
+    signInAgainButton: '重新登录',
+    sentenceSeparator: '。',
+    finding: '{where}正在运行一个旧版 Hermes 服务器。使用它的手机和浏览器连接的是另一个 Hermes 副本',
+    onPort: '端口 {port} 上',
+    onThisComputer: '这台电脑上',
+    switchedOffStaysAt: '旧版服务器将被关闭，网页应用仍保留在 {address}',
+    switchedOffStays: '旧版服务器将被关闭，网页应用保持原位',
+    takesOverSame: '由 Hermes 本身接管同一地址（{address}），不会因此在任何新的位置开放访问',
+    takesOverAt: '由 Hermes 本身接管 {address}',
+    takesOverIts: '由 Hermes 本身接管其地址',
+    pages: '此管理面板的页面（{pages}以及其他页面）',
+    dashboardPages: '会话、分析、日志、定时任务、技能、插件管理、MCP、消息平台、配对管理、配置、密钥、系统',
+    webappStaysOn: '网页应用仍在 {address} 上，{pages}不会在该地址提供',
+    addressStopsAnswering: '此管理面板的地址将不再响应：{pages}也不会在网页应用的地址上提供',
+    servesWebapp: '之后 {address} 将提供 Hermes 网页应用（Hermes Desktop 的浏览器版本），而不是此管理面板：{pages}不会在该地址提供',
+    servesWebappHere: '之后此地址将提供 Hermes 网页应用（Hermes Desktop 的浏览器版本），而不是此管理面板：{pages}不会在该地址提供',
+    opensAsToday: '网页应用仍像现在一样在其地址打开',
+    launchLink:
+      '此回环地址未设置登录，因此直接输入或重新加载该地址都无法打开网页应用：请在这台电脑上运行 {command}，它会通过一次性链接打开网页应用',
+    sameCredentials: '原来的用户名和密码继续有效。之后所有人都需要再登录一次',
+    signInOnceMore: '之后所有人都需要再登录一次',
+    bundleFirst: '会先构建网页应用，这可能需要几分钟',
+    startsByItself: 'Hermes 将设置为在这台电脑启动时自动启动',
+    unavailableDuringSwitch: '切换期间，该地址会有几秒钟无法访问',
+    putBack: '如果出现任何问题，一切都会恢复原状',
+    keepDashboardByHand: '如果想在此地址保留此管理面板，请不要执行迁移',
+    keepDashboard: '如果想在此地址保留此管理面板，请不要迁移。迁移完成后，在这台电脑上运行 {command} 即可恢复',
+    confirmStops: 'Hermes 接管 {address} 期间，此页面将停止工作',
+    confirmStopsHere: 'Hermes 接管此地址期间，此页面将停止工作',
+    afterStaysSame: '之后网页应用仍在 {address} 上，此管理面板的页面不会在该地址提供',
+    afterStaysElsewhere: '之后此地址将不再响应，网页应用保持原位；此管理面板的页面不属于网页应用',
+    afterServes: '之后 {address} 将提供 Hermes 网页应用而不是此管理面板，此管理面板的页面也不包含在其中',
+    afterServesHere: '之后此地址将提供 Hermes 网页应用而不是此管理面板，此管理面板的页面也不包含在其中',
+    forced: '正在进行的对话会被停止，消息平台和网关会有几秒钟不可用',
+    putBackDuringMove: '如果迁移过程中出现任何问题，一切都会恢复原状',
+    undoFinished: '如需撤销已完成的迁移，请在这台电脑上运行 {command}',
+    launchWayIn: '此回环地址未设置登录：请在这台电脑上运行 {command} 打开网页应用',
+    signInSame: '请在同一地址重新登录',
+    signInSameOrLaunch: '请在同一地址重新登录（如果是未设置登录的回环地址，请改为在这台电脑上运行 {command}）',
+    starting: '正在开始迁移…',
+    checking: '正在确认迁移是否已开始…',
+    switching: '正在切换：在 Hermes 重新在此地址响应之前，该地址将无法访问…',
+    switchingDetail: '如果迁移需要等待正在进行的工作，或需要恢复原状，可能会花几分钟。可以在这台电脑上用 {command} 查看进度',
+    notKnownYet: '目前还不知道迁移是否已开始。可以在这台电脑上用 {command} 查看进度',
+    noAnswer: '此地址已有一段时间没有响应，因此无法得知迁移的结果。可以在这台电脑上用 {command} 查看进度',
+    stalled: '迁移在中途停止了（{step}）。请在这台电脑上运行 {command} 恢复原状',
+    done: '已完成。Hermes 现在{where}提供 Hermes 网页应用，而不是此管理面板。{wayIn}。如需撤销，请在这台电脑上运行 {command}',
+    atAddress: '在 {address} 上',
+    atSameAddress: '在同一地址上',
+    rolledBack: '迁移未成功，一切已恢复原状。原因：{reason}',
+    manual: '迁移失败，且未能完全撤销（{reason}）',
+    restored: '之前的迁移已撤销，旧版服务器已恢复',
+    notStarted: '迁移没有开始，以下是它最后输出的内容：',
+    signInLaunch:
+      '此地址已重启，本页面的访问已结束。此回环地址未设置登录：如果迁移成功，该地址将提供 Hermes 网页应用而不是此管理面板，你可以在这台电脑上运行 {command} 打开它。如果迁移已恢复，重新加载即可再次打开此管理面板',
+    signInStays:
+      '此地址已重启，本页面的访问已结束。如果迁移成功，Hermes 网页应用仍像现在一样在其地址打开。重新加载即可查看迁移结果',
+    signInAgain:
+      '此地址已重启，你的登录已失效。请在同一地址重新登录以查看迁移结果：如果迁移成功，你将看到 Hermes 网页应用而不是此管理面板',
+    signInLoopback: '如果是未设置登录的回环地址，请改为在这台电脑上运行 {command}',
+    cannotMoveHere: '无法从这里迁移此服务器',
+    followSteps: '请按以下步骤操作：',
+    runOnThisComputer: '请在这台电脑上运行：',
+    saveBothWarning:
+      '运行这些步骤前，请先备份当前的 config.yaml 和 .env：这些步骤可能会替换或删除它们。如需保留你对这两个文件所做的更改，请在运行相应步骤前把更改合并到该步骤要复制回去的备份中，或者在最后一步完成后重新应用这些更改',
+    steps: {
+      preflight: '正在检查',
+      manifest: '正在保存当前状态',
+      webapp_bundle: '正在构建网页应用',
+      write_config: '正在写入设置',
+      gateway_service: '正在设置 Hermes 自动启动',
+      stop_old_backend: '正在关闭旧版服务器',
+      start_gateway: '正在同一地址上启动 Hermes',
+      verify: '正在检查该地址是否响应'
+    }
   }
 }
 

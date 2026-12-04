@@ -10,8 +10,22 @@
  * answered by the gateway (same routes, different sign-in cookies), so the status poll answers 401
  * there, and also when a rollback restarted the old dashboard with a new signing key. A 401 after the
  * move started means "sign in again at this same address", never "failed".
+ *
+ * The words are the card's copy (`getDashboardCopy(t).backendMigration`), passed in by the caller; English
+ * when none is given.
  */
 import { authedFetch } from "@/lib/api";
+import { dashboardEn, type DashboardCopy } from "@/i18n/dashboard";
+
+/** The card's copy in the reader's language. */
+export type BackendMigrationWords = DashboardCopy["backendMigration"];
+
+const EN: BackendMigrationWords = dashboardEn.backendMigration;
+
+/** A copy template with its `{name}` slots filled in one pass (a filled-in value is never read as a slot). */
+export function fillCopy(template: string, slots: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (slot, name: string) => slots[name] ?? slot);
+}
 
 export type RunState = "none" | "running" | "done" | "rolled_back" | "failed" | "restored";
 
@@ -164,16 +178,15 @@ export function migrateCommand(
 }
 
 /** The finding, in plain words. */
-export function findingSentence(plan: BackendMigrationPlan): string {
+export function findingSentence(plan: BackendMigrationPlan, words: BackendMigrationWords = EN): string {
   const port = portOf(plan.old_address);
-  const where = port ? `on port ${port}` : "on this computer";
-  return `An older Hermes server is running ${where}. Phones and browsers that use it talk to a second copy of Hermes.`;
+  const where = port ? fillCopy(words.onPort, { port }) : words.onThisComputer;
+  return fillCopy(words.finding, { where });
 }
 
 /** The dashboard's main pages, as its navigation labels them: named before a move, because the moved
- *  address serves the web app and none of them. */
-export const DASHBOARD_PAGES = "Sessions, Analytics, Logs, Cron, Skills, Plugins, MCP, Channels, Pairing, Config, Keys, System";
-const PAGES = `this dashboard's pages (${DASHBOARD_PAGES} and its other pages)`;
+ *  address serves the web app and none of them. In the reader's language: `words.dashboardPages`. */
+export const DASHBOARD_PAGES = EN.dashboardPages;
 
 /** The server's own spelling of `hermes webapp` (a profile outside the standard root keeps its
  *  `HERMES_HOME` pin). A server from before it sent one, such as an old backend not restarted since the
@@ -218,54 +231,51 @@ export function impactLines(
   plan: BackendMigrationPlan,
   profile?: string | null,
   commands?: MigrateCommands | null,
+  words: BackendMigrationWords = EN,
 ): string[] {
   const lines: string[] = [];
   const same = plan.old_address && plan.old_address === plan.new_address;
+  const pages = fillCopy(words.pages, { pages: words.dashboardPages });
   // An address the engine could not read is null: never printed, never guessed.
-  const at = plan.new_address ? ` ${plan.new_address}` : " its address";
+  const old = plan.old_address ?? null;
   lines.push(
     plan.keep_webapp_address
-      ? `The older server is switched off; the web app stays${plan.new_address ? ` at ${plan.new_address}` : " where it is"}.`
+      ? plan.new_address ? fillCopy(words.switchedOffStaysAt, { address: plan.new_address }) : words.switchedOffStays
       : same
-        ? `Hermes itself takes over the same address (${plan.old_address}); nothing becomes reachable from anywhere new.`
-        : `Hermes itself takes over${at}.`,
+        ? fillCopy(words.takesOverSame, { address: plan.old_address ?? "" })
+        : plan.new_address ? fillCopy(words.takesOverAt, { address: plan.new_address }) : words.takesOverIts,
   );
   lines.push(
     plan.keep_webapp_address
       ? same
-        ? `The web app stays on ${plan.new_address} and ${PAGES} are not served there.`
-        : `This dashboard's address stops answering: ${PAGES} are not served at the web app's address either.`
-      : `${plan.old_address ?? "This address"} then serves the Hermes web app (the browser version of Hermes Desktop), `
-        + `not this dashboard: ${PAGES} are not served there.`,
+        ? fillCopy(words.webappStaysOn, { address: plan.new_address ?? "", pages })
+        : fillCopy(words.addressStopsAnswering, { pages })
+      : old === null ? fillCopy(words.servesWebappHere, { pages }) : fillCopy(words.servesWebapp, { address: old, pages }),
   );
   const access = accessAfterMove(plan);
   if (access === "stays") {
-    lines.push("The web app opens at its address the way it does today.");
+    lines.push(words.opensAsToday);
   } else if (access === "launch") {
-    lines.push(
-      "No sign-in is set up on this loopback address, so typing or reloading it does not open the web app: "
-      + `run ${webappCommand(profile, commands)} on this computer, which opens it through a one-use link.`,
-    );
+    lines.push(fillCopy(words.launchLink, { command: webappCommand(profile, commands) }));
   } else if (plan.auth_before?.auth_required) {
-    lines.push("The same username and password keep working. Everyone signs in once more afterwards.");
+    lines.push(words.sameCredentials);
   } else {
-    lines.push("Everyone signs in once more afterwards.");
+    lines.push(words.signInOnceMore);
   }
   if (plan.webapp_bundle_missing) {
-    lines.push("The web app is built first; this can take a few minutes.");
+    lines.push(words.bundleFirst);
   }
   if (!plan.gateway.installed) {
-    lines.push("Hermes is set up to start by itself when this computer starts.");
+    lines.push(words.startsByItself);
   }
-  lines.push("The address is unavailable for a few seconds during the switch.");
+  lines.push(words.unavailableDuringSwitch);
   // Putting things back, and the undo command, are promised only for a move Hermes carries out and records,
   // never for steps followed by hand.
-  if (plan.unsupported.length === 0) lines.push("If anything goes wrong, everything is put back the way it was.");
+  if (plan.unsupported.length === 0) lines.push(words.putBack);
   lines.push(
     plan.unsupported.length > 0
-      ? "To keep this dashboard at this address, do not carry out the move."
-      : "To keep this dashboard at this address, do not move it. After a finished move, "
-        + `${migrateCommand(profile, "--restore", commands)} on this computer puts it back.`,
+      ? words.keepDashboardByHand
+      : fillCopy(words.keepDashboard, { command: migrateCommand(profile, "--restore", commands) }),
   );
   return lines;
 }
@@ -365,10 +375,9 @@ export function replacesConfigFile(step: string): boolean {
     || /^rm .+[/\\](config\.yaml|\.env)$/.test(step) && !step.startsWith("rm -f ");
 }
 
-/** The CLI's advice before steps that replace or remove config.yaml or .env, shown whenever any step does. */
-export const SAVE_BOTH_WARNING = "Before running these steps, save a copy of your current config.yaml and .env: the "
-  + "steps may replace or remove them. To keep changes you made to those files, merge them into any backup copy a "
-  + "step copies back (before you run it), or re-apply them after the last step.";
+/** The CLI's advice before steps that replace or remove config.yaml or .env, shown whenever any step does.
+ *  In the reader's language: `words.saveBothWarning`. */
+export const SAVE_BOTH_WARNING = EN.saveBothWarning;
 
 /** The engine's account of an incomplete rollback (`<reason>; rollback incomplete: <detail>`), or "". */
 export function incompleteDetail(status: BackendMigrationStatus): string {
@@ -506,19 +515,10 @@ export function applyOutcome(res: { status: number; body: Started | Refusal | nu
   return body.error === "already_running" ? { kind: "running" } : { kind: "refused", refusal: body };
 }
 
-const STEP_WORDS: Record<string, string> = {
-  preflight: "Checking",
-  manifest: "Saving how things are now",
-  webapp_bundle: "Building the web app",
-  write_config: "Writing the settings",
-  gateway_service: "Setting Hermes up to start by itself",
-  stop_old_backend: "Switching off the older server",
-  start_gateway: "Starting Hermes on the same address",
-  verify: "Checking the address answers",
-};
-
-export function stepWords(step: string): string {
-  return STEP_WORDS[step] ?? step.replace(/_/g, " ");
+/** The engine step *step* in plain words (`words.steps`); an unknown step reads as its name. */
+export function stepWords(step: string, words: BackendMigrationWords = EN): string {
+  const named: Record<string, string> = words.steps;
+  return Object.hasOwn(named, step) ? named[step] : step.replace(/_/g, " ");
 }
 
 // ── HTTP ─────────────────────────────────────────────────────────────

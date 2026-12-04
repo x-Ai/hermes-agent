@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRightLeft } from "lucide-react";
 import { Button } from "@nous-research/ui/ui/components/button";
 import { Card, CardContent } from "@nous-research/ui/ui/components/card";
 import { ConfirmDialog } from "@nous-research/ui/ui/components/confirm-dialog";
 import { Spinner } from "@nous-research/ui/ui/components/spinner";
+import { useI18n } from "@/i18n";
+import { localizeMigrationEngineText } from "@/i18n/backend-migration-metadata";
+import { getDashboardCopy } from "@/i18n/dashboard";
 import {
   accessAfterMove,
   applyOutcome,
@@ -11,6 +14,7 @@ import {
   blockerAdvice,
   consentClears,
   cardVisible,
+  fillCopy,
   findingSentence,
   foundBackend,
   impactLines,
@@ -29,6 +33,7 @@ import {
   webappCommand,
   type BackendMigrationPlan,
   type BackendMigrationPlanResponse,
+  type BackendMigrationWords,
   type MigrateCommands,
   type PollRef,
   type PollView,
@@ -37,6 +42,36 @@ import {
 import { HERMES_BASE_PATH, getManagementProfile } from "@/lib/api";
 
 const POLL_MS = 1500;
+
+/** An engine sentence (a refusal, a blocker, a reason) as the reader's language shows it. */
+type EngineText = (text: string) => string;
+
+/** The card's copy, and the engine's sentences, in the reader's language. */
+function useMigrationWords(): { words: BackendMigrationWords; engine: EngineText; cancel: string } {
+  const { t, locale } = useI18n();
+  return {
+    words: getDashboardCopy(t).backendMigration,
+    engine: (text) => localizeMigrationEngineText(text, locale),
+    cancel: t.common.cancel,
+  };
+}
+
+/** Sentences as one paragraph, joined the way the reader's language joins them (`sentenceSeparator`); one
+ *  that already ends in a full stop (the engine's English inside a Chinese paragraph) is followed by a space. */
+function paragraph(sentences: (string | false)[], separator: string): string {
+  return sentences.filter((s): s is string => !!s).reduce(
+    (text, s) => (!text ? s : separator.trim() && /[.。]$/.test(text) ? `${text} ${s}` : `${text}${separator}${s}`),
+    "",
+  );
+}
+
+/** A copy template with its `{name}` slots filled with text or elements (a command as copyable code). */
+function fill(template: string, slots: Record<string, ReactNode>): ReactNode {
+  return template.split(/(\{\w+\})/).map((part, index) => {
+    const name = /^\{(\w+)\}$/.exec(part)?.[1];
+    return <Fragment key={index}>{name !== undefined && Object.hasOwn(slots, name) ? slots[name] : part}</Fragment>;
+  });
+}
 
 /** The view a freshly read plan shows by itself: the last run when nothing is left to move, or a run
  *  still going (followed, never offered again). */
@@ -52,6 +87,7 @@ function initialView(r: BackendMigrationPlanResponse | null | undefined): PollVi
  * Hidden otherwise. One plan read per page load (the server answers repeated loads from one scan).
  */
 export function BackendMigrationCard({ initial }: { initial?: BackendMigrationPlanResponse | null }) {
+  const { words, engine, cancel } = useMigrationWords();
   const [plan, setPlan] = useState<BackendMigrationPlanResponse | null>(initial ?? null);
   const [confirm, setConfirm] = useState<null | { force: boolean }>(null);
   const [view, setView] = useState<PollView | null>(() => initialView(initial));
@@ -193,8 +229,8 @@ export function BackendMigrationCard({ initial }: { initial?: BackendMigrationPl
         <div className="flex items-start gap-2">
           <ArrowRightLeft className="mt-0.5 h-4 w-4 shrink-0" />
           <div className="flex flex-col gap-1">
-            <span className="font-medium">Move to a single Hermes</span>
-            {p && foundBackend(p) && <span>{findingSentence(p)}</span>}
+            <span className="font-medium">{words.title}</span>
+            {p && foundBackend(p) && <span>{findingSentence(p, words)}</span>}
           </div>
         </div>
 
@@ -213,24 +249,21 @@ export function BackendMigrationCard({ initial }: { initial?: BackendMigrationPl
         open={confirm !== null}
         onCancel={() => setConfirm(null)}
         onConfirm={() => void move(confirm?.force ?? false)}
-        title="Move to a single Hermes?"
-        description={confirmText(p, confirm?.force ?? false, profile, commands)}
-        confirmLabel="Move now"
+        title={words.confirmTitle}
+        description={confirmText(p, confirm?.force ?? false, profile, commands, words, engine)}
+        confirmLabel={words.moveNow}
+        cancelLabel={cancel}
       />
     </Card>
   );
 }
 
 /** How to get in at the moved address, as a sentence: the launch link where no sign-in exists there. */
-function wayIn(p: BackendMigrationPlan | null | undefined, webapp: string): string {
+function wayIn(p: BackendMigrationPlan | null | undefined, webapp: string, words: BackendMigrationWords): string {
   const access = accessAfterMove(p);
-  if (access === "launch") {
-    return `No sign-in is set up on this loopback address: open the web app by running ${webapp} on this computer.`;
-  }
-  if (access === "stays") return "The web app opens at its address the way it does today.";
-  return access === "signIn"
-    ? "Sign in again at this same address."
-    : `Sign in again at this same address (on a loopback address with no sign-in, run ${webapp} on this computer instead).`;
+  if (access === "launch") return fillCopy(words.launchWayIn, { command: webapp });
+  if (access === "stays") return words.opensAsToday;
+  return access === "signIn" ? words.signInSame : fillCopy(words.signInSameOrLaunch, { command: webapp });
 }
 
 function confirmText(
@@ -238,24 +271,26 @@ function confirmText(
   force: boolean,
   profile: string | null,
   commands: MigrateCommands | null,
+  words: BackendMigrationWords,
+  engine: EngineText,
 ): string {
-  const stops = (p?.takes_over ?? []).map((t) => ` ${t}`).join("");
-  // Forced: the chats and gateways the plan named are stopped; messaging is down until the gateway service runs.
-  const forced = force
-    ? " Running chats are stopped, and messaging and the gateway are unavailable for a few seconds."
-    : "";
-  const address = p?.old_address ?? "this address";
+  const stops = (p?.takes_over ?? []).map(engine);
+  const address = p?.old_address ?? null;
   const after = p?.keep_webapp_address
     ? p.old_address && p.old_address === p.new_address
-      ? `Afterwards the web app stays on ${address} and this dashboard's pages are not served there.`
-      : "Afterwards this address stops answering and the web app stays where it is; this dashboard's pages are not part of the web app."
-    : `Afterwards ${address} serves the Hermes web app instead of this dashboard, and this dashboard's pages are not part of it.`;
-  return (
-    `This page stops working while Hermes takes over ${address}. ${after} ` +
-    wayIn(p, webappCommand(profile, commands)) + forced + stops +
-    " If anything goes wrong during the move, everything is put back." +
-    ` To undo a finished move, run ${migrateCommand(profile, "--restore", commands)} on this computer.`
-  );
+      ? fillCopy(words.afterStaysSame, { address: p.old_address })
+      : words.afterStaysElsewhere
+    : address === null ? words.afterServesHere : fillCopy(words.afterServes, { address });
+  return paragraph([
+    address === null ? words.confirmStopsHere : fillCopy(words.confirmStops, { address }),
+    after,
+    wayIn(p, webappCommand(profile, commands), words),
+    // Forced: the chats and gateways the plan named are stopped; messaging is down until the gateway service runs.
+    force && words.forced,
+    ...stops,
+    words.putBackDuringMove,
+    fillCopy(words.undoFinished, { command: migrateCommand(profile, "--restore", commands) }),
+  ], words.sentenceSeparator);
 }
 
 /** What the move would change, what blocks it, and the Move / Move anyway buttons. */
@@ -267,6 +302,7 @@ function PlanDetails({ plan: p, profile, commands, busy, onMove, onShowSteps }: 
   onMove: (force: boolean) => void;
   onShowSteps: () => void;
 }) {
+  const { words, engine } = useMigrationWords();
   const all = p.blockers ?? [];
   const byHand = p.unsupported.length > 0;
   // What consent clears is not a blocker on the card: the Move confirmation says it is stopped instead.
@@ -276,13 +312,13 @@ function PlanDetails({ plan: p, profile, commands, busy, onMove, onShowSteps }: 
   return (
     <>
       <ul className="list-disc pl-6 text-muted-foreground">
-        {impactLines(p, profile, commands).map((line) => (
+        {impactLines(p, profile, commands, words).map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>
       {p.unsupported.map((u) => (
         <div key={u.instructions} className="text-warning">
-          This server cannot be moved from here. {qualifyCommands(u.instructions, profile)}
+          {words.cannotMoveHere}{words.sentenceSeparator}{qualifyCommands(u.instructions, profile)}
           {blockers.length === 0 && !!u.steps?.length && (
             <div className="flex flex-col gap-1">
               <EngineSteps steps={u.steps} profile={null} />
@@ -293,13 +329,13 @@ function PlanDetails({ plan: p, profile, commands, busy, onMove, onShowSteps }: 
       {!byHand && !!p.takes_over?.length && (
         <ul className="list-disc pl-6 text-muted-foreground" data-slot="backend-migration-takes-over">
           {p.takes_over.map((t) => (
-            <li key={t}>{t}</li>
+            <li key={t}>{engine(t)}</li>
           ))}
         </ul>
       )}
       {blockers.map((b) => (
         <div key={b} className="text-warning" data-slot="backend-migration-blocker">
-          • {blockerAdvice(b, byHand).text}
+          • {engine(blockerAdvice(b, byHand).text)}
         </div>
       ))}
       {!busy && (
@@ -308,14 +344,14 @@ function PlanDetails({ plan: p, profile, commands, busy, onMove, onShowSteps }: 
             size="sm"
             className="uppercase"
             disabled={blockers.length > 0 || p.unsupported.length > 0}
-            title={blockers.length ? "Sort out the points above first" : undefined}
+            title={blockers.length ? words.sortOutFirst : undefined}
             onClick={() => onMove(needsConsent)}
           >
-            Move
+            {words.move}
           </Button>
           {canForce && (
             <Button size="sm" ghost className="uppercase text-warning" onClick={onShowSteps}>
-              Show the steps anyway
+              {words.showStepsAnyway}
             </Button>
           )}
         </div>
@@ -325,11 +361,12 @@ function PlanDetails({ plan: p, profile, commands, busy, onMove, onShowSteps }: 
 }
 
 function RefusalNotice({ refusal }: { refusal: Refusal }) {
+  const { engine } = useMigrationWords();
   return (
     <div className="text-warning" data-slot="backend-migration-refusal">
-      {refusal.message}
+      {engine(refusal.message)}
       {refusal.blockers?.map((b) => (
-        <div key={b}>• {blockerAdvice(b).text}</div>
+        <div key={b}>• {engine(blockerAdvice(b).text)}</div>
       ))}
     </div>
   );
@@ -347,30 +384,29 @@ function Progress({ view, plan, profile, commands, onCheckAgain, onTryAgain }: {
   onCheckAgain?: () => void;
   onTryAgain?: () => void;
 }) {
+  const { words, engine } = useMigrationWords();
   const status = migrateCommand(profile, "--status", commands);
+  const restore = migrateCommand(profile, "--restore", commands);
   const webapp = webappCommand(profile, commands);
   const checkAgain = onCheckAgain && (
     <div>
       <Button size="sm" ghost className="uppercase" onClick={onCheckAgain}>
-        Check again
+        {words.checkAgain}
       </Button>
     </div>
   );
   switch (view.kind) {
     case "starting":
-      return <Line spin>Starting the move…</Line>;
+      return <Line spin>{words.starting}</Line>;
     case "checking":
-      return <Line spin>Finding out whether the move started…</Line>;
+      return <Line spin>{words.checking}</Line>;
     case "running":
-      return <Line spin>{stepWords(view.step)}…</Line>;
+      return <Line spin>{stepWords(view.step, words)}…</Line>;
     case "switching":
       return (
         <div className="flex flex-col gap-2">
-          <Line spin>Switching over: this address is unavailable until Hermes answers on it again…</Line>
-          <span className="text-muted-foreground">
-            A move that waits for running work, or puts everything back, can take several minutes. On this computer,
-            see where it stands with <Cmd>{status}</Cmd>
-          </span>
+          <Line spin>{words.switching}</Line>
+          <span className="text-muted-foreground">{fill(words.switchingDetail, { command: <Cmd>{status}</Cmd> })}</span>
         </div>
       );
     case "signInAgain":
@@ -380,40 +416,44 @@ function Progress({ view, plan, profile, commands, onCheckAgain, onTryAgain }: {
       return (
         <div className="flex flex-col gap-2 text-warning" data-slot="backend-migration-unknown">
           <span>
-            {view.kind === "unknown"
-              ? "It is not known yet whether the move started."
-              : "This address has not answered for a while, so how the move ended is not known."}{" "}
-            On this computer, see where it stands with <Cmd>{status}</Cmd>
+            {fill(view.kind === "unknown" ? words.notKnownYet : words.noAnswer, { command: <Cmd>{status}</Cmd> })}
           </span>
           {checkAgain}
         </div>
       );
-    case "stalled":
+    case "stalled": {
+      // Mid-sentence, the English step words are lowercased; a translation is shown as written.
+      const step = stepWords(view.step, words);
       return (
         <div className="flex flex-col gap-2 text-warning" data-slot="backend-migration-stalled">
           <span>
-            The move stopped part-way ({stepWords(view.step).toLowerCase()}). On this computer, run{" "}
-            <Cmd>{migrateCommand(profile, "--restore", commands)}</Cmd> to put everything back.
+            {fill(words.stalled, {
+              step: step === stepWords(view.step) ? step.toLowerCase() : step,
+              command: <Cmd>{restore}</Cmd>,
+            })}
           </span>
           {checkAgain}
         </div>
       );
+    }
     case "done":
       return (
         <div className="text-success" data-slot="backend-migration-done">
-          Done. Hermes now answers {view.address ? `at ${view.address}` : "at the same address"} with the Hermes web
-          app, not this dashboard. {wayIn(plan, webapp)} To undo it, run{" "}
-          <Cmd>{migrateCommand(profile, "--restore", commands)}</Cmd> on this computer.
+          {fill(words.done, {
+            where: view.address ? fillCopy(words.atAddress, { address: view.address }) : words.atSameAddress,
+            wayIn: wayIn(plan, webapp, words),
+            command: <Cmd>{restore}</Cmd>,
+          })}
         </div>
       );
     case "rolledBack":
       return (
         <div className="flex flex-col gap-2 text-warning" data-slot="backend-migration-rolled-back">
-          <span>The move did not work, so everything was put back the way it was. Reason: {view.reason}</span>
+          <span>{fillCopy(words.rolledBack, { reason: engine(view.reason) })}</span>
           {onTryAgain && (
             <div>
               <Button size="sm" ghost className="uppercase" onClick={onTryAgain}>
-                Try again
+                {words.tryAgain}
               </Button>
             </div>
           )}
@@ -422,54 +462,49 @@ function Progress({ view, plan, profile, commands, onCheckAgain, onTryAgain }: {
     case "manual":
       return (
         <div className="flex flex-col gap-1 text-destructive" data-slot="backend-migration-manual">
-          <span>The move failed and could not be fully undone ({view.reason}).</span>
+          <span>{fillCopy(words.manual, { reason: engine(view.reason) })}</span>
           {view.detail && <span>{qualifyCommands(view.detail, profile)}</span>}
           <EngineSteps steps={view.steps} profile={profile} />
         </div>
       );
     case "restored":
-      return <div>The earlier move was undone; the older server is back.</div>;
-    case "notStarted":
+      return <div>{words.restored}</div>;
+    case "notStarted": {
+      // The card's own warning among the engine's lines reads in the reader's language too.
+      const shown = (line: string) => (line === SAVE_BOTH_WARNING ? words.saveBothWarning : engine(line));
       return (
         <div className="flex flex-col gap-1 text-warning" data-slot="backend-migration-not-started">
-          <span>The move did not start. Its last words:</span>
-          <pre className="whitespace-pre-wrap text-xs">{view.lines.map((line) => qualifyCommands(line, profile)).join("\n")}</pre>
+          <span>{words.notStarted}</span>
+          <pre className="whitespace-pre-wrap text-xs">{view.lines.map((line) => qualifyCommands(shown(line), profile)).join("\n")}</pre>
         </div>
       );
+    }
   }
 }
 
 /** The address restarted and refused this page: how to get back in, which on a loopback address with no
  *  sign-in is `hermes webapp`, never a sign-in that does not exist there. */
 function SignInAgain({ plan, webapp }: { plan: BackendMigrationPlan | null | undefined; webapp: string }) {
+  const { words } = useMigrationWords();
   const access = accessAfterMove(plan);
   const launch = access === "launch";
   return (
     <div className="flex flex-col gap-2" data-slot="backend-migration-signin">
       {launch ? (
-        <span>
-          This address restarted, so this page's access ended. No sign-in is set up on this loopback address: if
-          the move worked, the address serves the Hermes web app instead of this dashboard, and you open it by
-          running <Cmd>{webapp}</Cmd> on this computer. If the move was put back, reloading opens this dashboard
-          again.
-        </span>
+        <span>{fill(words.signInLaunch, { command: <Cmd>{webapp}</Cmd> })}</span>
       ) : access === "stays" ? (
-        <span>
-          This address restarted, so this page's access ended. If the move worked, the Hermes web app opens at its
-          address the way it does today. Reload to see how the move ended.
-        </span>
+        <span>{words.signInStays}</span>
       ) : (
         <span>
-          This address restarted, so your sign-in ended. Sign in again at this same address to see how the move
-          ended: if it worked, you will see the Hermes web app instead of this dashboard.
+          {words.signInAgain}
           {access === "unknown" && (
-            <> On a loopback address with no sign-in, run <Cmd>{webapp}</Cmd> on this computer instead.</>
+            <>{words.sentenceSeparator}{fill(words.signInLoopback, { command: <Cmd>{webapp}</Cmd> })}</>
           )}
         </span>
       )}
       <div>
         <Button size="sm" className="uppercase" onClick={() => window.location.assign(`${HERMES_BASE_PATH}/`)}>
-          {launch || access === "stays" ? "Reload" : "Sign in again"}
+          {launch || access === "stays" ? words.reload : words.signInAgainButton}
         </Button>
       </div>
     </div>
@@ -480,11 +515,12 @@ function SignInAgain({ plan, webapp }: { plan: BackendMigrationPlan | null | und
  *  config.yaml or .env, then the steps in order (prose as words, commands as code). *profile*: qualify the
  *  `hermes` commands (null: shown as the server gave them). */
 function EngineSteps({ steps, profile }: { steps: string[]; profile: string | null }) {
+  const { words } = useMigrationWords();
   if (steps.length === 0) return null;
   return (
     <>
-      {steps.some(replacesConfigFile) && <span>{SAVE_BOTH_WARNING}</span>}
-      <span>{steps.some(isProseStep) ? "Follow these steps:" : "On this computer, run:"}</span>
+      {steps.some(replacesConfigFile) && <span>{words.saveBothWarning}</span>}
+      <span>{steps.some(isProseStep) ? words.followSteps : words.runOnThisComputer}</span>
       <ol className="list-decimal pl-6">
         {steps.map((s, index) => (
           <li key={index}>
