@@ -2352,6 +2352,8 @@ export const zhOverrides = {
       apiModeChat: 'Chat Completions',
       apiModeResponses: 'Responses API',
       apiModeMessages: 'Anthropic Messages',
+      apiModeGemini: 'Gemini generateContent',
+      modelApiModeLabel: '协议',
       authSchemeLabel: '认证请求头',
       authSchemeAuto: '自动检测',
       authSchemeHint:

@@ -1912,6 +1912,8 @@ export const jaOverrides = {
       apiModeChat: 'Chat Completions',
       apiModeResponses: 'Responses API',
       apiModeMessages: 'Anthropic Messages',
+      apiModeGemini: 'Gemini generateContent',
+      modelApiModeLabel: 'プロトコル',
       authSchemeLabel: 'Auth ヘッダー',
       authSchemeAuto: '自動検出',
       authSchemeHint:

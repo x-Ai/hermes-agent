@@ -444,26 +444,56 @@ def has_named_custom_provider(requested_provider: str) -> bool:
         return False
 
 
-def current_custom_provider_api_mode(
-    requested_provider: str, *, model: Optional[str] = None,
-) -> Optional[str]:
-    """Return the protocol explicitly pinned on the named custom endpoint ``requested_provider``
-    names — its ``custom:<name>`` identity or the bare ``providers:`` key / entry name a session row
-    and ``model.provider`` carry. None for bare ``custom``, aliases and built-in providers. The
-    protocol belongs to the endpoint, not to the chat: a resumed session follows the entry as it is
-    configured NOW, or an edit made in Settings is undone by the next restart."""
+def _configured_named_entry(requested_provider: str) -> Optional[dict[str, Any]]:
+    """The named custom entry ``requested_provider`` names — its ``custom:<name>`` identity or the bare
+    ``providers:`` key / entry name a session row and ``model.provider`` carry. None for bare
+    ``custom``, aliases and built-in providers."""
     requested = _clean(requested_provider)
     if _normalize_custom_provider_name(requested) in {"", "custom"}:
         return None
     if not requested.lower().startswith("custom:") and is_builtin_provider_id(requested):
         return None
     try:
-        entry = _get_named_custom_provider(requested_provider)
-    except Exception:
+        return _get_named_custom_provider(requested_provider) or None
+    except Exception:  # resume/switch paths must not fail on an unreadable entry; the turn's own resolve reports it
+        logger.debug("custom endpoint lookup for %r failed", requested, exc_info=True)
         return None
+
+
+def _model_pinned_api_mode(entry: dict[str, Any], model: Optional[str]) -> Optional[str]:
+    """The transport ``entry.models[model].api_mode`` pins (Gemini generateContent runs on
+    chat_completions), or None."""
+    from hermes_cli.config_providers import _route_model_cfg, model_row_wire, wire_api_mode
+    wire = model_row_wire(_route_model_cfg(entry, model)) if model else None
+    return wire_api_mode(wire) if wire else None
+
+
+def current_custom_provider_api_mode(
+    requested_provider: str, *, model: Optional[str] = None,
+) -> Optional[str]:
+    """Return the protocol explicitly pinned on the named custom endpoint ``requested_provider``
+    names: ``model``'s own pin (``models.<id>.api_mode``) first, then the entry's. None for bare
+    ``custom``, aliases and built-in providers. The protocol belongs to the endpoint, not to the
+    chat: a resumed session follows the entry as it is configured NOW, or an edit made in Settings
+    is undone by the next restart."""
+    entry = _configured_named_entry(requested_provider)
     if not entry:
         return None
-    return _rp()._parse_api_mode(entry.get("api_mode") or entry.get("transport"))
+    return _model_pinned_api_mode(entry, model) or _rp()._parse_api_mode(entry.get("api_mode") or entry.get("transport"))
+
+
+def custom_model_api_mode(requested_provider: str, model: str) -> Optional[str]:
+    """The transport ``model`` runs on at a named custom endpoint that pins a protocol per model,
+    else None (one wire for the whole endpoint, decided where it always was). Once any model is
+    pinned, an unpinned one resolves to the entry's own protocol (or the URL's), so moving off a
+    pinned model never keeps its wire."""
+    entry = _configured_named_entry(requested_provider)
+    models = entry.get("models") if entry else None
+    if not isinstance(models, dict) or not any(_model_pinned_api_mode(entry, m) for m in models):
+        return None
+    rp = _rp()
+    return (_model_pinned_api_mode(entry, model) or rp._parse_api_mode(entry.get("api_mode") or entry.get("transport"))
+            or rp._detect_api_mode_for_url(str(entry.get("base_url") or "")) or "chat_completions")
 
 
 def codex_model_provider_id(requested_provider: str) -> Optional[str]:
@@ -817,6 +847,14 @@ def _apply_custom_provider_extras(custom_provider: dict[str, Any], target_model:
         result["request_overrides"] = {**(result.get("request_overrides") or {}), **request_overrides}
 
 
+def _apply_model_pinned_api_mode(custom_provider: dict[str, Any], result: dict[str, Any]) -> None:
+    """A per-model protocol (``models.<id>.api_mode``) beats the entry's for the model this runtime
+    serves: one relay may front Chat Completions, Responses, Messages and Gemini models at once."""
+    pinned = _model_pinned_api_mode(custom_provider, result.get("model"))
+    if pinned:
+        result["api_mode"] = pinned
+
+
 class LocalRuntimeUnavailableError(ValueError):
     """The selected model is the managed local runtime and its server is not serving.
 
@@ -977,6 +1015,7 @@ def _resolve_named_custom_runtime(*, requested_provider: str, explicit_api_key: 
     if pool_result:
         # The pool doesn't know the custom_providers fields — propagate them here too.
         _apply_custom_provider_extras(custom_provider, target_model, pool_result)
+        _apply_model_pinned_api_mode(custom_provider, pool_result)
         return pool_result
     # An explicit --api-key wins as the one-off recovery escape hatch. ``key_cmd`` credentials are
     # minted per request (short-lived bearers would go stale mid-session); both wire clients accept a
@@ -988,6 +1027,7 @@ def _resolve_named_custom_runtime(*, requested_provider: str, explicit_api_key: 
                              source=f"custom_provider:{custom_provider.get('name', requested_provider)}",
                              requested_provider=requested_provider)
     _apply_custom_provider_extras(custom_provider, target_model, result)
+    _apply_model_pinned_api_mode(custom_provider, result)
     # OpenCode-family custom providers (opencode-go/zen names, or opencode.ai hosts) serve models
     # on different API surfaces — a static api_mode 503s for /v1/responses-only models. Re-derive
     # api_mode from the model and normalize /v1 like the built-in paths.
@@ -995,7 +1035,7 @@ def _resolve_named_custom_runtime(*, requested_provider: str, explicit_api_key: 
     if family is not None and not custom_provider.get("api_mode"):
         from hermes_cli.models import normalize_opencode_base_url, opencode_model_api_mode
         effective_model = str(target_model or custom_provider.get("model") or rp._get_model_config().get("default") or "").strip()
-        if effective_model:
+        if effective_model and not _model_pinned_api_mode(custom_provider, effective_model):
             result["api_mode"] = opencode_model_api_mode(family, effective_model)
         result["base_url"] = normalize_opencode_base_url(family, result["api_mode"], result["base_url"])
     return result

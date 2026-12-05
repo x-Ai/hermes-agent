@@ -106,6 +106,9 @@ class CustomEndpointUpdate(BaseModel):
     max_tokens_field: Optional[Literal["", "max_tokens", "max_completion_tokens"]] = None
     catalog_provider: Optional[str] = None
     model_capabilities: Optional[dict[str, CustomEndpointModelCapabilities]] = None
+    # Per-model protocol (``models.<id>.api_mode``); "" clears a model back to the endpoint's protocol.
+    model_api_modes: Optional[dict[str, Literal[
+        "", "chat_completions", "codex_responses", "anthropic_messages", "gemini_generate_content"]]] = None
 
 class MessagingPlatformUpdate(BaseModel):
     enabled: Optional[bool] = None

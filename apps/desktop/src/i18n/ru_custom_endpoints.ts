@@ -55,6 +55,8 @@ export const ruCustomEndpoints: TranslationOverride<Translations['settings']['cu
   apiModeChat: 'Chat Completions',
   apiModeResponses: 'Responses API',
   apiModeMessages: 'Anthropic Messages',
+  apiModeGemini: 'Gemini generateContent',
+  modelApiModeLabel: 'Протокол',
   authSchemeLabel: 'Заголовок авторизации',
   authSchemeAuto: 'Автоопределение',
   authSchemeHint:

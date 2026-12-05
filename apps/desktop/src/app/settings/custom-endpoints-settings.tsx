@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import { useEffect, useRef, useState } from 'react'
+import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -24,6 +24,7 @@ import { $settingsRequestProfile, setSettingsScope } from '@/store/settings-scop
 import type { CustomEndpoint, CustomEndpointApiMode, CustomEndpointUpdate } from '@/types/hermes'
 import type {
   CustomEndpointMaxTokensField,
+  CustomEndpointModelApiMode,
   CustomEndpointModelDetail,
   CustomEndpointModelDetailSource
 } from '@/types/hermes_custom_endpoint'
@@ -64,7 +65,60 @@ function editorFields(ce: CustomEndpointsCopy) {
     { id: 'no', label: ce.capabilityNo }
   ]
 
-  return { capabilityFields, capabilityOptions, tokenLimitFields }
+  const apiModeLabels: Record<Exclude<CustomEndpointModelApiMode, ''>, string> = {
+    anthropic_messages: ce.apiModeMessages,
+    chat_completions: ce.apiModeChat,
+    codex_responses: ce.apiModeResponses,
+    gemini_generate_content: ce.apiModeGemini
+  }
+
+  return { apiModeLabels, capabilityFields, capabilityOptions, tokenLimitFields }
+}
+
+/** The Chat Completions output-cap field matters while the endpoint or any one model speaks that wire. */
+function speaksChatCompletions(form: EndpointForm) {
+  return (
+    form.apiMode === '' ||
+    form.apiMode === 'chat_completions' ||
+    Object.values(form.modelApiModes).includes('chat_completions')
+  )
+}
+
+interface ModelApiModeSelectProps {
+  form: EndpointForm
+  model: string
+  setForm: Dispatch<SetStateAction<EndpointForm>>
+}
+
+/** A model's own protocol. Unpinned, it speaks the endpoint's, which its Auto option names once the endpoint pins one. */
+function ModelApiModeSelect({ form, model, setForm }: ModelApiModeSelectProps) {
+  const { t } = useI18n()
+  const ce = t.settings.customEndpoints
+  const { apiModeLabels } = editorFields(ce)
+
+  const onChange = (value: CustomEndpointModelApiMode) =>
+    setForm(current => ({ ...current, modelApiModes: { ...current.modelApiModes, [model]: value } }))
+
+  return (
+    <label className="grid gap-1 text-[0.66rem] sm:block">
+      <span className="sm:sr-only">{ce.modelApiModeLabel}</span>
+      <select
+        aria-label={`${ce.modelApiModeLabel}: ${model}`}
+        className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+        onChange={event => onChange(event.target.value as CustomEndpointModelApiMode)}
+        value={form.modelApiModes[model] ?? ''}
+      >
+        <option value="">
+          {form.apiMode ? ce.capabilityAutoResolved(apiModeLabels[form.apiMode]) : ce.apiModeAuto}
+        </option>
+        {MODEL_API_MODE_IDS.map(id => (
+          <option key={id} value={id}>
+            {apiModeLabels[id]}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
 }
 
 /** Save needs a named, routable, parsable form that this profile may write: a shared endpoint is
@@ -195,6 +249,7 @@ interface EndpointForm {
   makeDefault: boolean
   maxTokensField: CustomEndpointMaxTokensField
   model: string
+  modelApiModes: Record<string, CustomEndpointModelApiMode>
   modelCapabilities: Record<string, ModelCapabilityForm>
   modelTokenLimits: Record<string, ModelTokenLimitForm>
   name: string
@@ -208,7 +263,28 @@ export const BROWSER_USER_AGENT_PRESET =
 
 // Same choices as `hermes model`'s custom-provider setup; '' = runtime auto-detect.
 const API_MODE_IDS: readonly CustomEndpointApiMode[] = ['', 'chat_completions', 'codex_responses', 'anthropic_messages']
+
+// A model's own protocol adds Gemini's native generateContent; '' = the endpoint's protocol.
+const MODEL_API_MODE_IDS: readonly Exclude<CustomEndpointModelApiMode, ''>[] = [
+  'chat_completions',
+  'codex_responses',
+  'anthropic_messages',
+  'gemini_generate_content'
+]
+
 const MAX_TOKENS_FIELD_IDS: readonly CustomEndpointMaxTokensField[] = ['', 'max_tokens', 'max_completion_tokens']
+
+// Model, three budgets, two capability pins, protocol.
+const TABLE_GRID =
+  'sm:grid-cols-[minmax(9rem,1fr)_repeat(3,minmax(6rem,9rem))_repeat(2,minmax(5rem,6.5rem))_minmax(8rem,11rem)]'
+
+const DETAIL_LIMIT_KEYS = {
+  contextLength: 'context_length',
+  maxInputTokens: 'max_input_tokens',
+  maxOutputTokens: 'max_output_tokens'
+} as const
+
+const DETAIL_CAPABILITY_KEYS = { supportsReasoning: 'supports_reasoning', supportsVision: 'supports_vision' } as const
 
 const EMPTY_LIMITS: ModelTokenLimitForm = { contextLength: '', maxInputTokens: '', maxOutputTokens: '' }
 const EMPTY_CAPABILITIES: ModelCapabilityForm = { supportsReasoning: '', supportsVision: '' }
@@ -227,6 +303,7 @@ const EMPTY_FORM: EndpointForm = {
   makeDefault: true,
   maxTokensField: '',
   model: '',
+  modelApiModes: {},
   modelCapabilities: {},
   modelTokenLimits: {},
   name: '',
@@ -286,7 +363,8 @@ function formFromEndpoint(endpoint: CustomEndpoint): EndpointForm {
     ...endpoint.models,
     ...Object.keys(endpoint.model_token_limits ?? {}),
     ...Object.keys(endpoint.model_context_lengths ?? {}),
-    ...Object.keys(endpoint.model_capabilities ?? {})
+    ...Object.keys(endpoint.model_capabilities ?? {}),
+    ...Object.keys(endpoint.model_api_modes ?? {})
   ])
 
   const extraBody = endpoint.extra_body ?? {}
@@ -307,6 +385,7 @@ function formFromEndpoint(endpoint: CustomEndpoint): EndpointForm {
     makeDefault: Boolean(endpoint.is_current),
     maxTokensField: endpoint.max_tokens_field ?? '',
     model: endpoint.model,
+    modelApiModes: { ...endpoint.model_api_modes },
     modelCapabilities: Object.fromEntries(
       Array.from(modelIds).map(model => {
         const pins = endpoint.model_capabilities?.[model]
@@ -385,6 +464,7 @@ function toPayload(
       ])
     ),
     model_token_limits: Object.fromEntries(modelIds.map(model => [model, limitsPayload(form.modelTokenLimits[model])])),
+    model_api_modes: Object.fromEntries(modelIds.map(model => [model, form.modelApiModes[model] ?? ''])),
     models: models?.length ? models : undefined,
     model_details: modelDetails?.length ? modelDetails : undefined
   }
@@ -396,16 +476,11 @@ export function CustomEndpointsSettings({ onConfigSaved, onMainModelChanged }: C
   const copyRef = useRef(ce)
   copyRef.current = ce
 
+  const { apiModeLabels, capabilityFields, capabilityOptions, tokenLimitFields } = editorFields(ce)
+
   const apiModeOptions: readonly { id: CustomEndpointApiMode; label: string }[] = API_MODE_IDS.map(id => ({
     id,
-    label:
-      id === ''
-        ? ce.apiModeAuto
-        : id === 'chat_completions'
-          ? ce.apiModeChat
-          : id === 'codex_responses'
-            ? ce.apiModeResponses
-            : ce.apiModeMessages
+    label: id === '' ? ce.apiModeAuto : apiModeLabels[id]
   }))
 
   // Shared settings "Applies to" scope: read/write this profile's endpoints,
@@ -681,11 +756,7 @@ export function CustomEndpointsSettings({ onConfigSaved, onMainModelChanged }: C
   const editingShared = endpoints.some(endpoint => endpoint.id === editingId && isSharedEndpoint(endpoint))
   const canSave = canSaveEndpoint(form, hasInvalidTokenLimit, extraBodyInvalid, editingShared)
 
-  const showMaxTokensField = form.apiMode === '' || form.apiMode === 'chat_completions'
-
-  const { capabilityFields, capabilityOptions, tokenLimitFields } = editorFields(ce)
-
-  const tableGrid = 'sm:grid-cols-[minmax(9rem,1fr)_repeat(3,minmax(6rem,9rem))_repeat(2,minmax(5rem,6.5rem))]'
+  const showMaxTokensField = speaksChatCompletions(form)
 
   // What each blank cell resolves to today, from the last Test (or the saved endpoint's
   // details). `endpoint` / `catalog_provider` values are what the runtime uses on its own;
@@ -694,20 +765,12 @@ export function CustomEndpointsSettings({ onConfigSaved, onMainModelChanged }: C
     discoveredDetails.map(detail => [detail.id, detail])
   )
 
-  const detailLimitKeys = {
-    contextLength: 'context_length',
-    maxInputTokens: 'max_input_tokens',
-    maxOutputTokens: 'max_output_tokens'
-  } as const
-
-  const detailCapabilityKeys = { supportsReasoning: 'supports_reasoning', supportsVision: 'supports_vision' } as const
-
   function detectedLimit(
     model: null | string,
     key: keyof ModelTokenLimitForm
   ): { source: CustomEndpointModelDetailSource; value: number } | null {
     const detail = model ? detailsById[model] : undefined
-    const field = detailLimitKeys[key]
+    const field = DETAIL_LIMIT_KEYS[key]
     const value = detail?.[field]
 
     if (!detail || typeof value !== 'number' || value <= 0) {
@@ -718,7 +781,7 @@ export function CustomEndpointsSettings({ onConfigSaved, onMainModelChanged }: C
   }
 
   function detectedCapability(model: string, key: keyof ModelCapabilityForm): boolean | null {
-    const value = detailsById[model]?.[detailCapabilityKeys[key]]
+    const value = detailsById[model]?.[DETAIL_CAPABILITY_KEYS[key]]
 
     return typeof value === 'boolean' ? value : null
   }
@@ -970,7 +1033,7 @@ export function CustomEndpointsSettings({ onConfigSaved, onMainModelChanged }: C
               <div className="max-h-72 divide-y divide-border/40 overflow-y-auto rounded-md border border-border/50">
                 {/* Frozen header: an opaque wrapper carries the tint so rows never show through while scrolling. */}
                 <div className="sticky top-0 z-10 hidden bg-card sm:block">
-                  <div className={cn('grid gap-2 bg-muted/20 px-2 py-1.5 text-[0.66rem]', tableGrid)}>
+                  <div className={cn('grid gap-2 bg-muted/20 px-2 py-1.5 text-[0.66rem]', TABLE_GRID)}>
                     <span>{ce.modelLabel}</span>
                     {tokenLimitFields.map(field => (
                       <span key={field.key}>{field.label}</span>
@@ -978,16 +1041,18 @@ export function CustomEndpointsSettings({ onConfigSaved, onMainModelChanged }: C
                     {capabilityFields.map(field => (
                       <span key={field.key}>{field.label}</span>
                     ))}
+                    <span>{ce.modelApiModeLabel}</span>
                   </div>
                 </div>
-                <div className={cn('grid items-center gap-2 bg-muted/10 p-2', tableGrid)}>
+                <div className={cn('grid items-center gap-2 bg-muted/10 p-2', TABLE_GRID)}>
                   <span className="truncate text-[0.72rem] font-medium text-foreground">{ce.defaultRowLabel}</span>
                   {renderLimitInputs(null, form.defaultTokenLimits)}
                   <span className="hidden sm:block" />
                   <span className="hidden sm:block" />
+                  <span className="hidden sm:block" />
                 </div>
                 {allModelOptions.map(model => (
-                  <div className={cn('grid items-center gap-2 p-2', tableGrid)} key={model}>
+                  <div className={cn('grid items-center gap-2 p-2', TABLE_GRID)} key={model}>
                     <span className="truncate font-mono text-[0.72rem] text-foreground" title={model}>
                       {model}
                     </span>
@@ -1011,6 +1076,7 @@ export function CustomEndpointsSettings({ onConfigSaved, onMainModelChanged }: C
                         </select>
                       </label>
                     ))}
+                    <ModelApiModeSelect form={form} model={model} setForm={setForm} />
                   </div>
                 ))}
               </div>

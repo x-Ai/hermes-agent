@@ -583,6 +583,13 @@ def _model_capabilities_from_entry(entry: dict[str, Any], models: list[str]) -> 
             result[model] = pins
     return result
 
+def _model_api_modes_from_entry(entry: dict[str, Any], models: list[str]) -> dict[str, str]:
+    """Per-model wire pins (``models.<id>.api_mode``) from the ``models`` rows."""
+    from hermes_cli.config_providers import model_row_wire
+    rows = entry.get("models") if isinstance(entry.get("models"), dict) else {}
+    return {model: wire for model in models if (wire := model_row_wire(rows.get(model)))}
+
+
 def _extract_endpoint_user_agent(entry: dict[str, Any]) -> str:
     """Read a case-insensitive User-Agent override from ``extra_headers``."""
     headers = entry.get("extra_headers")
@@ -611,6 +618,7 @@ def _endpoint_row(
         "catalog_provider": str(key_entry.get("catalog_provider") or ""),
         "default_token_limits": _default_token_limits_from_entry(key_entry),
         "model_capabilities": _model_capabilities_from_entry(key_entry, models),
+        "model_api_modes": _model_api_modes_from_entry(key_entry, models),
         "model_token_limits": model_token_limits,
         # What each blank cell resolves to today (and from where), so the table can show it as a
         # placeholder before the user ever presses Test.
@@ -957,6 +965,38 @@ def _catalogue_model_rows(
     return rows
 
 
+def _pinned_model_row(models_map: dict[str, Any], raw_model_id: Any) -> dict[str, Any]:
+    """The ``models`` row a per-model pin edits, copied into *models_map* (422 on an empty id)."""
+    model_id = str(raw_model_id).strip()
+    if not model_id:
+        raise HTTPException(status_code=422, detail="model capability id must not be empty")
+    current = models_map.get(model_id)
+    row = models_map[model_id] = dict(current) if isinstance(current, dict) else {}
+    return row
+
+
+def _apply_model_pins(entry: dict[str, Any], models_map: dict[str, Any], body: CustomEndpointUpdate) -> None:
+    """Per-model capability pins and wire pins (``models.<id>.api_mode``) onto the ``models`` rows;
+    ``null`` / ``""`` clears a pin back to detection or the entry's protocol."""
+    if body.model_capabilities is None and body.model_api_modes is None:
+        return
+    for raw_model_id, pins in (body.model_capabilities or {}).items():
+        row = _pinned_model_row(models_map, raw_model_id)
+        for field in pins.model_fields_set:
+            value = getattr(pins, field)
+            for alias in (("supports_vision", "vision") if field == "supports_vision" else (field,)):
+                row.pop(alias, None)
+            if value is not None:
+                row[field] = bool(value)
+    for raw_model_id, wire in (body.model_api_modes or {}).items():
+        row = _pinned_model_row(models_map, raw_model_id)
+        row.pop("api_mode", None)
+        row.pop("transport", None)
+        if wire:
+            row["api_mode"] = wire
+    entry["models"] = models_map
+
+
 def _write_custom_endpoint(cfg: dict[str, Any], body: CustomEndpointUpdate) -> tuple[str, dict[str, Any]]:
     name = (body.name or "").strip()
     base_url = (body.base_url or "").strip().rstrip("/")
@@ -1131,20 +1171,7 @@ def _write_custom_endpoint(cfg: dict[str, Any], body: CustomEndpointUpdate) -> t
             if value is not None:
                 entry[field] = value
 
-    if body.model_capabilities is not None:
-        for raw_model_id, pins in body.model_capabilities.items():
-            model_id = str(raw_model_id).strip()
-            if not model_id:
-                raise HTTPException(status_code=422, detail="model capability id must not be empty")
-            row = dict(models_map.get(model_id) or {}) if isinstance(models_map.get(model_id), dict) else {}
-            for field in pins.model_fields_set:
-                value = getattr(pins, field)
-                for alias in (("supports_vision", "vision") if field == "supports_vision" else (field,)):
-                    row.pop(alias, None)
-                if value is not None:
-                    row[field] = bool(value)
-            models_map[model_id] = row
-        entry["models"] = models_map
+    _apply_model_pins(entry, models_map, body)
 
     if body.extra_body is not None:
         if body.extra_body:

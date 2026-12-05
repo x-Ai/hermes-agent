@@ -330,6 +330,41 @@ describe('CustomEndpointsSettings', () => {
     expect(screen.getByDisplayValue('Existing relay agent')).toBeTruthy()
   })
 
+  it("hydrates each model's own protocol and saves the one the user picks", async () => {
+    const ce = en.settings.customEndpoints
+    getCustomEndpoints.mockResolvedValue({
+      ...savedResponse,
+      endpoints: [
+        {
+          ...savedResponse.endpoints[0],
+          api_mode: 'chat_completions',
+          model_api_modes: { 'model-b': 'gemini_generate_content' },
+          models: ['model-a', 'model-b']
+        }
+      ]
+    })
+    saveCustomEndpoint.mockResolvedValue(savedResponse)
+
+    render(<CustomEndpointsSettings />)
+
+    await screen.findByText('Profile A')
+    const modelA = screen.getByLabelText(`${ce.modelApiModeLabel}: model-a`) as HTMLSelectElement
+    expect(modelA.value).toBe('')
+    // An unpinned model speaks the endpoint's protocol, and its Auto option says which.
+    expect(modelA.selectedOptions[0].textContent).toBe(ce.capabilityAutoResolved(ce.apiModeChat))
+    expect(screen.getByLabelText(`${ce.modelApiModeLabel}: model-b`)).toHaveProperty('value', 'gemini_generate_content')
+    fireEvent.change(modelA, { target: { value: 'codex_responses' } })
+    fireEvent.click(screen.getByRole('button', { name: ce.save }))
+
+    expect(saveCustomEndpoint).toHaveBeenCalledWith(
+      expect.objectContaining({
+        api_mode: 'chat_completions',
+        model_api_modes: { 'model-a': 'codex_responses', 'model-b': 'gemini_generate_content' }
+      }),
+      'default'
+    )
+  })
+
   it('drops a pending save completion after its profile-scoped view unmounts', async () => {
     let resolveSave!: (value: CustomEndpointsResponse) => void
     saveCustomEndpoint.mockReturnValue(new Promise(resolve => (resolveSave = resolve)))

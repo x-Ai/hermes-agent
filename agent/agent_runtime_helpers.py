@@ -25,6 +25,7 @@ from agent.prompt_builder import steer_user_row
 from agent.tool_dispatch_helpers import _trajectory_normalize_msg, make_tool_result_message
 from agent.route_verdicts import ROUTE_VERDICT_FIELDS, reset_route_verdicts, reset_route_verdicts_if_moved
 from agent.think_scrubber import THINK_TAG_NAMES
+from agent.provider_route_hooks import model_wire_client_profile
 from agent.trajectory import convert_scratchpad_to_think
 from agent.credential_pool import (
     STATUS_EXHAUSTED, _parse_absolute_timestamp, credential_pool_entry_serves_endpoint,
@@ -1403,15 +1404,16 @@ def anthropic_prompt_cache_policy(
 
 
 def _provider_supplied_client(agent, client_kwargs: dict) -> Any | None:
-    """Ask the registered ProviderProfile for a custom client: by provider name, then by ``base_url``
-    prefix (``acp://…``). A raising HTTP profile is skipped; a process profile's error propagates (#139807)."""
+    """Ask the registered ProviderProfile for a custom client: the one a custom endpoint's per-model wire pin names (Gemini),
+    by provider name, then by ``base_url`` prefix (``acp://…``). A raising HTTP profile is skipped; a process profile's error propagates (#139807)."""
     try:
         from providers import get_provider_profile
     except Exception:
         return None
-    profile = None
     provider_name = (getattr(agent, "provider", "") or "").strip()
-    if provider_name:
+    profile = model_wire_client_profile(str(getattr(agent, "model", "") or ""), str(client_kwargs.get("base_url") or ""), provider_name)
+    client_kwargs = client_kwargs if profile is None else {**client_kwargs, "native_wire": True}
+    if profile is None and provider_name:
         try:
             profile = get_provider_profile(provider_name)
         except Exception:
@@ -1427,10 +1429,8 @@ def _provider_supplied_client(agent, client_kwargs: dict) -> Any | None:
     except Exception:
         if getattr(profile, "auth_type", "") == "external_process" or getattr(profile, "strict_client", False):
             raise
-        _ra().logger.warning(
-            "Provider profile %r failed to create a client; falling back to the standard client path",
-            getattr(profile, "name", provider_name) or "?", exc_info=True,
-        )
+        _ra().logger.warning("Provider profile %r failed to create a client; falling back to the standard client path",
+                             getattr(profile, "name", provider_name) or "?", exc_info=True)
         return None
 
 

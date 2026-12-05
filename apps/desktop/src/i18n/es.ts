@@ -1471,6 +1471,8 @@ export const esOverrides = {
       }
     },
     customEndpoints: {
+      apiModeGemini: 'Gemini generateContent',
+      modelApiModeLabel: 'Protocolo',
       active: 'Activo',
       apiKeySet: 'Clave API configurada',
       use: 'Usar',

@@ -647,6 +647,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       apiModeChat: string
       apiModeResponses: string
       apiModeMessages: string
+      apiModeGemini: string
+      modelApiModeLabel: string
       authSchemeLabel: string
       authSchemeAuto: string
       authSchemeHint: string

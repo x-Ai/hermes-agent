@@ -1989,6 +1989,8 @@ export const en: Translations = {
       apiModeChat: 'Chat Completions',
       apiModeResponses: 'Responses API',
       apiModeMessages: 'Anthropic Messages',
+      apiModeGemini: 'Gemini generateContent',
+      modelApiModeLabel: 'Protocol',
       authSchemeLabel: 'Auth header',
       authSchemeAuto: 'Auto-detect',
       authSchemeHint:

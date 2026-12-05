@@ -1394,6 +1394,8 @@ providers:
       glm-5.2: {context_length: 200000, max_output_tokens: 128000}
     models:
       glm-5.2: {supports_vision: false, supports_reasoning: true, max_tokens_field: max_tokens}
+      claude-sonnet-5: {api_mode: anthropic_messages}       # this model's own protocol
+      gemini-4-argon: {api_mode: gemini_generate_content}
     extra_headers: {X-Tenant: team-a}
     extra_body: {chat_template_kwargs: {enable_thinking: false}}
 ```
@@ -1406,6 +1408,17 @@ probes with exactly the headers the runtime will send (stored key, `extra_header
 auth header). The panel refuses a new endpoint id that reuses a built-in provider id (`openai`,
 `xai`, ...), so saving a relay there never takes over that built-in the way a hand-written
 same-named entry does (see above); pick a distinct id such as `openai-relay`.
+
+**Per-model protocol.** One relay often fronts models that each speak a different wire. A
+`models.<id>.api_mode` row pins that model's protocol and beats the entry's `transport` / `api_mode`:
+`chat_completions`, `codex_responses` (OpenAI Responses), `anthropic_messages` or
+`gemini_generate_content` (Gemini's native `…/models/<id>:generateContent`, sent through the Google
+provider's native client to your `api` URL with an `x-goog-api-key` header, so point `api` at the
+relay's Gemini root, e.g. `https://relay.example.com/v1beta`). Models without a row keep the entry's
+protocol. The pin follows the model everywhere the endpoint is used: a new chat, `/model`, resumed
+sessions and auxiliary tasks (titles, compression) routed to the endpoint; an auxiliary task's own
+`api_mode` still wins. In the Desktop it is the *Protocol* column of the *Model token limits*
+table, whose *Auto* option is the endpoint's protocol.
 
 #### Command-minted credentials (`key_cmd`)
 

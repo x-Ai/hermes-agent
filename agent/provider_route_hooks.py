@@ -171,3 +171,43 @@ def model_forces_max_completion_tokens(model: str) -> bool:
     """True for OpenAI families that reject ``max_tokens`` (HTTP 400 ``unsupported_parameter``)."""
     m = (model or "").strip().lower().rsplit("/", 1)[-1]
     return m.startswith(("gpt-4o", "gpt-4.1", "gpt-5", "o1", "o3", "o4"))
+
+
+# Wires a custom endpoint may pin per model that no transport speaks: the provider whose own native client
+# serves them (``models.<id>.api_mode`` in ``hermes_cli.config_providers``).
+_WIRE_CLIENT_PROVIDERS = {"gemini_generate_content": "gemini"}
+
+
+def wire_client_profile(wire: str | None) -> ProviderProfile | None:
+    """The profile whose ``create_client(..., native_wire=True)`` speaks *wire* at any URL, or None for a
+    transport-served wire (and when that provider is not installed, the OpenAI wire being all that is left)."""
+    name = _WIRE_CLIENT_PROVIDERS.get(wire or "")
+    if not name:
+        return None
+    from providers import get_provider_profile
+
+    profile = get_provider_profile(name)
+    if profile is None:
+        logger.warning("a custom endpoint pins a model to %s but provider %s is not available", wire, name)
+    return profile
+
+
+def model_wire_client_profile(model: str, base_url: str, provider: str) -> ProviderProfile | None:
+    """``wire_client_profile`` for the wire the custom endpoint serving this route pins *model* to."""
+    from hermes_cli.config_providers import get_custom_provider_model_wire
+
+    return wire_client_profile(get_custom_provider_model_wire(model, base_url, requested_provider=provider))
+
+
+def custom_model_wire_client(entry: dict, model: str, *, api_key: Any, base_url: str,
+                             headers: dict[str, str] | None) -> tuple[str | None, Any]:
+    """``(api_mode, client)`` for *model*'s wire pin on a resolved custom *entry* (auxiliary routes): the
+    transport it runs on (None when unpinned) and, for a wire only a provider's own client speaks, that
+    client (else None)."""
+    from hermes_cli.config_providers import _route_model_cfg, model_row_wire, wire_api_mode
+
+    wire = model_row_wire(_route_model_cfg(entry, model))
+    profile = wire_client_profile(wire)
+    client = None if profile is None else profile.create_client(
+        api_key=api_key, base_url=base_url, default_headers=headers or None, native_wire=True, auxiliary_chain=True)
+    return (wire_api_mode(wire) if wire else None), client

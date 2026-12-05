@@ -37,6 +37,7 @@ from agent.auxiliary_custom_credentials import (
     _normalize_api_key, declared_custom_credential_identity, declared_custom_key_for_base_url, entry_pool_key,
     fast_catalog_provider)
 from agent.errors import InvalidProviderResponseError
+from agent.provider_route_hooks import custom_model_wire_client
 from agent.auxiliary_fallback_recovery import reapply_repairs
 from agent.auxiliary_managed_local import _is_managed_local_endpoint
 from agent.auxiliary_reasoning_floor import remember_reasoning_floor, with_reasoning_floor
@@ -4916,7 +4917,7 @@ def _resolve_named_custom_branch(req: _ResolveRequest) -> Optional[_ResolveResul
                        "and will 401 on auth-required endpoints", custom_entry.get("name") or provider)
     # Actual's wire protocol takes precedence over persisted task/provider modes.
     entry_api_mode = (req.api_mode or custom_entry.get("api_mode") or "").strip()
-    if _is_actual_auxiliary_route(req, custom_base):
+    if actual := _is_actual_auxiliary_route(req, custom_base):
         from hermes_cli.auth import normalize_actual_base_url
         custom_base = normalize_actual_base_url(custom_base)
         entry_api_mode = "chat_completions"
@@ -4926,24 +4927,23 @@ def _resolve_named_custom_branch(req: _ResolveRequest) -> Optional[_ResolveResul
     from hermes_cli.config import normalize_extra_headers
     entry_headers = normalize_extra_headers(custom_entry.get("extra_headers"))
     final_model = _normalize_resolved_model(
-        req.model
-        or custom_entry.get("model")
-        or (req.main_runtime.get("model") if req.main_runtime else None)
-        or _read_main_model_for_aux()
-        or "gpt-4o-mini",
-        provider,
-    )
+        req.model or custom_entry.get("model") or (req.main_runtime.get("model") if req.main_runtime else None)
+        or _read_main_model_for_aux() or "gpt-4o-mini", provider)
     # An OpenCode-family entry (``opencode-go-bridge``, #85589) persisted the api_mode of whichever
     # model was selected at save time; the relay picks the wire per model (#98799).
     from agent.opencode_affinity import opencode_transport
     _oc_mode, _oc_base = opencode_transport(provider, final_model, custom_base)
     if _oc_mode:
         entry_api_mode, custom_base = _oc_mode, _oc_base
-    logger.debug("resolve_provider_client: named custom provider %r (%s, api_mode=%s)",
-                 provider, final_model, entry_api_mode or "chat_completions")
-    # anthropic_messages: route via AnthropicAuxiliaryClient (mirrors _try_custom_endpoint);
-    # the Anthropic SDK sees the original (un-rewritten) URL.
-    # Mirrors the anonymous-custom branch in _try_custom_endpoint(). See #15033.
+    # A per-model wire pin beats the entry's, as on the main path; a task-level api_mode and Actual win.
+    pinned_mode, wire_client = (None, None) if req.api_mode or actual else custom_model_wire_client(
+        custom_entry, final_model, api_key=custom_key, base_url=custom_base, headers=entry_headers)
+    if wire_client is not None:
+        return _route_client(req, wire_client, final_model)
+    entry_api_mode = pinned_mode or entry_api_mode
+    logger.debug("resolve_provider_client: named custom provider %r (%s, api_mode=%s)", provider, final_model, entry_api_mode or "chat_completions")
+    # anthropic_messages: route via AnthropicAuxiliaryClient, which sees the original (un-rewritten) URL;
+    # mirrors the anonymous-custom branch in _try_custom_endpoint(). See #15033.
     if entry_api_mode == "anthropic_messages":
         try:
             from agent.anthropic_adapter import build_anthropic_client
@@ -4957,9 +4957,8 @@ def _resolve_named_custom_branch(req: _ResolveRequest) -> Optional[_ResolveResul
             logger.warning("Named custom provider %r declares api_mode=anthropic_messages but the anthropic SDK "
                            "is not installed — falling back to OpenAI-wire.", provider)
             return _route_client(req, _named_custom_openai_wire_client(custom_base, custom_key, entry_headers), final_model)
-        return _route_client(
-            req, AnthropicAuxiliaryClient(real_client, final_model, custom_key, custom_base,
-                                          is_oauth=anthropic_route_is_oauth(custom_base, custom_key)), final_model)
+        return _route_client(req, AnthropicAuxiliaryClient(real_client, final_model, custom_key, custom_base,
+                                                           is_oauth=anthropic_route_is_oauth(custom_base, custom_key)), final_model)
     client = _named_custom_openai_wire_client(custom_base, custom_key, entry_headers)
     # codex_responses, or auto-detect via _wrap_transport (which reads the task-level api_mode).
     if entry_api_mode == "codex_responses":

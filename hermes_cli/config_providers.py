@@ -53,6 +53,12 @@ _API_MODE_ALIASES = {
     "bedrock": "bedrock_converse",
     "bedrock-converse": "bedrock_converse"}
 
+# Wires a custom endpoint may pin per model (``models.<id>.api_mode``): the three HTTP transports plus
+# Gemini's native ``generateContent``, which is not a transport of its own: it runs on the
+# chat_completions transport through the Google provider's native client.
+GEMINI_GENERATE_CONTENT = "gemini_generate_content"
+MODEL_WIRES = ("chat_completions", "codex_responses", "anthropic_messages", GEMINI_GENERATE_CONTENT)
+
 _FALSE_WORDS = frozenset({"false", "0", "no", "off"})
 _TRUE_WORDS = frozenset({"true", "1", "yes", "on"})
 
@@ -750,6 +756,34 @@ def get_custom_provider_max_tokens_field(
         if field in _MAX_TOKENS_FIELDS:
             return field
     return None
+
+def model_row_wire(row: Any) -> Optional[str]:
+    """The wire a ``models.<id>`` row pins (``api_mode``, or ``transport`` like the entry level),
+    canonical and one of ``MODEL_WIRES``, else None."""
+    raw = (row.get("api_mode") or row.get("transport")) if isinstance(row, dict) else None
+    wire = _canonical_api_mode(raw).lower() if isinstance(raw, str) else ""
+    return wire if wire in MODEL_WIRES else None
+
+
+def wire_api_mode(wire: str) -> str:
+    """The transport (``api_mode``) a pinned wire runs on."""
+    return "chat_completions" if wire == GEMINI_GENERATE_CONTENT else wire
+
+
+def get_custom_provider_model_wire(
+    model: str, base_url: str, custom_providers: Optional[list[dict[str, Any]]] = None,
+    config: Optional[dict[str, Any]] = None, *, requested_provider: str = "",
+) -> Optional[str]:
+    """The wire pinned on ``models[model]`` of the custom entry serving this route, or None (the
+    entry-level ``api_mode`` / URL detection decides)."""
+    if not model or not base_url:
+        return None
+    if custom_providers is None:
+        from hermes_cli.config import get_compatible_custom_providers, load_config_readonly
+        custom_providers = get_compatible_custom_providers(load_config_readonly() if config is None else config)
+    entries = _token_limit_entries_for_route(base_url, custom_providers, config, requested_provider=requested_provider)
+    return next((wire for entry in entries if (wire := model_row_wire(_route_model_cfg(entry, model)))), None)
+
 
 def get_custom_provider_model_capability(
     model: str,

@@ -1468,6 +1468,8 @@ export const deOverrides = {
       }
     },
     customEndpoints: {
+      apiModeGemini: 'Gemini generateContent',
+      modelApiModeLabel: 'Protokoll',
       active: 'Aktiv',
       apiKeySet: 'API-Schlüssel gesetzt',
       use: 'Verwenden',

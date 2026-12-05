@@ -68,6 +68,8 @@ export const arCustomEndpoints: TranslationOverride<Translations['settings']['cu
   apiModeChat: 'Chat Completions',
   apiModeResponses: 'Responses API',
   apiModeMessages: 'Anthropic Messages',
+  apiModeGemini: 'Gemini generateContent',
+  modelApiModeLabel: 'البروتوكول',
   authSchemeLabel: 'ترويسة المصادقة',
   authSchemeAuto: 'اكتشاف تلقائي',
   authSchemeHint:

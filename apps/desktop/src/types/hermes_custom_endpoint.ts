@@ -24,6 +24,15 @@ export type CustomEndpointModelDetailSource = 'catalog' | 'catalog_provider' | '
 
 export type CustomEndpointMaxTokensField = '' | 'max_completion_tokens' | 'max_tokens'
 
+/** A model's own protocol (`models.<id>.api_mode`); '' = the endpoint's protocol. Gemini generateContent
+ *  runs through the Google provider's native client. */
+export type CustomEndpointModelApiMode =
+  | ''
+  | 'anthropic_messages'
+  | 'chat_completions'
+  | 'codex_responses'
+  | 'gemini_generate_content'
+
 export interface CustomEndpointModelCapabilities {
   supports_reasoning?: boolean | null
   supports_vision?: boolean | null

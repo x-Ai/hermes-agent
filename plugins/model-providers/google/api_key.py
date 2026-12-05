@@ -50,22 +50,27 @@ class GeminiProfile(ProviderProfile):
 
     def create_client(self, **client_kwargs: Any) -> Any:
         """The plugin's client (Interactions or generateContent per model) on a native Gemini base; None on
-        the OpenAI-compatible ``/openai`` surface and proxies, which keep the standard OpenAI client."""
+        the OpenAI-compatible ``/openai`` surface and proxies, which keep the standard OpenAI client.
+        ``native_wire=True`` is a custom endpoint pinning a model to generateContent: its relay URL speaks
+        the native wire, and a relay serves ``generateContent`` only (no Interactions API)."""
         from agent.gemini_urls import is_native_gemini_base_url
 
         base_url = str(client_kwargs.get("base_url") or self.base_url or "")
-        if not is_native_gemini_base_url(base_url):
+        native_wire = bool(client_kwargs.get("native_wire"))
+        if not (native_wire or is_native_gemini_base_url(base_url)):
             return None
         allowed = {"api_key", "base_url", "default_headers", "timeout", "http_client"}
         kwargs = {k: v for k, v in client_kwargs.items() if k in allowed}
-        if client_kwargs.get("auxiliary_chain"):
-            from .native_adapter import GeminiNativeClient
+        from .native_adapter import GeminiNativeClient
 
+        if client_kwargs.get("auxiliary_chain"):
+            return GeminiNativeClient(**kwargs)
+        if "http_client" not in kwargs and (http_client := _keepalive_http_client(base_url)) is not None:
+            kwargs["http_client"] = http_client
+        if native_wire:
             return GeminiNativeClient(**kwargs)
         from .client import GeminiClient
 
-        if "http_client" not in kwargs and (http_client := _keepalive_http_client(base_url)) is not None:
-            kwargs["http_client"] = http_client
         return GeminiClient(**kwargs)
 
     def implicit_max_output_tokens(self, *, model: str | None = None, base_url: str = "") -> int | None:

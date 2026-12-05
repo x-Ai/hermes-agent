@@ -1324,6 +1324,8 @@ export const zhHantSettings = {
       apiModeChat: 'Chat Completions',
       apiModeResponses: 'Responses API',
       apiModeMessages: 'Anthropic Messages',
+      apiModeGemini: 'Gemini generateContent',
+      modelApiModeLabel: '協定',
       authSchemeLabel: '驗證標頭',
       authSchemeAuto: '自動偵測',
       authSchemeHint:

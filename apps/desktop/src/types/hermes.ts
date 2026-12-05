@@ -5,6 +5,7 @@ import type { ApprovalKindFields } from '@/types/hermes-approval'
 
 import type {
   CustomEndpointMaxTokensField,
+  CustomEndpointModelApiMode,
   CustomEndpointModelCapabilities,
   CustomEndpointModelDetail,
   CustomEndpointModelTokenLimits
@@ -354,6 +355,8 @@ export interface CustomEndpoint {
   catalog_provider?: string
   /** Per-model capability pins from the `models` rows. */
   model_capabilities?: Record<string, CustomEndpointModelCapabilities>
+  /** Per-model protocol pins from the `models` rows (unpinned models are absent). */
+  model_api_modes?: Record<string, CustomEndpointModelApiMode>
 }
 
 export interface CustomEndpointsResponse {
@@ -407,6 +410,8 @@ export interface CustomEndpointUpdate {
   catalog_provider?: string
   /** `null` on a field clears that pin. */
   model_capabilities?: Record<string, { supports_reasoning: boolean | null; supports_vision: boolean | null }>
+  /** '' clears a model back to the endpoint's protocol. */
+  model_api_modes?: Record<string, CustomEndpointModelApiMode>
 }
 
 export interface CustomEndpointValidationResponse {

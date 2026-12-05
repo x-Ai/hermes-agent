@@ -1737,11 +1737,15 @@ _PROVIDER_API_MODE_OVERRIDES: dict[str, Any] = {
 
 def model_derived_api_mode(provider: str, model: str, api_key: str = "") -> Optional[str]:
     """api_mode re-derived from the FINAL model for providers that serve several wire formats behind one
-    endpoint (OpenCode Zen/Go and custom providers extending a family slug, Nous, and any provider profile
-    declaring ``api_mode_for_model``); None when the provider's wire is fixed by its endpoint. A persisted
+    endpoint (a named custom endpoint pinning ``models.<id>.api_mode``, OpenCode Zen/Go and custom providers
+    extending a family slug, Nous, and any provider profile declaring ``api_mode_for_model``); None when the provider's wire is fixed by its endpoint. A persisted
     api_mode from an earlier model of such a provider is never authoritative — resume paths must call this
     instead of honoring the row (#96066)."""
     from hermes_cli.models import opencode_provider_family
+    from hermes_cli.runtime_provider_custom import custom_model_api_mode
+    pinned = custom_model_api_mode(provider, model)
+    if pinned is not None:
+        return pinned
     key = str(provider or "").strip().lower()
     override = _PROVIDER_API_MODE_OVERRIDES.get(opencode_provider_family(key) or key)
     if override is None and key:
