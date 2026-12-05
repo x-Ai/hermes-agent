@@ -114,6 +114,7 @@ import {
   updateGroupComposerDraft
 } from './group-panes'
 import type { GroupComposerDraft, GroupDraftSetter } from './group-panes'
+import { GroupReplyActivity } from './group-reply-activity'
 import {
   ROOM_AVATAR_SIZE,
   ROOM_COMPOSER_AREAS,
@@ -122,7 +123,6 @@ import {
   RoomMessage
 } from './group-room-ui'
 import { groupReplyMentionTag, sendToGroupChat, stopGroupThread } from './group-rounds'
-import { GroupTurnActivity } from './group-trace-view'
 import { groupMemberBodyText } from './group-transcript-text'
 import { clearGroupClarify, renameGroupClarify } from './group-turns'
 import { GroupWorkingLine } from './group-working-line'
@@ -1334,10 +1334,18 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
     return (
       <RoomMessage
         actions={actions}
-        // What the member did on its way here, drawn as the chat draws a turn (group-trace-view.tsx).
+        // What the member did on its way here, drawn as the chat draws a turn (group-trace-view.tsx); a
+        // hosted reply whose activity this window did not record asks for it once on screen.
         activity={
           isUser ? null : (
-            <GroupTurnActivity entryKey={entryKey} previewOnly={Boolean(member?.remoteSource)} trace={entry.trace} />
+            <GroupReplyActivity
+              entryId={entry.id}
+              entryKey={entryKey}
+              group={group}
+              hosted={Boolean(room.canonical)}
+              remote={Boolean(member?.remoteSource)}
+              trace={entry.trace}
+            />
           )
         }
         author={author}

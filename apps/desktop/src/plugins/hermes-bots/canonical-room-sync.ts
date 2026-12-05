@@ -7,8 +7,10 @@
  * (`groups.watch`), so its members' activity frames arrive as `room.activity`
  * events and feed the live trace, the usage chips and the working line
  * (`canonical-room-live.ts`); a 2 s poll covers the durable log the way
- * upstream's skeleton view did. Discovery registers every room the gateway
- * lists so canonical rooms get roster rows like Desktop rooms.
+ * upstream's skeleton view did. A member reply whose activity this window did
+ * not record asks for it once on screen (`requestCanonicalReplyActivity`).
+ * Discovery registers every room the gateway lists so canonical rooms get roster
+ * rows like Desktop rooms.
  */
 
 import { host } from '@hermes/plugin-sdk'
@@ -23,6 +25,7 @@ import {
   type CanonicalRoomContext,
   discoverCanonicalGroups
 } from './canonical-groups'
+import { forgetCanonicalReplyActivity, rebuildCanonicalReplyActivity } from './canonical-reply-activity'
 import {
   canonicalLiveTurn,
   canonicalTurnTraces,
@@ -239,6 +242,24 @@ export function publishCanonicalRoom(key: string): void {
       noteGroupSessionRuntime(key, CANONICAL_USAGE_THREAD, member, session.session_id)
     }
   }
+}
+
+/** A member reply of `key` with no activity in memory is on screen: rebuild its activity from the
+ *  member's room session (`canonical-reply-activity.ts`) and republish the room when any arrived. */
+export function requestCanonicalReplyActivity(key: string, entryId: string): void {
+  const state = rooms.get(key)
+
+  if (!state?.room) {
+    return
+  }
+
+  const sources = { binding: state.binding, events: state.events, sessions: state.sessions }
+
+  void rebuildCanonicalReplyActivity(key, sources, entryId).then(added => {
+    if (added) {
+      publishCanonicalRoom(key)
+    }
+  })
 }
 
 export function notePendingCanonicalSend(key: string, entry: GroupMessage): void {
@@ -598,6 +619,7 @@ export function forgetCanonicalRoom(key: string): void {
   }
 
   stopCanonicalRoomLive(key)
+  forgetCanonicalReplyActivity(key)
   forgetCanonicalRoomPrefs(key)
   dropCanonicalPrompts(key)
   rooms.delete(key)

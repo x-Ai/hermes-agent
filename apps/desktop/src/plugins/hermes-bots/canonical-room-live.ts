@@ -5,7 +5,9 @@
  * (`$groupLiveTraces`, through the same recorder the legacy turn poll feeds),
  * the per-member usage rows of the context chips, the finished activity a
  * member reply draws above its words, and a transient "who is working now"
- * between two polls of `groups.live`.
+ * between two polls of `groups.live`. Finished activity is held in memory only:
+ * a reply this window did not record gets its activity rebuilt from the
+ * member's room session instead (`canonical-reply-activity.ts`).
  */
 
 import { noteGroupSessionRuntime, recordGroupSessionUsageEvent } from './group-context-usage'
@@ -51,20 +53,72 @@ const FRAME_TYPE_BY_KIND: Record<string, string> = {
 }
 
 const FINISHED_TRACES_PER_ROOM = 64
+const HEARD_TURNS_PER_ROOM = 256
 /** Usage rows of canonical members share the pre-thread session key legacy rooms use. */
 const USAGE_THREAD = 'legacy'
 
+/** A reply's activity rebuilt from its member's room session (`canonical-reply-activity.ts`). */
+export interface RebuiltCanonicalTrace {
+  /** When the reply landed (seconds, the gateway's clock): the newest are kept. */
+  at: number
+  trace: GroupTurnTrace
+  turnId: string
+}
+
 const liveTurns = new Map<string, Map<string, LiveTurn>>()
 const finishedTraces = new Map<string, Map<string, GroupTurnTrace>>()
+const rebuiltTraces = new Map<string, Map<string, RebuiltCanonicalTrace>>()
+/** Turn ids whose end this window heard (`turn.complete`): whatever activity they had was recorded
+ *  live, so a reply of theirs that shows none had none, and is never rebuilt. */
+const heardTurns = new Map<string, Set<string>>()
 
 export interface RoomActivityHooks {
   onTurnComplete?: (member: GroupMember) => void
   onTurnStarted?: (member: GroupMember, thread: string) => void
 }
 
-/** Finished member traces recorded for `group`, by turn id (newest kept). */
+/** Finished member traces of `group` by turn id: those recorded live, else those rebuilt from the
+ *  member's room session (the newest of each kept). */
 export function canonicalTurnTraces(group: string): Record<string, GroupTurnTrace> {
-  return Object.fromEntries(finishedTraces.get(group) || [])
+  const rebuilt = [...(rebuiltTraces.get(group)?.values() || [])].map(({ trace, turnId }) => [turnId, trace] as const)
+
+  return Object.fromEntries([...rebuilt, ...(finishedTraces.get(group) || [])])
+}
+
+/** Keep replies' rebuilt activity for `group` beside the recorded one, newest replies first. */
+export function keepRebuiltCanonicalTraces(group: string, rebuilt: readonly RebuiltCanonicalTrace[]): void {
+  if (!rebuilt.length) {
+    return
+  }
+
+  const kept = new Map(rebuiltTraces.get(group))
+
+  for (const entry of rebuilt) {
+    kept.set(entry.turnId, entry)
+  }
+
+  const newest = [...kept.values()].sort((a, b) => b.at - a.at).slice(0, FINISHED_TRACES_PER_ROOM)
+  rebuiltTraces.set(group, new Map(newest.map(entry => [entry.turnId, entry])))
+}
+
+/** Whether this window heard turn `turnId` of `group` end live. */
+export function canonicalTurnHeard(group: string, turnId: string): boolean {
+  return heardTurns.get(group)?.has(turnId) ?? false
+}
+
+function noteHeardTurn(group: string, turnId: string): void {
+  const heard = heardTurns.get(group) || new Set<string>()
+  heard.add(turnId)
+
+  for (const oldest of heard) {
+    if (heard.size <= HEARD_TURNS_PER_ROOM) {
+      break
+    }
+
+    heard.delete(oldest)
+  }
+
+  heardTurns.set(group, heard)
 }
 
 /** The member a watched room is hearing from right now, from its frames alone. */
@@ -196,6 +250,10 @@ export function handleRoomActivity(
     recordGroupSessionUsageEvent({ payload: frame.payload, session_id: frame.session_id })
 
     if (frame.kind === 'turn.complete') {
+      if (frame.turn_id) {
+        noteHeardTurn(group, frame.turn_id)
+      }
+
       finishLiveTurn(group, member, frame.turn_id || null)
       hooks.onTurnComplete?.(member)
     }
@@ -239,4 +297,6 @@ export function _resetCanonicalRoomLiveForTests(): void {
   }
 
   finishedTraces.clear()
+  rebuiltTraces.clear()
+  heardTurns.clear()
 }

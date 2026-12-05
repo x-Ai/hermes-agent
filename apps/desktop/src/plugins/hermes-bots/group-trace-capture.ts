@@ -7,7 +7,8 @@
  * sidecars, tool calls with their arguments and stored display metadata, interim text. As in the
  * chat's own history, a stored tool row carries no output. We take the rows this turn appended
  * (after the submit baseline) and leave out the final response's words: the reply is the room
- * entry's own text.
+ * entry's own text. A hosted room's replies are rebuilt through the same step
+ * (`turnActivityParts`, from `canonical-reply-activity.ts`).
  */
 
 import { activityPartsFromRows, type ChatMessagePart } from '@hermes/plugin-sdk'
@@ -83,8 +84,12 @@ export function captureGroupTurnParts(
   messages: GroupTraceSourceRow[] | null | undefined,
   before: number
 ): ChatMessagePart[] {
-  const rows = turnRows(Array.isArray(messages) ? messages : [], before)
+  return turnActivityParts(turnRows(Array.isArray(messages) ? messages : [], before))
+}
 
+/** One turn's assistant and tool rows hydrated as the chat hydrates them, without the final
+ *  response: the words after the last reasoning or tool call are the reply itself. */
+export function turnActivityParts(rows: readonly GroupTraceSourceRow[]): ChatMessagePart[] {
   if (!rows.length) {
     return []
   }
