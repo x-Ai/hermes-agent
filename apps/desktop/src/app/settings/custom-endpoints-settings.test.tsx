@@ -382,6 +382,28 @@ describe('CustomEndpointsSettings', () => {
     expect(urlInput.value).toBe('http://h.test/v1')
   })
 
+  it('a re-Test replaces the saved model list with what /models lists now', async () => {
+    getCustomEndpoints.mockResolvedValue({
+      ...savedResponse,
+      endpoints: [{ ...savedResponse.endpoints[0], models: ['model-a', 'retired-model'] }]
+    })
+    saveCustomEndpoint.mockResolvedValue(savedResponse)
+    validateCustomEndpoint.mockResolvedValue({ ok: true, message: '', models: ['model-a', 'new-model'] })
+    render(<CustomEndpointsSettings />)
+
+    const ce = en.settings.customEndpoints
+    await screen.findByLabelText(`${ce.contextWindowLabel}: retired-model`)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Test' })))
+
+    expect(screen.getByLabelText(`${ce.contextWindowLabel}: new-model`)).toBeTruthy()
+    expect(screen.queryByLabelText(`${ce.contextWindowLabel}: retired-model`)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: ce.save }))
+    expect(saveCustomEndpoint).toHaveBeenCalledWith(
+      expect.objectContaining({ models: ['model-a', 'new-model'] }),
+      'default'
+    )
+  })
+
   it('shows detected limits as placeholders by source and fills them into empty cells on request', async () => {
     getCustomEndpoints.mockResolvedValue(emptyResponse)
     validateCustomEndpoint.mockResolvedValue({

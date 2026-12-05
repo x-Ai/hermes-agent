@@ -551,8 +551,12 @@ export function CustomEndpointsSettings({ onConfigSaved, onMainModelChanged }: C
         return
       }
 
-      setDiscoveredModels(current => Array.from(new Set([...current, ...response.models])))
-      setDiscoveredDetails(response.model_details ?? [])
+      // A fresh /models list replaces the shown one, so models the upstream retired drop out on
+      // Save; a probe that listed nothing (failure, or no list exposed) keeps what is shown.
+      if (response.models.length) {
+        setDiscoveredModels(response.models)
+        setDiscoveredDetails(response.model_details ?? [])
+      }
 
       if (response.ok) {
         // Persist the URL that actually served /models (e.g. "<root>/v1" when the user typed the

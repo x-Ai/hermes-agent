@@ -923,6 +923,40 @@ def _apply_endpoint_key(entry: dict[str, Any], body: CustomEndpointUpdate, endpo
         _store_endpoint_key(entry, env_var, entry["api_key"].strip(), base_url, stored_key)
 
 
+def _catalogue_model_rows(
+    entry: dict[str, Any], body: CustomEndpointUpdate, model: str, details: dict[str, Any]
+) -> dict[str, Any]:
+    """The endpoint's ``models`` map after Save, rows merged so existing models keep their limits.
+
+    ``body.models`` is the whole list the panel shows: the saved rows, replaced by the catalogue
+    when Test re-read ``/models``. Without it only the hand-typed model survived Save (#69988);
+    merging it onto the stored map kept every model the upstream had since retired, so a re-Test
+    could never shrink the list. When present it is authoritative: rows (and their
+    ``model_token_limits`` pins) it no longer names are dropped. A payload with no ``models``
+    (older UI) only ensures the named default is present.
+    """
+    existing = entry.get("models")
+    rows: dict[str, Any] = dict(existing) if isinstance(existing, dict) else {}
+    catalogue = [m for m in (str(c).strip() for c in (*(body.models or ()), *details, model)) if m]
+    if body.models:
+        # A picked reasoning alias is saved as its canonical model, which /models may not list.
+        keep = {*catalogue, *(d.canonical_model.strip() for d in details.values() if d.canonical_model)}
+        rows = {model_id: row for model_id, row in rows.items() if model_id in keep}
+        overrides = entry.pop("model_token_limits", None)
+        if isinstance(overrides, dict) and (kept := {k: v for k, v in overrides.items() if k in keep}):
+            entry["model_token_limits"] = kept
+    for model_id in catalogue:
+        row = dict(rows[model_id]) if isinstance(rows.get(model_id), dict) else {}
+        detail = details.get(model_id)
+        if detail is not None:
+            # Keep the alias metadata ``/v1/models`` advertised so the catalogue
+            # still says what ``gpt-5.6-sol-high`` stands for after Save.
+            row.update({k: v.strip() for k, v in (("canonical_model", detail.canonical_model),
+                                                  ("reasoning_effort", detail.reasoning_effort)) if v and v.strip()})
+        rows[model_id] = row
+    return rows
+
+
 def _write_custom_endpoint(cfg: dict[str, Any], body: CustomEndpointUpdate) -> tuple[str, dict[str, Any]]:
     name = (body.name or "").strip()
     base_url = (body.base_url or "").strip().rstrip("/")
@@ -1003,27 +1037,8 @@ def _write_custom_endpoint(cfg: dict[str, Any], body: CustomEndpointUpdate) -> t
             entry["api_mode"] = body.api_mode
         else:
             entry.pop("api_mode", None)
-    # Same for the model map, so existing models keep their context lengths.
-    # ``body.models`` is the catalogue the panel's Test button discovered;
-    # without it only the hand-typed model survived Save. A payload with no
-    # ``models`` (older UI) still ensures the named default is present.
-    # See #69988.
     details = {d.id.strip(): d for d in (body.model_details or ()) if d.id.strip()}
-    existing_models = entry.get("models")
-    models_map: dict[str, Any] = dict(existing_models) if isinstance(existing_models, dict) else {}
-    for candidate in (*(body.models or ()), *details, model):
-        model_id = str(candidate).strip()
-        if not model_id:
-            continue
-        current = models_map.get(model_id)
-        row = dict(current) if isinstance(current, dict) else {}
-        detail = details.get(model_id)
-        if detail is not None:
-            # Keep the alias metadata ``/v1/models`` advertised so the catalogue
-            # still says what ``gpt-5.6-sol-high`` stands for after Save.
-            row.update({k: v.strip() for k, v in (("canonical_model", detail.canonical_model),
-                                                  ("reasoning_effort", detail.reasoning_effort)) if v and v.strip()})
-        models_map[model_id] = row
+    models_map = _catalogue_model_rows(entry, body, model, details)
     entry["models"] = models_map
     # A reasoning alias is not a model the inference route accepts literally:
     # persist the canonical model and pin its effort through the one runtime
