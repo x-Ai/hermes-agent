@@ -15,10 +15,12 @@ from dataclasses import dataclass, field
 from typing import Any, List, Optional
 
 from agent.command_token_source import build_command_token_provider, materialize_probe_api_key
+from hermes_cli.profiles_shared_providers import mirror_shared_endpoint_catalogues
 from hermes_cli.providers import (
     custom_provider_aliases, custom_provider_slug, get_label,
     is_custom_endpoint_entry,
 )
+from hermes_constants import get_hermes_home
 from utils import base_url_host_matches, same_base_url_origin
 
 # Log-record parity with the origin module.
@@ -1354,6 +1356,8 @@ def list_authenticated_providers(
     _lap_bare_custom_row(b, custom_providers)
     if custom_providers and isinstance(custom_providers, list):
         _lap_custom_provider_rows(b, custom_providers)
+    if refresh:  # a sharing profile lists the default profile's endpoints, so it gets the refetch too
+        mirror_shared_endpoint_catalogues(get_hermes_home())
 
     return _finalize_picker_rows(b.results, user_providers, current_model)
 

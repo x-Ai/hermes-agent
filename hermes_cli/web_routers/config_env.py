@@ -30,6 +30,7 @@ from hermes_cli.web_server_model_metadata import (
 from fastapi import HTTPException, Request
 from hermes_cli.config import DEFAULT_CONFIG, OPTIONAL_ENV_VARS, read_raw_config, require_readable_config_before_write, custom_endpoint_key_env, coerce_provider_id, find_provider_entry, get_compatible_custom_providers, _ENV_REF_RE, _deep_merge
 from hermes_cli.providers import is_builtin_provider_id
+from hermes_cli.profiles_shared_providers import forget_endpoint_catalogue
 from agent.secret_scope import get_secret_str
 from hermes_cli.config_providers import (
     _CAMEL_ALIASES, ENDPOINT_ADDRESS_FIELDS, _canonical_api_mode, _custom_provider_entry_to_provider_config,
@@ -1295,6 +1296,8 @@ def upsert_custom_endpoint(body: CustomEndpointUpdate, profile: Optional[str] = 
             home = get_hermes_home()
         if created:  # editing an endpoint that exists sets nothing new up
             _record_custom_endpoint_setup(home)
+        if body.models:  # a whole catalogue: the /models rows cached from the old one go with it
+            forget_endpoint_catalogue(home, str(_entry.get("base_url") or ""))
         response["ok"] = True
         response["id"] = endpoint_id
         response["sharing_profiles_synced"] = synced

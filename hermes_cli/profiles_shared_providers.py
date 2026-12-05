@@ -19,7 +19,13 @@ providers THROUGH instead of owning copies:
   ``credential_pool.get_env_prefer_dotenv``) take the same shared value ahead of the profile's own
   ``.env`` line (``shared_provider_secret_override``), and creation strips the mirrored provider keys
   from a sharing profile's ``.env`` (``strip_shared_provider_env_file``): a copy there is a second
-  place for the secret to live and only shadowed a later rotation.
+  place for the secret to live and only shadowed a later rotation;
+* the ``/models`` catalogue each profile caches per endpoint (``provider_models_cache.json``, served
+  over the declared ``models:`` for up to a week) follows the default profile's: a Save of a fresh
+  model list there or an explicit picker refresh replaces every sharing profile's rows of the shared
+  endpoints with the default profile's (``forget_endpoint_catalogue``,
+  ``mirror_shared_endpoint_catalogues``), so a bot never keeps listing a catalogue the default profile
+  has since replaced.
 
 Everything else — sessions, memory, skills, channels, the model pin itself — stays the profile's own,
 and the default profile never follows anybody. ``adopt_default_endpoint`` is the one-time copy a
@@ -30,6 +36,7 @@ creation left in the file, so the endpoint its model pin names keeps resolving a
 from __future__ import annotations
 
 import copy
+from collections.abc import Iterable
 from contextvars import ContextVar
 import logging
 import re
@@ -370,6 +377,75 @@ def sharing_profile_homes() -> list[Path]:
     except OSError:
         return []
     return [home for home in candidates if profile_shares_providers(home)]
+
+
+# ── the endpoints' cached /models catalogues ─────────────────────────────────────────────────────
+
+# Per home, as ``hermes_cli.models._provider_models_cache_path`` names it for the scoped one.
+_MODELS_CACHE_FILE = "provider_models_cache.json"
+
+
+def _endpoint_cache_prefixes(base_urls: Iterable[str]) -> tuple[str, ...]:
+    """Cache-key prefixes of the custom endpoints at ``base_urls``: ``cached_fetch_api_models`` keys a
+    catalogue ``custom:<url>#<credential fingerprint>``, so one prefix covers every fingerprint."""
+    urls = {str(url or "").strip().rstrip("/").lower() for url in base_urls}
+    return tuple(sorted(f"custom:{url}#" for url in urls if url))
+
+
+def _cached_rows(home: Path, prefixes: tuple[str, ...]) -> dict[str, Any]:
+    from hermes_cli.models import _read_json_cache
+    cache = _read_json_cache(Path(home) / _MODELS_CACHE_FILE) or {}
+    return {key: row for key, row in cache.items() if key.startswith(prefixes)}
+
+
+def _replace_cached_rows(home: Path, prefixes: tuple[str, ...], rows: dict[str, Any]) -> None:
+    """Swap ``home``'s cache rows under ``prefixes`` for ``rows``, re-read and written under the cache
+    lock like every other writer (a picker build storing its own row meanwhile keeps it)."""
+    from hermes_cli.models import _read_json_cache
+    from hermes_cli.models_cache_lock import write_under_cache_lock
+    from utils import atomic_json_write
+    path = Path(home) / _MODELS_CACHE_FILE
+    if not prefixes or not (rows or path.is_file()):
+        return
+
+    def swap() -> None:
+        cache = _read_json_cache(path) or {}
+        updated = {**{key: row for key, row in cache.items() if not key.startswith(prefixes)}, **rows}
+        if updated != cache:
+            atomic_json_write(path, updated, indent=None)
+
+    write_under_cache_lock(path, swap)
+
+
+def mirror_shared_endpoint_catalogues(home: Path, base_urls: Iterable[str] | None = None) -> None:
+    """``home`` is the default root and just refetched or replaced catalogues: every sharing profile's
+    cached ``/models`` rows of the shared endpoints at ``base_urls`` (all of them when None) become the
+    default profile's. A sharing profile lists those endpoints as its own, so rows it probed earlier
+    kept painting the old catalogue — over the declared ``models:`` — for up to a week. It resolves the
+    same key, protocol and headers for a shared endpoint, so the copied rows are the ones its picker
+    reads. No-op for any other home."""
+    if not is_default_root(home):
+        return
+    homes = sharing_profile_homes()
+    if not homes:
+        return
+    if base_urls is None:
+        base_urls = [endpoint_url(entry) for entry in default_profile_custom_endpoints().values()]
+    prefixes = _endpoint_cache_prefixes(base_urls)
+    rows = _cached_rows(home, prefixes)
+    for sharing_home in homes:
+        _replace_cached_rows(sharing_home, prefixes, rows)
+    logger.debug("shared endpoint catalogues %s mirrored into profiles %s (%d rows)",
+                 prefixes, [h.name for h in homes], len(rows))
+
+
+def forget_endpoint_catalogue(home: Path, base_url: str) -> None:
+    """``home`` saved a fresh model list for its custom endpoint at ``base_url``: drop the cached
+    ``/models`` rows that would keep listing the old one, so the picker shows the saved list (or a
+    fresh probe of the endpoint it runs on) — in ``home`` and, from the default root, in every
+    profile that shares its providers."""
+    _replace_cached_rows(home, _endpoint_cache_prefixes([base_url]), {})
+    mirror_shared_endpoint_catalogues(home, [base_url])
 
 
 # ── leaving the shared mode ──────────────────────────────────────────────────────────────────────
