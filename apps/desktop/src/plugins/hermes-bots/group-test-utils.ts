@@ -644,13 +644,15 @@ export async function pluginSdkMock(host: Record<string, unknown>) {
     id,
     notice,
     parts,
-    running
+    running,
+    sessionId
   }: {
     collapsible?: boolean
     id: string
     notice?: ReactNode
     parts: { type: string }[]
     running?: boolean
+    sessionId?: string
   }) =>
     parts.length
       ? createElement(
@@ -663,6 +665,7 @@ export async function pluginSdkMock(host: Record<string, unknown>) {
               'data-activity-id': id,
               'data-collapsible': collapsible ? 'true' : undefined,
               'data-running': running ? 'true' : undefined,
+              'data-session-id': sessionId,
               'data-testid': 'activity-transcript'
             },
             parts.map(part => part.type).join(',')

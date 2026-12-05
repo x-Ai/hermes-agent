@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { GroupTurnTrace } from './group-trace'
@@ -82,6 +82,63 @@ describe('GroupTurnActivity', () => {
 
     expect(render(<GroupTurnActivity entryKey="a" />).container.firstChild).toBeNull()
     expect(render(<GroupTurnActivity entryKey="b" trace={{ id: 'x', parts: [] }} />).container.firstChild).toBeNull()
+  })
+})
+
+describe('GroupReplyActivity', () => {
+  // A background delegate_task answers at once; its children outlive the turn and report on the
+  // member's session, whose subagent store the reply's delegation card reads.
+  const DISPATCH: GroupTurnTrace = {
+    id: 'group-activity:turn-2',
+    parts: [{ args: { tasks: [{ goal: 'audit' }] }, toolCallId: 'd1', toolName: 'delegate_task', type: 'tool-call' }]
+  }
+
+  const MEMBER: GroupMember = { name: 'arbiter', title: '' }
+
+  async function renderReply(props: { member?: GroupMember | null; sessionId?: string; thread?: string } = {}) {
+    const { GroupReplyActivity } = await import('./group-reply-activity')
+
+    render(
+      <GroupReplyActivity
+        entryKey="entry-9"
+        group="Room"
+        hosted={false}
+        member={MEMBER}
+        remote={false}
+        thread="t1"
+        trace={DISPATCH}
+        {...props}
+      />
+    )
+
+    return () => screen.getByTestId('activity-transcript').dataset.sessionId
+  }
+
+  afterEach(async () => {
+    ;(await import('./group-context-usage'))._resetGroupContextUsageForTests()
+  })
+
+  it('reads a Desktop room reply’s children from the member’s session for its thread, once this window holds it', async () => {
+    const { noteGroupSessionRuntime } = await import('./group-context-usage')
+    const session = await renderReply()
+
+    // No session for the thread in this window yet: nothing to list children from.
+    expect(session()).toBeUndefined()
+
+    act(() => noteGroupSessionRuntime('Room', 't1', MEMBER, 'rt-arbiter-t1'))
+    expect(session()).toBe('rt-arbiter-t1')
+
+    // Another thread's session is another conversation, with its own children.
+    act(() => noteGroupSessionRuntime('Room', 't2', MEMBER, 'rt-arbiter-t2'))
+    expect(session()).toBe('rt-arbiter-t1')
+  })
+
+  it('keeps a hosted member’s room session over any runtime this window holds', async () => {
+    const { noteGroupSessionRuntime } = await import('./group-context-usage')
+
+    noteGroupSessionRuntime('Room', 't1', MEMBER, 'rt-arbiter-t1')
+
+    expect((await renderReply({ sessionId: 'sid-hosted' }))()).toBe('sid-hosted')
   })
 })
 

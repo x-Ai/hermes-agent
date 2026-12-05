@@ -1352,8 +1352,10 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
               entryKey={entryKey}
               group={group}
               hosted={Boolean(room.canonical)}
+              member={member}
               remote={Boolean(member?.remoteSource)}
               sessionId={hostedMemberSession(room, member)}
+              thread={entry.thread}
               trace={entry.trace}
             />
           )

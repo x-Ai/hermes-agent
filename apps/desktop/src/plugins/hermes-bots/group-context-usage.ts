@@ -257,6 +257,16 @@ export function noteGroupSessionRuntime(
   commit(key, { group, memberKey: groupMemberKey(member), runtime, thread }, null, null)
 }
 
+/** The runtime id this window holds for `member`'s session in `thread`, if any. */
+export function groupSessionRuntime(
+  group: string,
+  thread: string,
+  member: GroupMember,
+  all: Record<string, GroupSessionUsage> = $groupSessionUsage.get()
+): string | undefined {
+  return all[usageKey(group, thread, member)]?.runtime || undefined
+}
+
 /** A `message.complete` or `session.usage` frame (or a `session.compress`
  *  result) for a runtime id this store knows: adopt its `usage`. */
 export function recordGroupSessionUsageEvent(

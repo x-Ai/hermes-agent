@@ -5,10 +5,13 @@
  * mount, so a long room costs nothing for the replies nobody scrolls to.
  */
 
+import { useValue } from '@hermes/plugin-sdk'
 import { useEffect, useRef } from 'react'
 
 import { requestCanonicalReplyActivity } from './canonical-room-sync'
+import { $groupSessionUsage, groupSessionRuntime } from './group-context-usage'
 import { GroupTurnActivity } from './group-trace-view'
+import type { GroupMember } from './types'
 
 const onSeen = new WeakMap<Element, () => void>()
 let observer: IntersectionObserver | null = null
@@ -61,13 +64,32 @@ interface GroupReplyActivityProps {
   group: string
   /** The room is gateway-hosted: its replies' activity is held in memory only. */
   hosted: boolean
+  /** Who spoke, and in which thread: a Desktop room's reply ran in that member's session for the thread. */
+  member: GroupMember | null
   /** The member runs on another machine: its files and images stay inert, and its room session is
    *  not this gateway's to read. */
   remote: boolean
   /** The hosted member's room session, which the reply ran in: a delegation card in its activity lists
    *  that session's children (`canonical-room-delegations.ts`). */
   sessionId?: string
+  thread?: string
   trace?: unknown
+}
+
+/** The session a reply's delegation cards list children of. A hosted room names its member's room
+ *  session. A Desktop room drives each member's thread session on this window's own transport, so the
+ *  chat's stream already files that session's `subagent.*` frames in the subagent store under the
+ *  runtime id, as it does for a chat: the reply reads them there. Without it, background children
+ *  (which outlive the turn that dispatched them) sat parked on the landed reply for as long as they ran. */
+function useReplySession(
+  group: string,
+  member: GroupMember | null,
+  thread: string | undefined,
+  hostedSession?: string
+) {
+  const usage = useValue($groupSessionUsage)
+
+  return hostedSession ?? (member ? groupSessionRuntime(group, thread || 'legacy', member, usage) : undefined)
 }
 
 export function GroupReplyActivity({
@@ -75,13 +97,17 @@ export function GroupReplyActivity({
   entryKey,
   group,
   hosted,
+  member,
   remote,
   sessionId,
+  thread,
   trace
 }: GroupReplyActivityProps) {
+  const session = useReplySession(group, member, thread, sessionId)
+
   return (
     <>
-      <GroupTurnActivity entryKey={entryKey} previewOnly={remote} sessionId={sessionId} trace={trace} />
+      <GroupTurnActivity entryKey={entryKey} previewOnly={remote} sessionId={session} trace={trace} />
       {hosted && !remote && !trace && entryId ? <ReplyActivityProbe entryId={entryId} group={group} /> : null}
     </>
   )
