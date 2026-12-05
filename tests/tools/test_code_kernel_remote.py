@@ -454,5 +454,26 @@ class TestRemotePerCallSpillE2E(RemoteKernelBase):
         self.assertEqual(os.stat(os.path.dirname(spill)).st_mode & 0o777, 0o700)
 
 
+@pytest.mark.platforms("posix")
+class TestRemoteKernelErrorE2E(RemoteKernelBase):
+    """The real remote runner over a real local transport (LocalEnvironment)."""
+
+    def test_cell_error_is_the_whole_exception_and_traces_only_the_cell(self):
+        """`error` is what the cell raised, all of it (a multi-line message is not cut to its last
+        line); the traceback starts at the cell, not at the runner that exec'd it."""
+        self._ship.stop()
+        self._kernel_ship.stop()
+        self._poll.stop()
+        from terminal_backends.local import LocalEnvironment
+        out = execute_in_remote_kernel(
+            "def query():\n    raise ValueError('first line\\nsecond line')\nquery()\n",
+            env=LocalEnvironment(cwd="/", timeout=60), env_type="local", task_env_id="t-e2e-error",
+            sandbox_tools=frozenset(), timeout=30, max_tool_calls=5, reset=False)
+        self.assertEqual(out["status"], "error", out)
+        self.assertEqual(out["error"], "ValueError: first line\nsecond line")
+        self.assertIn('File "<cell>", line 3, in <module>', out["traceback"])
+        self.assertNotIn("kernel_runner", out["traceback"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -96,6 +96,17 @@ class TestSessionStatePersistence(unittest.TestCase):
         self.assertIn("7", after["output"])
         self.assertEqual(after["kernel"]["reused"], True)
 
+    def test_cell_error_names_the_exception_and_traces_only_the_cell(self):
+        """`error` is what the cell raised (every preview shows `error`, and a traceback's head is
+        frames); the traceback in `output` starts at the cell, not at the runner that exec'd it."""
+        with _kernel_config():
+            boom = _run("def query():\n    raise ValueError('column \"input_tokens\" does not exist')\n"
+                        "query()\n")
+        self.assertEqual(boom["status"], "error", boom)
+        self.assertEqual(boom["error"], "ValueError: column \"input_tokens\" does not exist")
+        self.assertIn('File "<cell>", line 3, in <module>', boom["output"])
+        self.assertNotIn("hermes_kernel_runner", boom["output"])
+
     def test_imports_persist(self):
         with _kernel_config():
             _run("import json as _j")

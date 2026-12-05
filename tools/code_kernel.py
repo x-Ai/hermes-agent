@@ -106,7 +106,7 @@ def _scan_edited_modules(report):
 def run_cell(request, execution_count):
     """Exec one cell; returns (response payload, FULL stdout text)."""
     out, err = io.StringIO(), io.StringIO()
-    status, trace = "ok", ""
+    status, trace, exception = "ok", "", ""
     # An imported module keeps the code it was loaded with: name the ones edited on disk since
     # the last cell, so a fix that "still fails" is not mistaken for a wrong fix.
     stale_modules = _scan_edited_modules(True)
@@ -115,8 +115,12 @@ def run_cell(request, execution_count):
             exec(compile(request["code"], "<cell>", "exec"), GLOBALS)
     except SystemExit as exc:
         status, trace = "exit", "SystemExit: " + repr(exc.code)
-    except BaseException:
-        status, trace = "error", traceback.format_exc()
+    except BaseException as exc:
+        # From the cell's first frame on: this runner's exec frame read as a Hermes crash, as the
+        # per-call path (a plain script) never shows one. `exception` is what the cell raised.
+        status = "error"
+        trace = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__.tb_next))
+        exception = "".join(traceback.format_exception_only(type(exc), exc)).strip()
     _scan_edited_modules(False)  # modules this cell imported are watched from now on
     stdout_text, stdout_clipped = _clip(out.getvalue())
     stderr_text, stderr_clipped = _clip(err.getvalue())
@@ -125,7 +129,7 @@ def run_cell(request, execution_count):
         "id": request.get("id", ""), "status": status,
         "stdout": stdout_text, "stderr": stderr_text,
         "stdout_clipped": stdout_clipped, "stderr_clipped": stderr_clipped,
-        "traceback": trace, "execution_count": execution_count,
+        "traceback": trace, "exception": exception, "execution_count": execution_count,
     }, out.getvalue()
 '''
 
@@ -996,7 +1000,10 @@ def _cell_result(kernel: SessionKernel, key: tuple, status: str, payload: dict[s
                       error="Interrupted; the session kernel was killed and its state was lost.")
     elif cell_status == "error":
         trace = clean(str(payload.get("traceback", "")))
-        result.update(status="error", exit_code=1, error=trace or "Cell raised an exception.",
+        # `error` names the exception, as the remote kernel's does: the full traceback already
+        # rides in `output`, and every preview of `error` showed its head, never the exception.
+        result.update(status="error", exit_code=1,
+                      error=clean(str(payload.get("exception", ""))) or "Cell raised an exception.",
                       output=_with_stderr(stdout_text, cell_stderr + trace) if (cell_stderr or trace) else stdout_text)
         hint = _sandbox_failure_hint(trace, enabled_tools=sandbox_tools)
         if hint:

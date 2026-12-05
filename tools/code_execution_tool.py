@@ -603,7 +603,7 @@ def _finish_remote_kernel_result(kernel_result: dict[str, Any], *,
                                "killed and its state was lost. The next call starts fresh.")
     elif result["status"] == "error" and kernel_result.get("error"):
         from agent.redact import redact_code_output
-        result["error"] = redact_code_output(kernel_result["error"])  # raw last line of the remote traceback
+        result["error"] = redact_code_output(kernel_result["error"])  # what the remote cell raised
     return json.dumps(result, ensure_ascii=False)
 
 

@@ -32,9 +32,22 @@ describe('compactGroupTrace', () => {
 
     expect(result.exit_code).toBe(1)
     expect(result.output.length).toBe(GROUP_TRACE_FIELD_CHARS)
-    expect(result.output.endsWith(GROUP_TRACE_TRUNCATION_MARK)).toBe(true)
+    expect(result.output).toContain(GROUP_TRACE_TRUNCATION_MARK)
     // assistant-ui derives the args text again; storing it would double every call's arguments.
     expect('argsText' in stored).toBe(false)
+  })
+
+  it('cuts a string from the middle, so a cut traceback still names its exception', () => {
+    const frames = Array.from({ length: 40 }, (_, index) => `  File "<cell>", line ${index}, in step`).join('\n')
+    const exception = 'subprocess.CalledProcessError: returned non-zero exit status 1.'
+    const error = `Traceback (most recent call last):\n${frames}\n${exception}`
+    // A budget only the 500-char tier fits: a long turn's traces land there.
+    const trace = compactGroupTrace('turn-1b', [toolPart('c1', JSON.stringify({ error, status: 'error' }))], 1_000)
+    const stored = JSON.parse(String((trace?.parts[0] as { result: string }).result)) as { error: string }
+
+    expect(stored.error.length).toBe(500)
+    expect(stored.error.startsWith('Traceback (most recent call last):')).toBe(true)
+    expect(stored.error.endsWith(exception)).toBe(true)
   })
 
   it('keeps every step of a long turn within the budget by cutting outputs harder, not dropping steps', () => {

@@ -49,7 +49,13 @@ export const GROUP_CHAT_TRACE_RETAIN_CHARS = 160_000
 /** All traces of a hosted room's projection, which is held in memory only. */
 export const GROUP_CHAT_HOSTED_TRACE_RETAIN_CHARS = 2_000_000
 export const GROUP_TRACE_TRUNCATION_MARK = '… [truncated]'
+// Share of a cut string's room kept from its head; the rest comes from its tail (the backend's
+// `tools/results.py::HEAD_RATIO`).
+const GROUP_TRACE_HEAD_RATIO = 0.4
 
+/** `text` within `limit`, its middle cut: a traceback or a command's output names the failure on
+ *  its LAST lines (the exception, the exit status), so a head-only cut kept the frames and lost the
+ *  error. */
 export function clampTraceText(text: string, limit: number): string {
   const raw = String(text || '')
 
@@ -57,7 +63,11 @@ export function clampTraceText(text: string, limit: number): string {
     return raw
   }
 
-  return `${raw.slice(0, Math.max(0, limit - GROUP_TRACE_TRUNCATION_MARK.length))}${GROUP_TRACE_TRUNCATION_MARK}`
+  const room = Math.max(0, limit - GROUP_TRACE_TRUNCATION_MARK.length)
+  const head = Math.floor(room * GROUP_TRACE_HEAD_RATIO)
+  const tail = room - head
+
+  return `${raw.slice(0, head)}${GROUP_TRACE_TRUNCATION_MARK}${tail ? raw.slice(-tail) : ''}`
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
