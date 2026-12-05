@@ -1,6 +1,6 @@
 import { useStore } from '@nanostores/react'
 import { act, cleanup, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { GroupTurnTrace } from './group-trace'
 import type { GroupLiveTrace } from './group-trace-live'
@@ -22,8 +22,13 @@ vi.mock('@hermes/plugin-sdk', async () => {
   }
 })
 
+const { watchGroupMemberSubagents } = vi.hoisted(() => ({ watchGroupMemberSubagents: vi.fn(() => () => undefined) }))
+
+vi.mock('./group-member-subagents', () => ({ watchGroupMemberSubagents }))
+
 afterEach(async () => {
   cleanup()
+  watchGroupMemberSubagents.mockClear()
   const { $groupLiveTraces } = await import('./group-trace-live')
 
   $groupLiveTraces.set({})
@@ -90,12 +95,38 @@ describe('GroupReplyActivity', () => {
   // member's session, whose subagent store the reply's delegation card reads.
   const DISPATCH: GroupTurnTrace = {
     id: 'group-activity:turn-2',
-    parts: [{ args: { tasks: [{ goal: 'audit' }] }, toolCallId: 'd1', toolName: 'delegate_task', type: 'tool-call' }]
+    parts: [
+      {
+        args: { tasks: [{ goal: 'audit' }] },
+        result: '{"status": "dispatched", "mode": "background", "count": 1, "delegation_id": "deleg_1"}',
+        toolCallId: 'd1',
+        toolName: 'delegate_task',
+        type: 'tool-call'
+      }
+    ]
   }
 
   const MEMBER: GroupMember = { name: 'arbiter', title: '' }
 
-  async function renderReply(props: { member?: GroupMember | null; sessionId?: string; thread?: string } = {}) {
+  // Every reply is on screen the moment it is observed.
+  beforeEach(() => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(readonly callback: IntersectionObserverCallback) {}
+
+        observe(target: Element) {
+          this.callback([{ isIntersecting: true, target } as IntersectionObserverEntry], this as never)
+        }
+
+        unobserve() {}
+      }
+    )
+  })
+
+  async function renderReply(
+    props: { hosted?: boolean; member?: GroupMember | null; sessionId?: string; thread?: string; trace?: unknown } = {}
+  ) {
     const { GroupReplyActivity } = await import('./group-reply-activity')
 
     render(
@@ -131,6 +162,19 @@ describe('GroupReplyActivity', () => {
     // Another thread's session is another conversation, with its own children.
     act(() => noteGroupSessionRuntime('Room', 't2', MEMBER, 'rt-arbiter-t2'))
     expect(session()).toBe('rt-arbiter-t1')
+  })
+
+  it('watches the member’s children once a reply that dispatched them in the background is on screen', async () => {
+    await renderReply()
+    expect(watchGroupMemberSubagents).toHaveBeenCalledWith('Room', 't1', MEMBER)
+
+    // Nothing outlives a reply without a background dispatch, and a hosted room reads its ledger.
+    cleanup()
+    watchGroupMemberSubagents.mockClear()
+    await renderReply({ trace: TRACE })
+    cleanup()
+    await renderReply({ hosted: true })
+    expect(watchGroupMemberSubagents).not.toHaveBeenCalled()
   })
 
   it('keeps a hosted member’s room session over any runtime this window holds', async () => {

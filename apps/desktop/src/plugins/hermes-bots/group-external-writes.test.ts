@@ -181,4 +181,27 @@ describe('external writes into a member session', () => {
     ])
     expect(room.gateway.calls).toHaveLength(2)
   })
+
+  it('leave this window holding each member session they resumed as the room opens after a restart', async () => {
+    const gateway = createGroupGateway(options)
+    let room = await loadRoom(gateway)
+    const thread = await drive(room, 'hello room')
+
+    // Window restart: the renderer holds no runtime for the member's session.
+    room = await loadRoom(gateway)
+    hydrateFromStorage(room)
+    const usage = await import('./group-context-usage')
+    const data = await import('./data')
+    data.$lastRoster.set([{ name: 'research' }] as never)
+    data.$botMeta.set({ research: { groups: ['Room'] } } as never)
+    expect(usage.groupSessionRuntime('Room', thread, MEMBER)).toBeUndefined()
+
+    ;(await import('./group-chat-view')).openGroupChat('Room', 'name')
+    await drain(() => !usage.groupSessionRuntime('Room', thread, MEMBER))
+
+    // The runtime the open sweep's resume minted: a reply's delegation card reads that session's
+    // children, and nothing has to resume the session again to find them.
+    const stored = String(room.chat.$groupChats.get().Room.sessions?.[room.membership.groupSessionKey(thread, MEMBER)])
+    expect(usage.groupSessionRuntime('Room', thread, MEMBER)).toBe(gateway.sessions.get(stored)!.runtime)
+  })
 })

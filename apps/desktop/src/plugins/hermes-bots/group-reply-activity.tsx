@@ -10,6 +10,8 @@ import { useEffect, useRef } from 'react'
 
 import { requestCanonicalReplyActivity } from './canonical-room-sync'
 import { $groupSessionUsage, groupSessionRuntime } from './group-context-usage'
+import { watchGroupMemberSubagents } from './group-member-subagents'
+import { readGroupTurnTrace } from './group-trace'
 import { GroupTurnActivity } from './group-trace-view'
 import type { GroupMember } from './types'
 
@@ -55,6 +57,49 @@ function ReplyActivityProbe({ entryId, group }: { entryId: string; group: string
   }, [entryId, group])
 
   return <span aria-hidden className="block" data-slot="group-activity-probe" ref={marker} />
+}
+
+/** Watches its member's delegated children once the reply is on screen (`group-member-subagents.ts`). */
+function SubagentWatchProbe({ group, member, thread }: { group: string; member: GroupMember; thread: string }) {
+  const marker = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    const node = marker.current
+    let unwatch: () => void = () => undefined
+
+    const unobserve = node
+      ? seenOnce(node, () => {
+          unwatch = watchGroupMemberSubagents(group, thread, member)
+        })
+      : () => undefined
+
+    return () => {
+      unobserve()
+      unwatch()
+    }
+  }, [group, member, thread])
+
+  return <span aria-hidden className="block" data-slot="group-subagent-watch" ref={marker} />
+}
+
+const DISPATCHED = /"status"\s*:\s*"dispatched"/
+
+/** Whether the reply's activity holds a background `delegate_task` dispatch: children that outlive the
+ *  turn and report only on the member's session. The stored result may be a JSON string, cut short. */
+function dispatchesInBackground(trace: unknown, entryKey: string): boolean {
+  return Boolean(
+    readGroupTurnTrace(trace, entryKey)?.parts.some(part => {
+      if (part.type !== 'tool-call' || part.toolName !== 'delegate_task') {
+        return false
+      }
+
+      const result: unknown = part.result
+
+      return typeof result === 'string'
+        ? DISPATCHED.test(result)
+        : (result as { status?: unknown } | null)?.status === 'dispatched'
+    })
+  )
 }
 
 interface GroupReplyActivityProps {
@@ -104,11 +149,13 @@ export function GroupReplyActivity({
   trace
 }: GroupReplyActivityProps) {
   const session = useReplySession(group, member, thread, sessionId)
+  const watch = !hosted && !remote && member && dispatchesInBackground(trace, entryKey) ? member : null
 
   return (
     <>
       <GroupTurnActivity entryKey={entryKey} previewOnly={remote} sessionId={session} trace={trace} />
       {hosted && !remote && !trace && entryId ? <ReplyActivityProbe entryId={entryId} group={group} /> : null}
+      {watch ? <SubagentWatchProbe group={group} member={watch} thread={thread || 'legacy'} /> : null}
     </>
   )
 }

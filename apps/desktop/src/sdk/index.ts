@@ -1900,8 +1900,10 @@ export { ackStoredSessionId, forgetSessionUnread, markSessionUnreadFinished } fr
  *  on disable. */
 export { SIDEBAR_NAV_PREFS_AREA, type SidebarNavPrefsContribution } from '@/store/sidebar-nav'
 /** Reconcile a session's delegated children, as `subagent.list` rows, into the store a `delegate_task`
- *  card joins its rows from: for a session whose children the chat's own sources never report. */
-export { reconcileSubagentSnapshot } from '@/store/subagents'
+ *  card joins its rows from: for a session whose children the chat's own sources never report.
+ *  `$subagentsBySession` is that store, read-only to a plugin: compare a session's slice before and
+ *  after a read, and drop the read if a live frame moved it meanwhile. */
+export { $subagentsBySession, reconcileSubagentSnapshot } from '@/store/subagents'
 /** Live accent override — set a hex and the ACTIVE theme repaints with its
  *  accent family re-seeded from it (see `retintTheme`); `null` restores the
  *  authored palette. Deliberately not persisted: it is an authoring knob, not

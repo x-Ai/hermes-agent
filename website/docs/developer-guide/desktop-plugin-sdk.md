@@ -1697,6 +1697,9 @@ session), feed the store yourself with `reconcileSubagentSnapshot(sessionId,
 rows)`, rows shaped as `subagent.list` returns them (`subagent_id`, `goal`,
 `status`, `delegation_id`, `task_index`, `summary`, `model`, …): the card then
 draws each child running, finished or failed, as the chat's does.
+If you poll `subagent.list` yourself, read `$subagentsBySession.get()[sessionId]`
+before the request and reconcile only if it is unchanged afterwards: a live frame
+that landed meanwhile is newer than your snapshot.
 
 `ctx.os` is the curated OS door — every way a plugin reaches outside the app
 window, in one namespace attributed to your plugin. `ctx.os.notify` posts a

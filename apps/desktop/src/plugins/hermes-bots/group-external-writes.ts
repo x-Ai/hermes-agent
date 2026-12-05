@@ -29,6 +29,7 @@
 
 import { $groupChats, appendGroupChatEntry, updateGroupChat } from './group-chat'
 import type { GroupChatRoom } from './group-chat'
+import { type GroupSessionUsageSnapshot, noteGroupSessionSnapshot } from './group-context-usage'
 import { groupMemberKey, groupSessionKey, groupSessionMemberKey, groupSessionThread } from './group-membership'
 import { GROUP_PROMPT_HEADER_PREFIX } from './group-round-prompt'
 import { requestForBot } from './routing'
@@ -222,7 +223,7 @@ export async function sweepExternalGroupWrites(group: string, members: GroupMemb
         continue
       }
 
-      let state: { messages?: GroupTranscriptRow[]; running?: boolean } | null = null
+      let state: (GroupSessionUsageSnapshot & { messages?: GroupTranscriptRow[]; running?: boolean }) | null = null
 
       try {
         state = await requestForBot(member, 'session.resume', { session_id: stored, profile: member.name })
@@ -230,7 +231,15 @@ export async function sweepExternalGroupWrites(group: string, members: GroupMemb
         continue // unreachable or gone: nothing to mirror from here
       }
 
-      if (!state?.running && ($groupChats.get()[group] || {}).sessions?.[key] === stored) {
+      if (($groupChats.get()[group] || {}).sessions?.[key] !== stored) {
+        continue
+      }
+
+      // This window now holds the session: a reply's delegation card reads its children under this
+      // runtime, and their poll reads it without resuming the session again (`group-member-subagents.ts`).
+      noteGroupSessionSnapshot(group, thread, member, state)
+
+      if (!state?.running) {
         mirrorExternalGroupWrites(group, member, thread, state?.messages)
       }
     }
