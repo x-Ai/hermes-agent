@@ -85,7 +85,7 @@ class CustomEndpointUpdate(BaseModel):
     api_key: Optional[str] = None
     # Same choices as the CLI's custom-provider setup; "" = auto-detect at runtime.
     # None (older UI payload) leaves a hand-written api_mode alone.
-    api_mode: Optional[Literal["", "chat_completions", "codex_responses", "anthropic_messages"]] = None
+    api_mode: Optional[Literal["", "chat_completions", "codex_responses", "anthropic_messages", "gemini_generate_content"]] = None
     context_length: Optional[TokenLimit] = None
     model_context_lengths: Optional[dict[str, Optional[TokenLimit]]] = None
     model_token_limits: Optional[dict[str, CustomEndpointModelTokenLimits]] = None

@@ -90,7 +90,8 @@ interface ModelApiModeSelectProps {
   setForm: Dispatch<SetStateAction<EndpointForm>>
 }
 
-/** A model's own protocol. Unpinned, it speaks the endpoint's, which its Auto option names once the endpoint pins one. */
+/** A model's own protocol. Unpinned (Auto), it speaks the endpoint's, which the tooltip names once the endpoint pins one:
+ *  spelled out in the option, the column would have to fit "Auto (Gemini generateContent)". */
 function ModelApiModeSelect({ form, model, setForm }: ModelApiModeSelectProps) {
   const { t } = useI18n()
   const ce = t.settings.customEndpoints
@@ -106,11 +107,10 @@ function ModelApiModeSelect({ form, model, setForm }: ModelApiModeSelectProps) {
         aria-label={`${ce.modelApiModeLabel}: ${model}`}
         className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
         onChange={event => onChange(event.target.value as CustomEndpointModelApiMode)}
+        title={form.apiMode ? ce.capabilityAutoResolved(apiModeLabels[form.apiMode]) : undefined}
         value={form.modelApiModes[model] ?? ''}
       >
-        <option value="">
-          {form.apiMode ? ce.capabilityAutoResolved(apiModeLabels[form.apiMode]) : ce.apiModeAuto}
-        </option>
+        <option value="">{ce.apiModeAuto}</option>
         {MODEL_API_MODE_IDS.map(id => (
           <option key={id} value={id}>
             {apiModeLabels[id]}
@@ -261,10 +261,7 @@ interface EndpointForm {
 export const BROWSER_USER_AGENT_PRESET =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 
-// Same choices as `hermes model`'s custom-provider setup; '' = runtime auto-detect.
-const API_MODE_IDS: readonly CustomEndpointApiMode[] = ['', 'chat_completions', 'codex_responses', 'anthropic_messages']
-
-// A model's own protocol adds Gemini's native generateContent; '' = the endpoint's protocol.
+// A model's own protocol: '' = the endpoint's. The endpoint's own adds '' = runtime auto-detect.
 const MODEL_API_MODE_IDS: readonly Exclude<CustomEndpointModelApiMode, ''>[] = [
   'chat_completions',
   'codex_responses',
@@ -272,11 +269,14 @@ const MODEL_API_MODE_IDS: readonly Exclude<CustomEndpointModelApiMode, ''>[] = [
   'gemini_generate_content'
 ]
 
+const API_MODE_IDS: readonly CustomEndpointApiMode[] = ['', ...MODEL_API_MODE_IDS]
+
 const MAX_TOKENS_FIELD_IDS: readonly CustomEndpointMaxTokensField[] = ['', 'max_tokens', 'max_completion_tokens']
 
-// Model, three budgets, two capability pins, protocol.
+// Model, three budgets, two capability pins, protocol. Each cell is capped at what its widest value
+// needs ("建议 · 1,048,576", "自动（支持）", "Gemini generateContent" at 12px); the model id gets the rest.
 const TABLE_GRID =
-  'sm:grid-cols-[minmax(9rem,1fr)_repeat(3,minmax(6rem,9rem))_repeat(2,minmax(5rem,6.5rem))_minmax(8rem,11rem)]'
+  'sm:grid-cols-[minmax(12rem,1fr)_repeat(3,minmax(6rem,7.25rem))_repeat(2,minmax(5.5rem,6.25rem))_minmax(8rem,11.25rem)]'
 
 const DETAIL_LIMIT_KEYS = {
   contextLength: 'context_length',

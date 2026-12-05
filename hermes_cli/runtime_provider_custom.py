@@ -11,6 +11,7 @@ import logging
 import os
 from typing import Any, Callable, Dict, Optional, Tuple
 
+from hermes_cli.config_providers import _route_model_cfg, pinned_wire, wire_api_mode
 from hermes_cli.providers import custom_provider_aliases, custom_provider_slug, is_builtin_provider_id, normalize_provider
 from agent.custom_entry_pool import custom_entry_for_endpoint, entry_declares_credential, entry_scoped_pool
 from agent.secret_scope import get_secret_str
@@ -213,6 +214,13 @@ def _lift_extra_headers(entry: dict[str, Any], result: dict[str, Any]) -> None:
         result["extra_headers"] = extra_headers
 
 
+def _entry_api_mode(entry: dict[str, Any]) -> Optional[str]:
+    """The transport a provider entry pins: its wire's (Gemini generateContent runs on
+    chat_completions), else any other valid ``api_mode`` a plugin transport registered."""
+    wire = pinned_wire(entry)
+    return wire_api_mode(wire) if wire else _rp()._parse_api_mode(entry.get("api_mode") or entry.get("transport"))
+
+
 def _lift_common_custom_fields(entry: dict[str, Any], result: dict[str, Any], *, provider_key: str, key_env: str,
                                api_mode: Optional[str]) -> None:
     """Copy the optional fields shared by ``providers:`` and legacy ``custom_providers:`` entries."""
@@ -228,6 +236,10 @@ def _lift_common_custom_fields(entry: dict[str, Any], result: dict[str, Any], *,
     _lift_extra_headers(entry, result)
     if api_mode:
         result["api_mode"] = api_mode
+    wire = pinned_wire(entry)
+    if wire and wire != api_mode:
+        # A wire no transport speaks (Gemini generateContent): auxiliary clients read it here.
+        result["wire"] = wire
     models, legacy_discovered = _normalize_provider_models(entry.get("models"))
     if models:
         result["models"] = models
@@ -290,7 +302,6 @@ def _match_new_style_provider(
 ) -> Optional[tuple[dict[str, Any], Any]]:
     """Scan ``providers:`` (new-style, keyed) for ``requested_norm``; ``(entry, config key)``."""
     from hermes_cli.config import is_provider_enabled
-    rp = _rp()
     keyed = [
         (name, entry) for name, entry in providers.items()
         if requested_norm in custom_provider_aliases("", str(name))
@@ -318,7 +329,7 @@ def _match_new_style_provider(
         # Accept both or migrated configs silently downgrade to chat_completions.
         _lift_common_custom_fields(
             entry, result, provider_key=_clean(ep_name), key_env=key_env,
-            api_mode=rp._parse_api_mode(entry.get("api_mode") or entry.get("transport")),
+            api_mode=_entry_api_mode(entry),
         )
         return result, ep_name
     return None
@@ -343,7 +354,7 @@ def _match_legacy_custom_provider(requested_norm: str, custom_providers) -> Opti
         if model_name:
             result["model"] = model_name
         _lift_common_custom_fields(entry, result, provider_key=provider_key, key_env=_clean(entry.get("key_env", "")),
-                                   api_mode=_rp()._parse_api_mode(entry.get("api_mode")))
+                                   api_mode=_entry_api_mode(entry))
         return result, entry
     return None
 
@@ -463,8 +474,7 @@ def _configured_named_entry(requested_provider: str) -> Optional[dict[str, Any]]
 def _model_pinned_api_mode(entry: dict[str, Any], model: Optional[str]) -> Optional[str]:
     """The transport ``entry.models[model].api_mode`` pins (Gemini generateContent runs on
     chat_completions), or None."""
-    from hermes_cli.config_providers import _route_model_cfg, model_row_wire, wire_api_mode
-    wire = model_row_wire(_route_model_cfg(entry, model)) if model else None
+    wire = pinned_wire(_route_model_cfg(entry, model)) if model else None
     return wire_api_mode(wire) if wire else None
 
 

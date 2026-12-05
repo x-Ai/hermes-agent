@@ -201,12 +201,13 @@ def model_wire_client_profile(model: str, base_url: str, provider: str) -> Provi
 
 def custom_model_wire_client(entry: dict, model: str, *, api_key: Any, base_url: str,
                              headers: dict[str, str] | None) -> tuple[str | None, Any]:
-    """``(api_mode, client)`` for *model*'s wire pin on a resolved custom *entry* (auxiliary routes): the
-    transport it runs on (None when unpinned) and, for a wire only a provider's own client speaks, that
-    client (else None)."""
-    from hermes_cli.config_providers import _route_model_cfg, model_row_wire, wire_api_mode
+    """``(api_mode, client)`` for the wire a resolved custom *entry* speaks to *model* (auxiliary routes):
+    its ``models[model]`` pin, else the entry's own ``wire`` (lifted only when no transport speaks it).
+    The transport it runs on (None when unpinned) and, for a wire only a provider's own client speaks,
+    that client (else None)."""
+    from hermes_cli.config_providers import _route_model_cfg, pinned_wire, wire_api_mode
 
-    wire = model_row_wire(_route_model_cfg(entry, model))
+    wire = pinned_wire(_route_model_cfg(entry, model)) or entry.get("wire")
     profile = wire_client_profile(wire)
     client = None if profile is None else profile.create_client(
         api_key=api_key, base_url=base_url, default_headers=headers or None, native_wire=True, auxiliary_chain=True)

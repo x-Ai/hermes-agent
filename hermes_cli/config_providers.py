@@ -53,9 +53,9 @@ _API_MODE_ALIASES = {
     "bedrock": "bedrock_converse",
     "bedrock-converse": "bedrock_converse"}
 
-# Wires a custom endpoint may pin per model (``models.<id>.api_mode``): the three HTTP transports plus
-# Gemini's native ``generateContent``, which is not a transport of its own: it runs on the
-# chat_completions transport through the Google provider's native client.
+# Wires a custom endpoint may pin, for the whole entry or per model (``models.<id>.api_mode``): the
+# three HTTP transports plus Gemini's native ``generateContent``, which is not a transport of its own:
+# it runs on the chat_completions transport through the Google provider's native client.
 GEMINI_GENERATE_CONTENT = "gemini_generate_content"
 MODEL_WIRES = ("chat_completions", "codex_responses", "anthropic_messages", GEMINI_GENERATE_CONTENT)
 
@@ -757,9 +757,9 @@ def get_custom_provider_max_tokens_field(
             return field
     return None
 
-def model_row_wire(row: Any) -> Optional[str]:
-    """The wire a ``models.<id>`` row pins (``api_mode``, or ``transport`` like the entry level),
-    canonical and one of ``MODEL_WIRES``, else None."""
+def pinned_wire(row: Any) -> Optional[str]:
+    """The wire a provider entry or one of its ``models.<id>`` rows pins (``api_mode``, or the v12
+    ``transport`` spelling), canonical and one of ``MODEL_WIRES``, else None."""
     raw = (row.get("api_mode") or row.get("transport")) if isinstance(row, dict) else None
     wire = _canonical_api_mode(raw).lower() if isinstance(raw, str) else ""
     return wire if wire in MODEL_WIRES else None
@@ -774,15 +774,15 @@ def get_custom_provider_model_wire(
     model: str, base_url: str, custom_providers: Optional[list[dict[str, Any]]] = None,
     config: Optional[dict[str, Any]] = None, *, requested_provider: str = "",
 ) -> Optional[str]:
-    """The wire pinned on ``models[model]`` of the custom entry serving this route, or None (the
-    entry-level ``api_mode`` / URL detection decides)."""
+    """The wire the custom entry serving this route speaks to *model*: its ``models[model]`` pin, else
+    the entry's own; None when neither pins one (URL detection decides)."""
     if not model or not base_url:
         return None
     if custom_providers is None:
         from hermes_cli.config import get_compatible_custom_providers, load_config_readonly
         custom_providers = get_compatible_custom_providers(load_config_readonly() if config is None else config)
     entries = _token_limit_entries_for_route(base_url, custom_providers, config, requested_provider=requested_provider)
-    return next((wire for entry in entries if (wire := model_row_wire(_route_model_cfg(entry, model)))), None)
+    return next((wire for entry in entries if (wire := pinned_wire(_route_model_cfg(entry, model)) or pinned_wire(entry))), None)
 
 
 def get_custom_provider_model_capability(

@@ -104,6 +104,18 @@ def _broadcast_gateway_session_info() -> None:
 _MODEL_ENTRY_METADATA = ("canonical_model", "reasoning_effort")
 
 
+def _model_list_rows(payload: Any) -> Any:
+    """The rows of an OpenAI ``{"data": [...]}`` (or bare list) model list, or of Gemini's native
+    ``{"models": [{"name": "models/<id>"}]}`` one as ``{"id": "<id>"}`` rows (an endpoint pinned to
+    generateContent serves that shape)."""
+    if not isinstance(payload, dict):
+        return payload
+    gemini = payload.get("models") if "data" not in payload else None
+    if isinstance(gemini, list):
+        return [{"id": str(row.get("name") or "").removeprefix("models/")} for row in gemini if isinstance(row, dict)]
+    return payload.get("data")
+
+
 def _parse_model_entries(resp: Any) -> list[dict[str, str]]:
     """Model rows from an OpenAI-compatible ``/v1/models`` response as ``{"id": ..}`` dicts,
     keeping the alias metadata a gateway may advertise (``canonical_model``,
@@ -117,7 +129,7 @@ def _parse_model_entries(resp: Any) -> list[dict[str, str]]:
         payload = resp.json()
     except Exception:
         return []
-    data = payload.get("data") if isinstance(payload, dict) else payload
+    data = _model_list_rows(payload)
     if not isinstance(data, list):
         return []
     entries: list[dict[str, str]] = []

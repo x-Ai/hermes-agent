@@ -316,7 +316,9 @@ export interface MemoryProviderConfig {
 
 /** Transport pinned on a custom endpoint; `''` = let the runtime auto-detect. Same
  * choices as `hermes model`'s custom-provider setup (#93622). */
-export type CustomEndpointApiMode = '' | 'anthropic_messages' | 'chat_completions' | 'codex_responses'
+/** '' = runtime auto-detect. Gemini generateContent runs through the Google provider's native client. */
+export type CustomEndpointApiMode =
+  '' | 'anthropic_messages' | 'chat_completions' | 'codex_responses' | 'gemini_generate_content'
 
 export interface CustomEndpoint {
   api_key_preview?: null | string

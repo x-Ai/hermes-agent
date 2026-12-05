@@ -123,3 +123,66 @@ def test_the_desktop_saves_lists_and_clears_a_models_protocol(home):
     listed = next(row for row in mod.list_custom_endpoints()["endpoints"] if row["id"] == "relay")
     assert listed["model_api_modes"] == {
         "gpt-x": "codex_responses", "resp-x": "codex_responses", "gemini-x": "gemini_generate_content"}
+
+
+GEMINI_ENDPOINT = """
+  gem:
+    name: gem
+    base_url: https://gem.example/v1beta
+    key_env: RELAY_KEY
+    model: g1
+    transport: gemini_generate_content
+    models:
+      g1: {}
+      c1: {api_mode: chat_completions}
+"""
+
+
+@pytest.fixture
+def gemini_home(home):
+    config = home / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8") + GEMINI_ENDPOINT, encoding="utf-8")
+    return home
+
+
+def test_an_endpoint_pinned_to_gemini_runs_every_unpinned_model_through_the_native_client(gemini_home):
+    from agent.agent_runtime_helpers import _provider_supplied_client
+    from agent.auxiliary_client import resolve_provider_client
+    from hermes_cli.runtime_provider import resolve_runtime_provider
+    from plugins.model_providers.google.native_adapter import GeminiNativeClient
+
+    # The runtime records the transport generateContent rides on, never a mode no transport serves.
+    assert resolve_runtime_provider(requested="custom:gem", target_model="g1")["api_mode"] == "chat_completions"
+    kwargs = {"api_key": "sk-test", "base_url": "https://gem.example/v1beta"}
+    assert isinstance(_provider_supplied_client(SimpleNamespace(provider="custom:gem", model="g1"), kwargs),
+                      GeminiNativeClient)
+    assert isinstance(resolve_provider_client("custom:gem", model="g1")[0], GeminiNativeClient)
+    # A model pinned to another wire leaves the endpoint's.
+    assert _provider_supplied_client(SimpleNamespace(provider="custom:gem", model="c1"), kwargs) is None
+
+
+def test_the_desktop_saves_lists_and_mirrors_an_endpoint_pinned_to_gemini(home):
+    import hermes_cli.web_routers.config_env as mod
+    from hermes_cli.web_models import CustomEndpointUpdate
+
+    body = CustomEndpointUpdate(id="relay", name="relay", base_url="https://relay.example/v1", api_key="",
+                                model="gpt-x", api_mode="gemini_generate_content", models=["gpt-x"])
+    assert mod.upsert_custom_endpoint(body)["ok"] is True
+
+    saved = yaml.safe_load((home / "config.yaml").read_text(encoding="utf-8"))
+    assert saved["providers"]["relay"]["api_mode"] == "gemini_generate_content"
+    # The main slot's mirror names the transport; the runtime picks the client from the entry.
+    assert saved["model"]["api_mode"] == "chat_completions"
+    listed = next(row for row in mod.list_custom_endpoints()["endpoints"] if row["id"] == "relay")
+    assert listed["api_mode"] == "gemini_generate_content"
+
+
+def test_test_probes_a_gemini_endpoint_the_way_its_client_calls_it():
+    from hermes_cli.web_routers.config_env import _probe_auth_headers
+    from hermes_cli.web_server_profiles import _parse_model_entries
+
+    assert _probe_auth_headers("gemini_generate_content", "k", "bearer", "https://gem.example/v1beta") == {
+        "x-goog-api-key": "k"}
+    resp = SimpleNamespace(is_success=True, json=lambda: {
+        "models": [{"name": "models/gemini-4-neon"}, {"name": "models/gemini-4-argon"}]})
+    assert [row["id"] for row in _parse_model_entries(resp)] == ["gemini-4-neon", "gemini-4-argon"]

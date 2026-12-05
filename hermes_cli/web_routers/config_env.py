@@ -501,7 +501,7 @@ def _config_api_key_is_env_ref(endpoint_id: str) -> bool:
     return bool(isinstance(raw_key, str) and re.search(r"\$\{[^}]+\}", raw_key))
 
 
-_DESKTOP_API_MODES = {"chat_completions", "codex_responses", "anthropic_messages"}
+_DESKTOP_API_MODES = {"chat_completions", "codex_responses", "anthropic_messages", "gemini_generate_content"}
 
 
 def _endpoint_api_mode(entry: dict[str, Any]) -> str:
@@ -586,9 +586,9 @@ def _model_capabilities_from_entry(entry: dict[str, Any], models: list[str]) -> 
 
 def _model_api_modes_from_entry(entry: dict[str, Any], models: list[str]) -> dict[str, str]:
     """Per-model wire pins (``models.<id>.api_mode``) from the ``models`` rows."""
-    from hermes_cli.config_providers import model_row_wire
+    from hermes_cli.config_providers import pinned_wire
     rows = entry.get("models") if isinstance(entry.get("models"), dict) else {}
-    return {model: wire for model in models if (wire := model_row_wire(rows.get(model)))}
+    return {model: wire for model in models if (wire := pinned_wire(rows.get(model)))}
 
 
 def _extract_endpoint_user_agent(entry: dict[str, Any]) -> str:
@@ -754,6 +754,13 @@ def _sharing_profiles_pinned_to(endpoint_id: str, entry: Optional[dict[str, Any]
     return pinned
 
 
+def _entry_transport(entry: dict[str, Any]) -> str:
+    """The transport the ``model:`` route mirror records for an entry: Gemini generateContent runs on
+    chat_completions (the runtime picks the Google client from the entry itself)."""
+    from hermes_cli.config_providers import wire_api_mode
+    return wire_api_mode(_canonical_api_mode(str(entry.get("api_mode") or entry.get("transport") or "")).lower())
+
+
 def _sync_sharing_profiles_model_route(endpoint_id: str, entry: dict[str, Any]) -> list[str]:
     """The default profile saved ``endpoint_id``: re-sync the ``model:`` route mirror of every sharing
     profile pinned to it (``_sync_main_model_route`` reaches the edited file only), or their stored
@@ -761,7 +768,7 @@ def _sync_sharing_profiles_model_route(endpoint_id: str, entry: dict[str, Any]) 
     writes on the raw files: nothing else of theirs is loaded or rewritten. Returns the profile names."""
     from utils import atomic_roundtrip_yaml_update
     base_url = str(entry.get("base_url") or "").strip()
-    api_mode = _canonical_api_mode(str(entry.get("api_mode") or entry.get("transport") or "")).lower() or None
+    api_mode = _entry_transport(entry) or None
     synced: list[str] = []
     for home in _sharing_profiles_pinned_to(endpoint_id, entry):
         if base_url:
@@ -826,7 +833,7 @@ def _sync_main_model_route(cfg: dict[str, Any], provider_key: str, entry: dict[s
     base_url = str(entry.get("base_url") or "").strip()
     if base_url:
         model_cfg["base_url"] = base_url
-    api_mode = _canonical_api_mode(str(entry.get("api_mode") or entry.get("transport") or "")).lower()
+    api_mode = _entry_transport(entry)
     if api_mode:
         model_cfg["api_mode"] = api_mode
     else:
@@ -1406,6 +1413,8 @@ def _probe_auth_headers(mode: str, api_key: str, auth_scheme: str, base_url: str
     rule (x-api-key unless a known bearer relay) and OpenAI-wire uses Bearer."""
     if not api_key:
         return {}
+    if mode == "gemini_generate_content":
+        return {"x-goog-api-key": api_key}  # the header the Google provider's native client sends
     scheme = auth_scheme
     if not scheme and mode == "anthropic_messages":
         from agent.anthropic_adapter import _requires_bearer_auth
@@ -1491,7 +1500,7 @@ async def validate_custom_endpoint(body: CustomEndpointUpdate, profile: Optional
 
     result = {"ok": True, "reachable": True, "message": "", "models": ids, "model_details": entries,
               "transport_checked": mode, "resolved_base_url": resolved,
-              "auth_header_checked": next((k for k in route_headers if k.lower() in ("authorization", "x-api-key")), "")}
+              "auth_header_checked": next((k for k in route_headers if k.lower() in ("authorization", "x-api-key", "x-goog-api-key")), "")}
     if missing:
         result.update(ok=False, message=missing)
     return result
