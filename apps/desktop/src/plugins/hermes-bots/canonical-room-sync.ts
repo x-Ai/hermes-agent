@@ -9,6 +9,8 @@
  * (`canonical-room-live.ts`); a 2 s poll covers the durable log the way
  * upstream's skeleton view did. A member reply whose activity this window did
  * not record asks for it once on screen (`requestCanonicalReplyActivity`).
+ * Each poll also hands the members' background delegations to the store their
+ * replies' delegation cards read (`canonical-room-delegations.ts`).
  * Discovery registers every room the gateway lists so canonical rooms get roster
  * rows like Desktop rooms.
  */
@@ -26,6 +28,7 @@ import {
   discoverCanonicalGroups
 } from './canonical-groups'
 import { forgetCanonicalReplyActivity, rebuildCanonicalReplyActivity } from './canonical-reply-activity'
+import { noteCanonicalMemberDelegations } from './canonical-room-delegations'
 import {
   canonicalLiveTurn,
   canonicalTurnTraces,
@@ -417,6 +420,7 @@ async function syncOnce(key: string, state: RoomSyncState, full: boolean): Promi
   state.settings = settings
   state.sessions = sessions
   state.live = live
+  noteCanonicalMemberDelegations(sessions)
   // The activity list must see a room record: publish, then record what the new events say.
   publishCanonicalRoom(key)
   recordNewActivity(key, state, fresh)

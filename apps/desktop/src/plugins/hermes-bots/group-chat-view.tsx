@@ -679,6 +679,15 @@ function groupThreadBounds(log: GroupMessage[]) {
   return { ends, starts }
 }
 
+/** A hosted room member's hidden room session (`groups.member_sessions`): the session its replies ran
+ *  in, under which `canonical-room-delegations.ts` keeps its background delegations. None in a Desktop
+ *  room, or for a member on another machine. */
+function hostedMemberSession(room: GroupChatRoom, member: GroupMember | null): string | undefined {
+  const session = room.canonical && member ? room.sessions?.[member.name] : undefined
+
+  return typeof session === 'string' ? session : undefined
+}
+
 /** Members of a gateway-hosted room are fixed at creation: no picker for it. */
 function manageMembersFor(room: GroupChatRoom, open: () => void): (() => void) | undefined {
   return room.canonical ? undefined : open
@@ -1344,6 +1353,7 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
               group={group}
               hosted={Boolean(room.canonical)}
               remote={Boolean(member?.remoteSource)}
+              sessionId={hostedMemberSession(room, member)}
               trace={entry.trace}
             />
           )

@@ -3580,13 +3580,27 @@ export interface GroupsMemberSessionsResult {
   room_id: string
   sessions: RoomMemberSession[]
 }
-/** A local member's hidden room session (``Group: <room_id>``); ids are None until its first turn. ``session_id`` is the compression tip a client resumes, ``root_id`` the stored row. */
+/** A local member's hidden room session (``Group: <room_id>``); ids are None until its first turn. ``session_id`` is the compression tip a client resumes, ``root_id`` the stored row. ``delegations`` are the tasks of the background delegations it dispatched that are running or finished within a day. */
 export interface RoomMemberSession {
   member_id: string
   profile: string
   local: boolean
   session_id?: string | null
   root_id?: string | null
+  delegations?: RoomDelegationTask[]
+}
+/** One task of a background ``delegate_task`` the member's room session dispatched, from its profile's durable delegation ledger: ``running`` until its child's result is recorded (a batch records each child as it finishes), then ``completed`` / ``failed`` / ``interrupted``. A running task carries its live child's model, start and latest tool. ``summary`` is the start of the result (or of the error). */
+export interface RoomDelegationTask {
+  delegation_id: string
+  task_index: number
+  goal: string
+  status: string
+  summary?: string | null
+  model?: string | null
+  duration_seconds?: number | null
+  started_at?: number | null
+  last_tool?: string | null
+  tool_count?: number | null
 }
 export interface GroupsLiveResult {
   room_id: string
@@ -6706,7 +6720,7 @@ export interface RpcMethods {
   'groups.live': { params: RoomParams; result: GroupsLiveResult }
   /** A monotonic room-log delta after since_seq, bounded by count and page bytes. */
   'groups.log': { params: GroupsLogParams; result: GroupsLogResult }
-  /** Each member's hidden room session, so a client can read its usage and transcript. */
+  /** Each member's hidden room session, so a client can read its usage, its transcript and the state of the background delegations it dispatched. */
   'groups.member_sessions': { params: RoomParams; result: GroupsMemberSessionsResult }
   /** Mint one target-issued room/profile grant for a prospective room home. */
   'groups.peer.invite': { params: GroupsPeerInviteParams; result: GroupsPeerInviteResult }

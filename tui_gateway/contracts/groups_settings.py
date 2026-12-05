@@ -61,15 +61,35 @@ method("groups.settings.set", params=GroupsSettingsSetParams, result=GroupsSetti
 # ── member sessions / live turn / watch ────────────────────────────────────────────────────────
 
 
+class RoomDelegationTask(Result):
+    """One task of a background ``delegate_task`` the member's room session dispatched, from its profile's
+    durable delegation ledger: ``running`` until its child's result is recorded (a batch records each child
+    as it finishes), then ``completed`` / ``failed`` / ``interrupted``. A running task carries its live
+    child's model, start and latest tool. ``summary`` is the start of the result (or of the error)."""
+
+    delegation_id: str
+    task_index: int
+    goal: str
+    status: str
+    summary: str | None = None
+    model: str | None = None
+    duration_seconds: float | None = None
+    started_at: float | None = None
+    last_tool: str | None = None
+    tool_count: int | None = None
+
+
 class RoomMemberSession(Result):
     """A local member's hidden room session (``Group: <room_id>``); ids are None until its first turn.
-    ``session_id`` is the compression tip a client resumes, ``root_id`` the stored row."""
+    ``session_id`` is the compression tip a client resumes, ``root_id`` the stored row. ``delegations``
+    are the tasks of the background delegations it dispatched that are running or finished within a day."""
 
     member_id: str
     profile: str
     local: bool
     session_id: str | None = None
     root_id: str | None = None
+    delegations: list[RoomDelegationTask] = []
 
 
 class GroupsMemberSessionsResult(Result):
@@ -78,7 +98,8 @@ class GroupsMemberSessionsResult(Result):
 
 
 method("groups.member_sessions", params=RoomParams, result=GroupsMemberSessionsResult,
-       doc="Each member's hidden room session, so a client can read its usage and transcript.")
+       doc="Each member's hidden room session, so a client can read its usage, its transcript and the "
+           "state of the background delegations it dispatched.")
 
 
 class RoomLiveTurn(Result):

@@ -12,7 +12,7 @@ import { GroupChatWorkspace } from './group-chat-view'
 import { translateBots } from './i18n-test-helper'
 import type { RosterRow } from './types'
 
-const { request } = vi.hoisted(() => ({ request: vi.fn() }))
+const { reconcile, request } = vi.hoisted(() => ({ reconcile: vi.fn(), request: vi.fn() }))
 
 vi.mock('@hermes/plugin-sdk', async importOriginal => {
   const sdk = await importOriginal<typeof HermesSdk>()
@@ -22,8 +22,10 @@ vi.mock('@hermes/plugin-sdk', async importOriginal => {
     ...sdk,
     // The chat renderer draws parts in its own test (activity-transcript.test.tsx); here, which
     // parts reach it, and where.
-    ActivityTranscript: ({ parts }: { parts: { type: string }[] }) => (
-      <div data-testid="activity-transcript">{parts.map(part => part.type).join(',')}</div>
+    ActivityTranscript: ({ parts, sessionId }: { parts: { type: string }[]; sessionId?: string }) => (
+      <div data-session-id={sessionId} data-testid="activity-transcript">
+        {parts.map(part => part.type).join(',')}
+      </div>
     ),
     host: {
       ...sdk.host,
@@ -39,6 +41,9 @@ vi.mock('@hermes/plugin-sdk', async importOriginal => {
         gateway: sdk.atom('open')
       }
     },
+    // What the room hands the store its delegation cards read; the card's join is proven in
+    // delegate.ledger-snapshot.test.tsx.
+    reconcileSubagentSnapshot: reconcile,
     useI18n: () => ({ locale: 'en', t: en }),
     usePluginI18n: () => translateBots
   }
@@ -83,6 +88,9 @@ const ROWS = [
   { role: 'assistant', content: 'The plan holds.', timestamp: 109 }
 ]
 
+// A background delegation the member's session dispatched, as its profile's ledger reports it.
+let DELEGATIONS: unknown[] = []
+
 function gateway() {
   request.mockImplementation(async (_route: unknown, method: string, params: Record<string, unknown> = {}) => {
     switch (method) {
@@ -111,7 +119,14 @@ function gateway() {
         return {
           room_id: 'r1',
           sessions: [
-            { member_id: 'alpha', profile: 'alpha', local: true, session_id: 'sid-alpha', root_id: 'sid-alpha' }
+            {
+              member_id: 'alpha',
+              profile: 'alpha',
+              local: true,
+              session_id: 'sid-alpha',
+              root_id: 'sid-alpha',
+              delegations: DELEGATIONS
+            }
           ]
         }
 
@@ -174,6 +189,8 @@ beforeEach(() => {
   $groupChatWorkspace.set(null)
   $botMeta.set({})
   request.mockReset()
+  DELEGATIONS = []
+  reconcile.mockReset()
   Element.prototype.scrollIntoView = vi.fn()
 })
 afterEach(() => {
@@ -201,4 +218,44 @@ it('draws a hosted reply’s activity above its words once the reply is on scree
   expect(drawn.compareDocumentPosition(reply)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   await waitFor(() => expect(waitingProbes()).toEqual([]))
   expect(reads()).toHaveLength(1)
+})
+
+it('hands a hosted reply’s background children to the store under the member’s room session, each poll', async () => {
+  const task = (index: number, status: string) => ({
+    delegation_id: 'deleg_1',
+    goal: `goal ${index}`,
+    status,
+    task_index: index
+  })
+
+  const row = (index: number, status: string, extra: Record<string, unknown> = {}) =>
+    expect.objectContaining({
+      delegation_id: 'deleg_1',
+      goal: `goal ${index}`,
+      status,
+      subagent_id: `delegation:deleg_1:${index}`,
+      task_index: index,
+      ...extra
+    })
+
+  DELEGATIONS = [{ ...task(0, 'running'), last_tool: 'read_file' }, task(1, 'completed')]
+  gateway()
+  render(<GroupChatWorkspace group={KEY} members={ROSTER} origin="key" />)
+  await screen.findByText('The plan holds.')
+  act(scrollProbesIntoView)
+
+  // The reply's activity runs under the session whose children its delegation cards list.
+  expect((await screen.findByTestId('activity-transcript')).dataset.sessionId).toBe('sid-alpha')
+  expect(reconcile).toHaveBeenCalledWith('sid-alpha', [
+    row(0, 'running', { tool_name: 'read_file' }),
+    row(1, 'completed')
+  ])
+
+  DELEGATIONS = [task(0, 'failed'), task(1, 'completed')]
+  await waitFor(
+    () => expect(reconcile).toHaveBeenLastCalledWith('sid-alpha', [row(0, 'failed'), row(1, 'completed')]),
+    {
+      timeout: 5000
+    }
+  )
 })

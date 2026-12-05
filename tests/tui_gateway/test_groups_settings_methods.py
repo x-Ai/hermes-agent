@@ -103,3 +103,59 @@ def test_watch_binds_the_calling_connection_and_live_reports_it(home):
         reset_transport(token)
     no_connection = srv._methods["groups.watch"](5, {"room_id": "room-1"})
     assert no_connection["error"]["code"] == 4133
+
+
+def _seed_member_session(home, session_id="ops-room-session"):
+    """The ops member's hidden room session, as the driver's first turn leaves it: titled ``Group: room-1``."""
+    from persistence.conversation.sessions import NewSession
+    from persistence_assembly import open_persistence, profile_scope
+
+    db = open_persistence(profile_scope(home=home / "profiles" / "ops"), eager=True)
+    db.sessions.create(NewSession(session_id=session_id, source="desktop"))
+    db.sessions.set_title(session_id, "Group: room-1")
+    return db
+
+
+def _ops_delegations(sessions):
+    row = next(s for s in sessions["sessions"] if s["member_id"] == "ops")
+    return [(t["delegation_id"], t["task_index"], t["goal"], t["status"], t.get("summary")) for t in row["delegations"]]
+
+
+def test_member_sessions_report_a_background_delegation_as_its_ledger_records_it(home):
+    """A room's delegate card has no transport on the member's session, so ``subagent.list`` cannot answer
+    for it: the member row carries the delegation's tasks from the member profile's durable ledger, running
+    until each child's result is recorded, then settled per child (anything but a success is a failure)."""
+    import time
+
+    from persistence.authority.coordination import OwnerStamp
+
+    _create_room()
+    db = _seed_member_session(home)
+    goals = ["audit the stream parser", "trace the auth chain", "survey the prompts"]
+    db.coordination.record_delegation_dispatch(
+        delegation_id="deleg_room1", origin_session="", origin_ui_session_id="",
+        parent_session_id="ops-room-session", dispatched_at=time.time(), owner=OwnerStamp(pid=1, started_at=None),
+        task={"goal": "3 parallel subagents", "goals": goals, "is_batch": True})
+
+    sessions = _result(srv._methods["groups.member_sessions"](1, {"room_id": "room-1"}))
+    default = next(s for s in sessions["sessions"] if s["member_id"] == "default")
+    assert default["delegations"] == []
+    assert _ops_delegations(sessions) == [("deleg_room1", i, goal, "running", None) for i, goal in enumerate(goals)]
+
+    # One child of the still-running unit finished: only its row settles.
+    db.coordination.record_unit_child(delegation_id="deleg_room1", entry={
+        "task_index": 1, "status": "completed", "summary": "auth chain traced", "duration_seconds": 12.5})
+    assert [t[3] for t in _ops_delegations(_result(srv._methods["groups.member_sessions"](2, {"room_id": "room-1"})))] == [
+        "running", "completed", "running"]
+
+    db.coordination.record_delegation_completion(
+        delegation_id="deleg_room1", state="completed", completed_at=time.time(), event={"delegation_id": "deleg_room1"},
+        result={"results": [
+            {"task_index": 0, "status": "error", "summary": None, "error": "HTTP 400: " + "x" * 1000},
+            {"task_index": 1, "status": "completed", "summary": "auth chain traced"},
+            {"task_index": 2, "status": "completed", "summary": "prompts surveyed"}]})
+    settled = _ops_delegations(_result(srv._methods["groups.member_sessions"](3, {"room_id": "room-1"})))
+    assert [(t[1], t[3]) for t in settled] == [(0, "failed"), (1, "completed"), (2, "completed")]
+    assert settled[0][4].startswith("HTTP 400: ") and len(settled[0][4]) == 300
+    assert settled[2][4] == "prompts surveyed"
+    db.close()

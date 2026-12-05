@@ -38,7 +38,26 @@ export interface CanonicalRoomSettings {
   workspace?: null | string
 }
 
+/** One task of a background delegation a member's room session dispatched, as `groups.member_sessions`
+ *  reads it from the member profile's durable ledger (`canonical-room-delegations.ts`). */
+export interface CanonicalDelegationTask {
+  delegation_id: string
+  duration_seconds?: null | number
+  goal: string
+  /** A running task's live child: its latest tool. */
+  last_tool?: null | string
+  model?: null | string
+  started_at?: null | number
+  /** `running`, then `completed` / `failed` / `interrupted`. */
+  status: string
+  summary?: null | string
+  task_index: number
+  tool_count?: null | number
+}
+
 export interface CanonicalMemberSession {
+  /** Absent from a gateway that predates the delegation snapshot. */
+  delegations?: CanonicalDelegationTask[]
   local: boolean
   member_id: string
   profile: string

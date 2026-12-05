@@ -23,11 +23,13 @@ interface GroupTurnActivityProps {
   entryKey: string
   /** The member runs on another machine: its files and images stay inert here. */
   previewOnly?: boolean
+  /** The session the turn ran in: a delegation card lists that session's children. */
+  sessionId?: string
   trace?: unknown
 }
 
 /** A finished reply's activity, or nothing when it has none (a user line, a bare answer). */
-export function GroupTurnActivity({ entryKey, previewOnly = false, trace }: GroupTurnActivityProps) {
+export function GroupTurnActivity({ entryKey, previewOnly = false, sessionId, trace }: GroupTurnActivityProps) {
   const b = useBots()
   const read = readGroupTurnTrace(trace, `group-activity:${entryKey}`)
 
@@ -42,7 +44,7 @@ export function GroupTurnActivity({ entryKey, previewOnly = false, trace }: Grou
           {b.group.traceOmitted(read.dropped)}
         </div>
       ) : null}
-      <ActivityTranscript id={read.id} parts={read.parts} previewOnly={previewOnly} />
+      <ActivityTranscript id={read.id} parts={read.parts} previewOnly={previewOnly} sessionId={sessionId} />
     </div>
   )
 }

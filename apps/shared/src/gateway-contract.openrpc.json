@@ -1340,7 +1340,7 @@
     },
     {
       "name": "groups.member_sessions",
-      "summary": "Each member's hidden room session, so a client can read its usage and transcript.",
+      "summary": "Each member's hidden room session, so a client can read its usage, its transcript and the state of the background delegations it dispatched.",
       "params": [
         {
           "name": "params",
@@ -37041,6 +37041,108 @@
         "title": "RoomContext",
         "type": "object"
       },
+      "RoomDelegationTask": {
+        "additionalProperties": false,
+        "description": "One task of a background ``delegate_task`` the member's room session dispatched, from its profile's\ndurable delegation ledger: ``running`` until its child's result is recorded (a batch records each child\nas it finishes), then ``completed`` / ``failed`` / ``interrupted``. A running task carries its live\nchild's model, start and latest tool. ``summary`` is the start of the result (or of the error).",
+        "properties": {
+          "delegation_id": {
+            "title": "Delegation Id",
+            "type": "string"
+          },
+          "task_index": {
+            "title": "Task Index",
+            "type": "integer"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Summary"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Duration Seconds"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Started At"
+          },
+          "last_tool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Tool"
+          },
+          "tool_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Tool Count"
+          }
+        },
+        "required": [
+          "delegation_id",
+          "task_index",
+          "goal",
+          "status"
+        ],
+        "title": "RoomDelegationTask",
+        "type": "object"
+      },
       "RoomDriverStatus": {
         "additionalProperties": false,
         "description": "``HostedRoomService.status(room_id)``; ``pending_actions`` rows are the exact attempt\n(``hosted_room_service.attempt_action``: ``kind`` + ``member_id``/``task_id``/``execution_generation``)\nor the driver's approval action (``kind: approval`` + run/session/approval context), or a stalled\nroom preparation's Retry (``task_id`` ``prepare:<room_id>``, ``member_id`` the members not woken).\n``member_activity`` lists live tasks in admission order (absent from older gateways).\n``last_error`` is this room's last preparation failure, null once one succeeds.",
@@ -37705,7 +37807,7 @@
       },
       "RoomMemberSession": {
         "additionalProperties": false,
-        "description": "A local member's hidden room session (``Group: <room_id>``); ids are None until its first turn.\n``session_id`` is the compression tip a client resumes, ``root_id`` the stored row.",
+        "description": "A local member's hidden room session (``Group: <room_id>``); ids are None until its first turn.\n``session_id`` is the compression tip a client resumes, ``root_id`` the stored row. ``delegations``\nare the tasks of the background delegations it dispatched that are running or finished within a day.",
         "properties": {
           "member_id": {
             "title": "Member Id",
@@ -37742,6 +37844,14 @@
             ],
             "default": null,
             "title": "Root Id"
+          },
+          "delegations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RoomDelegationTask"
+            },
+            "title": "Delegations",
+            "type": "array"
           }
         },
         "required": [

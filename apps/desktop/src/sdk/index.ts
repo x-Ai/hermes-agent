@@ -1899,6 +1899,9 @@ export { ackStoredSessionId, forgetSessionUnread, markSessionUnreadFinished } fr
  *  contribution, not a `host.sidebar` verb, so it is attributed and dropped
  *  on disable. */
 export { SIDEBAR_NAV_PREFS_AREA, type SidebarNavPrefsContribution } from '@/store/sidebar-nav'
+/** Reconcile a session's delegated children, as `subagent.list` rows, into the store a `delegate_task`
+ *  card joins its rows from: for a session whose children the chat's own sources never report. */
+export { reconcileSubagentSnapshot } from '@/store/subagents'
 /** Live accent override — set a hex and the ACTIVE theme repaints with its
  *  accent family re-seeded from it (see `retintTheme`); `null` restores the
  *  authored palette. Deliberately not persisted: it is an authoring knob, not

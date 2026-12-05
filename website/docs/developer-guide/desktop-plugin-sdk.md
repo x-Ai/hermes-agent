@@ -1688,6 +1688,14 @@ message. When the turn ends, call `endActivityToolProgress(sessionId)` to clear
 any progress lines it left. The surface has no composer or turn status line, and
 it never opens an artifact.
 
+A `delegate_task` card in the transcript lists its children from the subagent
+store of `sessionId`, which the chat fills from that session's own `subagent.*`
+frames and `subagent.list`. When those never reach you (no transport on the
+session), feed the store yourself with `reconcileSubagentSnapshot(sessionId,
+rows)`, rows shaped as `subagent.list` returns them (`subagent_id`, `goal`,
+`status`, `delegation_id`, `task_index`, `summary`, `model`, …): the card then
+draws each child running, finished or failed, as the chat's does.
+
 `ctx.os` is the curated OS door — every way a plugin reaches outside the app
 window, in one namespace attributed to your plugin. `ctx.os.notify` posts a
 **native OS notification** — the same Electron pipeline the app's own
@@ -2610,7 +2618,7 @@ pipeline as a trust boundary.
 | Area payloads | `PluginSettingsPage`, `PluginSettingsSubpage` (+ `pluginSettingsHref`), `RouteContribution`, `SidebarNavContribution`, `StatusbarItem`, `TitlebarTool`, `PaletteContribution`, `KeybindContribution`, `ComposerMiddleware`, `ComposerAttachmentProvider`, `ComposerContextMenuProvider` (+ `ComposerContextMenuItem`, `ComposerContextMenuContext`, `ComposerContextMenuAction`), `SessionRowSlotContribution`, `KanbanCardBadgeContribution` (+ `KanbanCard`, `KanbanCardBoard`, `KanbanCardBadge`, `KanbanCardBadgeTone`, `KANBAN_CARD_BADGE_HUES`, `KANBAN_CARD_BADGE_LIMITS`), `SidebarNavPrefsContribution` || React / state | `useValue`, `atom`, `computed`, `useQuery`, `useMutation`, `useQueryClient`, `queryClient`, `Contribute`, `WorkspacePageHeaderControl` |
 | Theming | `useTheme`, `requestTheme`, `setAccentOverride`, `$accentOverride`, `retintTheme`, `themeHue`, `DesktopTheme`, `DesktopThemeColors`, plus OKLCH math (`hexToOklch`, `oklchToHex`, `oklchToSrgb255`, `mixOklab`, `maxChroma`, `hueDelta`, `normalizeHex`) and sRGB measures (`contrastRatio` — `number | null`, null for unparseable input — `readableOn`) |
 | UI kit | `Button`, `Input`, `Textarea`, `Select*`, `Switch`, `Checkbox`, `SegmentedControl`, `Tabs*`, `Dialog*`, `ConfirmDialog`, `DropdownMenu*`, `ContextMenu*`, `Popover*`, `Tip`/`Tooltip*`, `Badge`, `Kbd`/`KbdGroup`, `SearchField`, `ScrollArea`, `Separator`, `Skeleton`, `GlyphSpinner`, `Loader`, `EmptyState`, `ErrorState`, `CopyButton`, `StatusDot`, `LogView`, `Codicon`, `DecodeText`, `SandboxedFrame` |
-| Chat rendering | `MessageTextContent`, `ActivityTranscript` (+ `ActivityTranscriptProps`), `ChatMessagePart`, `ActivityFrame`, `ACTIVITY_FRAME_TYPES`, `applyActivityFrame`, `activityPartsFromRows`, `noteActivityToolProgress`, `endActivityToolProgress` |
+| Chat rendering | `MessageTextContent`, `ActivityTranscript` (+ `ActivityTranscriptProps`), `ChatMessagePart`, `ActivityFrame`, `ACTIVITY_FRAME_TYPES`, `applyActivityFrame`, `activityPartsFromRows`, `noteActivityToolProgress`, `endActivityToolProgress`, `reconcileSubagentSnapshot` |
 | Helpers | `cn`, `icons`, `haptic`, `useI18n`, `profileColor`, `profileColorSoft`, `relativeTime`, `fmtDateTime`, `fmtDayTime`, `coarseElapsed`, `evaluateRuntimeReadiness`, `catalogProviderMatches`, `PROFILE_ID_ARG_RE` (the profile-id grammar) |
 
 The canonical, always-current export list is `apps/desktop/src/sdk/index.ts`.

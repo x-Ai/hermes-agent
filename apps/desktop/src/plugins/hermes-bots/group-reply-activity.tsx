@@ -64,13 +64,24 @@ interface GroupReplyActivityProps {
   /** The member runs on another machine: its files and images stay inert, and its room session is
    *  not this gateway's to read. */
   remote: boolean
+  /** The hosted member's room session, which the reply ran in: a delegation card in its activity lists
+   *  that session's children (`canonical-room-delegations.ts`). */
+  sessionId?: string
   trace?: unknown
 }
 
-export function GroupReplyActivity({ entryId, entryKey, group, hosted, remote, trace }: GroupReplyActivityProps) {
+export function GroupReplyActivity({
+  entryId,
+  entryKey,
+  group,
+  hosted,
+  remote,
+  sessionId,
+  trace
+}: GroupReplyActivityProps) {
   return (
     <>
-      <GroupTurnActivity entryKey={entryKey} previewOnly={remote} trace={trace} />
+      <GroupTurnActivity entryKey={entryKey} previewOnly={remote} sessionId={sessionId} trace={trace} />
       {hosted && !remote && !trace && entryId ? <ReplyActivityProbe entryId={entryId} group={group} /> : null}
     </>
   )
