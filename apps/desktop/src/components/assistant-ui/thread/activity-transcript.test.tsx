@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { setRuntimeI18nLocale } from '@/i18n/runtime'
 import type { ChatMessagePart } from '@/lib/chat-messages'
 import { $toolDisclosureStates } from '@/store/tool-view'
 
@@ -122,6 +123,96 @@ describe('ActivityTranscript', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  describe('collapsible', () => {
+    const foldToggle = (container: HTMLElement) =>
+      container.querySelector('[data-slot="aui_activity-fold"] button[aria-expanded]') as HTMLButtonElement
+
+    const body = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-slot="aui_activity-body"]')
+
+    it('folds a settled turn under one line saying how long it worked and what it did', async () => {
+      const first = render(<ActivityTranscript collapsible id="fold-1" parts={FINISHED} />)
+
+      expect(first.getByText('Worked for 4s · Explored finding.go, ran 1 command')).toBeTruthy()
+      expect(foldToggle(first.container).getAttribute('aria-expanded')).toBe('false')
+      expect(first.container.querySelector('[data-slot="aui_thinking-disclosure"]')).toBeNull()
+
+      fireEvent.click(foldToggle(first.container))
+
+      await waitFor(() => expect(first.container.querySelector('[data-slot="aui_thinking-disclosure"]')).not.toBeNull())
+      first.unmount()
+
+      // The reader's choice is the turn's: a later render of it (a scrolled-back reply) opens as left.
+      const again = render(<ActivityTranscript collapsible id="fold-1" parts={FINISHED} />)
+
+      expect(foldToggle(again.container).getAttribute('aria-expanded')).toBe('true')
+      expect(again.container.querySelector('[data-slot="aui_thinking-disclosure"]')).not.toBeNull()
+    })
+
+    it('rests open while the turn runs and folds once it settles untouched', async () => {
+      const parts = [tool('term-5', 'terminal', { command: 'make' })]
+      const view = render(<ActivityTranscript collapsible id="fold-2" parts={parts} running />)
+
+      expect(view.getByText('Working · Running make')).toBeTruthy()
+      expect(body(view.container)?.hidden).toBe(false)
+
+      view.rerender(<ActivityTranscript collapsible id="fold-2" parts={parts} running={false} />)
+
+      expect(foldToggle(view.container).getAttribute('aria-expanded')).toBe('false')
+      expect(body(view.container)).toBeNull()
+    })
+
+    it('keeps a live turn the reader folded folded when it lands, its thinking still timed', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+
+      try {
+        vi.setSystemTime(new Date('2026-12-05T10:00:00Z'))
+
+        const parts: ChatMessagePart[] = [{ text: 'Weighing the fix.', timestamp: 100, type: 'reasoning' }]
+        const view = render(<ActivityTranscript collapsible id="fold-3" parts={parts} running />)
+
+        expect(await view.findByText('Thinking')).toBeTruthy()
+        fireEvent.click(foldToggle(view.container))
+        expect(body(view.container)?.hidden).toBe(true)
+
+        vi.setSystemTime(new Date('2026-12-05T10:00:03Z'))
+        view.rerender(<ActivityTranscript collapsible id="fold-3" parts={parts} running={false} />)
+
+        expect(foldToggle(view.container).getAttribute('aria-expanded')).toBe('false')
+        expect(view.getByText('Worked')).toBeTruthy()
+
+        // Folded while it thought, the block was still watched: opened later, it reports its time.
+        fireEvent.click(foldToggle(view.container))
+
+        expect(await view.findByText('Thought for 3s')).toBeTruthy()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('re-reads its summary in the language the app switches to', async () => {
+      const view = render(<ActivityTranscript collapsible id="fold-5" parts={FINISHED} />)
+
+      expect(view.getByText(/Explored finding\.go, ran 1 command/)).toBeTruthy()
+
+      act(() => setRuntimeI18nLocale('zh'))
+
+      try {
+        expect(view.getByText(/运行了 1 条命令/)).toBeTruthy()
+      } finally {
+        act(() => setRuntimeI18nLocale('en'))
+      }
+    })
+
+    it('draws its notice inside the fold', () => {
+      const notice = <span>2 earlier steps hidden</span>
+      const view = render(<ActivityTranscript collapsible id="fold-4" notice={notice} parts={FINISHED} />)
+
+      expect(view.queryByText('2 earlier steps hidden')).toBeNull()
+      fireEvent.click(foldToggle(view.container))
+      expect(view.getByText('2 earlier steps hidden')).toBeTruthy()
+    })
   })
 
   it('keeps another machine’s images inert under previewOnly', async () => {

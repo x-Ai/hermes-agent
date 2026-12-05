@@ -48,6 +48,8 @@ describe('GroupTurnActivity', () => {
 
     expect(transcript.dataset.activityId).toBe('group-activity:turn-1')
     expect(transcript.dataset.running).toBeUndefined()
+    // The room reads as its replies: a reply's activity folds under its summary line.
+    expect(transcript.dataset.collapsible).toBe('true')
     expect(transcript.textContent).toBe('reasoning,tool-call')
     // Steps cut to fit the budget are disclosed, not hidden silently.
     expect(screen.getByText('2 earlier steps hidden')).toBeTruthy()
@@ -134,6 +136,7 @@ describe('GroupWorkingLine', () => {
       'group-activity:helper'
     ])
     expect(rows.every(row => within(row).getByTestId('activity-transcript').dataset.running === 'true')).toBe(true)
+    expect(rows.every(row => within(row).getByTestId('activity-transcript').dataset.collapsible === 'true')).toBe(true)
   })
 
   it('settles a member’s activity while it writes its reply', async () => {

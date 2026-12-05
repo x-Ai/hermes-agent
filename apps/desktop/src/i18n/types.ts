@@ -2998,6 +2998,9 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       thought: string
       thoughtBriefly: string
       thoughtFor: (duration: string) => string
+      activityWorking: string
+      activityWorked: string
+      activityWorkedFor: (duration: string) => string
       turnDuration: (duration: string) => string
       today: (time: string) => string
       yesterday: (time: string) => string

@@ -21,6 +21,7 @@
  */
 
 import type { PluginContext } from '@hermes/plugin-sdk'
+import type { ReactNode } from 'react'
 import { vi } from 'vitest'
 
 import type { DurableGroupChat } from './types'
@@ -636,18 +637,36 @@ export async function pluginSdkMock(host: Record<string, unknown>) {
   // A member's activity reduces through the chat stream's real reducers; the room's tests read what
   // reaches the chat renderer, which draws it in its own test (activity-transcript.test.tsx).
   const activity = await import('@/app/session/hooks/use-message-stream/activity-frames')
-  const { createElement } = await import('react')
+  const { createElement, Fragment } = await import('react')
 
-  const ActivityTranscript = ({ id, parts, running }: { id: string; parts: { type: string }[]; running?: boolean }) =>
+  const ActivityTranscript = ({
+    collapsible,
+    id,
+    notice,
+    parts,
+    running
+  }: {
+    collapsible?: boolean
+    id: string
+    notice?: ReactNode
+    parts: { type: string }[]
+    running?: boolean
+  }) =>
     parts.length
       ? createElement(
-          'div',
-          {
-            'data-activity-id': id,
-            'data-running': running ? 'true' : undefined,
-            'data-testid': 'activity-transcript'
-          },
-          parts.map(part => part.type).join(',')
+          Fragment,
+          null,
+          notice,
+          createElement(
+            'div',
+            {
+              'data-activity-id': id,
+              'data-collapsible': collapsible ? 'true' : undefined,
+              'data-running': running ? 'true' : undefined,
+              'data-testid': 'activity-transcript'
+            },
+            parts.map(part => part.type).join(',')
+          )
         )
       : null
 

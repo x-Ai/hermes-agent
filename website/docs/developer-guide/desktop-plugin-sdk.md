@@ -1682,6 +1682,8 @@ jsx(ActivityTranscript, { id: turnId, parts, running: true, sessionId: memberSes
 | `running` | The turn is still running: open rows tick and the newest thinking streams. Pass `false` once the reply's text starts (you show the reply yourself): the last thinking block then settles and keeps its measured time, as the chat's does |
 | `sessionId` | The session the turn runs in; its live tool progress shows on its rows |
 | `previewOnly` | Another machine's session: its images, file links and rich fences stay inert |
+| `collapsible` | Fold the whole turn under one line that says how long it worked and what its tools did (*Worked for 2:05 · Explored 9 files, ran 19 commands*). It rests open while `running` and folded once the turn settles; the reader's toggle is remembered by `id`, so it carries from the live render to the finished one |
+| `notice` | A line about the activity itself (for example how many early steps you trimmed), drawn above it and inside the fold |
 
 Reply text (`message.delta`) is not activity: show the reply as its own
 message. When the turn ends, call `endActivityToolProgress(sessionId)` to clear

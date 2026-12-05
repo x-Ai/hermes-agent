@@ -1655,7 +1655,7 @@ export { MessageTextContent } from '@/components/assistant-ui/markdown-text'
 /** One turn's activity exactly as the chat renders a reply: thinking disclosures, tool runs under their
  *  group summary, command cards with exit badges, read/search rows, durations, running and failed
  *  states. For a session no chat surface shows (a room member's hidden session); `id` must stay the
- *  same from the live render to the finished one. */
+ *  same from the live render to the finished one. `collapsible` folds the turn under one summary line. */
 export { ActivityTranscript, type ActivityTranscriptProps } from '@/components/assistant-ui/thread/activity-transcript'
 /** The thread's re-rendering of the agent's English placeholders ("Operation interrupted…") in the UI language. */
 export { localizeAssistantTranscriptText } from '@/components/assistant-ui/thread/transcript-localization'

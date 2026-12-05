@@ -9,6 +9,9 @@
  * grows under its typing row at the end of the log (`GroupLiveActivity`, from `group-trace-live.ts`),
  * one block per member, so parallel members never mix. The reply's activity keeps the live block's
  * id, so its open rows and measured thinking times carry over when the reply lands.
+ *
+ * Both fold under one line (`collapsible`): a live block rests open, a landed reply's activity
+ * rests folded so the room reads as its replies, and a reader's toggle on either carries over.
  */
 
 import { ActivityTranscript, useValue } from '@hermes/plugin-sdk'
@@ -39,12 +42,20 @@ export function GroupTurnActivity({ entryKey, previewOnly = false, sessionId, tr
 
   return (
     <div data-slot="group-activity">
-      {read.dropped ? (
-        <div className="mb-1 text-[0.65rem] italic text-(--ui-text-quaternary)">
-          {b.group.traceOmitted(read.dropped)}
-        </div>
-      ) : null}
-      <ActivityTranscript id={read.id} parts={read.parts} previewOnly={previewOnly} sessionId={sessionId} />
+      <ActivityTranscript
+        collapsible
+        id={read.id}
+        notice={
+          read.dropped ? (
+            <div className="mb-1 text-[0.65rem] italic text-(--ui-text-quaternary)">
+              {b.group.traceOmitted(read.dropped)}
+            </div>
+          ) : undefined
+        }
+        parts={read.parts}
+        previewOnly={previewOnly}
+        sessionId={sessionId}
+      />
     </div>
   )
 }
@@ -116,6 +127,7 @@ export function GroupLiveActivity({ entry, previewOnly = false }: { entry: Group
   return (
     <div data-slot="group-activity-live" ref={ref}>
       <ActivityTranscript
+        collapsible
         id={entry.id}
         parts={entry.parts}
         previewOnly={previewOnly}
