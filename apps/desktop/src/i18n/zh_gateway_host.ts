@@ -41,7 +41,7 @@ export const zhGatewayHost: GatewayHostTranslations = {
       preparing: '正在准备网页应用。构建可能需要几分钟',
       building: '正在构建网页应用，可能需要几分钟',
       registering: '正在为此地址设置 Nous 登录',
-      restarting: '正在重启网关以提供网页应用。'
+      restarting: '正在重启网关以提供网页应用'
     },
     startElapsed: time => `已用时 ${time}`,
     start: '启动',
