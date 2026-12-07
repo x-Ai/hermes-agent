@@ -1794,7 +1794,7 @@ export const zhOverrides = {
         clientDirect: '尽可能让此桌面端直接连接语音提供方，而不是通过网关中转音频',
         autoTts: '自动朗读助手回复',
         voiceChatMode:
-          'chained：语音转文字 → Hermes → 文字转语音，使用下方的提供商，gpt-live：一个全双工的 OpenAI 语音模型（gpt-live-1）负责听和说，并把每个实际请求交给 Hermes — 由你选择的任意模型带着完整工具集作答，需要 OpenAI API 密钥，语音层按每分钟 $0.05 计费',
+          'Chained：语音转文字 → Hermes → 文字转语音，使用下方的提供商；GPT-Live：一个全双工的 OpenAI 语音模型（gpt-live-1）负责听和说，并把每个实际请求交给 Hermes — 由你选择的任意模型带着完整工具集作答，需要 OpenAI API 密钥，语音层按每分钟 $0.05 计费',
         gptLive: {
           voice: 'GPT-Live 模式使用的音色，可填写自定义音色 ID',
           instructions: '附加到实时语音人设的句子（语气、语速、语言），Hermes 保留自己的系统提示词'
@@ -1847,7 +1847,7 @@ export const zhOverrides = {
       versionUnavailable: '版本不可用',
       bundleOutOfSync: '应用构建版本过旧',
       bundleOutOfSyncDesc:
-        'Hermes 运行时已更新,但桌面应用本身仍是旧构建 — 在应用更新之前,新的界面功能（如机器人模式）不会显示，请运行下方的更新以重新构建应用，如果此警告仍未消除,请从最新的桌面安装程序重新安装',
+        'Hermes 运行时已更新，但桌面应用本身仍是旧构建 — 在应用更新之前，新的界面功能（如机器人模式）不会显示，请运行下方的更新以重新构建应用，如果此警告仍未消除,请从最新的桌面安装程序重新安装',
       bundleOutOfSyncAction: '获取安装程序',
       bundleSwapPending: '重启以完成更新',
       bundleSwapPendingDesc: '更新后的应用已安装完成，只需重启 Hermes 即可加载新版本，聊天记录和设置不会受到影响',
@@ -1911,7 +1911,7 @@ export const zhOverrides = {
         '请在“设置 → 键盘快捷键”中设置语音录制快捷键（“开始 / 停止语音对话”），voice.record_key 配置仅适用于 CLI 和 TUI',
       desktopReadAloudTitle: '在此应用中朗读回复',
       desktopReadAloudDesc:
-        '在 Desktop 中朗读每条完成的回复。与输入框按钮是同一个开关；对所有打开的窗口生效，关闭后会立即停止正在朗读的回复。下方的“朗读回复”用于消息平台和 CLI',
+        '在 Desktop 中朗读每条完成的回复，与输入框按钮是同一个开关；对所有打开的窗口生效，关闭后会立即停止正在朗读的回复。下方的“朗读回复”用于消息平台和 CLI',
       attachmentSizeTitle: '预览 / 图片加载大小上限',
       attachmentSizeDesc:
         '桌面端为预览和图片附件加载本地文件的大小上限(MB)，默认为 16，远程非图片附件使用单独的 256MB 上限，设置过大会将整个文件读入内存，可能导致应用卡死或崩溃',

@@ -30,20 +30,20 @@ export const zhFirstRun: FirstRunCopy = {
   skipFailed: '无法跳过设置',
   localModel: {
     title: '这台电脑可以在本地运行模型',
-    text: (model, size) => `${model}（${size}）适合你的硬件。它免费运行，你的对话会留在这台电脑上。`,
+    text: (model, size) => `${model}（${size}）适合你的硬件。它免费运行，你的对话会留在这台电脑上`,
     setUp: '设置',
     notNow: '暂不'
   },
   intro: {
     greeting: '你好，我是 Hermes。',
-    plan: '我们先帮你把一切设置好，然后一起做点很酷的事。'
+    plan: '我们先帮你把一切设置好，然后一起做点很酷的事'
   },
   rerun: {
     title: '重新运行新手引导',
-    description: '打开一个新的设置对话，用你当前的模型走一遍首次运行的步骤。',
+    description: '打开一个新的设置对话，用你当前的模型走一遍首次运行的步骤',
     action: '重新运行',
     failed: '无法启动新手引导'
   },
-  slashOffBody: '设置完成后即可照常使用。',
+  slashOffBody: '设置完成后即可照常使用',
   slashOffTitle: '设置期间无法使用斜杠命令'
 }
