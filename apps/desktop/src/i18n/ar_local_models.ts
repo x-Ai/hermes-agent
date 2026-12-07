@@ -14,6 +14,8 @@ export const arLocalModels: TranslationOverride<Translations['settings']['localM
       'نموذج مزيج خبراء من NVIDIA بـ 74 مليار معامل في إصدار مكمّم بدقة 2 بت؛ يفهم الصور',
     'Bigger mixture-of-experts with multi-token prediction; sees images':
       'نموذج مزيج خبراء أكبر مع توقع رموز متعددة؛ يفهم الصور',
+    'Mixture-of-experts with engram memory and multi-token prediction; sees images':
+      'نموذج مزيج خبراء مع ذاكرة Engram وتوقع رموز متعددة؛ يفهم الصور',
     'Frontier-class model for machines with 128GB+ memory': 'نموذج متقدم للأجهزة المزودة بذاكرة 128 GB أو أكثر'
   },
   recommendedBuild: (quant, largeWindow) =>

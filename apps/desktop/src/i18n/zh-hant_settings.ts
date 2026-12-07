@@ -1453,6 +1453,8 @@ export const zhHantSettings = {
           'NVIDIA 74B 混合專家模型的 2 位元量化版本，支援圖像理解',
         'Bigger mixture-of-experts with multi-token prediction; sees images':
           '更大規模的混合專家模型，支援多詞元預測和圖像理解',
+        'Mixture-of-experts with engram memory and multi-token prediction; sees images':
+          '混合專家模型，支援 Engram 記憶、多詞元預測和圖像理解',
         'Frontier-class model for machines with 128GB+ memory': '前沿級模型，適合配備 128 GB 及以上記憶體的機器'
       } as Record<string, string>,
       recommendedBuild: (quant, largeWindow) =>

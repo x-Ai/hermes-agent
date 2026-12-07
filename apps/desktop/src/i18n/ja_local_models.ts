@@ -14,6 +14,8 @@ export const jaLocalModels: TranslationOverride<Translations['settings']['localM
       'NVIDIA の 74B 混合エキスパートモデルを 2 ビットに量子化したビルド。画像に対応',
     'Bigger mixture-of-experts with multi-token prediction; sees images':
       'マルチトークン予測を備えた、より大規模な混合エキスパートモデル。画像に対応',
+    'Mixture-of-experts with engram memory and multi-token prediction; sees images':
+      'Engram メモリとマルチトークン予測を備えた混合エキスパートモデル。画像に対応',
     'Frontier-class model for machines with 128GB+ memory': '128 GB 以上のメモリを搭載したマシン向けの最先端モデル'
   } as Record<string, string>,
   recommendedBuild: (quant, largeWindow) =>

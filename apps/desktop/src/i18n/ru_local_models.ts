@@ -15,6 +15,8 @@ export const ruLocalModels: TranslationOverride<Translations['settings']['localM
       'Модель NVIDIA со смесью экспертов на 74 млрд параметров в 2-битной сборке; понимает изображения',
     'Bigger mixture-of-experts with multi-token prediction; sees images':
       'Более крупная модель со смесью экспертов и предсказанием нескольких токенов; понимает изображения',
+    'Mixture-of-experts with engram memory and multi-token prediction; sees images':
+      'Модель со смесью экспертов, памятью Engram и предсказанием нескольких токенов; понимает изображения',
     'Frontier-class model for machines with 128GB+ memory': 'Передовая модель для компьютеров со 128 GB памяти и более'
   },
   recommendedBuild: (quant, largeWindow) =>

@@ -13,6 +13,8 @@ export const zhLocalModels: TranslationOverride<Translations['settings']['localM
       'NVIDIA 74B 混合专家模型的 2 比特量化版本，支持图像理解',
     'Bigger mixture-of-experts with multi-token prediction; sees images':
       '更大规模的混合专家模型，支持多词元预测和图像理解',
+    'Mixture-of-experts with engram memory and multi-token prediction; sees images':
+      '混合专家模型，支持 Engram 记忆、多词元预测和图像理解',
     'Frontier-class model for machines with 128GB+ memory': '前沿级模型，适合配备 128 GB 及以上内存的机器'
   } as Record<string, string>,
   recommendedBuild: (quant, largeWindow) =>
