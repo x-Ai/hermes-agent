@@ -37205,6 +37205,18 @@
             "default": null,
             "title": "Max Rounds"
           },
+          "max_messages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Messages"
+          },
           "max_continues": {
             "anyOf": [
               {
@@ -37891,7 +37903,7 @@
       },
       "RoomSettings": {
         "additionalProperties": false,
-        "description": "``gateway/hosted_room_settings.py`` shape: folders by member id / thread id, the room's folder,\nits ``@handle`` and whether stop directives are detected.",
+        "description": "``gateway/hosted_room_settings.py`` shape: folders by member id / thread id, the room's folder,\nits ``@handle``, whether stop directives are detected, and the room's own discussion caps (null: the\nowner's ``hosted_rooms.discussion``; ``driver_status`` reports the caps in force).",
         "properties": {
           "workspace": {
             "anyOf": [
@@ -37934,6 +37946,30 @@
           "hold_detection": {
             "title": "Hold Detection",
             "type": "boolean"
+          },
+          "max_rounds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Rounds"
+          },
+          "max_messages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Messages"
           }
         },
         "required": [
@@ -38027,6 +38063,30 @@
             ],
             "default": null,
             "title": "Hold Detection"
+          },
+          "max_rounds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Rounds"
+          },
+          "max_messages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Messages"
           }
         },
         "title": "RoomSettingsPatch",

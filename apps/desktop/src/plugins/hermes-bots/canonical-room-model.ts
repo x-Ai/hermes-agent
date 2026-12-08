@@ -17,6 +17,7 @@ import type {
   CanonicalRoomMember
 } from './canonical-groups'
 import type { GroupChatRoom } from './group-chat'
+import type { GroupLimits } from './group-limits'
 import type { GroupTurnTrace } from './group-trace'
 import type { GroupActivityKind, GroupMember, GroupMessage, HostedAttachment } from './types'
 
@@ -33,6 +34,9 @@ export interface CanonicalRoomEvent {
 export interface CanonicalRoomSettings {
   handle?: null | string
   hold_detection?: boolean
+  /** The room's own discussion caps; null: the owner's `hosted_rooms.discussion` (gateways with `room_limits`). */
+  max_messages?: null | number
+  max_rounds?: null | number
   member_workspaces?: Record<string, string>
   thread_workspaces?: Record<string, string>
   workspace?: null | string
@@ -85,6 +89,9 @@ export interface HostedRoomNotice {
 export interface HostedRoomState {
   /** `groups.state.context` (purpose, notes, routing); null on a runtime without room settings. */
   context: CanonicalRoomContext | null
+  /** The discussion caps the gateway enforces for this room (`group-limits.ts` `hostedGroupLimits`);
+   *  absent when the gateway cannot set a room's own (no `room_limits` feature). */
+  limits?: GroupLimits
   /** Continues one discussion may take (`driver_status.max_continues`); absent without a driver that has them. */
   maxContinues?: number
   /** Notices by the `GroupMessage.id` they follow; `''` holds those older than every retained message. */

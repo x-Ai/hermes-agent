@@ -1316,3 +1316,106 @@ describe('sync worker', () => {
     expect(room.chat.$groupChats.get().Core?.log.map(entry => entry.text)).toEqual(['fresh start'])
   })
 })
+
+// A room's own discussion caps (group-limits.ts) ride the mirror like its picture and folders: the
+// newer revision wins, a reset travels as null, and a mirror an older build wrote (no caps at all)
+// changes nothing here.
+describe('discussion caps across Desktops', () => {
+  const mirrored = (fields: Record<string, unknown>) => ({
+    log: [{ at: 1, from: { kind: 'user' as const, name: 'You' }, id: 'm1', text: 'hello' }],
+    members: [{ name: 'alpha' }],
+    ...fields
+  })
+
+  const local = (fields: Record<string, unknown>) =>
+    ({ Shared: { ...mirrored({}), sessions: {}, watermarks: {}, ...fields } }) as unknown as Record<string, GroupChat>
+
+  it('a cap set here is published, and so is setting it back to the default', async () => {
+    const room = await loadRoom()
+    room.chat.updateGroupChat('Shared', current => ({ ...current, ...mirrored({}) }))
+
+    const caps = () => {
+      const rooms = published(room)?.rooms as Record<string, Record<string, unknown>> | undefined
+      const shared = Object.values(rooms || {}).find(entry => entry.name === 'Shared')
+
+      return shared && { maxMessages: shared.maxMessages, maxRounds: shared.maxRounds }
+    }
+
+    room.chat.setGroupChatLimits('Shared', { maxRounds: 6 })
+    await drain(() => caps()?.maxRounds !== 6)
+    expect(caps()).toEqual({ maxMessages: null, maxRounds: 6 })
+
+    room.chat.setGroupChatLimits('Shared', { maxRounds: 3 })
+    await drain(() => caps()?.maxRounds !== null)
+    expect(caps()).toEqual({ maxMessages: null, maxRounds: null })
+  })
+
+  it("the publish keeps the newer writer's caps, a reset included", async () => {
+    const { chat } = await loadRoom()
+
+    const set = chat.mergeGroupChatSyncSnapshots(
+      { rooms: { Shared: mirrored({ maxMessages: null, maxRounds: null, revision: 1 }) }, version: 2 },
+      { rooms: { Shared: mirrored({ maxMessages: 24, maxRounds: 6, revision: 1 }) }, version: 2 },
+      { changedRooms: ['Shared'], writeRevision: 2 }
+    )
+
+    expect(set.rooms['name:Shared']).toMatchObject({ maxMessages: 24, maxRounds: 6, revision: 2 })
+
+    const stale = chat.mergeGroupChatSyncSnapshots(set, {
+      rooms: { Shared: mirrored({ maxMessages: null, maxRounds: null, revision: 1 }) },
+      version: 2
+    })
+
+    expect(stale.rooms['name:Shared']).toMatchObject({ maxMessages: 24, maxRounds: 6 })
+
+    const reset = chat.mergeGroupChatSyncSnapshots(
+      set,
+      { rooms: { Shared: mirrored({ maxMessages: null, maxRounds: null, revision: 2 }) }, version: 2 },
+      { changedRooms: ['Shared'], writeRevision: 3 }
+    )
+
+    expect(reset.rooms['name:Shared']).toMatchObject({ maxMessages: null, maxRounds: null, revision: 3 })
+  })
+
+  it('a cap another Desktop set reaches this room, and its reset clears the cap here', async () => {
+    const { chat } = await loadRoom()
+
+    const set = chat.mergeRemoteGroupChatSnapshotIntoRooms(
+      { rooms: { Shared: mirrored({ maxMessages: null, maxRounds: 6, revision: 5 }) }, version: 2 },
+      local({ syncRevision: 4 })
+    )
+
+    expect(set.Shared.maxRounds).toBe(6)
+    expect(set.Shared.maxMessages).toBeUndefined()
+
+    const reset = chat.mergeRemoteGroupChatSnapshotIntoRooms(
+      { rooms: { Shared: mirrored({ maxMessages: null, maxRounds: null, revision: 6 }) }, version: 2 },
+      set
+    )
+
+    expect(reset.Shared.maxRounds).toBeUndefined()
+  })
+
+  it("a mirror an older build wrote leaves this room's caps alone", async () => {
+    const { chat } = await loadRoom()
+
+    const merged = chat.mergeRemoteGroupChatSnapshotIntoRooms(
+      { rooms: { Shared: mirrored({ revision: 9 }) }, version: 2 },
+      local({ maxMessages: 24, maxRounds: 6, syncRevision: 4 })
+    )
+
+    expect(merged.Shared).toMatchObject({ maxMessages: 24, maxRounds: 6 })
+  })
+
+  it('a cap edit still being written survives the read-back', async () => {
+    const { chat } = await loadRoom()
+
+    const merged = chat.mergeRemoteGroupChatSnapshotIntoRooms(
+      { rooms: { Shared: mirrored({ maxMessages: null, maxRounds: 6, revision: 5 }) }, version: 2 },
+      local({ maxRounds: 8, syncRevision: 4 }),
+      { preserveRooms: ['Shared'] }
+    )
+
+    expect(merged.Shared.maxRounds).toBe(8)
+  })
+})

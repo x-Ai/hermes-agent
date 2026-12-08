@@ -22,6 +22,7 @@ from gateway import hosted_rooms
 from gateway import hosted_room_router as router
 from gateway.hosted_room_context import ROUTING_MODES, room_context
 from gateway.hosted_room_policy_checkpoint import HostedRoomPolicyCheckpoint
+from gateway.hosted_room_settings import MAX_ROOM_ROUNDS, room_limits
 from gateway.hosted_room_peer import (
     GatewayRoomCatalog, HostedMemberDispatch, PROTOCOL_VERSION, room_grant_hard_expiry,
     room_grant_needs_dispatch_refresh)
@@ -209,8 +210,10 @@ class HostedRoomService:
         self._state_lock = threading.Lock()
         self.policy_checkpoint = HostedRoomPolicyCheckpoint(
             self.store, placement=self.placement,
-            # Every Continue grants one more budget, so one discussion's projection holds up to that many.
-            max_active_events=(1 + 2 * discussion.MAX_DISCUSSION_MEMBERS * self.discussion_limits.max_rounds + 2)
+            # Every Continue grants one more budget, so one discussion's projection holds up to that many;
+            # a room's own round cap (room settings) can sit above the configured one, up to its ceiling.
+            max_active_events=(1 + 2 * discussion.MAX_DISCUSSION_MEMBERS
+                               * max(self.discussion_limits.max_rounds, MAX_ROOM_ROUNDS) + 2)
             * (router.MAX_DISCUSSION_CONTINUES + 1))
         self.rpc = self._make_rpc(server)
         self._link_load_error = None
@@ -795,7 +798,8 @@ class HostedRoomService:
                 (int(event["seq"]) for event in snapshot.events if event.get("kind") == "message.user"), default=None)
             decision = discussion.plan_next_task(
                 room, list(snapshot.events), local_profiles=self.room_profiles(room),
-                initial_watermarks=snapshot.watermarks, freeze_input_context=True, limits=self.discussion_limits,
+                initial_watermarks=snapshot.watermarks, freeze_input_context=True,
+                limits=self.room_discussion_limits(binding.room_id),
                 room_context=None if source_seq is None else room_context(
                     self.store, placement=self.placement, room_id=binding.room_id, before_seq=source_seq))
             if decision.status == "task" and decision.task is not None:
@@ -829,6 +833,10 @@ class HostedRoomService:
             elif decision.status == "route":
                 self._start_router(binding, room, snapshot, decision)
 
+    def room_discussion_limits(self, room_id: str) -> discussion.DiscussionLimits:
+        """The caps one room's discussions run under: the owner's config, under the room's own settings."""
+        return room_limits(self.db_path, room_id, self.discussion_limits)
+
     def profile_homes(self) -> Mapping[str, Path]:
         """Profile name -> home, for the router's member roles (``profile.yaml`` descriptions)."""
         return {name: self.root if name == "default" else self.root / "profiles" / name
@@ -857,7 +865,8 @@ class HostedRoomService:
                 snapshot = self._policy_snapshot(room)
                 current = discussion.plan_next_task(
                     room, list(snapshot.events), local_profiles=self.room_profiles(room),
-                    initial_watermarks=snapshot.watermarks, freeze_input_context=True, limits=self.discussion_limits,
+                    initial_watermarks=snapshot.watermarks, freeze_input_context=True,
+                    limits=self.room_discussion_limits(binding.room_id),
                     room_context=room_context(self.store, placement=self.placement, room_id=binding.room_id,
                                               before_seq=asked.source_event_seq))
                 if (current.status, current.discussion_event_id) != ("route", asked.discussion_event_id):
@@ -1242,6 +1251,7 @@ class HostedRoomService:
                 and task_is_active(room_id, task["identity"].task_id, int(task["execution_generation"])))
             if task["status"] in _LIVE_STATUSES or recovered_active:
                 member_activity.append(_member_activity({**task, "status": "running"} if recovered_active else task))
+        limits = self.room_discussion_limits(room_id)
         return {
             "running": runtime["running"], "working": bool(member_activity),
             "blocked": room_id in runtime["blocked_rooms"]
@@ -1249,7 +1259,8 @@ class HostedRoomService:
             "counts": dict(counts), "pending_actions": pending_actions,
             "member_activity": member_activity,
             "last_error": self._prepare_stalls.last_error(room_id),
-            "max_rounds": self.discussion_limits.max_rounds,
+            "max_rounds": limits.max_rounds,
+            "max_messages": limits.max_messages,
             "max_continues": router.MAX_DISCUSSION_CONTINUES,
             "routing_modes": list(ROUTING_MODES),
             "peer_routes": routes}

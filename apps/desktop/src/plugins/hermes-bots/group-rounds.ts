@@ -13,14 +13,13 @@ import {
   $groupNeedsYou,
   appendGroupChatEntry,
   GROUP_CHAT_MAX_CONTINUATIONS,
-  GROUP_CHAT_MAX_MESSAGES,
-  GROUP_CHAT_MAX_ROUNDS,
   groupChatRoomKey,
   groupThreadOf,
   mintGroupThreadId,
   updateGroupChat
 } from './group-chat'
 import type { GroupChatRoom, GroupHoldStamp } from './group-chat'
+import { groupChatLimits } from './group-limits'
 import {
   durableGroupChatMembers,
   followGroupChat,
@@ -39,7 +38,7 @@ import type { Attachment, GroupMember, GroupMessage } from './types'
 // ── group chats: bounded round-robin coordination over a shared room log ─────
 //
 // Behavioral model (clean-room): a group conversation is ONE ordered room log
-// owned by the plugin. A user send triggers at most GROUP_CHAT_MAX_ROUNDS
+// owned by the plugin. A user send triggers at most the room's round cap
 // serial round-robin rounds over the member roster — never parallel, no LLM
 // router. Who speaks each round is a deterministic @mention parse since the
 // last user message (mentioned members only, else everyone); whether a member
@@ -678,6 +677,12 @@ export async function runGroupChatRounds(
     get group() {
       return group
     },
+    // The room's own caps (group-limits.ts), read afresh at every check: an edit
+    // in Group settings reaches this drive at its next member turn (message cap)
+    // or its next round (round cap).
+    get limits() {
+      return groupChatLimits($groupChats.get()[group])
+    },
     members,
     thread,
     startEpoch,
@@ -695,7 +700,7 @@ export async function runGroupChatRounds(
   let exitKind: 'capped' | 'settled' = 'settled'
 
   try {
-    for (let round = 0; round < GROUP_CHAT_MAX_ROUNDS; round++) {
+    for (let round = 0; round < context.limits.maxRounds; round++) {
       if (!(await harvestGroupRoundMembers(context))) {
         return
       }
@@ -725,7 +730,7 @@ export async function runGroupChatRounds(
       let spokeThisRound = 0
 
       for (const member of responders) {
-        if (!isCurrent() || posted >= GROUP_CHAT_MAX_MESSAGES) {
+        if (!isCurrent() || posted >= context.limits.maxMessages) {
           if (!isCurrent()) {
             recordGroupActivity(group, {
               kind: 'cancelled',
@@ -783,7 +788,7 @@ export async function runGroupChatRounds(
           // exit, not consensus. (#94478)
           if (
             pendingKeys.length &&
-            (continuations > GROUP_CHAT_MAX_CONTINUATIONS || posted >= GROUP_CHAT_MAX_MESSAGES)
+            (continuations > GROUP_CHAT_MAX_CONTINUATIONS || posted >= context.limits.maxMessages)
           ) {
             exitKind = 'capped'
           }
@@ -793,7 +798,7 @@ export async function runGroupChatRounds(
       }
     }
 
-    // All GROUP_CHAT_MAX_ROUNDS rounds ran with someone still speaking —
+    // Every round the cap allows ran with someone still speaking —
     // the round cap ended the drive, not consensus. (#94478)
     exitKind = 'capped'
   } finally {

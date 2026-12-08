@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as groupActivity from './group-activity'
 import type * as groupChat from './group-chat'
+import { GROUP_CHAT_MAX_MESSAGES } from './group-limits'
 import type * as groupRounds from './group-rounds'
 import { createGroupGateway, drain, runTimersInline, scriptedStorage } from './group-test-utils'
 import type { GatewayOptions, ScriptedGateway } from './group-test-utils'
@@ -404,7 +405,49 @@ describe('round lifecycle', () => {
 
     const posted = log(room, 'Loud').filter(entry => entry.from.kind === 'member')
 
-    expect(posted.length).toBeLessThanOrEqual(room.chat.GROUP_CHAT_MAX_MESSAGES)
+    expect(posted.length).toBeLessThanOrEqual(GROUP_CHAT_MAX_MESSAGES)
+  })
+
+  // A room's own caps (Group settings / New group chat). With the defaults, three chatty members
+  // post 9 messages: three rounds of three.
+  it("stops chatty members at the room's own message cap", async () => {
+    const room = await loadRoom({ turn: ({ n }) => `message ${n} — @everyone keep going` })
+    room.chat.updateGroupChat('Loud', current => ({ ...current, maxMessages: 4 }), { sync: false })
+
+    room.rounds.sendToGroupChat('Loud', MEMBERS, 'go wild')
+    await settle(room, 'Loud')
+
+    expect(log(room, 'Loud').filter(entry => entry.from.kind === 'member')).toHaveLength(4)
+  })
+
+  it("runs past three rounds and ten messages under the room's own caps", async () => {
+    const room = await loadRoom({ turn: ({ n }) => `message ${n} — @everyone keep going` })
+    room.chat.updateGroupChat('Pair', current => ({ ...current, maxMessages: 60, maxRounds: 10 }), { sync: false })
+
+    room.rounds.sendToGroupChat('Pair', MEMBERS.slice(0, 2), 'go wild')
+    await settle(room, 'Pair')
+
+    // Both answer the user, then each round the one with something new to read replies: 2 + 9 × 1.
+    expect(log(room, 'Pair').filter(entry => entry.from.kind === 'member')).toHaveLength(11)
+  })
+
+  it('takes a cap edited mid-drive at the next round, after the round in progress', async () => {
+    let room: Room | undefined
+
+    room = await loadRoom({
+      turn: ({ n }) => {
+        if (n === 2) {
+          room!.chat.setGroupChatLimits('Loud', { maxRounds: 1 })
+        }
+
+        return `message ${n} — @everyone keep going`
+      }
+    })
+
+    room.rounds.sendToGroupChat('Loud', MEMBERS, 'go wild')
+    await settle(room, 'Loud')
+
+    expect(log(room, 'Loud').filter(entry => entry.from.kind === 'member')).toHaveLength(3)
   })
 
   it('does not retry ambiguous member admission in later rounds or continuations', async () => {

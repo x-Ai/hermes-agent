@@ -30,6 +30,7 @@ import {
 } from './canonical-room-sync'
 import { recordGroupActivity } from './group-activity'
 import { $groupChatWorkspace, groupChatDisplayName, type GroupChatRoom } from './group-chat'
+import { type GroupLimits, type GroupLimitsWire, groupLimitsWirePatch, wireGroupLimits } from './group-limits'
 import { groupMemberKey } from './group-membership'
 import { normalizeGroupWorkspacePath, sameGroupWorkspace } from './group-workspace'
 import { botsText } from './i18n'
@@ -40,7 +41,7 @@ export interface CanonicalSendOptions {
   workspace?: null | string
 }
 
-export interface CanonicalRoomSettingsPatch {
+export interface CanonicalRoomSettingsPatch extends GroupLimitsWire {
   handle?: null | string
   hold_detection?: boolean
   member_workspaces?: Record<string, null | string>
@@ -311,6 +312,8 @@ export interface CanonicalSettingsDraft {
   context?: CanonicalContextEdit | null
   handle: null | string
   holdDetection: boolean
+  /** The discussion caps the dialog changed; offered only where the gateway reports `hosted.limits`. */
+  limits?: Partial<GroupLimits>
   /** Member folders as the dialog's draft holds them, keyed by member key (= member id). */
   memberWorkspaces: Record<string, string>
   members: GroupMember[]
@@ -319,8 +322,8 @@ export interface CanonicalSettingsDraft {
 }
 
 /** The settings dialog's Save for a hosted room: rename, then one settings patch holding only what
- *  changed (handle, hold switch, room folder, member folders), then purpose / notes / routing when
- *  they changed. False when the gateway refused. */
+ *  changed (handle, hold switch, caps, room folder, member folders), then purpose / notes / routing
+ *  when they changed. False when the gateway refused. */
 export async function saveCanonicalRoomSettings(
   group: string,
   room: GroupChatRoom,
@@ -330,7 +333,7 @@ export async function saveCanonicalRoomSettings(
     return false
   }
 
-  const patch: CanonicalRoomSettingsPatch = {}
+  const patch: CanonicalRoomSettingsPatch = groupLimitsWirePatch(draft.limits)
 
   if (draft.holdDetection !== (room.holdDetection !== false)) {
     patch.hold_detection = draft.holdDetection
@@ -406,9 +409,10 @@ export async function canCreateCanonicalRoom(
   return features.has('room_settings')
 }
 
-/** What a settings draft asks beyond a fresh room's defaults; empty when nothing. */
-function creationPatch(settings: CanonicalRoomSettingsPatch): CanonicalRoomSettingsPatch {
-  const patch: CanonicalRoomSettingsPatch = {}
+/** What a settings draft asks beyond a fresh room's defaults, with the discussion caps the gateway
+ *  takes; empty when nothing. */
+function creationPatch(settings: CanonicalRoomSettingsPatch, caps: GroupLimitsWire): CanonicalRoomSettingsPatch {
+  const patch: CanonicalRoomSettingsPatch = { ...caps }
 
   if (settings.handle) {
     patch.handle = settings.handle
@@ -432,12 +436,24 @@ function creationPatch(settings: CanonicalRoomSettingsPatch): CanonicalRoomSetti
 }
 
 /** Apply a creation draft's settings to a room its gateway just created; nothing beyond a fresh
- *  room's defaults sends nothing. */
+ *  room's defaults sends nothing. Discussion caps go only to a gateway that keeps a room's own
+ *  (`room_limits`): an older one would refuse the whole patch, so the room keeps its gateway's caps
+ *  and a notice says so. */
 export async function applyCanonicalCreationSettings(
   binding: CanonicalGroupBinding,
   settings: CanonicalRoomSettingsPatch
 ): Promise<void> {
-  const patch = creationPatch(settings)
+  const caps = wireGroupLimits(settings)
+
+  const capsTaken =
+    !Object.keys(caps).length ||
+    (await canonicalRouteFeatures(binding).catch(() => new Set<string>())).has('room_limits')
+
+  if (!capsTaken) {
+    host.notify({ kind: 'warning', message: botsText().group.limitsUnsupported })
+  }
+
+  const patch = creationPatch(settings, capsTaken ? caps : {})
 
   if (Object.keys(patch).length) {
     await canonicalGroupRequest(binding, 'groups.settings.set', { patch, room_id: binding.roomId })

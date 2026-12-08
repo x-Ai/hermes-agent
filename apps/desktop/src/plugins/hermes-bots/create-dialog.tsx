@@ -83,6 +83,8 @@ import {
 } from './group-create-peer'
 import { checkGroupHandleInput, groupHandleFromName } from './group-handle'
 import { GroupHandleField } from './group-handle-field'
+import { assignGroupLimits, GROUP_LIMIT_DEFAULTS, groupLimitsWirePatch } from './group-limits'
+import { GroupLimitsFields, useGroupLimitsDraft } from './group-limits-field'
 import {
   botGroups,
   durableGroupChatMembers,
@@ -1490,6 +1492,8 @@ export function CreateGroupChatDialog({ open, roster, onClose, onCreated, seed }
   const [image, setImage] = useState<null | string>(null)
   const [workspace, setWorkspace] = useState('')
   const [handle, setHandle] = useState('')
+  // Discussion caps (group-limits-field.tsx): the defaults until the person changes them.
+  const limitsDraft = useGroupLimitsDraft(GROUP_LIMIT_DEFAULTS, open)
   const [notice, setNotice] = useState('')
   // A notice speaks for the draft that asked; a late answer must not land on a newer one.
   const draft = useRef(0)
@@ -1636,6 +1640,10 @@ export function CreateGroupChatDialog({ open, roster, onClose, onCreated, seed }
         }
       }
 
+      // Only the caps the person changed: a room left at the defaults follows its gateway's config.
+      const limits = limitsDraft.changed()
+      const roomSettings = { handle: handleCheck.handle, workspace: roomWorkspace, ...groupLimitsWirePatch(limits) }
+
       // A gateway that hosts rooms with this fork's settings gets a hosted room: the gateway drives
       // the members and every window sees the same room. Bots from other computers join one only
       // through the peer step (upstream's peer rooms); any other cross-connection selection, or an
@@ -1651,7 +1659,7 @@ export function CreateGroupChatDialog({ open, roster, onClose, onCreated, seed }
           onStalePlan: () => setPeerCheck(value => value + 1),
           selection: selected,
           sentName,
-          settings: { handle: handleCheck.handle, workspace: roomWorkspace },
+          settings: roomSettings,
           source
         },
         engine,
@@ -1678,7 +1686,7 @@ export function CreateGroupChatDialog({ open, roster, onClose, onCreated, seed }
           route,
           entered,
           selected,
-          { handle: handleCheck.handle, workspace: roomWorkspace },
+          roomSettings,
           intent.current,
           sentName
         )
@@ -1735,6 +1743,8 @@ export function CreateGroupChatDialog({ open, roster, onClose, onCreated, seed }
         if (handleCheck.handle) {
           room.handle = handleCheck.handle
         }
+
+        assignGroupLimits(room, limits)
 
         return room
       })
@@ -1906,6 +1916,7 @@ export function CreateGroupChatDialog({ open, roster, onClose, onCreated, seed }
           </form>
           <GroupHandleField onChange={setHandle} suggestion={handleSuggestion} value={handle} />
           <GroupWorkspaceField onChange={setWorkspace} value={workspace} />
+          <GroupLimitsFields draft={limitsDraft} />
         </div>
         {notice && (
           <p className="text-xs text-(--ui-text-secondary)" role="status">

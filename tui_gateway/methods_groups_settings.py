@@ -9,8 +9,9 @@ from .method_ctx import HandlerRegistry, bind_module
 _registry = HandlerRegistry()
 method = _registry.method
 
-#: Advertised in ``groups.capabilities`` so a client feature-detects this gateway.
-FEATURES = ("room_settings", "member_sessions", "room_live", "activity_watch")
+#: Advertised in ``groups.capabilities`` so a client feature-detects this gateway. ``room_limits``: the
+#: settings carry the room's own ``max_rounds`` / ``max_messages`` and the driver enforces them.
+FEATURES = ("room_settings", "member_sessions", "room_live", "activity_watch", "room_limits")
 METHODS = ("groups.settings.get", "groups.settings.set", "groups.member_sessions", "groups.live", "groups.watch")
 
 CODE_INVALID = 4130

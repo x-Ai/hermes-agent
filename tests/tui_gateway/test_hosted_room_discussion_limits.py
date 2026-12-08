@@ -10,6 +10,7 @@ import pytest
 
 from gateway import hosted_room_discussion as discussion
 from gateway import hosted_room_driver as driver
+from gateway.hosted_room_settings import write_settings
 from tui_gateway.hosted_room_service import HostedRoomService
 from persistence_assembly import open_persistence, profile_scope
 
@@ -113,6 +114,26 @@ def test_owner_config_controls_rounds_shared_messages_and_restart_replay(
     # Repeated prepares must not re-admit or duplicate any publication after the bound.
     service.prepare_room(service.bindings()[0])
     assert service._events(ROOM_ID) == events
+
+
+@pytest.mark.parametrize(
+    ("member_count", "caps", "expected", "reason"),
+    [(3, {"max_messages": 4}, 4, "max_messages"),
+     (2, {"max_rounds": 5, "max_messages": 20}, 10, "max_rounds")],
+)
+def test_a_rooms_own_caps_replace_the_owner_config_for_that_room(store, member_count, caps, expected, reason):
+    """Room settings, not config.yaml: a cap below the default stops sooner, one above it runs longer."""
+    service = _service(store)
+    _create(service, member_count)
+    write_settings(service.db_path, ROOM_ID, caps)
+    status = service.status(ROOM_ID)
+    assert (status["max_rounds"], status["max_messages"]) == (caps.get("max_rounds", 3), caps["max_messages"])
+    for index in range(expected):
+        _settle(service, index)
+    events = service._events(ROOM_ID)
+    assert sum(event["kind"] == "message.member" for event in events) == expected
+    assert events[-1]["kind"] == "room.activity" and events[-1]["payload"]["reason_code"] == reason
+    assert driver.list_tasks(service.store, placement=service.placement, room_id=ROOM_ID, status="queued") == []
 
 
 def test_lowered_budget_keeps_old_higher_round_history_valid(tmp_path, store):

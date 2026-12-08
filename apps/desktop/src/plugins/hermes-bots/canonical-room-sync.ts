@@ -53,13 +53,14 @@ import { dropCanonicalPrompts, mirrorCanonicalPendingActions } from './canonical
 import { recordGroupActivity } from './group-activity'
 import { $groupChats, type GroupChatRoom, updateGroupChat } from './group-chat'
 import { noteGroupSessionRuntime } from './group-context-usage'
+import { type GroupLimits, type GroupLimitsWire, hostedGroupLimits } from './group-limits'
 import type { GroupMessage } from './types'
 
 export const CANONICAL_POLL_MS = 2000
 const EVENTS_RETAINED = 600
 
 /** `groups.state.driver_status` fields the room view reads beyond whether it works. */
-interface DriverStatus {
+interface DriverStatus extends GroupLimitsWire {
   max_continues?: unknown
   pending_actions?: unknown[]
   routing_modes?: unknown
@@ -74,6 +75,10 @@ interface RoomSyncState {
   events: CanonicalRoomEvent[]
   latestSeq: number
   live: CanonicalLiveTurn | null
+  /** The caps in force (`HostedRoomState.limits`), from the driver and the room's settings. */
+  limits?: GroupLimits
+  /** `driver_status`'s caps; null when the gateway sent no driver status. */
+  driverLimits: GroupLimitsWire | null
   maxContinues?: number
   pending: Map<string, GroupMessage>
   room: CanonicalRoom | null
@@ -162,6 +167,7 @@ function ensure(key: string, binding: CanonicalGroupBinding): RoomSyncState {
       activitySeq: 0,
       binding,
       context: null,
+      driverLimits: null,
       events: [],
       latestSeq: 0,
       live: null,
@@ -221,6 +227,7 @@ export function publishCanonicalRoom(key: string): void {
     events: state.events,
     hosted: {
       context: state.context,
+      limits: state.limits,
       maxContinues: state.maxContinues,
       notices: canonicalRoomNotices(state.events, state.maxContinues),
       routingModes: state.routingModes
@@ -359,6 +366,7 @@ function noteRoomState(
 ): void {
   const driver = snapshot.driver_status
   state.context = snapshot.context ?? null
+  state.driverLimits = driver ? { max_messages: driver.max_messages, max_rounds: driver.max_rounds } : null
   state.maxContinues = typeof driver?.max_continues === 'number' ? driver.max_continues : undefined
   state.routingModes = Array.isArray(driver?.routing_modes) ? driver.routing_modes.map(String) : []
   state.working = Boolean(driver?.working)
@@ -418,6 +426,7 @@ async function syncOnce(key: string, state: RoomSyncState, full: boolean): Promi
   ])
 
   state.settings = settings
+  state.limits = features.has('room_limits') ? hostedGroupLimits(state.driverLimits, settings) : undefined
   state.sessions = sessions
   state.live = live
   noteCanonicalMemberDelegations(sessions)

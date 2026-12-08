@@ -1,0 +1,127 @@
+/**
+ * Copy of a group chat's discussion caps (`group-limits-field.tsx`): the two
+ * fields New group chat and Group settings show, their hint, and the notice
+ * for a gateway that cannot keep a room's own caps. Composed into
+ * `groupCreateCopy` (`i18n_group_create.ts`), and for French, German and
+ * Spanish into the group surface (`i18n_locales.ts`), so the keys reach
+ * components as `b.group.*` without touching upstream's `group:` block. The
+ * terms follow the activity feed's "stopped at the round/message cap" line
+ * (`activityCapped`) in each language.
+ */
+
+// A type alias, not an interface: `BotsMessages` must stay assignable to the
+// SDK's index-signature `PluginMessages`, which an interface member breaks.
+export type GroupLimitsCopy = {
+  limitsLabel: string
+  limitsRounds: string
+  limitsMessages: string
+  /** Under the fields; `maxRounds` / `maxMessages` are the highest values a room may choose. */
+  limitsHint: (maxRounds: number, maxMessages: number) => string
+  /** A hosted room's gateway refused nothing but cannot keep the caps asked at creation. */
+  limitsUnsupported: string
+}
+
+const en: GroupLimitsCopy = {
+  limitsLabel: 'Discussion limits',
+  limitsRounds: 'Round cap',
+  limitsMessages: 'Message cap',
+  limitsHint: (maxRounds, maxMessages) =>
+    `After each message you send, the bots talk for at most this many rounds and messages, then wait for you. Rounds 1–${maxRounds}, messages 1–${maxMessages}.`,
+  limitsUnsupported:
+    "This group chat's gateway can't keep discussion limits of its own, so it uses the gateway's. Update Hermes on that computer to set them per group chat."
+}
+
+const ja: GroupLimitsCopy = {
+  limitsLabel: '会話の上限',
+  limitsRounds: 'ラウンド数の上限',
+  limitsMessages: 'メッセージ数の上限',
+  limitsHint: (maxRounds, maxMessages) =>
+    `メッセージを1件送るたびに、ボットはこのラウンド数とメッセージ数まで話し合い、その後はあなたの返信を待ちます。ラウンドは1〜${maxRounds}、メッセージは1〜${maxMessages}です`,
+  limitsUnsupported:
+    'このグループチャットのゲートウェイは個別の会話の上限に対応していないため、ゲートウェイの上限を使います。そのコンピューターで Hermes を更新すると、グループチャットごとに設定できます'
+}
+
+const zh: GroupLimitsCopy = {
+  limitsLabel: '讨论上限',
+  limitsRounds: '轮次上限',
+  limitsMessages: '消息上限',
+  limitsHint: (maxRounds, maxMessages) =>
+    `你每发一条消息，机器人最多讨论这么多轮、发这么多条消息，然后停下等你回复（轮次 1–${maxRounds}，消息 1–${maxMessages}）`,
+  limitsUnsupported:
+    '这个群聊所在的网关不支持单独设置讨论上限，将沿用网关的上限；在那台电脑上更新 Hermes 后即可按群聊设置'
+}
+
+const zhHant: GroupLimitsCopy = {
+  limitsLabel: '討論上限',
+  limitsRounds: '回合上限',
+  limitsMessages: '訊息上限',
+  limitsHint: (maxRounds, maxMessages) =>
+    `你每傳送一則訊息，機器人最多討論這麼多回合、發出這麼多則訊息，然後停下來等你回覆（回合 1–${maxRounds}，訊息 1–${maxMessages}）`,
+  limitsUnsupported:
+    '這個群組聊天所在的閘道不支援個別設定討論上限，將沿用閘道的上限；在那台電腦上更新 Hermes 後即可為每個群組聊天設定'
+}
+
+const ru: GroupLimitsCopy = {
+  limitsLabel: 'Лимиты обсуждения',
+  limitsRounds: 'Лимит раундов',
+  limitsMessages: 'Лимит сообщений',
+  limitsHint: (maxRounds, maxMessages) =>
+    `После каждого вашего сообщения боты обсуждают не больше этого числа раундов и сообщений, а затем ждут вашего ответа. Раундов 1–${maxRounds}, сообщений 1–${maxMessages}.`,
+  limitsUnsupported:
+    'Шлюз этого группового чата не поддерживает собственные лимиты обсуждения, поэтому действуют лимиты шлюза. Обновите Hermes на том компьютере, чтобы задавать их для каждого группового чата.'
+}
+
+const ar: GroupLimitsCopy = {
+  limitsLabel: 'حدود النقاش',
+  limitsRounds: 'حد الجولات',
+  limitsMessages: 'حد الرسائل',
+  limitsHint: (maxRounds, maxMessages) =>
+    `بعد كل رسالة ترسلها، تتناقش الروبوتات بحد أقصى هذا العدد من الجولات والرسائل، ثم تنتظر ردك. الجولات من 1 إلى ${maxRounds}، والرسائل من 1 إلى ${maxMessages}.`,
+  limitsUnsupported:
+    'بوابة محادثة المجموعة هذه لا تدعم حدود نقاش خاصة بها، لذا تُستخدم حدود البوابة. حدّث Hermes على ذلك الكمبيوتر لتعيينها لكل محادثة مجموعة.'
+}
+
+const fr: GroupLimitsCopy = {
+  limitsLabel: 'Limites de la discussion',
+  limitsRounds: 'Limite de cycles',
+  limitsMessages: 'Limite de messages',
+  limitsHint: (maxRounds, maxMessages) =>
+    `Après chaque message que vous envoyez, les bots échangent pendant au plus ce nombre de cycles et de messages, puis attendent votre réponse. Cycles : 1 à ${maxRounds}, messages : 1 à ${maxMessages}.`,
+  limitsUnsupported:
+    'La passerelle de cette discussion de groupe ne gère pas de limites propres à chaque discussion de groupe ; ce sont donc les siennes qui s’appliquent. Mettez Hermes à jour sur cet ordinateur pour les définir par discussion de groupe.'
+}
+
+const de: GroupLimitsCopy = {
+  limitsLabel: 'Gesprächslimits',
+  limitsRounds: 'Rundenlimit',
+  limitsMessages: 'Nachrichtenlimit',
+  limitsHint: (maxRounds, maxMessages) =>
+    `Nach jeder Nachricht, die du sendest, sprechen die Bots höchstens so viele Runden und Nachrichten miteinander und warten dann auf dich. Runden 1–${maxRounds}, Nachrichten 1–${maxMessages}.`,
+  limitsUnsupported:
+    'Das Gateway dieses Gruppenchats kann keine eigenen Limits pro Gruppenchat speichern, daher gelten die Limits des Gateways. Aktualisiere Hermes dort, um sie pro Gruppenchat festzulegen.'
+}
+
+const es: GroupLimitsCopy = {
+  limitsLabel: 'Límites de la conversación',
+  limitsRounds: 'Límite de rondas',
+  limitsMessages: 'Límite de mensajes',
+  limitsHint: (maxRounds, maxMessages) =>
+    `Después de cada mensaje que envías, los bots conversan como máximo este número de rondas y mensajes, y luego esperan tu respuesta. Rondas de 1 a ${maxRounds}, mensajes de 1 a ${maxMessages}.`,
+  limitsUnsupported:
+    'La pasarela de este chat de grupo no admite límites propios para cada chat de grupo, así que se usan los de la pasarela. Actualiza Hermes en ese equipo para definirlos por chat de grupo.'
+}
+
+export const groupLimitsCopy: Record<
+  'ar' | 'de' | 'en' | 'es' | 'fr' | 'ja' | 'ru' | 'zh' | 'zh-hant',
+  GroupLimitsCopy
+> = {
+  ar,
+  de,
+  en,
+  es,
+  fr,
+  ja,
+  ru,
+  zh,
+  'zh-hant': zhHant
+}

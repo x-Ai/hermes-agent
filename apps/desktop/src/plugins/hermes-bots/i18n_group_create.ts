@@ -11,6 +11,7 @@
  */
 
 import { type GroupContextCopy, groupContextCopy } from './i18n_group_context'
+import { type GroupLimitsCopy, groupLimitsCopy } from './i18n_group_limits'
 import { type GroupMessageActionsCopy, groupMessageActionsCopy } from './i18n_group_message_actions'
 import { type GroupTraceCopy, groupTraceCopy } from './i18n_group_trace'
 import { arPlural } from './i18n_plural'
@@ -358,19 +359,25 @@ const ar: GroupCreateOwnCopy = {
 }
 
 /** Everything the fork adds to `b.group.*`: this file's keys, the room's
- *  context-usage readout (`i18n_group_context.ts`), and the reply's
- *  thinking/actions disclosure (`i18n_group_trace.ts`). */
-export type GroupCreateCopy = GroupContextCopy & GroupMessageActionsCopy & GroupTraceCopy & GroupCreateOwnCopy
+ *  context-usage readout (`i18n_group_context.ts`), the reply's
+ *  thinking/actions disclosure (`i18n_group_trace.ts`) and the room's
+ *  discussion caps (`i18n_group_limits.ts`). */
+export type GroupCreateCopy = GroupContextCopy &
+  GroupLimitsCopy &
+  GroupMessageActionsCopy &
+  GroupTraceCopy &
+  GroupCreateOwnCopy
 
 export const groupCreateCopy: Record<'ar' | 'en' | 'ja' | 'ru' | 'zh' | 'zh-hant', GroupCreateCopy> = {
-  ar: { ...ar, ...groupContextCopy.ar, ...groupMessageActionsCopy.ar, ...groupTraceCopy.ar },
-  en: { ...en, ...groupContextCopy.en, ...groupMessageActionsCopy.en, ...groupTraceCopy.en },
-  ja: { ...ja, ...groupContextCopy.ja, ...groupMessageActionsCopy.ja, ...groupTraceCopy.ja },
-  ru: { ...ru, ...groupContextCopy.ru, ...groupMessageActionsCopy.ru, ...groupTraceCopy.ru },
-  zh: { ...zh, ...groupContextCopy.zh, ...groupMessageActionsCopy.zh, ...groupTraceCopy.zh },
+  ar: { ...ar, ...groupContextCopy.ar, ...groupLimitsCopy.ar, ...groupMessageActionsCopy.ar, ...groupTraceCopy.ar },
+  en: { ...en, ...groupContextCopy.en, ...groupLimitsCopy.en, ...groupMessageActionsCopy.en, ...groupTraceCopy.en },
+  ja: { ...ja, ...groupContextCopy.ja, ...groupLimitsCopy.ja, ...groupMessageActionsCopy.ja, ...groupTraceCopy.ja },
+  ru: { ...ru, ...groupContextCopy.ru, ...groupLimitsCopy.ru, ...groupMessageActionsCopy.ru, ...groupTraceCopy.ru },
+  zh: { ...zh, ...groupContextCopy.zh, ...groupLimitsCopy.zh, ...groupMessageActionsCopy.zh, ...groupTraceCopy.zh },
   'zh-hant': {
     ...zhHant,
     ...groupContextCopy['zh-hant'],
+    ...groupLimitsCopy['zh-hant'],
     ...groupMessageActionsCopy['zh-hant'],
     ...groupTraceCopy['zh-hant']
   }

@@ -19,6 +19,13 @@ import { groupChatSyncEntryKey, groupChatSyncMemberKey } from './group-chat-sync
 import { gatewayGroupEngine, gatewayGroupIdentityConflicts, type GroupEngine, stickyGroupEngine } from './group-engine'
 import { durableGroupHandle, groupHandleProjection, mergeGroupHandleField } from './group-handle-sync'
 import {
+  assignGroupLimits,
+  type GroupLimits,
+  groupLimitsProjection,
+  mergeGroupLimitsFields,
+  pickGroupLimitsProjection
+} from './group-limits'
+import {
   GROUP_CHAT_HOSTED_TRACE_RETAIN_CHARS,
   GROUP_CHAT_TRACE_RETAIN_CHARS,
   isGroupTurnTrace,
@@ -81,6 +88,9 @@ interface GroupChatSyncRoom {
   /** Explicit @handle (`group-handle-sync.ts`): null when unset, so a clear propagates. */
   handle?: null | string
   log: GroupMessage[]
+  /** Discussion caps (`group-limits.ts`): null at the default, so a reset propagates. */
+  maxMessages?: null | number
+  maxRounds?: null | number
   members?: GroupMember[]
   /** Working-directory fields (`group-workspace-sync.ts`): the room folder
    *  (null when cleared, so a clear propagates), per-member folders, and the
@@ -436,7 +446,8 @@ export function groupChatSyncSnapshot(
           }
         : {}),
       ...groupWorkspaceProjection(room, log, GROUP_CHAT_MAX_MEMBERS),
-      ...groupHandleProjection(room)
+      ...groupHandleProjection(room),
+      ...groupLimitsProjection(room)
     }
 
     const key = groupChatRoomKey(name, room)
@@ -602,6 +613,8 @@ export function mergeGroupChatSyncSnapshots(
         return byTime || groupChatSyncEntryKey(left).localeCompare(groupChatSyncEntryKey(right))
       }),
       holdDetection,
+      // The caps follow the identity fields' revision rule.
+      ...pickGroupLimitsProjection(localRoom, remoteRoom, localRevision, remoteRevision),
       // Set once at creation and never cleared, so either side's mark holds.
       ...stickyGroupEngine(localRoom, remoteRoom),
       members,
@@ -895,6 +908,7 @@ export function mergeRemoteGroupChatSnapshotIntoRooms(
       // preserved (locally edited) room keeps its own.
       ...mergeGroupWorkspaceFields(existing, projected, { adoptRemote }),
       ...mergeGroupHandleField(existing, projected, { adoptRemote }),
+      ...mergeGroupLimitsFields(existing, projected, { adoptRemote }),
       syncRevision: isPreserved ? localRevision : Math.max(remoteRevision, localRevision),
       epoch: Number(existing.epoch || 0),
       running: Boolean(existing.running)
@@ -1423,17 +1437,11 @@ export function setGroupChatSyncDisposed(disposed: boolean) {
 }
 
 // ── one room's budget ────────────────────────────────────────────────────────
-// Every ceiling a single user send can spend, in one block on purpose: making
-// them configurable (per room, or model-aware from config.yaml) is live
-// contributor work — #92213 (per-room limits) and #96842 (config + token
-// budget) — and both need exactly one seam to hook. Carried over at the same
-// values the old plugin.js shipped so neither rebase inherits a behavior
-// change on top of a rewrite; deciding the shape of the override belongs to
-// those PRs, not to a design-system pass.
-export const GROUP_CHAT_MAX_ROUNDS = 3
-
+// Every ceiling a single user send can spend. The round and message caps are
+// the room's own (`group-limits.ts`: set in New group chat and Group
+// settings, defaults 3 rounds / 10 messages); the ones below hold for every
+// room.
 // #94478 review: continuation rounds are bounded independently of the message cap so a pathological mention chain can't consume the room's whole budget on handoffs.
-export const GROUP_CHAT_MAX_MESSAGES = 10
 export const GROUP_CHAT_MAX_CONTINUATIONS = 2
 // Per-turn room window (#114341 follow-up): a member sees every message since
 // its last turn, up to BOTH ceilings — oldest dropped first, the cut named
@@ -1711,6 +1719,21 @@ export function setGroupChatHoldDetection(group: string, enabled: boolean) {
 export function setGroupChatImage(group: string, image: null | string | undefined) {
   updateGroupChat(group, (room: GroupChatRoom) => {
     room.image = image || null
+
+    return room
+  })
+}
+
+/** Set a group chat's own discussion caps (`group-limits.ts`); a cap back at
+ *  its default clears the room's own, and no caps write nothing. A running
+ *  drive picks them up at its next round. */
+export function setGroupChatLimits(group: string, limits: Partial<GroupLimits>) {
+  if (!Object.keys(limits).length) {
+    return
+  }
+
+  updateGroupChat(group, (room: GroupChatRoom) => {
+    assignGroupLimits(room, limits)
 
     return room
   })

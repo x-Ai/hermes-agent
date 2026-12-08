@@ -2,7 +2,8 @@
 
 Upstream's ``hosted_rooms`` row and its member rows are exact-field validated and replicated between
 gateways, so the Desktop's room features — the working-directory ladder (member > thread > room), the
-room's ``@handle`` and the stop-directive switch — live in a sidecar table of the same ``shared-state.db``.
+room's ``@handle``, the stop-directive switch and the room's own discussion caps — live in a sidecar table
+of the same ``shared-state.db``.
 A missing row reads as the defaults; a write merges a patch under a revision compare-and-swap so two
 windows never clobber each other. Rows of disbanded rooms are tiny and left in place (``purge_settings``
 is for callers that know a room is gone).
@@ -11,13 +12,18 @@ is for callers that know a room is gone).
 from __future__ import annotations
 
 import json
+import logging
 import re
+import sqlite3
 from collections.abc import Iterable, Mapping
 from contextlib import closing
+from dataclasses import replace
 from functools import partial
-from typing import Any
+from typing import Any, TypeVar
 
 from gateway.hosted_rooms_common import DbPath, clock, connect, identifier, table_exists, transaction
+
+logger = logging.getLogger(__name__)
 
 SETTINGS_TABLE = "hosted_room_settings"
 MAX_PATH_CHARS = 1024
@@ -26,6 +32,11 @@ MAX_THREAD_WORKSPACES = 64
 # The Desktop's group-handle grammar (``group-handle.ts`` GROUP_HANDLE_RE) = a profile id.
 HANDLE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 RESERVED_HANDLES = frozenset({"all", "everyone", "user", "default", "hermes"})
+# A room's own discussion caps override the owner's ``hosted_rooms.discussion`` for that room alone (null =
+# the configured caps). The ceilings bound the policy checkpoint's replay budget (``HostedRoomService``)
+# and match the Desktop's room fields (``group-limits.ts``).
+MAX_ROOM_ROUNDS = 10
+MAX_ROOM_MESSAGES = 60
 
 _DDL = f"""CREATE TABLE IF NOT EXISTS {SETTINGS_TABLE} (
             room_id TEXT PRIMARY KEY,
@@ -54,7 +65,7 @@ class RoomSettingsConflictError(RoomSettingsError):
 
 def defaults() -> dict[str, Any]:
     return {"workspace": None, "member_workspaces": {}, "thread_workspaces": {}, "handle": None,
-            "hold_detection": True}
+            "hold_detection": True, "max_rounds": None, "max_messages": None}
 
 
 def _initialize(conn) -> None:
@@ -117,11 +128,22 @@ def _hold_detection(value: Any) -> bool:
     return value
 
 
+def _cap(value: Any, *, label: str, ceiling: int) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= ceiling:
+        raise RoomSettingsError(f"{label} must be a whole number from 1 to {ceiling}, or null",
+                                reason="invalid_limit")
+    return value
+
+
 # setting -> (merged settings, incoming value) -> stored value
 _SETTERS = {
     "workspace": lambda _merged, value: _path(value, label="workspace"),
     "handle": lambda _merged, value: _handle(value),
     "hold_detection": lambda _merged, value: _hold_detection(value),
+    "max_rounds": lambda _merged, value: _cap(value, label="max_rounds", ceiling=MAX_ROOM_ROUNDS),
+    "max_messages": lambda _merged, value: _cap(value, label="max_messages", ceiling=MAX_ROOM_MESSAGES),
     "member_workspaces": lambda merged, value: _folders(
         merged["member_workspaces"], value, label="member_workspaces", cap=MAX_MEMBER_WORKSPACES),
     "thread_workspaces": lambda merged, value: _folders(
@@ -194,6 +216,24 @@ def resolve_member_cwd(settings: Mapping[str, Any], *, member_id: str, thread_id
         return str(thread)
     room = settings.get("workspace")
     return str(room) if room else None
+
+
+Limits = TypeVar("Limits")
+
+
+def room_limits(db_path: DbPath | None, room_id: str, base: Limits) -> Limits:
+    """``base`` (the owner's ``hosted_rooms.discussion`` caps, a ``DiscussionLimits``) with this room's own
+    caps over it. A room file that cannot be read keeps ``base``: a settings glitch must not stop the room."""
+    if db_path is None:
+        return base
+    try:
+        settings = read_settings(db_path, room_id)["settings"]
+    except (sqlite3.Error, OSError, ValueError):
+        logger.warning("room %s: settings unreadable, the discussion keeps its configured caps", room_id,
+                       exc_info=True)
+        return base
+    own = {key: settings[key] for key in ("max_rounds", "max_messages") if settings[key] is not None}
+    return replace(base, **own) if own else base
 
 
 def purge_settings(db_path: DbPath, room_ids: Iterable[Any]) -> int:

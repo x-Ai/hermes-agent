@@ -8,6 +8,7 @@ import { GROUP_SURFACE_ES } from './group-surface-es'
 import { GROUP_SURFACE_FR } from './group-surface-fr'
 import { type BotsMessages } from './i18n-messages'
 import { groupCreateCopy } from './i18n_group_create'
+import { type GroupLimitsCopy, groupLimitsCopy } from './i18n_group_limits'
 import { zh, zhHant } from './i18n_locales_zh'
 import { arOverrides, type BotsBundleOverrides, ruOverrides } from './i18n_ru_ar'
 import { ROSTER_CHROME } from './roster-chrome-locales'
@@ -1223,11 +1224,13 @@ const ar = overlay({
 })
 
 // Upstream's shared group chat surface (group-surface-*.ts) for French, German and Spanish, read
-// through this fork's key names where its dialogs ask for the same copy under another name or shape.
-const surface = (own: typeof GROUP_SURFACE_FR, chrome: (typeof ROSTER_CHROME)['fr']) => ({
+// through this fork's key names where its dialogs ask for the same copy under another name or shape,
+// plus the fork's own group keys translated for these languages (*limits*).
+const surface = (own: typeof GROUP_SURFACE_FR, chrome: (typeof ROSTER_CHROME)['fr'], limits: GroupLimitsCopy) => ({
   ...own,
   group: {
     ...own.group,
+    ...limits,
     createAction: (count: number) => (count ? `${own.group.createAction} (${count})` : own.group.createAction),
     createdWith: own.group.created,
     deleted: own.group.deletedLabel,
@@ -1257,7 +1260,19 @@ export const BOTS_LOCALES: PluginLocaleBundles = {
   ru,
   zh,
   'zh-hant': zhHant,
-  fr: { canonical: CANONICAL_GROUP_LOCALES.fr, crossGateway: CROSS_GATEWAY_GROUP_LOCALES.fr, ...surface(GROUP_SURFACE_FR, ROSTER_CHROME.fr) },
-  de: { canonical: CANONICAL_GROUP_LOCALES.de, crossGateway: CROSS_GATEWAY_GROUP_LOCALES.de, ...surface(GROUP_SURFACE_DE, ROSTER_CHROME.de) },
-  es: { canonical: CANONICAL_GROUP_LOCALES.es, crossGateway: CROSS_GATEWAY_GROUP_LOCALES.es, ...surface(GROUP_SURFACE_ES, ROSTER_CHROME.es) }
+  fr: {
+    canonical: CANONICAL_GROUP_LOCALES.fr,
+    crossGateway: CROSS_GATEWAY_GROUP_LOCALES.fr,
+    ...surface(GROUP_SURFACE_FR, ROSTER_CHROME.fr, groupLimitsCopy.fr)
+  },
+  de: {
+    canonical: CANONICAL_GROUP_LOCALES.de,
+    crossGateway: CROSS_GATEWAY_GROUP_LOCALES.de,
+    ...surface(GROUP_SURFACE_DE, ROSTER_CHROME.de, groupLimitsCopy.de)
+  },
+  es: {
+    canonical: CANONICAL_GROUP_LOCALES.es,
+    crossGateway: CROSS_GATEWAY_GROUP_LOCALES.es,
+    ...surface(GROUP_SURFACE_ES, ROSTER_CHROME.es, groupLimitsCopy.es)
+  }
 }

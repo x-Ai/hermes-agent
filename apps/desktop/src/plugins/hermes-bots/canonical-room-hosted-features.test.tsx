@@ -175,11 +175,16 @@ function expectDeclared(method: string, params: Record<string, unknown>) {
 /** A stateful stand-in for the room's gateway, answering as `HostedRoomService` does: Continue appends
  *  `room.continued` onto a paused discussion (and refuses one that is not paused), a context save appends
  *  `room.context_set`, and both show up on the next `groups.state` / `groups.log` read. */
-function gateway({ methods = METHODS }: { methods?: string[] } = {}) {
+function gateway({
+  features = ['room_identity', 'room_settings'],
+  methods = METHODS
+}: { features?: string[]; methods?: string[] } = {}) {
   const events = EVENTS.map(event => ({ ...event }))
 
   const state = {
     calls: [] as Array<[string, Record<string, unknown>]>,
+    // The discussion caps the room's driver enforces (HostedRoomService.status).
+    caps: { max_messages: 10, max_rounds: 3 },
     context: { purpose: 'Ship v2', notes: 'Fridays only', routing: 'lead', lead_member_id: 'alpha' } as Record<
       string,
       unknown
@@ -198,13 +203,18 @@ function gateway({ methods = METHODS }: { methods?: string[] } = {}) {
 
     switch (method) {
       case 'groups.capabilities':
-        return { driver: true, features: ['room_identity', 'room_settings'], methods }
+        return { driver: true, features, methods }
 
       case 'groups.state':
         return {
           room: ROOM,
           context: state.context,
-          driver_status: { working: false, max_continues: 5, routing_modes: ['everyone', 'lead', 'auto'] }
+          driver_status: {
+            working: false,
+            max_continues: 5,
+            routing_modes: ['everyone', 'lead', 'auto'],
+            ...state.caps
+          }
         }
 
       case 'groups.log':
@@ -243,6 +253,13 @@ function gateway({ methods = METHODS }: { methods?: string[] } = {}) {
         )
 
         return { continued: true, event }
+      }
+
+      case 'groups.settings.set': {
+        expectDeclared(method, params)
+        state.caps = { ...state.caps, ...(params.patch as Partial<typeof state.caps>) }
+
+        return { revision: 2 }
       }
 
       case 'groups.context': {
@@ -433,4 +450,33 @@ it('Group settings offers no purpose, notes or routing where the gateway does no
 
   expect(screen.queryByTestId('group-settings-hosted-context')).toBeNull()
   expect(screen.queryByPlaceholderText('What this group chat is for, in one line')).toBeNull()
+})
+
+// The room's discussion caps live on its gateway (groups.settings), which enforces them.
+it("Group settings shows a hosted room's caps as its driver enforces them and saves only the one changed", async () => {
+  const state = gateway({ features: ['room_identity', 'room_settings', 'room_limits'] })
+  await openRoom(state)
+
+  fireEvent.click(screen.getByRole('button', { name: botsText().group.settingsLabel('Release room') }))
+  const rounds = (await screen.findByRole('spinbutton', { name: botsText().group.limitsRounds })) as HTMLInputElement
+  const messages = screen.getByRole('spinbutton', { name: botsText().group.limitsMessages }) as HTMLInputElement
+  expect([rounds.value, messages.value]).toEqual(['3', '10'])
+
+  fireEvent.change(rounds, { target: { value: '6' } })
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  })
+
+  expect(sent(state, 'groups.settings.set')).toEqual([{ patch: { max_rounds: 6 }, profile: 'default', room_id: 'r1' }])
+  expect(notify).not.toHaveBeenCalled()
+  await waitFor(() => expect($groupChats.get()[KEY]?.hosted?.limits).toEqual({ maxMessages: 10, maxRounds: 6 }))
+})
+
+it("Group settings offers no caps where the gateway cannot keep a room's own", async () => {
+  await openRoom(gateway())
+
+  fireEvent.click(screen.getByRole('button', { name: botsText().group.settingsLabel('Release room') }))
+  await screen.findByRole('button', { name: 'Save' })
+
+  expect(screen.queryByTestId('group-limits-field')).toBeNull()
 })

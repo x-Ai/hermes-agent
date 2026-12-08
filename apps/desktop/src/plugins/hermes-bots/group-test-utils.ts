@@ -44,6 +44,8 @@ export const HELD_GROUP_ROOM: DurableGroupChat = {
   workspace: '/projects/held',
   memberWorkspaces: { alpha: '/projects/alpha' },
   threadWorkspaces: { t1: '/projects/held/t1' },
+  maxMessages: 24,
+  maxRounds: 6,
   rosterOrder: 2,
   pinned: true,
   sectionId: 'work',

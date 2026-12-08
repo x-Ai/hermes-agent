@@ -26,6 +26,7 @@ vi.mock('./i18n', async () => {
         canonicalActionFailed: (error: string) => `act:${error}`,
         canonicalAttachmentsUnsupported: (group: string) => `files:${group}`,
         canonicalSendFailed: (error: string) => `send:${error}`,
+        limitsUnsupported: 'limits-unsupported',
         routedAttachmentsBlocked: (group: string) => `blocked:${group}`
       }
     })
@@ -39,6 +40,7 @@ import {
   createCanonicalRoomWithSettings,
   disbandCanonicalRoom,
   renameCanonicalRoom,
+  saveCanonicalRoomSettings,
   sendToCanonicalRoom,
   setCanonicalRoomSettings,
   stopCanonicalRoom
@@ -49,6 +51,9 @@ import { stopGroupThread } from './group-rounds'
 
 const binding = { connectionId: 'local', profile: 'default', roomId: 'r1' }
 const KEY = 'canonical:local:default:r1'
+const FEATURES = ['room_settings', 'member_sessions', 'room_live', 'activity_watch']
+// A gateway that keeps a room's own discussion caps (tui_gateway/methods_groups_settings.py).
+const LIMITS_FEATURES = [...FEATURES, 'room_limits']
 
 const ROOM = {
   room_id: 'r1',
@@ -59,10 +64,7 @@ const ROOM = {
   ]
 }
 
-function script(
-  overrides: Record<string, (params: Record<string, unknown>) => unknown> = {},
-  features = ['room_settings', 'member_sessions', 'room_live', 'activity_watch']
-) {
+function script(overrides: Record<string, (params: Record<string, unknown>) => unknown> = {}, features = FEATURES) {
   const calls: Array<[string, Record<string, unknown>]> = []
   host.requestProfile.mockImplementation(async (_route: unknown, method: string, params: Record<string, unknown>) => {
     calls.push([method, params])
@@ -285,6 +287,51 @@ describe('room mutations', () => {
     expect(host.notify).not.toHaveBeenCalled()
   })
 
+  // Group settings starts from the caps the room's driver reports and sends only the ones changed.
+  it('Save sends only the cap the dialog changed, and the room then shows what its driver enforces', async () => {
+    let caps = { max_messages: 10, max_rounds: 3 }
+
+    const calls = script(
+      {
+        'groups.settings.set': params => {
+          caps = { ...caps, ...(params.patch as Partial<typeof caps>) }
+
+          return { revision: 2 }
+        },
+        'groups.state': () => ({ room: ROOM, driver_status: { working: false, ...caps } })
+      },
+      LIMITS_FEATURES
+    )
+
+    await syncCanonicalRoom(KEY, binding)
+    const room = $groupChats.get()[KEY]
+    expect(room.hosted?.limits).toEqual({ maxMessages: 10, maxRounds: 3 })
+
+    const saved = await saveCanonicalRoomSettings(KEY, room, {
+      handle: null,
+      holdDetection: true,
+      limits: { maxRounds: 6 },
+      memberWorkspaces: {},
+      members: room.members || [],
+      name: 'Release room',
+      workspace: ''
+    })
+
+    expect(saved).toBe(true)
+    expect(calls.filter(([method]) => method === 'groups.settings.set').map(([, params]) => params)).toEqual([
+      { patch: { max_rounds: 6 }, profile: 'default', room_id: 'r1' }
+    ])
+    expect($groupChats.get()[KEY].hosted?.limits).toEqual({ maxMessages: 10, maxRounds: 6 })
+  })
+
+  it("a gateway that cannot keep a room's own caps offers none", async () => {
+    script({ 'groups.state': () => ({ room: ROOM, driver_status: { working: false, max_rounds: 3 } }) })
+    await syncCanonicalRoom(KEY, binding)
+
+    expect($groupChats.get()[KEY].hosted).toBeDefined()
+    expect($groupChats.get()[KEY].hosted?.limits).toBeUndefined()
+  })
+
   it('a refused rename is reported and leaves the dialog to the caller', async () => {
     script({ 'groups.rename': () => Promise.reject(new Error('taken')) })
     await syncCanonicalRoom(KEY, binding)
@@ -372,5 +419,38 @@ describe('creation', () => {
     })
     expect($canonicalGroupBindings.get()[key]).toEqual({ ...route, roomId: 'r2', roomName: 'Fresh' })
     expect($groupChats.get()[key]?.displayName).toBe('Fresh')
+  })
+  it('sets the caps New group chat asked for on a gateway that keeps them', async () => {
+    const calls = script(
+      { 'groups.state': () => ({ room: { ...ROOM, room_id: 'r2', name: 'Fresh' }, driver_status: {} }) },
+      LIMITS_FEATURES
+    )
+
+    await createCanonicalRoomWithSettings(route, 'Fresh', members, { handle: 'fresh', max_messages: 24, max_rounds: 6 })
+
+    expect(calls.filter(([method]) => method === 'groups.settings.set').map(([, params]) => params)).toEqual([
+      { patch: { handle: 'fresh', max_messages: 24, max_rounds: 6 }, profile: 'default', room_id: 'r2' }
+    ])
+    expect(host.notify).not.toHaveBeenCalled()
+  })
+
+  // An older gateway refuses a whole settings patch that names a key it does not know: the caps
+  // stay behind so the room still gets its handle, and a notice says they did.
+  it('still creates the room with its handle on an older gateway, leaving the caps behind with a notice', async () => {
+    const calls = script({
+      'groups.state': () => ({ room: { ...ROOM, room_id: 'r2', name: 'Fresh' }, driver_status: {} })
+    })
+
+    const key = await createCanonicalRoomWithSettings(route, 'Fresh', members, {
+      handle: 'fresh',
+      max_messages: 24,
+      max_rounds: 6
+    })
+
+    expect(key).toBe('canonical:local:default:r2')
+    expect(calls.filter(([method]) => method === 'groups.settings.set').map(([, params]) => params)).toEqual([
+      { patch: { handle: 'fresh' }, profile: 'default', room_id: 'r2' }
+    ])
+    expect(host.notify).toHaveBeenCalledWith({ kind: 'warning', message: 'limits-unsupported' })
   })
 })

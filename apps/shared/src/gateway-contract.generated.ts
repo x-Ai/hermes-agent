@@ -1691,6 +1691,7 @@ export interface RoomDriverStatus {
   member_activity?: RoomMemberActivity[]
   last_error?: string | null
   max_rounds?: number | null
+  max_messages?: number | null
   max_continues?: number | null
   routing_modes?: string[] | null
   peer_routes: PeerRouteStatus[]
@@ -3554,13 +3555,15 @@ export interface GroupsSettingsResult {
   settings: RoomSettings
   revision: number
 }
-/** ``gateway/hosted_room_settings.py`` shape: folders by member id / thread id, the room's folder, its ``@handle`` and whether stop directives are detected. */
+/** ``gateway/hosted_room_settings.py`` shape: folders by member id / thread id, the room's folder, its ``@handle``, whether stop directives are detected, and the room's own discussion caps (null: the owner's ``hosted_rooms.discussion``; ``driver_status`` reports the caps in force). */
 export interface RoomSettings {
   workspace?: string | null
   member_workspaces: Record<string, string>
   thread_workspaces: Record<string, string>
   handle?: string | null
   hold_detection: boolean
+  max_rounds?: number | null
+  max_messages?: number | null
 }
 export interface GroupsSettingsSetParams {
   profile?: string | null
@@ -3575,6 +3578,8 @@ export interface RoomSettingsPatch {
   thread_workspaces?: Record<string, string | null> | null
   handle?: string | null
   hold_detection?: boolean | null
+  max_rounds?: number | null
+  max_messages?: number | null
 }
 export interface GroupsMemberSessionsResult {
   room_id: string

@@ -1,11 +1,13 @@
 """Fork: per-room settings beside upstream's hosted rooms — defaults, patch merge, revision CAS, the
-working-directory ladder, validation and purge (``gateway/hosted_room_settings.py``)."""
+working-directory ladder, the room's own discussion caps, validation and purge
+(``gateway/hosted_room_settings.py``)."""
 
 from __future__ import annotations
 
 import pytest
 
 from gateway import hosted_room_settings as settings
+from gateway.hosted_room_discussion import DiscussionLimits
 
 
 @pytest.fixture
@@ -57,6 +59,12 @@ def test_a_stale_expected_revision_is_refused_with_the_stored_revision(db):
     ({"hold_detection": "yes"}, "invalid"),
     ({"member_workspaces": ["/a"]}, "invalid"),
     ({"member_workspaces": {"bad id!": "/a"}}, "invalid"),
+    ({"max_rounds": 0}, "invalid_limit"),
+    ({"max_rounds": settings.MAX_ROOM_ROUNDS + 1}, "invalid_limit"),
+    ({"max_messages": settings.MAX_ROOM_MESSAGES + 1}, "invalid_limit"),
+    ({"max_messages": True}, "invalid_limit"),
+    ({"max_messages": 2.5}, "invalid_limit"),
+    ({"max_rounds": "6"}, "invalid_limit"),
 ])
 def test_invalid_patches_are_refused_and_leave_nothing_behind(db, patch, reason):
     with pytest.raises(settings.RoomSettingsError) as info:
@@ -92,3 +100,25 @@ def test_purge_removes_only_the_named_rooms(db):
 def test_room_ids_follow_the_hosted_room_identifier_grammar(db):
     with pytest.raises(settings.RoomSettingsError):
         settings.read_settings(db, "../escape")
+
+
+def test_a_rooms_own_caps_override_the_configured_ones_and_null_returns_to_them(db):
+    configured = DiscussionLimits(max_rounds=4, max_messages=12)
+    assert settings.room_limits(db, "room-1", configured) == configured
+
+    settings.write_settings(db, "room-1", {"max_rounds": settings.MAX_ROOM_ROUNDS, "max_messages": 25})
+    assert settings.room_limits(db, "room-1", configured) == DiscussionLimits(
+        max_rounds=settings.MAX_ROOM_ROUNDS, max_messages=25)
+    assert settings.room_limits(db, "room-2", configured) == configured  # another room keeps the config
+
+    settings.write_settings(db, "room-1", {"max_rounds": None})
+    assert settings.room_limits(db, "room-1", configured) == DiscussionLimits(max_rounds=4, max_messages=25)
+
+
+def test_unreadable_settings_keep_the_configured_caps(tmp_path, caplog):
+    configured = DiscussionLimits(max_rounds=4, max_messages=12)
+    not_a_database = tmp_path / "room-file"
+    not_a_database.mkdir()
+    assert settings.room_limits(not_a_database, "room-1", configured) == configured
+    assert "keeps its configured caps" in caplog.text
+    assert settings.room_limits(None, "room-1", configured) == configured

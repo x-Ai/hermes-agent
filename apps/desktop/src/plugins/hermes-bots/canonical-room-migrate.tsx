@@ -22,6 +22,7 @@ import {
   uniqueGroupChatName,
   updateGroupChat
 } from './group-chat'
+import { durableGroupLimitFields, groupLimitsWirePatch } from './group-limits'
 import { groupMemberKey } from './group-membership'
 import { botsText, useBots } from './i18n'
 import type { GroupMember } from './types'
@@ -87,7 +88,9 @@ export async function hostRoomOnGateway(
       handle: room.handle || null,
       hold_detection: room.holdDetection !== false,
       member_workspaces: memberFolders(room, members),
-      workspace: room.workspace || null
+      workspace: room.workspace || null,
+      // The room's own caps move with it; a room at the defaults takes its gateway's.
+      ...groupLimitsWirePatch(durableGroupLimitFields(room))
     },
     deps.intent
   )

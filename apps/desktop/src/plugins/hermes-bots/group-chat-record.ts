@@ -1,5 +1,6 @@
 import { stickyGroupEngine } from './group-engine'
 import { durableGroupHandle } from './group-handle-sync'
+import { durableGroupLimitFields } from './group-limits'
 import { durableGroupWorkspaceFields } from './group-workspace-sync'
 import type { DurableGroupChat, GroupChat } from './types'
 
@@ -20,6 +21,8 @@ export function durableGroupChatRoom(room: GroupChat): DurableGroupChat {
     image: room.image || null,
     // Explicit @handle (group-handle.ts); null means "derived from the name".
     handle: durableGroupHandle(room),
+    // Discussion caps (group-limits.ts); absent at the default.
+    ...durableGroupLimitFields(room),
     // Working directories (group-workspace.ts): room, per member, per thread.
     ...durableGroupWorkspaceFields(room),
     rosterOrder: room.rosterOrder,
@@ -48,6 +51,7 @@ export function hydrateDurableGroupChatRoom(room: DurableGroupChat): DurableGrou
     engine: stickyGroupEngine(room).engine,
     image: typeof room.image === 'string' && room.image ? room.image : null,
     handle: durableGroupHandle(room),
+    ...durableGroupLimitFields(room),
     ...durableGroupWorkspaceFields(room),
     rosterOrder: Number.isFinite(room.rosterOrder) ? room.rosterOrder : undefined,
     pinned: Boolean(room.pinned),

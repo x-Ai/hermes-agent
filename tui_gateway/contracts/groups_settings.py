@@ -19,13 +19,16 @@ from .registry import event, method
 
 class RoomSettings(Result):
     """``gateway/hosted_room_settings.py`` shape: folders by member id / thread id, the room's folder,
-    its ``@handle`` and whether stop directives are detected."""
+    its ``@handle``, whether stop directives are detected, and the room's own discussion caps (null: the
+    owner's ``hosted_rooms.discussion``; ``driver_status`` reports the caps in force)."""
 
     workspace: str | None = None
     member_workspaces: dict[str, str]
     thread_workspaces: dict[str, str]
     handle: str | None = None
     hold_detection: bool
+    max_rounds: int | None = None
+    max_messages: int | None = None
 
 
 class GroupsSettingsResult(Result):
@@ -46,6 +49,9 @@ class RoomSettingsPatch(Params):
     thread_workspaces: dict[str, str | None] | None = None
     handle: str | None = None
     hold_detection: bool | None = None
+    #: 1..10 rounds and 1..60 member replies per discussion; null returns the room to the configured caps.
+    max_rounds: int | None = None
+    max_messages: int | None = None
 
 
 class GroupsSettingsSetParams(RoomParams):

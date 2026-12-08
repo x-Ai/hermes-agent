@@ -2983,6 +2983,15 @@ configuration. They apply to rooms served by the gateway and by the Desktop/TUI
 backend alike. Each server process reads them once at startup: restart every
 process sharing that room store after changing them.
 
+A room can also keep caps of its own. **Discussion limits** in Hermes Desktop's
+New group chat and Group settings write the room's `max_rounds` (1–10) and
+`max_messages` (1–60) into its room settings (`groups.settings.set`; a gateway that
+keeps them lists `room_limits` in `groups.capabilities`). They replace the keys above
+for that room only, from its next reply and without a restart, and `null` returns
+the room to them. The room's driver reports the caps in force
+(`groups.state` → `driver_status.max_rounds` / `max_messages`). A Desktop-driven room
+keeps the same two caps, in the same ranges, on its own record.
+
 These are ceilings, not targets or a guarantee of task completion. Discussions
 can settle early, and Stop and approval gates remain in effect. Reaching one pauses
 the discussion; **Continue** in the room (`groups.continue`) grants it one more

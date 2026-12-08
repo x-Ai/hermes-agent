@@ -254,6 +254,10 @@ export interface GroupChat {
    *  handle is derived from the room name. */
   handle?: null | string
   log: GroupMessage[]
+  /** The room's own discussion caps (`group-limits.ts`): member messages and rounds one user send may
+   *  run. Absent: the defaults. A hosted room's caps live on its gateway (`hosted.limits`). */
+  maxMessages?: number
+  maxRounds?: number
   members?: GroupMember[]
   /** Room working directory — a path on the room's own gateway host, so only
    *  members on the active connection inherit it (`group-workspace.ts`).

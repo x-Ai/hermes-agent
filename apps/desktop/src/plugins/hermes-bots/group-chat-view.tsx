@@ -77,6 +77,7 @@ import {
   setGroupChatHandle,
   setGroupChatHoldDetection,
   setGroupChatImage,
+  setGroupChatLimits,
   updateGroupChat
 } from './group-chat'
 import type { GroupChatRoom } from './group-chat'
@@ -91,6 +92,8 @@ import { sweepExternalGroupWrites } from './group-external-writes'
 import { checkGroupHandleInput, groupHandleFromName } from './group-handle'
 import { GroupHandleField } from './group-handle-field'
 import { GroupHoldStatus } from './group-hold-status'
+import { editableGroupLimits } from './group-limits'
+import { GroupLimitsFields, useGroupLimitsDraft } from './group-limits-field'
 import {
   botGroups,
   groupChatMemberBots,
@@ -418,6 +421,8 @@ function GroupChatSettingsDialog({
   const workspaceDraft = useGroupWorkspaceDraft(group, members || [], open)
   // A hosted room's purpose, notes and routing (canonical-room-context.tsx).
   const contextDraft = useHostedContextDraft(rooms[group], open)
+  // Discussion caps (group-limits-field.tsx); a hosted room offers them only where its gateway keeps them.
+  const limitsDraft = useGroupLimitsDraft(editableGroupLimits(rooms[group]), open)
   useEffect(() => {
     if (open) {
       setName(currentName)
@@ -498,6 +503,7 @@ function GroupChatSettingsDialog({
         context: contextDraft.edit,
         handle: handleCheck.handle,
         holdDetection,
+        limits: limitsDraft.changed(),
         memberWorkspaces: workspaceDraft.memberWorkspaces,
         members: members || [],
         name,
@@ -529,6 +535,7 @@ function GroupChatSettingsDialog({
       setGroupChatHandle(finalName, handleCheck.handle)
     }
 
+    setGroupChatLimits(finalName, limitsDraft.changed())
     workspaceDraft.apply(finalName)
 
     onClose()
@@ -584,6 +591,7 @@ function GroupChatSettingsDialog({
           label={b.group.holdDetection}
           onChange={setHoldDetection}
         />
+        <GroupLimitsFields draft={limitsDraft} />
         <GroupWorkspaceField onChange={workspaceDraft.setWorkspace} value={workspaceDraft.workspace} />
         {(members || []).length > 0 ? (
           <ul className="flex flex-col gap-2" data-testid="group-settings-members">
