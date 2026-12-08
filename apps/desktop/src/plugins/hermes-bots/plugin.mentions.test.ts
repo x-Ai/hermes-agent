@@ -205,12 +205,12 @@ beforeEach(() => {
 })
 
 describe('Bot Chat reset guard', () => {
-  it.each([
-    { connectionId: 'local', sourceScoped: true },
-    { connectionId: 'remote', remoteSource: true, sourceScoped: true },
-    {}
-  ])('compacts only the selected bot canonical chat: %j', async source => {
-    const { handler } = await contributions()
+  // Every spelling the Desktop dispatcher runs as its new-chat action: `/clear`
+  // is a local alias of `/new`, the command name is case-insensitive, and the
+  // action ignores an argument.
+  const NEW_CHAT_SPELLINGS = ['/new', '/reset', '/clear', '/New', '  /RESET  ', '/new later', '/clear\nstart over']
+
+  async function selectWriter(source: Partial<RosterRow>) {
     const { $lastRoster } = await import('./data')
     const { saveSelectedRosterBot } = await import('./bot-state')
 
@@ -226,11 +226,20 @@ describe('Bot Chat reset guard', () => {
       selected
     ])
     saveSelectedRosterBot(selected)
+  }
+
+  it.each([
+    { connectionId: 'local', sourceScoped: true },
+    { connectionId: 'remote', remoteSource: true, sourceScoped: true },
+    {}
+  ])('compacts only the selected bot canonical chat: %j', async source => {
+    const { handler } = await contributions()
+    await selectWriter(source)
 
     for (const stored of ['bot-root', 'bot-tip']) {
       live.stored = stored
 
-      for (const text of ['/new', '/reset']) {
+      for (const text of NEW_CHAT_SPELLINGS) {
         hostMock.notify.mockClear()
         expect(await handler({ text })).toEqual({ text: '/compact' })
         expect(hostMock.notify).toHaveBeenCalledOnce()
@@ -240,13 +249,26 @@ describe('Bot Chat reset guard', () => {
     for (const stored of ['scratch-chat', 'other-chat', null]) {
       live.stored = stored
 
-      for (const text of ['/new', '/reset']) {
+      for (const text of NEW_CHAT_SPELLINGS) {
         hostMock.notify.mockClear()
         const draft = { text }
         expect(await handler(draft)).toBe(draft)
         expect(hostMock.notify).not.toHaveBeenCalled()
       }
     }
+  })
+
+  it('passes other commands and prose through in the canonical chat', async () => {
+    const { handler } = await contributions()
+    await selectWriter({})
+    live.stored = 'bot-root'
+
+    for (const text of ['/newsletter', '/clear-cache', '/reset_password now', 'Explain /new']) {
+      const draft = { text }
+      expect(await handler(draft)).toBe(draft)
+    }
+
+    expect(hostMock.notify).not.toHaveBeenCalled()
   })
 })
 

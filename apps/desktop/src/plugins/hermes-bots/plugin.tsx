@@ -814,8 +814,11 @@ export default {
           // promises never happens. Reroute to /compact (same felt effect:
           // fresh working context, SAME conversation) and say so. Only
           // guards the canonical chat: Sessions-mode scratchpads on the
-          // same profile keep full /new freedom.
-          const slashNew = /^\/(new|reset)\s*$/.exec(text.trim())
+          // same profile keep full /new freedom. It must match every spelling
+          // the dispatcher runs as its new-chat action (desktop-slash-commands.ts:
+          // /reset and /clear are aliases of /new, the name is case-insensitive
+          // and an argument is ignored), or the one it misses forks the chat.
+          const slashNew = /^\/(?:new|reset|clear)(?:\s|$)/i.test(text.trim())
 
           if (slashNew) {
             const activeBot = $selectedBot.get()
