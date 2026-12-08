@@ -22,6 +22,9 @@ export interface GroupWorkspaceProjection {
   workspace: null | string
 }
 
+/** A mirrored room as the publish merge holds it: its folders and compact log. */
+type GroupWorkspaceSyncRoom = Partial<GroupWorkspaceProjection> & { log?: GroupMessage[] }
+
 function boundedPaths(
   all: Record<string, string> | null | undefined,
   limit: number,
@@ -53,6 +56,42 @@ export function groupWorkspaceProjection(
   return {
     workspace,
     ...(Object.keys(memberWorkspaces).length ? { memberWorkspaces } : {}),
+    ...(Object.keys(threadWorkspaces).length ? { threadWorkspaces } : {})
+  }
+}
+
+/** The folders the publish merge (`mergeGroupChatSyncSnapshots`) writes. The
+ *  room and member folders follow the picture's rule: the higher revision's, a
+ *  clear included; on a tie the local writer's when it has them, else the
+ *  remote's (a clear bumps the revision, so a tie's null is only a folder this
+ *  Desktop never learned); a winner that does not name a key (a mirror an older
+ *  build wrote) carries nothing for it. Thread folders union, as on the pull,
+ *  for the threads either log still carries (the winner's ahead): each is
+ *  written once, by the Desktop that started the thread. */
+export function pickGroupWorkspaceProjection(
+  local: GroupWorkspaceSyncRoom | null | undefined,
+  remote: GroupWorkspaceSyncRoom | null | undefined,
+  localRevision: number,
+  remoteRevision: number
+): Partial<GroupWorkspaceProjection> {
+  const localWins = (localHasValue: boolean) =>
+    localRevision > remoteRevision || (localRevision === remoteRevision && localHasValue)
+
+  const room = localWins(Boolean(local?.workspace)) ? local : remote
+  const members = localWins(Object.keys(local?.memberWorkspaces || {}).length > 0) ? local : remote
+  const [behind, ahead] = localRevision >= remoteRevision ? [remote, local] : [local, remote]
+  const logs = [...(local?.log || []), ...(remote?.log || [])]
+  const threads = new Set(logs.map(entry => String(entry?.thread || '')).filter(Boolean))
+
+  const threadWorkspaces = boundedPaths(
+    { ...behind?.threadWorkspaces, ...ahead?.threadWorkspaces },
+    threads.size,
+    key => threads.has(key)
+  )
+
+  return {
+    ...(Object.hasOwn(room ?? {}, 'workspace') ? { workspace: room?.workspace || null } : {}),
+    ...(Object.hasOwn(members ?? {}, 'memberWorkspaces') ? { memberWorkspaces: { ...members?.memberWorkspaces } } : {}),
     ...(Object.keys(threadWorkspaces).length ? { threadWorkspaces } : {})
   }
 }

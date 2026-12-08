@@ -17,7 +17,12 @@ import { isDuplicateGroupAppend } from './group-chat-append-guard'
 import { durableGroupChatRoom } from './group-chat-record'
 import { groupChatSyncEntryKey, groupChatSyncMemberKey } from './group-chat-sync-keys'
 import { gatewayGroupEngine, gatewayGroupIdentityConflicts, type GroupEngine, stickyGroupEngine } from './group-engine'
-import { durableGroupHandle, groupHandleProjection, mergeGroupHandleField } from './group-handle-sync'
+import {
+  durableGroupHandle,
+  groupHandleProjection,
+  mergeGroupHandleField,
+  pickGroupHandleProjection
+} from './group-handle-sync'
 import {
   assignGroupLimits,
   type GroupLimits,
@@ -32,7 +37,11 @@ import {
   retainGroupTraces
 } from './group-trace'
 import type { GroupTurnTrace } from './group-trace'
-import { groupWorkspaceProjection, mergeGroupWorkspaceFields } from './group-workspace-sync'
+import {
+  groupWorkspaceProjection,
+  mergeGroupWorkspaceFields,
+  pickGroupWorkspaceProjection
+} from './group-workspace-sync'
 import { groupMemberReferencesConnection, markOrphanedGroupMemberDescriptor } from './hygiene'
 import { botsText } from './i18n'
 import { botGatewayLabel, displayName, gatewayDisplayLabel } from './labels'
@@ -628,7 +637,10 @@ export function mergeGroupChatSyncSnapshots(
         ? {
             image
           }
-        : {})
+        : {}),
+      // Folders and @handle by the picture's rule (thread folders union).
+      ...pickGroupWorkspaceProjection(localRoom, remoteRoom, localRevision, remoteRevision),
+      ...pickGroupHandleProjection(localRoom, remoteRoom, localRevision, remoteRevision)
     }
   }
 

@@ -672,6 +672,55 @@ describe('gateway mirror', () => {
     expect(Object.keys(envelope.rooms as object)).toEqual([])
     expect((envelope.deleted as Record<string, number>)['name:Research']).toBeGreaterThan(0)
   })
+
+  // The worker publishes the MERGED snapshot, not this Desktop's projection:
+  // a field the publish merge drops never reaches another Desktop, however
+  // faithfully the projection carries it.
+  it("publishes a room's @handle and folders, and another Desktop's pull adopts them", async () => {
+    const desktop = await loadRoom()
+    const folders = await import('./group-workspace')
+    const research = { handle: 'research', name: 'research' }
+
+    desktop.chat.updateGroupChat('Crew', room => ({ ...room, members: [research], roomId: 'room-crew' }), {
+      sync: false
+    })
+    desktop.chat.appendGroupChatEntry('Crew', { kind: 'user', name: 'You' }, 'kickoff', 't1')
+    desktop.chat.setGroupChatHandle('Crew', 'crew')
+    folders.setGroupChatWorkspace('Crew', '/srv/crew')
+    folders.setGroupMemberWorkspace('Crew', research, '/srv/research')
+    desktop.chat.updateGroupChat('Crew', room => folders.withGroupThreadWorkspace(room, 't1', '/srv/crew/t1'))
+    await drain(() => desktop.gateway.rpcFor('profiles.configure').length < 1, 50)
+
+    const carried = {
+      handle: 'crew',
+      memberWorkspaces: { research: '/srv/research' },
+      threadWorkspaces: { t1: '/srv/crew/t1' },
+      workspace: '/srv/crew'
+    }
+
+    const mirror = published(desktop) as { rooms: Record<string, unknown> }
+
+    expect(mirror.rooms['id:room-crew']).toMatchObject(carried)
+
+    // A Desktop that knew the room before any of it was set.
+    const other = await loadRoom()
+
+    other.chat.$groupChats.set({
+      Crew: {
+        log: [{ at: 1, from: { kind: 'user', name: 'You' }, id: 'k1', text: 'kickoff', thread: 't1' }],
+        members: [research],
+        roomId: 'room-crew',
+        sessions: {},
+        syncRevision: 0,
+        watermarks: {}
+      }
+    } as unknown as Record<string, GroupChat>)
+    other.gateway.uiMeta['hermes-bots-groups'] = mirror
+    other.gateway.uiMetaRevisions['hermes-bots-groups'] = 1
+
+    expect(await other.chat.pullGroupChatServerState('')).toBe(true)
+    expect(other.chat.$groupChats.get().Crew).toMatchObject(carried)
+  })
 })
 
 describe('snapshot merge', () => {
@@ -786,6 +835,136 @@ describe('snapshot merge', () => {
 
     expect(loserRetry.rooms['name:Shared'].log.map(entry => entry.id).sort()).toEqual(['writer-a:1', 'writer-b:1'])
     expect(loserRetry.rooms['name:Shared'].revision).toBe(2)
+  })
+
+  // The picture's rule (pickGroupHandleProjection, pickGroupWorkspaceProjection).
+  describe("a room's @handle and folders", () => {
+    const crew = (fields: Record<string, unknown>) => ({
+      log: [{ at: 1, from: { kind: 'user' as const, name: 'You' }, id: 'c1', text: 'kickoff', thread: 't1' }],
+      ...fields
+    })
+
+    const set = {
+      handle: 'crew',
+      memberWorkspaces: { research: '/srv/research' },
+      threadWorkspaces: { t1: '/srv/crew/t1' },
+      workspace: '/srv/crew'
+    }
+
+    it('follow the higher revision, a clear included', async () => {
+      const { chat } = await loadRoom()
+
+      // This Desktop's write outranks the mirror: its clears travel, and its
+      // member folders replace the mirror's.
+      const cleared = chat.mergeGroupChatSyncSnapshots(
+        { rooms: { Crew: crew({ ...set, revision: 4 }) }, version: 2 },
+        {
+          rooms: {
+            Crew: crew({ handle: null, memberWorkspaces: { builder: '/srv/builder' }, revision: 4, workspace: null })
+          },
+          version: 2
+        },
+        { changedRooms: ['Crew'], writeRevision: 5 }
+      ).rooms['name:Crew']
+
+      expect(cleared).toMatchObject({ handle: null, revision: 5, workspace: null })
+      expect(cleared.memberWorkspaces).toEqual({ builder: '/srv/builder' })
+
+      // A newer mirror outranks this Desktop's older values.
+      const newer = chat.mergeGroupChatSyncSnapshots(
+        { rooms: { Crew: crew({ ...set, revision: 6 }) }, version: 2 },
+        {
+          rooms: {
+            Crew: crew({
+              handle: 'old',
+              memberWorkspaces: { research: '/srv/old' },
+              revision: 5,
+              workspace: '/srv/old'
+            })
+          },
+          version: 2
+        }
+      ).rooms['name:Crew']
+
+      expect(newer).toMatchObject({ handle: 'crew', workspace: '/srv/crew' })
+      expect(newer.memberWorkspaces).toEqual(set.memberWorkspaces)
+
+      // A newer mirror an older build wrote names none of them, so it carries
+      // none, and the pull leaves every Desktop's own alone.
+      const legacy = chat.mergeGroupChatSyncSnapshots(
+        { rooms: { Crew: crew({ revision: 7 }) }, version: 2 },
+        { rooms: { Crew: crew({ ...set, revision: 6 }) }, version: 2 }
+      ).rooms['name:Crew']
+
+      expect(legacy).not.toHaveProperty('handle')
+      expect(legacy).not.toHaveProperty('workspace')
+      expect(legacy).not.toHaveProperty('memberWorkspaces')
+    })
+
+    it("on a revision tie keep the local writer's when it has them, else the remote's", async () => {
+      const { chat } = await loadRoom()
+
+      const theirs = crew({
+        handle: 'theirs',
+        memberWorkspaces: { research: '/srv/theirs' },
+        revision: 4,
+        workspace: '/srv/theirs'
+      })
+
+      const mine = chat.mergeGroupChatSyncSnapshots(
+        { rooms: { Crew: theirs }, version: 2 },
+        { rooms: { Crew: crew({ handle: 'mine', revision: 4, workspace: '/srv/mine' }) }, version: 2 }
+      ).rooms['name:Crew']
+
+      // No member folders here, so the mirror's stay.
+      expect(mine).toMatchObject({ handle: 'mine', workspace: '/srv/mine' })
+      expect(mine.memberWorkspaces).toEqual({ research: '/srv/theirs' })
+
+      // An unset value on a tie is one this Desktop never learned (its own
+      // clear would outrank the mirror), so it blanks nothing...
+      const unset = chat.mergeGroupChatSyncSnapshots(
+        { rooms: { Crew: theirs }, version: 2 },
+        { rooms: { Crew: crew({ handle: null, revision: 4, workspace: null }) }, version: 2 }
+      ).rooms['name:Crew']
+
+      expect(unset).toMatchObject({ handle: 'theirs', workspace: '/srv/theirs' })
+
+      // ...and adds no null to a mirror an older build wrote without the keys.
+      const legacy = chat.mergeGroupChatSyncSnapshots(
+        { rooms: { Crew: crew({ revision: 4 }) }, version: 2 },
+        { rooms: { Crew: crew({ handle: null, revision: 4, workspace: null }) }, version: 2 }
+      ).rooms['name:Crew']
+
+      expect(legacy).not.toHaveProperty('handle')
+      expect(legacy).not.toHaveProperty('workspace')
+    })
+
+    it('union thread folders across writers, for the threads the logs still carry', async () => {
+      const { chat } = await loadRoom()
+
+      const merged = chat.mergeGroupChatSyncSnapshots(
+        {
+          rooms: { Crew: crew({ revision: 4, threadWorkspaces: { gone: '/srv/gone', t1: '/srv/crew/t1' } }) },
+          version: 2
+        },
+        {
+          rooms: {
+            Crew: crew({
+              log: [{ at: 2, from: { kind: 'user' as const, name: 'You' }, id: 'c2', text: 'next', thread: 't2' }],
+              revision: 4,
+              threadWorkspaces: { t2: '/srv/crew/t2' }
+            })
+          },
+          version: 2
+        },
+        { changedRooms: ['Crew'], writeRevision: 5 }
+      ).rooms['name:Crew']
+
+      // Each thread's folder is written once, by the Desktop that started the
+      // thread, so the newer writer lacking t1's is no clear; `gone` left both
+      // logs, and its folder goes with it.
+      expect(merged.threadWorkspaces).toEqual({ t1: '/srv/crew/t1', t2: '/srv/crew/t2' })
+    })
   })
 })
 

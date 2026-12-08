@@ -31,6 +31,26 @@ export function groupHandleProjection(room: GroupHandleField | null | undefined)
   return { handle: durableGroupHandle(room) }
 }
 
+/** The handle the publish merge (`mergeGroupChatSyncSnapshots`) writes, by the
+ *  picture's rule: the higher revision's, a clear included. On a tie the local
+ *  writer's wins when it has one, else the remote's: a clear bumps the
+ *  revision, so a tie's null is only a handle this Desktop never learned. A
+ *  winner that does not name the key (a mirror an older build wrote) carries
+ *  nothing. */
+export function pickGroupHandleProjection(
+  local: GroupHandleField | null | undefined,
+  remote: GroupHandleField | null | undefined,
+  localRevision: number,
+  remoteRevision: number
+): Partial<{ handle: null | string }> {
+  const localWins =
+    localRevision > remoteRevision || (localRevision === remoteRevision && durableGroupHandle(local) !== null)
+
+  const winner = localWins ? local : remote
+
+  return Object.hasOwn(winner ?? {}, 'handle') ? groupHandleProjection(winner) : {}
+}
+
 /** Fold a mirrored room's handle into the local record under the same
  *  `adoptRemote` verdict the picture and the folders use. */
 export function mergeGroupHandleField(
