@@ -27,6 +27,9 @@ const LISTED_KEYS: [string, string][] = [
   ["RETAINDB_API_KEY", "RetainDB API key for persistent memory"],
   ["BRV_API_KEY", "ByteRover API key"],
   ["OPENVIKING_ENDPOINT", "OpenViking server URL"],
+  ["SUDO_PASSWORD", "Sudo password for terminal commands requiring root access"],
+  ["HERMES_PREFILL_MESSAGES_FILE", "Path to JSON file with ephemeral prefill messages for few-shot priming"],
+  ["HERMES_EPHEMERAL_SYSTEM_PROMPT", "Ephemeral system prompt injected at API-call time (never persisted to sessions)"],
 ];
 
 describe("dashboard environment descriptions", () => {

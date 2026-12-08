@@ -230,7 +230,10 @@ const ZH_ENV_DESCRIPTIONS: Record<string, string> = {
   RETAINDB_BASE_URL: '自托管 RetainDB 实例的基础 URL（默认 https://api.retaindb.com）',
   BRV_API_KEY: 'ByteRover API 密钥（可选，用于云同步 — 默认本地优先）',
   OPENVIKING_API_KEY: 'OpenViking API 密钥（本地开发模式可留空）',
-  OPENVIKING_ENDPOINT: 'OpenViking 服务器 URL（默认 http://127.0.0.1:1933）'
+  OPENVIKING_ENDPOINT: 'OpenViking 服务器 URL（默认 http://127.0.0.1:1933）',
+  SUDO_PASSWORD: '需要 root 权限的终端命令所用的 sudo 密码；显式设为空字符串则直接尝试空密码，不再提示输入',
+  HERMES_PREFILL_MESSAGES_FILE: '临时预填充消息的 JSON 文件路径，用于少样本引导',
+  HERMES_EPHEMERAL_SYSTEM_PROMPT: '在 API 调用时注入的临时系统提示词（不会保存到会话中）'
 }
 
 /** Localize dashboard-only metadata while preserving the actual environment key and value. */
