@@ -12,6 +12,7 @@ import { isProviderWaitNotice } from '@/lib/provider-wait-localization'
 import { billingCtaLabel, clearBillingBlock, runBillingRecovery, setBillingBlock } from '@/store/billing-block'
 import { clearSettledClarifyRequest } from '@/store/clarify'
 import { setSessionCompacting } from '@/store/compaction'
+import { refreshBackgroundProcesses } from '@/store/composer-status'
 import { noteFreeTierTurnComplete } from '@/store/free-tier-sign-in'
 import { notify } from '@/store/notifications'
 import { continueReplyPause, endContinuedReplyPause, markReplyPaused } from '@/store/paused-replies'
@@ -23,6 +24,7 @@ import { refreshSupportedSessionControlAfterTurn } from '@/store/session-control
 import { $focusedStoredSessionId } from '@/store/session-focus'
 import { $sessionStates } from '@/store/session-states'
 import { lightDesktopMessagingCompletion } from '@/store/session-unread'
+import { noteTaskFinished } from '@/store/starter-ideas'
 import { pruneFinishedSessionSubagents } from '@/store/subagents'
 import { clearActiveSessionTodos } from '@/store/todos'
 import { isWatchWindow } from '@/store/windows'
@@ -93,10 +95,12 @@ function turnFailure(payload: GatewayEventPayload | undefined, finalText: string
     return undefined
   }
 
+  const error = coerceGatewayText(payload.error).trim() || finalText || 'Hermes reported an error'
+
   return {
-    error: coerceGatewayText(payload.error).trim() || finalText || 'Hermes reported an error',
+    error,
     partial: Boolean(payload.partial),
-    surface: parseErrorSurface(payload.error_surface)
+    surface: parseErrorSurface(payload.error_surface, error)
   }
 }
 
@@ -138,7 +142,6 @@ function lightOwnMessagingTurn(runtimeId: string, admissionId: string | undefine
   const storedId = $sessionStates.get()[runtimeId]?.storedSessionId ?? runtimeId
   lightDesktopMessagingCompletion(storedId, admissionId, storedId === $focusedStoredSessionId.get(), profile)
 }
-
 
 /** A child watch window receives relayed thinking callbacks as reasoning deltas: a complete
  *  provider notice stays ephemeral (the wait line) instead of appending consecutive status
@@ -487,6 +490,11 @@ export function handleMessageStreamEvent(ctx: GatewayEventContext): boolean {
 
     if (payload?.status === 'complete') {
       noteFreeTierTurnComplete()
+
+      // A task finished in this chat (an answer, not an error or a stop): the starter ideas count it.
+      if (finalText.trim()) {
+        noteTaskFinished($sessionStates.get()[sessionId]?.storedSessionId ?? sessionId)
+      }
     }
 
     // Structured billing wall forwarded by the gateway (out of credits /
@@ -529,6 +537,7 @@ export function handleMessageStreamEvent(ctx: GatewayEventContext): boolean {
     // Refresh only the structured-control sessions already proven capable.
     // Initial hydration owns the unknown capability probe.
     void refreshSupportedSessionControlAfterTurn(sessionId)
+    void refreshBackgroundProcesses(sessionId)
 
     return true
   }

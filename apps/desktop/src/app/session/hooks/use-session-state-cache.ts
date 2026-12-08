@@ -7,6 +7,7 @@ import { preserveLocalAssistantErrors, reconcileLocalAssistantTimeline } from '@
 import { createClientSessionState } from '@/lib/chat-runtime'
 import { migrateInFlightTurnJournal, persistInFlightTurnState } from '@/lib/inflight-turn-journal'
 import { setMutableRef } from '@/lib/mutable-ref'
+import { $currentReasoningEfforts, setCurrentReasoningEfforts } from '@/store/composer-route-efforts'
 import { adoptPendingRuntimeTabs, rekeyPreviewTabsSession } from '@/store/preview'
 import {
   $activeSessionId,
@@ -15,7 +16,6 @@ import {
   $currentPersonality,
   $currentProvider,
   $currentReasoningEffort,
-  $currentReasoningEfforts,
   $currentReasoningEffortWire,
   $currentServiceTier,
   $messages,
@@ -26,7 +26,6 @@ import {
   setCurrentPersonality,
   setCurrentProviderTransient,
   setCurrentReasoningEffort,
-  setCurrentReasoningEfforts,
   setCurrentReasoningEffortWire,
   setCurrentServiceTier,
   setSessionStartedAt,
@@ -238,7 +237,7 @@ export function useSessionStateCache({
           runtimeIdByStoredSessionIdRef.current.delete(state.storedSessionId)
         }
 
-        releaseSessionTranscript(runtimeId)
+        releaseSessionTranscript(runtimeId, state)
       }
     })
   }
@@ -251,7 +250,7 @@ export function useSessionStateCache({
   // flush below tell a same-session refresh from a thread switch.
   const viewSessionIdRef = useRef<string | null>(null)
 
-  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
     setMutableRef(busyRef, busy)
   }, [busy, busyRef])

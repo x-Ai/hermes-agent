@@ -16,7 +16,8 @@ import { ChatSidebar } from './index'
 
 // The sessions sidebar, read in Chinese, across every profile and grouped by profile. `default` is
 // Hermes' reserved profile name, a stable value rather than copy: every group header that names it
-// must read in the UI language, as the profile groups under a gateway section already do.
+// reads the brand name Hermes (untranslated in every locale, never the slug) with the rest of the
+// header in the UI language, as the profile groups under a gateway section already do.
 
 const noop = () => {}
 
@@ -81,7 +82,7 @@ afterEach(() => {
   $connectionsRegistry.set(null)
 })
 
-it('names the default profile in the UI language on messaging platform groups, mixed or not', () => {
+it('names the default profile Hermes in a UI-language header on messaging platform groups, mixed or not', () => {
   // A remote base: This device is a secondary, so its rows carry `local` and the NAS pool's are bare.
   $connectionsRegistry.set({
     connections: [
@@ -102,16 +103,16 @@ it('names the default profile in the UI language on messaging platform groups, m
 
   const root = mountInChinese()
 
-  expect(groupHeader(root, messagingGroup('telegram', 'local'))).toBe('本设备 · 默认')
-  expect(groupHeader(root, messagingGroup('telegram', null))).toBe('默认')
-  expect(groupHeader(root, messagingGroup('discord', null))).toBe('默认')
+  expect(groupHeader(root, messagingGroup('telegram', 'local'))).toBe('本设备 · Hermes')
+  expect(groupHeader(root, messagingGroup('telegram', null))).toBe('Hermes')
+  expect(groupHeader(root, messagingGroup('discord', null))).toBe('Hermes')
 })
 
-it('names the default profile in the UI language on a recents group no gateway section holds', () => {
+it('names the default profile Hermes on a recents group no gateway section holds', () => {
   // No registry names a gateway, so bare rows' groups sit at the top level.
   $sessions.set([chat('desk chat')])
 
   const root = mountInChinese()
 
-  expect(groupHeader(root, JSON.stringify([null, 'default']))).toBe('默认')
+  expect(groupHeader(root, JSON.stringify([null, 'default']))).toBe('Hermes')
 })

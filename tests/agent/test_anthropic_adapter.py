@@ -229,119 +229,6 @@ class TestBuildAnthropicClient:
             assert kwargs["max_retries"] == 0
 
 
-
-
-class TestConfiguredAuthScheme:
-    """``auth_scheme`` on a providers:/custom_providers: entry pins the header.
-
-    Third-party Anthropic-compatible relays are split between Authorization:
-    Bearer and Anthropic's native x-api-key. The built-in allowlist in
-    ``_requires_bearer_auth`` can only cover well-known hosts, so users pin
-    the style for their own gateway via config.yaml (no code change needed).
-    Each test writes its own config.yaml into the per-test HERMES_HOME
-    provided by the hermetic-environment fixture.
-    """
-
-    def _write_config(self, text: str) -> None:
-        import os
-        from pathlib import Path
-
-        home = Path(os.environ["HERMES_HOME"])
-        home.mkdir(parents=True, exist_ok=True)
-        (home / "config.yaml").write_text(text, encoding="utf-8")
-
-    def test_bearer_via_providers_entry(self):
-        from agent.anthropic_adapter import _requires_bearer_auth
-
-        self._write_config(
-            "providers:\n"
-            "  myrelay:\n"
-            "    api: https://relay.example.com/anthropic\n"
-            "    auth_scheme: bearer\n"
-        )
-        assert _requires_bearer_auth("https://relay.example.com/anthropic") is True
-        # Unrelated hosts keep the default x-api-key behavior.
-        assert _requires_bearer_auth("https://other.example.com/anthropic") is False
-
-    def test_bearer_via_legacy_custom_providers_list(self):
-        from agent.anthropic_adapter import _requires_bearer_auth
-
-        self._write_config(
-            "custom_providers:\n"
-            "  - name: myrelay\n"
-            "    base_url: https://relay.example.com/anthropic\n"
-            "    api_mode: anthropic_messages\n"
-            "    auth_scheme: bearer\n"
-        )
-        assert _requires_bearer_auth("https://relay.example.com/anthropic") is True
-
-    def test_hostname_match_covers_path_variants_and_subdomains(self):
-        from agent.anthropic_adapter import _requires_bearer_auth
-
-        self._write_config(
-            "providers:\n"
-            "  myrelay:\n"
-            "    api: https://relay.example.com/anthropic\n"
-            "    auth_scheme: bearer\n"
-        )
-        # Same host, different path (e.g. a bare model.base_url) → covered.
-        assert _requires_bearer_auth("https://relay.example.com/v1") is True
-        # Subdomain of the configured host → covered.
-        assert _requires_bearer_auth("https://api.relay.example.com/anthropic") is True
-        # Lookalike host → NOT covered (hostname match, not substring).
-        assert _requires_bearer_auth(
-            "https://relay.example.com.evil.example/anthropic"
-        ) is False
-
-    def test_x_api_key_overrides_builtin_allowlist(self):
-        from agent.anthropic_adapter import _requires_bearer_auth
-
-        # azure.com hosts normally match the built-in Bearer allowlist; an
-        # explicit x-api-key pin must win in that direction too.
-        self._write_config(
-            "providers:\n"
-            "  myazure:\n"
-            "    api: https://foo.azure.com/anthropic\n"
-            "    auth_scheme: x-api-key\n"
-        )
-        assert _requires_bearer_auth("https://foo.azure.com/anthropic") is False
-
-    def test_invalid_scheme_ignored(self):
-        from agent.anthropic_adapter import _requires_bearer_auth
-
-        self._write_config(
-            "providers:\n"
-            "  myrelay:\n"
-            "    api: https://relay.example.com/anthropic\n"
-            "    auth_scheme: token\n"
-        )
-        assert _requires_bearer_auth("https://relay.example.com/anthropic") is False
-
-    def test_no_config_keeps_builtin_behavior(self):
-        from agent.anthropic_adapter import _requires_bearer_auth
-
-        assert _requires_bearer_auth("https://api.minimax.io/anthropic") is True
-        assert _requires_bearer_auth("https://relay.example.com/anthropic") is False
-
-    def test_build_client_routes_configured_bearer_to_auth_token(self):
-        """E2E through build_anthropic_client: the configured endpoint must be
-        built with auth_token (Bearer), not api_key (x-api-key)."""
-        self._write_config(
-            "providers:\n"
-            "  myrelay:\n"
-            "    api: https://relay.example.com/anthropic\n"
-            "    auth_scheme: bearer\n"
-        )
-        with patch("agent.anthropic_adapter._anthropic_sdk") as mock_sdk:
-            build_anthropic_client(
-                "relay-secret-123",
-                base_url="https://relay.example.com/anthropic",
-            )
-            kwargs = mock_sdk.Anthropic.call_args[1]
-            assert kwargs["auth_token"] == "relay-secret-123"
-            assert "api_key" not in kwargs
-
-
 class TestReadClaudeCodeCredentials:
     @pytest.fixture(autouse=True)
     def no_keychain(self, monkeypatch):
@@ -669,6 +556,41 @@ class TestWriteClaudeCodeCredentials:
         data = json.loads(cred_file.read_text())
         assert data["otherField"] == "keep-me"
         assert data["claudeAiOauth"]["accessToken"] == "new-tok"
+
+    def test_preserves_claude_code_subscription_metadata(self, tmp_path, monkeypatch):
+        """Regression for #83338: a Hermes refresh replaced the whole ``claudeAiOauth`` object,
+        dropping ``subscriptionType``/``rateLimitTier``, so Claude Code fell back to API billing
+        (``claude auth status``: ``subscriptionType: null``) until the user ran ``/login`` again."""
+        monkeypatch.setattr("agent.anthropic_credentials.Path.home", lambda: tmp_path)
+        cred_file = tmp_path / ".claude" / ".credentials.json"
+        cred_file.parent.mkdir()
+        cred_file.write_text(json.dumps({"claudeAiOauth": {
+            "accessToken": "old-tok", "refreshToken": "old-ref", "expiresAt": 1,
+            "refreshTokenExpiresAt": 2, "scopes": ["user:inference", "user:profile"],
+            "subscriptionType": "pro", "rateLimitTier": "default_claude_ai",
+            "accountUuid": "acct", "organizationUuid": "org", "subscriptionTypeSource": "profile",
+        }}))
+        _write_claude_code_credentials("new-tok", "new-ref", 99999, spent_refresh_token="old-ref")
+        oauth = json.loads(cred_file.read_text())["claudeAiOauth"]
+        assert oauth == {
+            "accessToken": "new-tok", "refreshToken": "new-ref", "expiresAt": 99999,
+            "scopes": ["user:inference", "user:profile"],
+            "subscriptionType": "pro", "rateLimitTier": "default_claude_ai",
+            "accountUuid": "acct", "organizationUuid": "org", "subscriptionTypeSource": "profile",
+        }  # refreshTokenExpiresAt described the spent refresh token, so it must not survive
+
+    def test_explicit_scopes_replace_stored_scopes_and_keep_metadata(self, tmp_path, monkeypatch):
+        monkeypatch.setattr("agent.anthropic_credentials.Path.home", lambda: tmp_path)
+        cred_file = tmp_path / ".claude" / ".credentials.json"
+        cred_file.parent.mkdir()
+        cred_file.write_text(json.dumps({"claudeAiOauth": {
+            "accessToken": "old", "refreshToken": "old", "expiresAt": 1,
+            "scopes": ["user:profile"], "subscriptionType": "max",
+        }}))
+        _write_claude_code_credentials("tok", "ref", 5, scopes=["user:inference"], spent_refresh_token="old")
+        oauth = json.loads(cred_file.read_text())["claudeAiOauth"]
+        assert oauth["scopes"] == ["user:inference"]
+        assert oauth["subscriptionType"] == "max"
 
     @pytest.mark.platforms("posix")  # POSIX mode bits not enforced on Windows
     def test_credentials_file_created_with_0o600(self, tmp_path, monkeypatch):

@@ -1,18 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
-import { KeyRound, Package, Power, Server, Trash2, X, Zap } from "lucide-react";
+import { KeyRound, Plus, Power, Server, Trash2, X, Zap } from "lucide-react";
 import { Badge } from "@nous-research/ui/ui/components/badge";
 import { Button } from "@nous-research/ui/ui/components/button";
 import { Select, SelectOption } from "@nous-research/ui/ui/components/select";
 import { Spinner } from "@nous-research/ui/ui/components/spinner";
 import { H2 } from "@nous-research/ui/ui/components/typography/h2";
 import { api } from "@/lib/api";
-import type {
-  McpCatalogDiagnostic,
-  McpCatalogEntry,
-  McpHttpAuth,
-  McpServer,
-  McpTestResult
-} from "@/lib/api";
+import type { McpHttpAuth, McpServer, McpTestResult } from "@/lib/api";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { useToast } from "@nous-research/ui/hooks/use-toast";
 import { useConfirmDelete } from "@nous-research/ui/hooks/use-confirm-delete";
@@ -28,12 +22,7 @@ import { completeMcpDashboardOAuth } from "@/lib/mcp-dashboard-oauth";
 import { errorMessage } from "@/lib/api-error";
 import { useI18n } from "@/i18n";
 import { getDashboardCopy } from "@/i18n/dashboard";
-import { localizeEnvDescription } from "@/i18n/env-metadata";
-import { localizeMcpSetup, localizeMcpTestError } from "@/i18n/mcp-metadata";
-
-function isHttpUrl(value: string): boolean {
-  return /^https?:\/\//i.test(value.trim());
-}
+import { localizeMcpTestError } from "@/i18n/mcp-metadata";
 
 function truncateText(value: string, maxLength: number): string {
   return value.length > maxLength ? value.slice(0, maxLength) + "..." : value;
@@ -49,8 +38,6 @@ export default function McpPage() {
   const { locale, t } = useI18n();
   const copy = getDashboardCopy(t).mcp;
   const [servers, setServers] = useState<McpServer[]>([]);
-  const [catalog, setCatalog] = useState<McpCatalogEntry[]>([]);
-  const [diagnostics, setDiagnostics] = useState<McpCatalogDiagnostic[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast, showToast } = useToast();
   const { setEnd } = usePageHeader();
@@ -84,16 +71,6 @@ export default function McpPage() {
   const [togglingName, setTogglingName] = useState<string | null>(null);
   const [restartNote, setRestartNote] = useState<string | null>(null);
 
-  // Catalog install modal state
-  const [installEntry, setInstallEntry] = useState<McpCatalogEntry | null>(null);
-  const [installEnv, setInstallEnv] = useState<Record<string, string>>({});
-  const [installingName, setInstallingName] = useState<string | null>(null);
-  const closeInstallModal = useCallback(() => setInstallEntry(null), []);
-  const installModalRef = useModalBehavior({
-    open: installEntry !== null,
-    onClose: closeInstallModal
-  });
-
   const loadServers = useCallback(() => {
     return api
       .getMcpServers()
@@ -101,19 +78,9 @@ export default function McpPage() {
       .catch((e) => showToast(copy.loadServersFailed.replace("{error}", errorMessage(e)), "error"));
   }, [copy.loadServersFailed, showToast]);
 
-  const loadCatalog = useCallback(() => {
-    return api
-      .getMcpCatalog()
-      .then(res => {
-        setCatalog(res.entries);
-        setDiagnostics(res.diagnostics);
-      })
-      .catch((e) => showToast(copy.loadCatalogFailed.replace("{error}", errorMessage(e)), "error"));
-  }, [copy.loadCatalogFailed, showToast]);
-
   useEffect(() => {
-    Promise.all([loadServers(), loadCatalog()]).finally(() => setLoading(false));
-  }, [loadServers, loadCatalog]);
+    loadServers().finally(() => setLoading(false));
+  }, [loadServers]);
 
   const handleCreate = async () => {
     let body;
@@ -235,64 +202,6 @@ export default function McpPage() {
     )
   });
 
-  // ── Catalog install ──────────────────────────────────────────────────
-  const runInstall = useCallback(
-    async (entry: McpCatalogEntry, envMap: Record<string, string>) => {
-      setInstallingName(entry.name);
-      try {
-        const res = await api.installMcpCatalogEntry(entry.name, envMap, true);
-        if (res.background) {
-          showToast(copy.installingBackground, "success");
-        } else {
-          showToast(`${copy.installed}: “${truncateText(entry.name, 30)}”`, "success");
-        }
-        setInstallEntry(null);
-        setInstallEnv({});
-        await Promise.all([loadServers(), loadCatalog()]);
-      } catch (e) {
-        showToast(copy.installFailed.replace("{error}", errorMessage(e)), "error");
-      } finally {
-        setInstallingName(null);
-      }
-    },
-    [copy.installFailed, copy.installed, copy.installingBackground, loadServers, loadCatalog, showToast]
-  );
-
-  const handleInstallClick = (entry: McpCatalogEntry) => {
-    if (entry.required_env.length > 0) {
-      const initial: Record<string, string> = {};
-      entry.required_env.forEach(item => {
-        initial[item.name] = "";
-      });
-      setInstallEnv(initial);
-      setInstallEntry(entry);
-    } else {
-      void runInstall(entry, {});
-    }
-  };
-
-  const handleInstallSubmit = () => {
-    if (!installEntry) return;
-    const missing = installEntry.required_env.filter(
-      item => item.required && !(installEnv[item.name] ?? "").trim()
-    );
-    if (missing.length > 0) {
-      showToast(
-        copy.required.replace(
-          "{name}",
-          localizeEnvDescription(missing[0].name, missing[0].prompt, locale),
-        ),
-        "error",
-      );
-      return;
-    }
-    const envMap: Record<string, string> = {};
-    Object.entries(installEnv).forEach(([k, v]) => {
-      if (v.trim()) envMap[k] = v.trim();
-    });
-    void runInstall(installEntry, envMap);
-  };
-
   // Put "Add Server" button in page header
   useLayoutEffect(() => {
     setEnd(
@@ -312,11 +221,6 @@ export default function McpPage() {
       </div>
     );
   }
-
-  const diagnosticsByName: Record<string, McpCatalogDiagnostic[]> = {};
-  diagnostics.forEach(d => {
-    (diagnosticsByName[d.name] ??= []).push(d);
-  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -492,80 +396,6 @@ export default function McpPage() {
         </div>
       )}
 
-      {/* Catalog install modal (required env vars) */}
-      {installEntry && (
-        <div
-          ref={installModalRef}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-background/85 p-4"
-          onClick={e => e.target === e.currentTarget && setInstallEntry(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="install-mcp-title"
-        >
-          <div
-            className={cn(
-              themedBody,
-              "relative w-full max-w-lg border border-border bg-card shadow-2xl flex flex-col"
-            )}
-          >
-            <Button
-              ghost
-              size="icon"
-              onClick={() => setInstallEntry(null)}
-              className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"
-              aria-label={t.common.close}
-            >
-              <X />
-            </Button>
-
-            <header className="p-5 pb-3 border-b border-border">
-              <h2
-                id="install-mcp-title"
-                className="font-mondwest text-display text-base tracking-wider"
-              >
-                {copy.installTitle.replace("{name}", installEntry.name)}
-              </h2>
-            </header>
-
-            <div className="p-5 grid gap-4">
-              <p className="text-xs text-muted-foreground">{copy.installHint}</p>
-              {installEntry.required_env.map(item => (
-                <div className="grid gap-2" key={item.name}>
-                  <Label htmlFor={`install-env-${item.name}`}>
-                    {localizeEnvDescription(item.name, item.prompt, locale)}
-                    {item.required ? " *" : ""}
-                  </Label>
-                  <Input
-                    id={`install-env-${item.name}`}
-                    type="password"
-                    placeholder={item.name}
-                    value={installEnv[item.name] ?? ""}
-                    onChange={e =>
-                      setInstallEnv(prev => ({
-                        ...prev,
-                        [item.name]: e.target.value
-                      }))
-                    }
-                  />
-                </div>
-              ))}
-
-              <div className="flex justify-end">
-                <Button
-                  className="uppercase"
-                  size="sm"
-                  onClick={handleInstallSubmit}
-                  disabled={installingName === installEntry.name}
-                  prefix={installingName === installEntry.name ? <Spinner /> : undefined}
-                >
-                  {installingName === installEntry.name ? copy.installing : copy.install}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* ── Your MCP servers ── */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -577,20 +407,16 @@ export default function McpPage() {
 
         {restartNote && <p className="text-xs text-warning">{restartNote}</p>}
 
-      {servers.length === 0 && (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-3 py-8 text-center text-sm text-muted-foreground">
-              <p>{copy.emptyServers} {copy.catalogHint}</p>
+        {servers.length === 0 && (
+          <Card>
+            <CardContent className="flex flex-col items-center gap-3 py-8 text-center text-sm text-muted-foreground">
+              <p>{copy.emptyServers}</p>
               <Button
                 size="sm"
-                onClick={() =>
-                  document
-                    .getElementById("mcp-catalog")
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" })
-                }
-                prefix={<Package className="h-3.5 w-3.5" />}
+                onClick={() => setCreateModalOpen(true)}
+                prefix={<Plus className="h-3.5 w-3.5" />}
               >
-                {copy.catalog.replace("{count}", String(catalog.length))}
+                {copy.addServer}
               </Button>
             </CardContent>
           </Card>
@@ -699,144 +525,6 @@ export default function McpPage() {
                   >
                     <Trash2 />
                   </Button>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-
-      {/* ── Catalog ── */}
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <H2 variant="sm" className="flex items-center gap-2 text-muted-foreground">
-            <Package className="h-4 w-4" />
-            <span id="mcp-catalog">{copy.catalog.replace("{count}", String(catalog.length))}</span>
-          </H2>
-        </div>
-
-        <p className="text-xs text-muted-foreground">{copy.catalogHint}</p>
-
-        {catalog.length === 0 && (
-          <Card>
-            <CardContent className="py-8 text-center text-sm text-muted-foreground">
-              {copy.emptyCatalog}
-            </CardContent>
-          </Card>
-        )}
-
-        {catalog.map(entry => {
-          const entryDiags = diagnosticsByName[entry.name] ?? [];
-          const isInstalling = installingName === entry.name;
-
-          return (
-            <Card key={entry.name}>
-              <CardContent className="flex items-start gap-4 py-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <span className="font-medium text-sm truncate">{entry.name}</span>
-                    <Badge tone={TRANSPORT_TONE[entry.transport] ?? "secondary"}>
-                      {entry.transport}
-                    </Badge>
-                    <Badge tone="outline">
-                      {copy.authPrefix} {entry.auth_type}
-                    </Badge>
-                    {isHttpUrl(entry.source) ? (
-                      <a
-                        href={entry.source}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-primary underline underline-offset-2 hover:opacity-80"
-                      >
-                        {copy.source} ↗
-                      </a>
-                    ) : (
-                      entry.source && <Badge tone="outline">{entry.source}</Badge>
-                    )}
-                    {entry.installed && <Badge tone="success">{copy.installed}</Badge>}
-                    {entry.installed && !entry.enabled && (
-                      <Badge tone="outline">{copy.disabled}</Badge>
-                    )}
-                  </div>
-                  {entry.description && (
-                    <p className="text-xs text-muted-foreground">{entry.description}</p>
-                  )}
-                  {/* Connection detail: what the agent actually talks to. */}
-                  {entry.transport === "http" && entry.url && (
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      <span className="font-medium">{copy.endpoint}</span>{" "}
-                      <code className="font-mono">{entry.url}</code>
-                    </p>
-                  )}
-                  {entry.transport === "stdio" && entry.command && (
-                    <p className="mt-1 text-xs text-muted-foreground break-all">
-                      <span className="font-medium">{copy.runs}</span>{" "}
-                      <code className="font-mono">{[entry.command, ...entry.args].join(" ")}</code>
-                    </p>
-                  )}
-                  {/* Git bootstrap — surfaced so users see what gets cloned/run
-                      before they install (matches the docs trust model). */}
-                  {entry.install_url && (
-                    <p className="mt-1 text-xs text-muted-foreground break-all">
-                      <span className="font-medium">{copy.installsFrom}</span>{" "}
-                      {isHttpUrl(entry.install_url) ? (
-                        <a
-                          href={entry.install_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-primary underline underline-offset-2 hover:opacity-80"
-                        >
-                          {entry.install_url}
-                        </a>
-                      ) : (
-                        <code className="font-mono">{entry.install_url}</code>
-                      )}
-                      {entry.install_ref && <span> @ {entry.install_ref}</span>}
-                    </p>
-                  )}
-                  {entry.bootstrap.length > 0 && (
-                    <details className="mt-1 text-xs text-muted-foreground">
-                      <summary className="cursor-pointer select-none">
-                        {copy.bootstrapCommands.replace("{count}", String(entry.bootstrap.length))}
-                      </summary>
-                      <ul className="mt-1 ml-3 list-disc space-y-0.5">
-                        {entry.bootstrap.map((cmd, i) => (
-                          <li key={`${entry.name}-bs-${i}`} className="break-all">
-                            <code className="font-mono">{cmd}</code>
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
-                  {entry.post_install && (
-                    <details className="mt-1 text-xs text-muted-foreground">
-                      <summary className="cursor-pointer select-none">{copy.setupNotes}</summary>
-                      <p className="mt-1 whitespace-pre-wrap">
-                        {localizeMcpSetup(entry.name, entry.post_install, locale)}
-                      </p>
-                    </details>
-                  )}
-                  {entryDiags.map((d, i) => (
-                    <p key={`${entry.name}-diag-${i}`} className="text-xs text-warning mt-1">
-                      {d.message}
-                    </p>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-1 shrink-0">
-                  {entry.installed ? (
-                    <Badge tone="success">{copy.installed}</Badge>
-                  ) : (
-                    <Button
-                      className="uppercase"
-                      size="sm"
-                      onClick={() => handleInstallClick(entry)}
-                      disabled={isInstalling}
-                      prefix={isInstalling ? <Spinner /> : undefined}
-                    >
-                      {isInstalling ? copy.installing : copy.install}
-                    </Button>
-                  )}
                 </div>
               </CardContent>
             </Card>

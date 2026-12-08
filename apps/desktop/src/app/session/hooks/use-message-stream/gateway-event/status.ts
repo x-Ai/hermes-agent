@@ -5,13 +5,14 @@ import { runtimeTranslations, translateNow } from '@/i18n'
 import { localizeApiErrorMessage } from '@/lib/api-error-messages'
 import { textPart } from '@/lib/chat-messages'
 import { coerceGatewayText } from '@/lib/chat-runtime'
-import type { ErrorSurface } from '@/lib/error-surface'
+import { type ErrorSurface, parseErrorSurface } from '@/lib/error-surface'
 import { errorCardText } from '@/lib/error-surface-copy'
 import {
   isProviderSetupErrorCode,
   isProviderSetupErrorMessage,
   localizeProviderErrorMessage
 } from '@/lib/provider-setup-errors'
+import { markReviewArrival } from '@/lib/review-entrance'
 import {
   type AgentNoticePayload,
   clearAgentNotice,
@@ -102,8 +103,25 @@ function toastGatewayError(
   })
 }
 
+function recoverGatewayErrorSurface(rawSurface: unknown, errorMessage: string): ErrorSurface | null {
+  return (
+    parseErrorSurface(rawSurface, errorMessage) ??
+    (isSessionNotOwnedError(new Error(errorMessage))
+      ? { code: 'SESSION_NOT_OWNED', layer: 'gateway', retryable: false }
+      : isDiskFullErrorMessage(errorMessage)
+        ? { code: 'disk_full', layer: 'disk', retryable: false }
+        : null)
+  )
+}
+
 /** status.update / review.summary / notification.show / notification.clear /
  *  error — the status-and-notice tail of the dispatcher. */
+function markLiveReviewArrival(id: string, replayed?: boolean): void {
+  if (!replayed) {
+    markReviewArrival(id)
+  }
+}
+
 export function handleStatusEvent(ctx: GatewayEventContext): boolean {
   const { deps, event, payload, sessionId, isActiveEvent, occurredAt } = ctx
 
@@ -264,13 +282,18 @@ export function handleStatusEvent(ctx: GatewayEventContext): boolean {
       .replace(/^[^\p{L}\p{N}]+/u, '')
 
     if (text && sessionId) {
+      const id = `review-summary-${Date.now()}`
+
+      // Only this live arrival earns the row's one-shot entrance (HADESK-590);
+      // reconnect replays, remounts, chat switches and reloads render it settled.
+      markLiveReviewArrival(id, event.replayed)
       flushQueuedDeltas(sessionId)
       updateSessionState(sessionId, state => ({
         ...state,
         messages: [
           ...state.messages,
           {
-            id: `review-summary-${Date.now()}`,
+            id,
             role: 'system',
             parts: [textPart(`review:${text}`, occurredAt)],
             timestamp: occurredAt
@@ -371,11 +394,9 @@ export function handleStatusEvent(ctx: GatewayEventContext): boolean {
     // as a classified turn: a live-owner refusal (SESSION_NOT_OWNED, #106217)
     // is deterministic — Retry hits the same wall, only a new chat helps —
     // and disk-full is a machine problem, not a provider one.
-    const surface: ErrorSurface | null = isSessionNotOwnedError(new Error(rawErrorMessage))
-      ? { code: 'SESSION_NOT_OWNED', layer: 'gateway', retryable: false }
-      : isDiskFullErrorMessage(rawErrorMessage)
-        ? { code: 'disk_full', layer: 'disk', retryable: false }
-        : null
+    // Classify from the gateway's own text: errorMessage is already localized and would miss the
+    // English refusal patterns the recovery matches.
+    const surface: ErrorSurface | null = recoverGatewayErrorSurface(payload?.error_surface, rawErrorMessage)
 
     // When a code was recovered, the glossed card sentence explains it better
     // than the raw refusal. When none was, the server's own text IS the plain
@@ -412,7 +433,8 @@ export function handleStatusEvent(ctx: GatewayEventContext): boolean {
     if (looksLikeProviderSetup) {
       requestDesktopOnboarding(errorMessage)
     } else {
-      toastGatewayError(errorMessage, surface, toastMessage, isActiveEvent)    }
+      toastGatewayError(errorMessage, surface, toastMessage, isActiveEvent)
+    }
 
     if (sessionId) {
       flushQueuedDeltas(sessionId)

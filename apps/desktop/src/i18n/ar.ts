@@ -13,15 +13,53 @@ import { arConnectorsPage } from './ar_connectors_page'
 import { arDiagnostics } from './ar_diagnostics'
 import { arFirstRun } from './ar_first_run'
 import { arInbox } from './ar_inbox'
+import { arPortalUi } from './ar_portal_ui'
 import { arRuntime } from './ar_runtime'
 import { arSettings } from './ar_settings'
 import { defineLocale, type TranslationOverrides } from './define-locale'
+import { portalComposerCopy } from './portal-composer-copy'
+import { simplifiedAgentsCopy } from './simplified-agents'
 
 export const arOverrides = {
+  githubPrLink: {
+    stateMerged: 'مدموج',
+    stateOpen: 'مفتوح',
+    stateDraft: 'مسودة',
+    stateClosed: 'مغلق',
+    branch: 'الفرع',
+    privateRepo: 'مستودع خاص'
+  },
+  linearIssueLink: {
+    stateTriage: 'الفرز',
+    stateBacklog: 'قائمة الانتظار',
+    stateUnstarted: 'للتنفيذ',
+    stateStarted: 'قيد التنفيذ',
+    stateCompleted: 'مكتمل',
+    stateCanceled: 'ملغى',
+    priorityUrgent: 'عاجل',
+    priorityHigh: 'عالية',
+    priorityMedium: 'متوسطة',
+    priorityLow: 'منخفضة',
+    priority: 'الأولوية',
+    assignee: 'المكلّف',
+    labels: 'التصنيفات'
+  },
+  simplifiedAgents: simplifiedAgentsCopy['ar'],
+  chatAgentChip: {
+    hideAgentName: 'إخفاء اسم الوكيل',
+    showAgentName: 'إظهار اسم الوكيل'
+  },
   connectors: arConnectors.connectors,
   connectorsPage: arConnectorsPage,
   appTour: arAppTour,
-  catalog: arCatalog,
+  catalog: {
+    ...arCatalog,
+    searchCategories: 'البحث في الفئات',
+    noCategoryMatches: (query: string) => `لا توجد فئات تطابق «${query}».`,
+    clearSearch: 'مسح البحث',
+    showAllCategories: (count: number) => `عرض الكل (${count})`,
+    relevance: 'الصلة'
+  },
   sharedMetrics: arCommon.sharedMetrics,
   inbox: arInbox,
   sandbox: {
@@ -46,12 +84,14 @@ export const arOverrides = {
   promptNotices: arBoot.promptNotices,
   keepAwakeOffer: arBoot.keepAwakeOffer,
   connectorOffer: arBoot.connectorOffer,
+  freePlanLimit: arCommon.freePlanLimit,
   titlebar: arChrome.titlebar,
   keybinds: arChrome.keybinds,
   paletteCommands: arChrome.paletteCommands,
   timelineEvents: arChat.timelineEvents,
   runtimeErrors: arRuntime.runtimeErrors,
   sharedProviders: arRuntime.sharedProviders,
+  portalUi: arPortalUi,
   findInPage: arChrome.findInPage,
   language: arSettings.language,
   quickEntry: arChat.quickEntry,
@@ -71,6 +111,7 @@ export const arOverrides = {
   artifactPreview: arArtifacts.artifactPreview,
   sidebar: arChrome.sidebar,
   composer: {
+    ...portalComposerCopy.ar,
     ...arChat.composer,
     redirect: 'إعادة توجيه التشغيل الحالي',
     queueLostNote: 'فُقد الدور أثناء إعادة التشغيل',
@@ -98,7 +139,41 @@ export const arOverrides = {
   desktop: arChat.desktop,
   errors: arDiagnostics.errors,
   tips: arChat.tips,
-  ui: arCommon.ui
+  ui: arCommon.ui,
+  pageDescriptions: {
+    library: 'الصور والملفات والروابط التي أنشأها وكلاؤك أو حفظوها، في مكان واحد.',
+    agent: 'ما يستطيع هذا الوكيل فعله، وما يعرفه، ومتى يعمل من تلقاء نفسه.',
+    providers: 'خدمات الذكاء الاصطناعي التي تعمل عليها وكلاؤك. سجّل الدخول بحساب أو أضف مفتاحًا.',
+    toolsKeys: 'مفاتيح تتيح لوكلائك استخدام أدوات خارجية، مثل البحث على الويب أو الصوت.',
+    mainModel: 'النموذج الذي تبدأ به المحادثات الجديدة، ومدى عمق تفكيره.',
+    behavior: 'كيف يتحدث إليك وكلاؤك وما يعرضونه في المحادثة.',
+    projectsDiscovery: 'حيث يعمل وكلاؤك على هذا الكمبيوتر، والمجلدات التي يفحصها Hermes بحثًا عن المشاريع.'
+  },
+  gatewayAutostart: {
+    sectionTitle: 'بدء التشغيل',
+    title: 'تشغيل Hermes في الخلفية عند تسجيل الدخول',
+    tooltip:
+      'تعمل الإجراءات الروتينية واتصالات الهاتف دون فتح التطبيق. إذا كان هذا الخيار متوقفًا، فافتح Hermes بعد تسجيل الدخول لاستخدامها.',
+    changeLater: 'يمكنك تغيير ذلك في أي وقت من الإعدادات ← البوابة.',
+    infoLabel: 'حول تشغيل Hermes في الخلفية',
+    status: {
+      updating: 'جارٍ التحديث…',
+      activeLaunchd: 'نشط · LaunchAgent في macOS',
+      activeSystemd: 'نشط · خدمة مستخدم systemd',
+      activeWindows: 'نشط · بدء التشغيل عند تسجيل الدخول في Windows',
+      activeGeneric: 'نشط · خدمة تسجيل الدخول مثبّتة'
+    },
+    applyFailed: 'تعذّر تفعيل التشغيل في الخلفية. يمكنك تغيير ذلك لاحقًا من الإعدادات.',
+    loadFailed: 'تعذّرت قراءة إعداد التشغيل في الخلفية',
+    saveFailed: 'تعذّر تغيير إعداد التشغيل في الخلفية',
+    unavailable: {
+      managed: 'تُدير إعدادات نظامك هذا الخيار، لذا لا يستطيع Hermes تغييره من هنا.',
+      aliasUnavailable:
+        'فعّل الاسم المستعار لتنفيذ تطبيق Hermes من إعدادات Windows ← التطبيقات ← إعدادات التطبيقات المتقدمة ← الأسماء المستعارة لتنفيذ التطبيقات، ثم حاول مجددًا.',
+      container: 'غير متاح عندما يعمل Hermes داخل حاوية.',
+      unsupported: 'لا يستطيع هذا الحاسوب تشغيل Hermes في الخلفية عند تسجيل الدخول.'
+    }
+  }
 } satisfies TranslationOverrides
 
 export const ar = defineLocale(arOverrides)

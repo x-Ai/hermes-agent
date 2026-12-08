@@ -8,6 +8,8 @@ export const jaBackupTransfer: BackupTransferTranslations = {
   backupTitle: 'このエージェントをバックアップ',
   backupHelp:
     'すべてを 1 つのファイルにまとめます：すべてのプロファイル、設定、メモリ、スキル、スケジュール、チャット履歴、キー。外部に公開しないでください。',
+  unavailableHere:
+    'このエージェントでは使用できません。設定はマシン上の設定ファイルではなくリモート構成に保存されており、バックアップと転送はそのファイルをコピーするためです。',
   backup: 'バックアップ',
   backupRunning: 'バックアップしています…',
   backupSaved: '保存しました。',
@@ -47,6 +49,8 @@ export const jaBackupTransfer: BackupTransferTranslations = {
   doneHelp: agent => `${agent} はこのエージェントになりました。`,
   botsOff: (bots, agent) =>
     `${bots} は ${agent} 上でオフの状態で移行されました。準備ができたら、メッセージングページで切り替えてください：こちらはオフ、あちらはオン。`,
+  routinesPaused: (count, agent) =>
+    `${count} 件のスケジュール済みジョブは ${agent} 上で一時停止の状態で移行されたため、それぞれ引き続きこちらでのみ実行されます。準備ができたら、スケジュール済みジョブページで移してください：こちらで一時停止、あちらで再開。`,
   gatewayDown: agent =>
     `ファイルは届きましたが、${agent} が再起動しなかったため、ボットとスケジュール済みジョブは動いていません。Hermes Cloud ポータルから再起動するか、そのエージェント上で \`hermes gateway start\` を実行してください。`,
   undo: '元に戻す',

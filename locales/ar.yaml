@@ -59,7 +59,9 @@ approval:
     no_reviewer:
       bypass: "الموافقات متجاوَزة (--yolo أو /yolo أو approvals.mode: off)"
       absent: "لا يوجد إنسان حاضر لمراجعته"
+      preconfirmed: "أكّده Hermes مسبقًا دون أن يراجعه إنسان"
     user_deny: "BLOCKED: يطابق هذا الأمر قاعدة الرفض المعرّفة من المستخدم '{pattern}' (approvals.deny في config.yaml). لا يمكن تنفيذه عبر الوكيل — ولا حتى مع --yolo أو /yolo أو approvals.mode=off. لا تعِد المحاولة ولا تعِد صياغة هذا الأمر؛ فقد منعه المستخدم صراحةً."
+    user_deny_parser_limit: "BLOCKED: هذا الأمر متداخل بعمق شديد أو كبير جدًا بحيث لا يمكن فحصه بالكامل وفق قواعد approvals.deny، لذا لا يمكن تنفيذه عبر الوكيل — ولا حتى مع --yolo أو /yolo أو approvals.mode=off. لا تُعِد المحاولة ولا تُعِد صياغته: شغّل أوامر أصغر وأبسط."
     sudo_stdin: "BLOCKED: {description}. لا تمرّر كلمات المرور إلى 'sudo -S' عبر الأنبوب — فهذا مسار لهجمات القوة الغاشمة. اضبط SUDO_PASSWORD في ملف .env إذا كان الوكيل يحتاج إلى sudo بلا كلمة مرور، أو شغّل أمر sudo يدويًا في طرفيتك الخاصة."
     smart_denied: "BLOCKED بواسطة الموافقة الذكية: {description}. قُيِّم الأمر على أنه خطير فعلاً. لا تعِد المحاولة.{breaker}"
     breaker: " قاطع الدائرة: حظر مراجع الأمان {count} أمرًا متتاليًا. توقّف عن تجربة أشكال مختلفة لهذه العملية. أبلغ المستخدم بالعملية المحظورة واطلب منه إما تشغيلها يدويًا أو استخدام /approve."
@@ -71,12 +73,15 @@ approval:
     fork_denied: "BLOCKED: يحتاج هذا إلى موافقة المستخدم ({description})، لكن المهمة الخلفية لا تستطيع سؤال المستخدم. لا تُعِد المحاولة؛ ابحث عن نهج لا يحتاج إلى موافقة."
     plugin_deny: "BLOCKED: {subject} لكن {clause}. قاعدة الإضافة '{rule_key}' تحجز هذا الإجراء لقرار بشري، لذا يبقى الحظر قائمًا. لا تُعِد المحاولة عبر طريق آخر؛ اسأل المستخدم عن كيفية المتابعة عندما يكون متاحًا."
     flagged_subject: "تم وضع علامة على الأمر بوصفه خطيرًا ({description})"
+    remote_write_subject: "يكتب الأمر إلى مستودع بعيد ({description})"
     approval_required_subject: "الموافقة مطلوبة ({description})"
     tool_subject: "تتطلّب الأداة '{tool}' موافقة ({description})"
     advice_command: "ابحث عن نهج بديل يتجنّب هذا الأمر."
     advice_action: "ابحث عن نهج بديل يتجنّب هذا الإجراء."
+    advice_remote_write: "لا تُعِد المحاولة بطريقة أخرى؛ اترك الدمج أو الدفع للمستخدم وأبلغ أنه بانتظاره."
     noun_dangerous_commands: "الأوامر الخطيرة"
     noun_flagged_actions: "الإجراءات الموسومة"
+    noun_remote_writes: "الكتابة إلى المستودعات البعيدة"
     reason_timeout: "انتهت مهلته دون رد من المستخدم"
     reason_denied: "رفضه المستخدم"
     reason_withdrawn: "سُحبت الموافقة عليه قبل أن يجيب المستخدم ({cause})"
@@ -87,12 +92,22 @@ approval:
       single_query_clause: "وضع الاستعلام المفرد (-q) يعمل دون وجود مستخدم يمكنه الموافقة"
       single_query_scope: "في وضع الاستعلام المفرد"
       single_query_trust: "تشغيل الاستعلام المفرد هذا موثوقًا به عمدًا"
+      hermes_launched_single_query_clause: "بدأ تشغيلَ الاستعلام المفرد هذا (-q) دورٌ من Hermes، لا مستخدم حاضر يمكنه الموافقة"
+      hermes_launched_single_query_scope: "في وضع الاستعلام المفرد"
+      hermes_launched_single_query_trust: "تشغيل الاستعلام المفرد هذا موثوقًا به عمدًا"
       cron_clause: "مهام cron تعمل دون وجود مستخدم يمكنه الموافقة"
       cron_scope: "في مهام cron"
       cron_trust: "ملف تعريف cron هذا موثوقًا به عمدًا"
       unattended_clause: "هذه الجلسة تعمل على منصة غير مراقبة ({platform}) دون وجود مستخدم يمكنه الموافقة"
       unattended_scope: "على المنصات غير المراقبة"
       unattended_trust: "جلسات هذا السطح موثوقًا بها عمدًا"
+      unattended_turn_clause: "بدأ هذا الدورَ {starter}، لا مستخدم حاضر يمكنه الموافقة"
+      unattended_turn_scope: "في الأدوار غير المراقبة"
+      unattended_turn_trust: "الأدوار التي يبدأها Hermes على ملف التعريف هذا موثوقًا بها عمدًا"
+      starter:
+        kanban_wake: "إشعار من Kanban"
+        process_notification: "إشعار عملية في الخلفية"
+        delegation_result: "نتيجة تفويض في الخلفية"
     command:
       notify_failed: "BLOCKED: تعذّر إرسال طلب الموافقة إلى المستخدم. لا تعِد المحاولة."
       gateway_refused: "BLOCKED: الأمر {reason}.{reason_addendum} لم يوافق المستخدم على هذا الإجراء. لا تعِد محاولة هذا الأمر، ولا تعِد صياغته، ولا تحاول الوصول إلى النتيجة نفسها بأمر مختلف. أوقف سير العمل الحالي وانتظر رد المستخدم قبل اتخاذ أي إجراء إضافي مدمّر أو لا رجعة فيه.{timeout_addendum}{breaker}"
@@ -360,7 +375,7 @@ gateway:
     level_disabled: "none (مُعطّل)"
     scope_session: "تجاوز الجلسة"
     scope_global: "الإعدادات العامة"
-    status: "🧠 **إعدادات التفكير**\n\n**الجهد:** `{level}`\n**النطاق:** {scope}\n**العرض:** {display}\n\n_الاستخدام:_ `/reasoning <none|minimal|low|medium|high|xhigh|max|ultra|reset|show|hide> [--global]`"
+    status: "🧠 **إعدادات التفكير**\n\n**الجهد:** `{level}`\n**النطاق:** {scope}\n**العرض:** {display}\n\n_الاستخدام:_ `/reasoning <{levels}|reset|show|hide> [--global]`"
     display_on: "مُفعّل ✓"
     display_off: "مُعطّل"
     display_set_on: "🧠 ✓ عرض التفكير: **مُفعّل**\nسيُعرض تفكير النموذج قبل كل رد على **{platform}**."
@@ -700,6 +715,8 @@ gateway:
   yolo:
     disabled: "⚠️ وضع YOLO **مُعطّل** لهذه الجلسة — ستتطلّب الأوامر الخطيرة موافقة."
     enabled: "⚡ وضع YOLO **مُفعّل** لهذه الجلسة — كل الأوامر مُوافق عليها تلقائيًا. استخدمه بحذر."
+    admin_only: "يمكن لمسؤولي البوابة فقط تشغيل وضع YOLO."
+    shared_refused: "لا يمكن تشغيل وضع YOLO في محادثة أو سلسلة مشتركة — سيرثه الأعضاء الآخرون. استخدم رسالة مباشرة."
   shared:
     fallback_model_suffix: " — بديل عن `{primary}`"
     session_db_unavailable: "قاعدة بيانات الجلسات غير متاحة."
@@ -806,6 +823,7 @@ gateway:
     no_credentials: "⚠️ تعذّر الاتصال بخدمة نموذج الذكاء الاصطناعي، لذا لم تُعالج هذه الرسالة. استخدم /login لتسجيل الدخول مجددًا، أو /model لاختيار نموذج آخر. إن استمرّ الفشل، شغّل `hermes doctor` على المضيف."
     cron_session_read_only: "⚠️ هذه المحادثة تابعة لمهمة مجدولة ولا تشغّل سوى تلك المهمة، لذا لم تُنفَّذ رسالتك. ابدأ محادثة جديدة لإرسالها."
     workspace_unavailable: "⚠️ لم يعد مجلد عمل هذه المحادثة موجوداً ({path})، لذا لم تُنفَّذ رسالتك. أعد إنشاء المجلد، أو انقل المحادثة إلى مجلد آخر (`/worktree new` في واجهة سطر الأوامر، أو «Move to project» في تطبيق سطح المكتب)، ثم أرسل رسالتك مجدداً."
+    workspace_recreated: "⚠️ لم تعد شجرة العمل (worktree) لهذه المحادثة موجودة، لذا أنشأ Hermes واحدة جديدة في {path}. التغييرات غير المُثبَّتة من الشجرة القديمة ليست فيها."
     launch_credentials_unavailable: "⚠️ لم تعد هذه المحادثة قادرة على استخدام مفتاح API الذي بدأت به{detail}، لذلك لا يمكن تشغيل أي شيء فيها. المحادثة المفتوحة لا تنتقل أبدًا إلى مفتاح مختلف من تلقاء نفسها، لذا سيفشل /retry بالطريقة نفسها. استخدم /new لبدء محادثة جديدة بمفتاحك الحالي."
   skills:
     disabled: "مهارة **{name}** مثبّتة لكنها معطّلة.\nفعّلها بـ: `hermes skills config`"
@@ -1721,6 +1739,8 @@ slash:
     description: "تشغيل التنظيف التلقائي للجلسات القديمة أو إيقافه"
   tools:
     description: "إدارة الأدوات: /tools [list|disable|enable] [name...]"
+  mcp:
+    description: "إدارة خوادم MCP وأدواتها تفاعليًا"
   toolsets:
     description: "سرد مجموعات الأدوات المتاحة"
   skills:
@@ -2811,10 +2831,10 @@ cli:
       full_state_clamped: "مقتصر على 10 أسطر"
       effort_line: "جهد الاستدلال:  {level}"
       display_line: "عرض الاستدلال: {display} ({full})"
-      usage: "الاستخدام: /reasoning <none|minimal|low|medium|high|xhigh|max|ultra|show|hide|full|clamp> [--global]"
+      usage: "الاستخدام: /reasoning <{levels}|show|hide|full|clamp> [--global]"
       display_saved: "✓ عرض الاستدلال: {headline} (حُفظ)"
       display_off_note: "ملاحظة: عرض الاستدلال معطّل — شغّل /reasoning show لرؤيته."
-      valid_levels: "المستويات الصالحة: none, minimal, low, medium, high, xhigh, max, ultra"
+      valid_levels: "المستويات الصالحة: {levels}"
       valid_display: "العرض:      show, hide"
       valid_scope: "النطاق:       على مستوى الجلسة افتراضيًا، --global للحفظ الدائم"
       effort_set: "✓ تم ضبط جهد الاستدلال على '{effort}' {scope}"
@@ -3485,6 +3505,9 @@ cli:
     open_bot_no_home_channel: "⚠ يردّ هذا البوت على أي شخص وليست له قناة رئيسية. قبل فتحه للعملاء، راجع"
   fallback_check:
     none_configured: "لا يوجد مزوّد احتياطي مُعدّ. أضف واحدًا باستخدام: hermes fallback add"
+    dropped_header_one: "عدد الإدخالات المتجاهَلة في الإعدادات: {count} (المعلَنة: {declared}، القابلة للاستخدام: {usable}):"
+    dropped_header: "عدد الإدخالات المتجاهَلة في الإعدادات: {count} (المعلَنة: {declared}، القابلة للاستخدام: {usable}):"
+    dropped_rule: "يجب أن يكون كل إدخال تعيينًا يحتوي على المفتاحين 'provider' و'model' غير الفارغين؛ ويجب إعادة كتابة الإدخال النصي في صورة تعيين كهذا."
     static_only: "فحص ثابت فقط (لم يُرسَل أي طلب استدلال). استخدم --live لإرسال طلب واحد بالحد الأدنى لكل إدخال."
     col_provider_model: "المزوّد / النموذج"
     col_config: "الإعداد"
@@ -3862,9 +3885,9 @@ tips:
   t181: "أصبح Camofox (Firefox مضاد للكشف) إضافة الآن: hermes plugins install camofox."
   t182: "يشغّل browser_exec عدة خطوات متصفح في استدعاء Python واحد — التنقل والاستخراج والنقر معًا."
   t183: "يحدد browser.dialog_policy طريقة التعامل مع مربعات الحوار الأصلية في الصفحة: must_respond (يرد الوكيل عبر browser_dialog) أو auto_dismiss أو auto_accept."
-  t184: "يفتح hermes mcp منتقيًا تفاعليًا لخوادم MCP المعتمدة من Nous يمكنك تثبيتها بضغطة مفتاح واحدة."
-  t185: "يعرض hermes mcp catalog خوادم MCP المعتمدة من Nous والمرفقة مع المستودع."
-  t186: "يثبّت hermes mcp install <name> مدخلًا من الفهرس، ويطلب بيانات الاعتماد، ويتيح لك اختيار الأدوات المفعّلة منه."
+  t184: "يربط hermes mcp add <name> --url <url> --auth oauth خادم MCP بعيدًا ويسجّل دخولك عبر OAuth."
+  t185: "يفتح hermes mcp configure <name> قائمة تحقق لتختار أي أدوات الخادم يراها الوكيل."
+  t186: "يتصل hermes mcp test <name> بخادم MCP مُعدّ ويعرض أدواته, فحص سريع بعد إضافة خادم."
   t187: "تُضبط خوادم MCP في config.yaml — مع دعم وسيلتي النقل stdio وHTTP."
   t188: "تصفية الأدوات لكل خادم: tools.include يسمح بأدوات محددة، وtools.exclude يحظرها."
   t189: "تولّد خوادم MCP مجموعات أدوات تلقائيًا وقت التشغيل — ويمكن لـ hermes tools تبديلها لكل منصة."
@@ -4160,6 +4183,9 @@ tui_gateway:
       provider_policy_blocked:
         title: "رفض مزوّد النموذج هذا الطلب (سياسة الحساب)"
         hint: "بدّل النموذج عبر /model."
+      data_policy_denied:
+        title: "قد يتدرّب هذا النموذج على بياناتك، وهذه المحادثة تحتوي على نتيجة من تطبيق متصل"
+        hint: "بدّل إلى نموذج لا يتدرّب على بياناتك عبر /model، أو ابدأ محادثة جديدة عبر /new."
       guardrail_blocked:
         title: "حظر حاجز الحماية من حقن التعليمات لدى مزوّد النموذج هذا الطلب (ليست المشكلة في مفتاحك)"
         hint: "غيّر حاجز الحماية إلى Redact أو Flag في إعدادات المزوّد، أو بدّل النموذج عبر /model."
@@ -4390,7 +4416,7 @@ tui_gateway:
     server_not_found: "الخادم '{name}' غير موجود"
     server_plugin_owned: "الخادم '{name}' توفّره الإضافة '{plugin}' ولا يمكن تعديله"
     server_exists: "الخادم '{name}' موجود بالفعل"
-    unknown_catalog_entry: "إدخال كتالوج MCP أو إعداد مسبق غير معروف: {preset}"
+    unknown_catalog_entry: "إعداد MCP مسبق غير معروف: {preset}؛ مرّر config.url أو config.command"
     config_shape: "يجب أن تحدد الإعدادات 'url' (http) أو 'command' (stdio)، أو 'preset' صالحًا"
     server_rejected: "رُفض الخادم '{name}': إعداد أمر/وسائط مشبوه"
     malformed_config: "إعداد خادم مشوّه"
@@ -4733,6 +4759,7 @@ core:
     gave_up: "⏳ تخلّت الاستعادة التلقائية بعد {total} دورات — الموفّر لا يزال غير متاح."
   reasoning_recovery:
     effort_rejected: "⚠️  يرفض {model} جهد التفكير {effort} — يُستخدم الإعداد الافتراضي للمسار حتى يتغير المسار، جارٍ إعادة المحاولة..."
+    effort_clamped: "⚠️  يرفض {model} جهد التفكير {effort} — يُستخدم {clamped} (يقبل {levels})، جارٍ إعادة المحاولة..."
     floor_required: "⚠️  لا يستطيع {model} تعطيل التفكير — يُستخدم effort={effort} حتى يتغير المسار، جارٍ إعادة المحاولة..."
     disable_rejected: "⚠️  يرفض {model} تعطيل التفكير — يُستخدم الإعداد الافتراضي للمسار حتى يتغير المسار، جارٍ إعادة المحاولة..."
     replay_stripped: "⚠️  رفض الموفّر إعادة إرسال التفكير المشفّر — أُزيلت عناصر قديمة ({items}) من {messages} رسالة، جارٍ إعادة المحاولة..."
@@ -4768,6 +4795,9 @@ vault:
   browser_profile_source: "الملف الشخصي للمتصفح — {browser}"
 
 shared:
+  # A named profile with no model.provider (hermes_cli/auth.py no_provider_message): selection is
+  # per profile by design, logins are shared; the line names the profile and its config.yaml.
+  no_provider_for_profile: "لم يُضبط مزوّد نموذج للملف الشخصي '{profile}'. اختيار المزوّد يتم لكل ملف شخصي على حدة: شغّل `hermes -p {profile} model` أو اضبط model.provider في {config_path}."
   # /undo's line naming the files the undone turns changed (agent/checkpoints/undo_hint.py).
   undo_rollback:
     list: "↶ الملفات التي تغيّرت في الأدوار التي تم التراجع عنها: {files}. شغّل /rollback لعرض نقاط الحفظ واستعادة إحداها."

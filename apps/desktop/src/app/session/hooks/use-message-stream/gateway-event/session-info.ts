@@ -6,6 +6,8 @@ import { modelOptionsQueryKey } from '@/lib/model-options'
 import { reconcileApprovalModeForProfile } from '@/store/approval-mode'
 import { clearSettledClarifyRequest } from '@/store/clarify'
 import { reconcileSessionCompacting } from '@/store/compaction'
+import { setCurrentReasoningEfforts } from '@/store/composer-route-efforts'
+import { refreshBackgroundProcesses } from '@/store/composer-status'
 import { requestDesktopOnboardingForCredentialWarning } from '@/store/onboarding'
 import { pendingSnapshotFence, reconcilePendingSubmissions } from '@/store/pending-submissions'
 import { followActiveSessionCwd } from '@/store/projects'
@@ -25,7 +27,6 @@ import {
   setCurrentFastMode,
   setCurrentPersonality,
   setCurrentReasoningEffort,
-  setCurrentReasoningEfforts,
   setCurrentReasoningEffortWire,
   setCurrentServiceTier,
   setCurrentUsage,
@@ -163,7 +164,8 @@ function reconcileSessionInfoPendingSubmissions(ctx: GatewayEventContext): void 
     reconcilePendingSubmissions(
       storedId,
       (payload as Record<string, unknown>)?.pending_submissions,
-      pendingSnapshotFence(event.replay_epoch, event.seq)
+      pendingSnapshotFence(event.replay_epoch, event.seq),
+      (payload as Record<string, unknown>)?.queue_held
     )
   }
 }
@@ -778,6 +780,7 @@ export function handleSessionInfoEvent(ctx: GatewayEventContext): boolean {
         // heartbeat — so it costs one coalesced refresh per ended turn,
         // not one per tick.
         scheduleSessionsRefresh()
+        void refreshBackgroundProcesses(sessionId)
 
         // The transcript catch-up IS scoped, and skipped when a streamed
         // bubble survived the settle (its late complete owns it, see above).

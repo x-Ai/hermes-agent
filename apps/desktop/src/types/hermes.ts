@@ -3,14 +3,6 @@ import type { ConnectionRequestPayload, FreeTierChallengePayload, ToolLabel } fr
 import type { ToolResultMetadata } from '@/lib/tool-result-metadata'
 import type { ApprovalKindFields } from '@/types/hermes-approval'
 
-import type {
-  CustomEndpointMaxTokensField,
-  CustomEndpointModelApiMode,
-  CustomEndpointModelCapabilities,
-  CustomEndpointModelDetail,
-  CustomEndpointModelTokenLimits
-} from './hermes_custom_endpoint'
-
 export type StoredToolCallLabels = Record<string, ToolLabel[]>
 
 export interface ConfigFieldSchema {
@@ -99,6 +91,11 @@ export interface OAuthProviderStatus {
    *  use it but not disconnect it, and signing in here gives it an account of its own. */
   borrowed_from_root?: boolean
   has_refresh_token?: boolean
+  /** A named profile reads this login from the default profile through its
+   *  root fallback. The default profile owns it: disconnecting here would sign
+   *  every profile out, so the account card offers a per-profile sign-in
+   *  instead of a remove action. */
+  inherited?: boolean
   last_refresh?: null | string
   logged_in: boolean
   source?: null | string
@@ -312,121 +309,6 @@ export interface MemoryProviderConfig {
   fields: MemoryProviderField[]
   label: string
   name: string
-}
-
-/** Transport pinned on a custom endpoint; `''` = let the runtime auto-detect. Same
- * choices as `hermes model`'s custom-provider setup (#93622). */
-/** '' = runtime auto-detect. Gemini generateContent runs through the Google provider's native client. */
-export type CustomEndpointApiMode =
-  '' | 'anthropic_messages' | 'chat_completions' | 'codex_responses' | 'gemini_generate_content'
-
-export interface CustomEndpoint {
-  api_key_preview?: null | string
-  api_mode?: CustomEndpointApiMode
-  /** Anthropic-wire auth pin ('' = auto-detect). */
-  auth_scheme?: string
-  base_url: string
-  context_length?: null | number
-  discover_models: boolean
-  has_api_key: boolean
-  id: string
-  is_current?: boolean
-  /** Legacy provider-wide output cap returned for migration. */
-  max_output_tokens?: null | number
-  model: string
-  /** Explicit total context windows keyed by exact model id. */
-  model_context_lengths?: Record<string, number>
-  /** Canonical exact-model total context, input cap and output cap. */
-  model_token_limits?: Record<string, CustomEndpointModelTokenLimits>
-  /** What each saved model's blank cells resolve to (catalog + the runtime's /models memo); older
-   * backends omit it. */
-  model_details?: CustomEndpointModelDetail[]
-  models: string[]
-  name: string
-  source?: string
-  /** Pinned HTTP User-Agent ('' = SDK default). */
-  user_agent?: string
-  /** Provider-wide budgets; per-model `model_token_limits` win. */
-  default_token_limits?: CustomEndpointModelTokenLimits
-  /** Every extra header sent to this endpoint (User-Agent included). */
-  extra_headers?: Record<string, string>
-  /** Merged into every request body. */
-  extra_body?: Record<string, unknown>
-  /** '' = endpoint decides; else the Chat Completions output-cap field. */
-  max_tokens_field?: CustomEndpointMaxTokensField
-  catalog_provider?: string
-  /** Per-model capability pins from the `models` rows. */
-  model_capabilities?: Record<string, CustomEndpointModelCapabilities>
-  /** Per-model protocol pins from the `models` rows (unpinned models are absent). */
-  model_api_modes?: Record<string, CustomEndpointModelApiMode>
-}
-
-export interface CustomEndpointsResponse {
-  current: {
-    base_url: string
-    model: string
-    provider: string
-  }
-  endpoints: CustomEndpoint[]
-  id?: string
-  ok?: boolean
-}
-
-export interface CustomEndpointUpdate {
-  api_key?: string
-  api_mode?: CustomEndpointApiMode
-  /** '' clears the Anthropic auth-header pin. */
-  auth_scheme?: string
-  base_url: string
-  context_length?: null | number
-  discover_models?: boolean
-  id?: string
-  make_default?: boolean
-  max_output_tokens?: null | number
-  model: string
-  model_details?: CustomEndpointModelDetail[]
-  model_context_lengths?: Record<string, null | number>
-  model_token_limits?: Record<
-    string,
-    {
-      context_length: null | number
-      max_input_tokens: null | number
-      max_output_tokens: null | number
-    }
-  >
-  models?: string[]
-  name: string
-  /** '' clears the User-Agent override. */
-  user_agent?: string
-  /** Provider-wide budgets; a `null` field clears it. Omit to leave them alone. */
-  default_token_limits?: {
-    context_length: null | number
-    max_input_tokens: null | number
-    max_output_tokens: null | number
-  }
-  /** Full header map (replaces the stored one; {} clears). */
-  extra_headers?: Record<string, string>
-  /** Full extra body (replaces the stored one; {} clears). */
-  extra_body?: Record<string, unknown>
-  max_tokens_field?: CustomEndpointMaxTokensField
-  catalog_provider?: string
-  /** `null` on a field clears that pin. */
-  model_capabilities?: Record<string, { supports_reasoning: boolean | null; supports_vision: boolean | null }>
-  /** '' clears a model back to the endpoint's protocol. */
-  model_api_modes?: Record<string, CustomEndpointModelApiMode>
-}
-
-export interface CustomEndpointValidationResponse {
-  message: string
-  /** Older backends send only `models`. */
-  model_details?: CustomEndpointModelDetail[]
-  models: string[]
-  ok: boolean
-  reachable: boolean
-  // Base URL that actually served /models (the entered URL or its /v1 variant); persist this one.
-  resolved_base_url?: string
-  /** The transport whose route the backend probed (pinned api_mode, or the runtime's URL auto-detect). */
-  transport_checked?: CustomEndpointApiMode
 }
 
 export interface MessagingEnvVarInfo {
@@ -659,6 +541,12 @@ export interface PaginatedSessions {
   errors?: Array<{ profile: string; error: string }>
   /** `{profile: 'corrupt'}` for each listed profile whose state.db is structurally damaged. */
   storage?: Record<string, 'corrupt'>
+  /** The lower-cased search `/api/profiles/sessions` matched these rows against; absent when the
+   *  request had none or the server predates server-side search. */
+  search?: string
+  /** Saved gateways this all-profiles answer holds no rows from (not connected, or their read
+   *  failed): their known rows are kept, not dropped. Set by the native app's main process. */
+  uncovered_connections?: string[]
 }
 
 export interface SessionCreateResponse {
@@ -669,6 +557,11 @@ export interface SessionCreateResponse {
   session_id: string
   stored_session_id?: string
 }
+
+export type ProjectMembershipEdit =
+  | { state: 'assigned'; project_id: string }
+  | { state: 'detached' }
+  | { state: 'auto' }
 
 export interface SessionInfo {
   archived?: boolean
@@ -683,6 +576,10 @@ export interface SessionInfo {
    *  groups by this instead of probing git in the GUI. Null for non-git
    *  workspaces and not-yet-backfilled rows. */
   git_repo_root?: null | string
+  /** Explicit tri-state project membership (`sessions.project_id`):
+   *  `null` = folder-infer, `""` = explicitly detached (loose / Home),
+   *  non-empty string = explicit project id, `undefined` = older backend predating the column. */
+  project_id?: null | string
   ended_at: null | number
   id: string
   /** Original root id of a compression chain, when this entry is a projected
@@ -714,6 +611,8 @@ export interface SessionInfo {
    *  long tool call and is false for a zombie whose process died (#88443).
    *  Undefined against older backends and for non-cron rows. */
   scheduler_owned?: boolean
+  /** Cron run rows only: the scheduler execution this run session belongs to. */
+  cron_execution_id?: null | string
   last_active: number
   message_count: number
   model: null | string
@@ -727,6 +626,14 @@ export interface SessionInfo {
   _reset_from?: null | string
   /** Parent of a genuine /branch fork. The sidebar nests only these. */
   _branched_from?: null | string
+  /** Durable SQLite message row id of the last inherited message copied when this branch
+   *  was created (0 when forked from an empty parent). Authoritative fork boundary across reloads. */
+  fork_after_row_id?: null | number
+  /** Number of inherited parent messages copied when this branch was created
+   *  (stamped for desktop-created branches; optional on older backends). */
+  fork_message_count?: null | number
+  /** First new user message sent on a branch after forking. */
+  first_branch_message?: null | string
   /** True for an internal delegate_task child. Exact-id endpoints return these
    *  rows for direct watch/resume, but ordinary session lists must not surface
    *  them. Undefined against backends predating the projection. */
@@ -754,6 +661,8 @@ export interface SessionInfo {
   source: null | string
   started_at: number
   title: null | string
+  /** Title provenance from the backend (`'derived' | 'llm' | 'user'`). */
+  title_source?: 'derived' | 'llm' | 'user' | null
   tool_call_count: number
   /** Origin platform when this session was handed off from a messaging
    *  platform (e.g. a Telegram thread continued in the desktop app). The live
@@ -774,6 +683,10 @@ export interface SessionInfo {
    *  rows served by the primary/local backend. Opens must route through the
    *  connection-scoped gateway (`ensureGatewayAgent`) when present. */
   connection_id?: string
+  /** Client-only marker for a new chat that has not had its first prompt sent.
+   *  The sidebar paints it as the muted provisional row under its agent; it is
+   *  never part of session history and disappears with its unsent tab. */
+  provisional?: boolean
 }
 
 export type TimelineDisplayMetadata =
@@ -813,6 +726,13 @@ export interface SessionMessage {
    *  user-visible reply when `content` persisted empty (#68321). */
   codex_message_items?: unknown
   content: unknown
+  /** True when the backend sent a bounded preview of this tool result (`tool_preview_chars`);
+   *  fetch `GET /api/sessions/{id}/messages/{rowId}` on demand for the full body. */
+  content_truncated?: boolean
+  /** Full UTF-8 byte length of the stored content before preview truncation. */
+  content_bytes?: number
+  /** Full character length of the stored content before preview truncation. */
+  content_chars?: number
   /** Backend-projected user-visible content when a physical row also carries internal model scaffolding. */
   display_content?: unknown
   /** Sanitized, profile-authorized public commentary supplied by the history backend. Never recover this from raw replay. */
@@ -861,13 +781,21 @@ export interface SessionMessage {
   tool_name?: string
 }
 
+export interface SessionMessageResponse {
+  message: SessionMessage
+  profile?: string
+  session_id: string
+}
+
 export interface SessionMessagesResponse {
   /** Profile the page was read from (the serving process's own when the
    *  request named none). Absent on backends that predate the field. */
   profile?: string
   messages: SessionMessage[]
   pagination?: {
+    has_more?: boolean
     limit: number
+    next_cursor?: null | string
     offset: number
     /** Order the backend actually applied, echoed back from the request.
      *  Absent on backends that predate the `order` param: they answered from
@@ -964,6 +892,8 @@ export interface SessionResumeResult {
 export interface SessionRuntimeInfo {
   stored_session_id?: string
   pending_submissions?: unknown
+  /** Canonical snapshot only: a Stop held the queued rows (`session.interrupt` `hold_queue`). */
+  queue_held?: boolean
   /** Canonical snapshot only: the session replay epoch and event sequence its pending set reflects. */
   replay_epoch?: string
   last_sequence?: number
@@ -1158,38 +1088,6 @@ export interface AnalyticsTotals {
   total_output: null | number
   total_reasoning: null | number
   total_sessions: number
-}
-
-// Automation Blueprints — parameterized cron templates with typed slots. The
-// backend (cron/blueprint_catalog.py) is the single source of truth; the
-// desktop renders each slot as a form field, then instantiates a real cron job
-// via the same create_job path as everything else. Shapes mirror the JSON from
-// GET /api/cron/blueprints (blueprint_catalog_entry).
-export interface AutomationBlueprintField {
-  name: string
-  type: 'enum' | 'text' | 'time' | 'weekdays'
-  label: string
-  default: null | string
-  options: string[]
-  optional: boolean
-  /** When false, options are suggestions — any value is accepted. */
-  strict?: boolean
-  help: string
-}
-
-export interface AutomationBlueprint {
-  key: string
-  title: string
-  description: string
-  category: string
-  tags: string[]
-  fields: AutomationBlueprintField[]
-  command: string
-  appUrl: string
-  /** Where it comes from; absent on backends that predate plugin blueprints. */
-  source?: 'builtin' | 'plugin'
-  /** The registering plugin's name when source is 'plugin' (key is `<plugin>:<key>`). */
-  plugin?: null | string
 }
 
 export interface ProfileCreatePayload {
@@ -1485,6 +1383,10 @@ export interface SessionSearchResult {
    *  for untitled sessions. The sidebar maps it onto the synthesized row so
    *  search hits show the actual name, not the matched-message snippet. */
   title?: string | null
+  /** Profile that served the hit. Search is profile-scoped, so this is the
+   *  owning profile — the one a synthesized row's actions must route to.
+   *  Older gateways omit it; callers fall back to the requested scope. */
+  profile?: string | null
 }
 
 export interface SessionSearchResponse {
@@ -1506,6 +1408,17 @@ export interface PlatformStatus {
 export interface StatusResponse {
   shared_profile_warning?: boolean
   active_sessions: number
+  /** False on a config backend with no config.yaml (Remote Config): backup and restore copy that
+   *  file and the backend refuses them. Signed-in callers only; absent on an older backend. */
+  config_file_tooling?: boolean
+  /** Config blocks whose entries PUT /api/config can remove (its `unset` field), e.g.
+   *  `personalities`. Absent on an older backend, which keeps a removed entry. */
+  config_unset?: string[]
+  /** Whether server-backed File Browser rename (`POST /api/fs/rename`) is supported for the
+   *  requested profile. Signed-in callers only; absent on an older backend. */
+  fs_rename?: boolean
+  /** True while an SSH profile's asynchronous `fs_rename` capability probe is still in flight. */
+  fs_rename_pending?: boolean
   config_path: string
   config_version: number
   env_path: string
@@ -1524,6 +1437,12 @@ export interface StatusResponse {
   gateway_updated_at: string | null
   hermes_home: string
   latest_config_version: number
+  /** Whether `browser.use_real_profile` can work on the machine running Hermes (a supported default
+   *  Chromium is installed there). Signed-in callers only; absent on an older backend. */
+  real_browser_profile?: boolean
+  /** Why `real_browser_profile` is false: no supported default Chromium, or one that has never been
+   *  launched and so has no profile to copy yet. Absent when it is true. */
+  real_browser_profile_blocker?: 'no_default_browser' | 'no_profile'
   release_date: string
   version: string
 }
@@ -1640,6 +1559,33 @@ export interface ActionResponse {
   pid: number
   action_id?: string
   already_running?: boolean
+  forced?: boolean
+}
+
+export interface UpdateActiveWorkUnit {
+  kind: 'chat' | 'managed' | 'session' | 'cron' | 'delegation' | 'process' | string
+  session_key?: string | null
+  session_id?: string | null
+  profile?: string | null
+  title?: string | null
+  model?: string | null
+  current_tool?: string | null
+  elapsed_s?: number | null
+  waiting_for_user?: boolean
+  pid?: number | null
+  job_id?: string | null
+  work_id?: string | null
+}
+
+export interface UpdateActiveWorkResponse {
+  active_work: UpdateActiveWorkUnit[]
+  count: number
+}
+
+export interface CancelUpdateResponse {
+  ok: boolean
+  cancelled: boolean
+  pending_exit?: boolean
 }
 
 export interface UpdateReceiptSummary {
@@ -1669,6 +1615,18 @@ export interface ActionStatusResponse {
    *  the authoritative outcome record, present even when the dashboard
    *  restarted itself mid-action and lost its in-memory registries. */
   receipt?: UpdateReceiptSummary
+  /** hermes-update only: true while waiting on in-flight work before pausing. */
+  waiting_for_idle?: boolean
+  /** hermes-update only: true before checkout/package mutation begins. */
+  can_cancel?: boolean
+  /** hermes-update only: true after Cancel won the pre-commit gate while rollback finishes. */
+  cancelling?: boolean
+  /** hermes-update only: true when the finished run ended via cancellation (durable across polls/gate cleanup). */
+  cancelled?: boolean
+  /** hermes-update only: remaining seconds reported in the current wait window. */
+  wait_remaining_s?: number | null
+  /** hermes-update only: structured active work holding the pause. */
+  active_work?: UpdateActiveWorkUnit[]
 }
 
 export interface BackendUpdateCommit {
@@ -1690,11 +1648,14 @@ export interface BackendUpdateCheckResponse {
   rollback_to?: null | string
   /** A stable release `hermes update` refuses: the backend stays on its build. */
   held?: 'downgrade' | null
-  /** Update-available only; absent on older backends. */
-  channel?: string
+  /** Resolved update channel (absent/null on main/branch tracks or older backends). */
+  channel?: null | string
   branch?: null | string
-  /** Stable: the release version the update installs, e.g. `0.22.0`. */
+  /** Resolved release version for pinned release channels, e.g. `0.22.0`. */
   source_version?: null | string
+  /** True when the checkout is proven ahead of the channel's latest published release; null when
+   *  that relation is unknown (the backend still keeps its build) or the track pins no release. */
+  ahead_of_release?: boolean | null
   can_apply: boolean
   update_command: string | null
   message: string | null
@@ -1892,43 +1853,6 @@ export interface McpServerTestResponse {
   ok: boolean
   error?: string
   tools: { name: string; description: string }[]
-}
-
-/** One Nous-approved MCP catalog entry from `GET /api/mcp/catalog`. */
-export interface McpCatalogEntry {
-  name: string
-  description: string
-  connector_slug?: string | null
-  source: string
-  transport: string
-  auth_type: string
-  required_env: { name: string; prompt: string; required: boolean }[]
-  command: string | null
-  args: string[]
-  url: string | null
-  install_url: string | null
-  install_ref: string | null
-  bootstrap: string[]
-  default_enabled: string[] | null
-  post_install: string
-  /** Composer-suggestion triggers (present when the manifest declares a
-   *  `suggest` block; null/absent on entries without one and on older
-   *  backends that predate the field). */
-  suggest?: {
-    keywords: string[]
-    hosts: string[]
-    applications?: string[]
-    examples?: string[]
-    requires_app?: boolean
-  } | null
-  needs_install: boolean
-  installed: boolean
-  enabled: boolean
-}
-
-export interface McpCatalogResponse {
-  entries: McpCatalogEntry[]
-  diagnostics: { name: string; kind: string; message: string }[]
 }
 
 export type MemoryProviderStatus = 'missing' | 'needs_config' | 'ready' | 'unavailable'

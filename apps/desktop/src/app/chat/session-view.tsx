@@ -3,6 +3,7 @@ import { createContext, useContext } from 'react'
 
 import type { ClientSessionState } from '@/app/types'
 import type { ChatMessage } from '@/lib/chat-messages'
+import { $currentReasoningEfforts } from '@/store/composer-route-efforts'
 import {
   $activeSessionId,
   $awaitingResponse,
@@ -12,7 +13,6 @@ import {
   $currentModel,
   $currentProvider,
   $currentReasoningEffort,
-  $currentReasoningEfforts,
   $currentReasoningEffortWire,
   $currentServiceTier,
   $messages,
@@ -47,6 +47,10 @@ export interface SessionView {
   kind: 'primary' | 'tile'
   $runtimeId: ReadableAtom<string | null>
   $storedId: ReadableAtom<string | null>
+  /** The stored id of the chat whose messages this surface is painting, null while it has none yet.
+   *  It trails `$storedId` across a switch: the selection moves first, the transcript after, and
+   *  anything a message registers in that gap belongs to the chat that wrote it. */
+  $transcriptStoredId: ReadableAtom<string | null>
   $messages: ReadableAtom<ChatMessage[]>
   $busy: ReadableAtom<boolean>
   $awaitingResponse: ReadableAtom<boolean>
@@ -137,6 +141,7 @@ export const PRIMARY_SESSION_VIEW: SessionView = {
   $reasoningEfforts: primaryField<null | string[]>(state => state.reasoningEfforts ?? null, $currentReasoningEfforts),
   $runtimeId: $activeSessionId,
   $storedId: $selectedStoredSessionId,
+  $transcriptStoredId: computed($primaryState, state => state?.storedSessionId ?? null),
   $turnStartedAt: primaryField<number | null>(state => state.turnStartedAt, $turnStartedAt)
 }
 

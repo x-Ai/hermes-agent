@@ -22,7 +22,7 @@ hermes update --set-channel stable   # 仅跟踪本仓库最新发布的版本
 hermes update --channel main         # 仅本次针对 main 运行，不保存
 ```
 
-选定的渠道按安装存储在 `config.yaml` 的 `update.installs` 下。运行 `--set-channel stable` 会把检出固定到该发布的精确提交，即使它比当前运行的代码更旧：桌面应用会把这一步称为回退到该发布，`hermes update --check` 也会说明当前检出更新，而不是宣布有新更新。
+选定的渠道按安装存储在根目录 `config.yaml`（使用同一检出的所有智能体共用）的 `update.installs` 下。运行 `--set-channel stable` 会把检出固定到该发布的精确提交，即使它比当前运行的代码更旧：桌面应用会把这一步称为回退到该发布，`hermes update --check` 也会说明当前检出更新，而不是宣布有新更新。
 
 安装器（`install.sh`、`install.ps1` 和 Hermes-Setup）会把全新安装放在本仓库最新的稳定版发布上。在从未选择过渠道的安装上重新运行安装器，只有当该发布是当前检出的后代时才会把检出移到该发布；其他检出（曾跟随 `main` 的，或已经领先于该发布的）保持原位，由 `hermes update` 决定是否移动：它会拒绝早于检出已在使用的会话存储的发布。在已经选择了 `main` 以外渠道的安装上重新运行安装器不会移动检出，只有 `hermes update` 会移动它。要改为安装 `main` 分支的最新提交，传入 `--channel main`（`install.ps1` 用 `-Channel main`，或在 `irm | iex` 一行命令前设置 `HERMES_INSTALL_CHANNEL=main`）；安装器会像 `hermes update --set-channel main` 一样保存该选择。显式的 `--commit` 固定仍然有效。Windows 应用商店、MSIX 和捆绑桌面安装不受影响。
 
@@ -43,11 +43,11 @@ hermes update --channel main         # 仅本次针对 main 运行，不保存
 
 运行 `hermes update` 时，将依次执行以下步骤：
 
-1. **更新前快照** — Hermes 在每个 profile 的 `state-snapshots/` 目录中保存指定的状态文件，包括配对数据、cron 任务、`config.yaml`、`.env` 和 `auth.json`。自动快速快照会跳过单个大于 1 GiB 的文件。`updates.pre_update_backup` 可选择 `quick`、`full` 或 `off`。完整归档遵循[备份排除规则](../reference/faq.md#hermes-backup-vs-hermes-profile-export)。恢复方法见[快照与回滚](../user-guide/checkpoints-and-rollback.md)。快速快照恢复的是状态文件，不是应用程序代码。
+1. **更新前快照** — Hermes 在每个智能体的 `state-snapshots/` 目录中保存指定的状态文件，包括配对数据、cron 任务、`config.yaml`、`.env` 和 `auth.json`。自动快速快照会跳过单个大于 1 GiB 的文件。`updates.pre_update_backup` 可选择 `quick`、`full` 或 `off`。完整归档遵循[备份排除规则](../reference/faq.md#hermes-backup-vs-hermes-profile-export)。恢复方法见[快照与回滚](../user-guide/checkpoints-and-rollback.md)。快速快照恢复的是状态文件，不是应用程序代码。
 2. **代码更新** — 检出所选渠道的目标（默认 `origin/main`）并更新子模块
 3. **依赖安装** — 运行 `python -m pm.cli install` 以获取新增或变更的依赖项
 4. **配置迁移** — 检测自当前版本以来新增的配置选项并提示设置
-5. **Gateway 自动重启** — 更新完成后刷新正在运行的 gateway，使新代码立即生效。由服务管理的 gateway（Linux 上的 systemd、macOS 上的 launchd）通过服务管理器重启；手动启动的 gateway 在 Hermes 能将运行中的 PID 映射回某个 profile 时会自动重新启动。
+5. **Gateway 自动重启** — 更新完成后刷新正在运行的 gateway，使新代码立即生效。由服务管理的 gateway（Linux 上的 systemd、macOS 上的 launchd）通过服务管理器重启；手动启动的 gateway 在 Hermes 能将运行中的 PID 映射回某个智能体时会自动重新启动。
 
 ### 仅预览：`hermes update --check`
 
@@ -55,7 +55,7 @@ hermes update --channel main         # 仅本次针对 main 运行，不保存
 
 ### 完整更新前备份：`--backup`
 
-对于高价值 profile（生产环境 gateway、团队共享安装），可选择在拉取前对 `HERMES_HOME`（配置、认证、会话、技能、配对数据）进行完整备份：
+对于高价值智能体（生产环境 gateway、团队共享安装），可选择在拉取前对 `HERMES_HOME`（配置、认证、会话、技能、配对数据）进行完整备份：
 
 ```bash
 hermes update --backup

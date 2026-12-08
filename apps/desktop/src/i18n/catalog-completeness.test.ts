@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { arOverrides } from './ar'
-import { TRANSLATIONS } from './catalog'
+import { BUNDLED_LOCALES, TRANSLATIONS } from './catalog'
 import { deOverrides } from './de'
 import { esOverrides } from './es'
 import { frOverrides } from './fr'
@@ -75,6 +75,19 @@ const missingLeaves = (locale: Overlay): string[] => {
 
   return [...english.keys()].filter(path => !raw.has(path))
 }
+
+it.each(BUNDLED_LOCALES)('%s shows a reset time only when one is known', locale => {
+  const copy = TRANSLATIONS[locale].freePlanLimit
+  const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone: 'UTC' }).format(0)
+
+  for (const format of [copy.body, copy.status]) {
+    expect(format(time)).toContain(time)
+    expect(format(null)).not.toMatch(/null|undefined|\{time\}|·\s*$/)
+    expect(format(null)).not.toContain(time)
+    expect(format(null).trim()).not.toBe('')
+  }
+  expect(copy.sendsAt(time)).toContain(time)
+})
 
 it.each(ALL_OVERLAYS)('%s renders localized retirement copy instead of English fallback', locale => {
   expect(TRANSLATIONS[locale].updates.discontinuedTitle).not.toBe(TRANSLATIONS.en.updates.discontinuedTitle)

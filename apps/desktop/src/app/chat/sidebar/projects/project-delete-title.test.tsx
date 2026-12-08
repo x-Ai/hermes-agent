@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { ConfirmHost } from '@/components/confirm-host'
 import { I18nProvider, TRANSLATIONS } from '@/i18n'
+import { $confirmRequest } from '@/store/confirm'
 
 import { ProjectMenu } from './project-menu'
 import type { SidebarProjectTree } from './workspace-groups'
@@ -16,7 +18,10 @@ const TITLES = {
   ja: '「app」を削除しますか？'
 } as const
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  $confirmRequest.set(null)
+})
 
 describe('delete-project dialog title', () => {
   it.each(['ja', 'de'] as const)(
@@ -27,6 +32,8 @@ describe('delete-project dialog title', () => {
       render(
         <I18nProvider configClient={null} initialLocale={locale}>
           <ProjectMenu isActive={false} project={app} />
+          {/* The question is the shell-level confirm() dialog, not one the menu holds. */}
+          <ConfirmHost />
         </I18nProvider>
       )
 

@@ -4,6 +4,7 @@ import { arCustomEndpoints } from './ar_custom_endpoints'
 import { arDelegationRouting } from './ar_delegation_routing'
 import { arLocalModels } from './ar_local_models'
 import { arMemoryLayers } from './ar_memory_layers'
+import { arPersonalities } from './ar_personalities'
 import { AR_PLURAL } from './ar_plural'
 import { arFieldDescriptions, arFieldLabels } from './ar_settings_fields'
 import { arUninstallSection } from './ar_uninstall_section'
@@ -22,6 +23,7 @@ export const arSettings = {
   },
   settings: {
     billing: arBilling,
+    personalities: arPersonalities,
     closeSettings: 'إغلاق الإعدادات',
     exportConfig: 'تصدير الإعدادات',
     importConfig: 'استيراد الإعدادات',
@@ -49,9 +51,12 @@ export const arSettings = {
       keybinds: 'اختصارات لوحة المفاتيح',
       keysTools: 'الأدوات',
       keysSettings: 'الإعدادات',
+      keysCustom: 'مخصص',
       mcp: 'MCP',
       archivedChats: 'المحادثات المؤرشفة',
       sessions: 'الجلسات',
+      usage: 'الاستخدام',
+      system: 'النظام',
       backup: 'النسخ الاحتياطي والنقل',
       backupOnly: 'النسخ الاحتياطي',
       about: 'حول',
@@ -116,6 +121,7 @@ export const arSettings = {
         missingEnv: (name, vars) =>
           `الإضافة ${name} مثبّتة لكنها تحتاج إلى مفتاح قبل أن تعمل: ${vars}. أضِفه الآن، وإلا ستفشل أدوات الإضافة.`,
         profileLabel: 'تثبيت للملف الشخصي',
+        runInBackground: 'التشغيل في الخلفية',
         installUncertain:
           'توقف Hermes عن انتظار نتيجة التثبيت، لكن قد يكون تثبيت الإضافة ما زال جاريًا. أغلق هذه النافذة واستخدم «إعادة الفحص» في الإضافات قبل محاولة «تثبيت» مرة أخرى.',
         nextChat: 'أدوات أخرى ستتوفر في محادثتك التالية',
@@ -216,6 +222,15 @@ export const arSettings = {
       optional: '(اختياري)',
       createdOn: date => `أُضيف في ${date}`,
       deleteAction: 'إزالة العنصر المحفوظ',
+      editAction: 'تعديل العنصر المحفوظ',
+      editTitle: 'تعديل العنصر المحفوظ',
+      editDescription: 'لا تُعرض الأسرار المحفوظة مرة أخرى أبداً. اترك حقل السر فارغاً للإبقاء على قيمته المحفوظة.',
+      editConfirm: 'حفظ التغييرات',
+      saving: 'جارٍ الحفظ…',
+      updated: 'تم تحديث العنصر المحفوظ',
+      keepSecretPlaceholder: 'اتركه فارغاً للإبقاء عليه',
+      editUnsupported:
+        'لا يمكن لهذا الإصدار من Hermes تعديل العناصر المحفوظة بعد. حدّث Hermes، أو احذف هذا العنصر ثم أضفه من جديد.',
       otpField: 'مفتاح المصادقة',
       otpPlaceholder: 'سر Base32 أو رابط otpauth://',
       otpHint: '«مفتاح الإعداد» الذي يعرضه الموقع عند تفعيل المصادقة الثنائية. بحفظه يولّد Hermes الرموز بنفسه.',
@@ -381,11 +396,18 @@ export const arSettings = {
         description: 'مساحة عمل منخفضة الوهج'
       },
       system: {
-        label: 'النظام',
+        label: 'تلقائي',
         description: 'اتباع مظهر نظام التشغيل'
       }
     },
     appearance: {
+      redesign: {
+        toolViewTitle: 'استدعاءات الأدوات',
+        toolViewDesc: 'يخفي الوضع المبسط بيانات الأدوات الخام؛ ويعرض الوضع التقني المدخلات والمخرجات كاملة.',
+        product: 'مبسط',
+        introSplashTitle: 'شاشة الترحيب',
+        embedsTitle: 'معاينات الروابط'
+      },
       chatTextScaleTitle: 'حجم نص المحادثة',
       chatTextScaleDesc:
         'يضبط حجم نص المحادثة ومحرر الرسائل نسبةً إلى مقياس الواجهة. يبقى حجم الأشرطة الجانبية وعناصر التحكم كما هو.',
@@ -632,7 +654,10 @@ export const arSettings = {
           few: `قبل ${count} أيام`,
           many: `قبل ${count} يومًا`,
           other: `قبل ${count} يوم`
-        })
+        }),
+      prestageTitle: 'تحضير التحديثات في الخلفية',
+      prestageDesc: 'تنزيل تحديثات التطبيق وتجهيزها أثناء تشغيل Hermes لتسريع إعادة التشغيل خلال ثوانٍ.',
+      prestageFailed: 'تعذر حفظ إعداد تحضير التحديثات في الخلفية'
     },
 
     config: {
@@ -742,6 +767,9 @@ export const arSettings = {
       updateAllDone: 'تم إرسال التحديثات',
       updateAllFailed: 'تعذّر توزيع التحديث على المثيلات',
       updateSkippedCloud: 'يديره Hermes Cloud',
+      updateAllConfirmTitle: 'تحديث Hermes في كل مكان؟',
+      updateAllConfirmDesc: 'يُحدَّث Hermes ويُعاد تشغيله على كل واحد من هذه. تتوقف الأدوار الجارية حتى يعود.',
+      updateSkippedTargetChanged: 'لم يُحدَّث: يشير الآن إلى عنوان غير الذي أكّدته',
       thisDevice: 'هذا الجهاز',
       kindLocal: 'محلي',
       kindRemote: 'بوابة بعيدة',
@@ -749,7 +777,7 @@ export const arSettings = {
       kindSsh: 'SSH',
       kindLocalDesc: 'بيئة تشغيل Hermes التي يديرها هذا التطبيق.',
       kindRemoteDesc: 'بوابة Hermes يمكن الوصول إليها عبر HTTP(S) — عبر الشبكة المحلية أو Tailscale أو الإنترنت.',
-      kindCloudDesc: 'مثيل مستضاف يُكتشف عبر حسابك في Hermes Cloud.',
+      kindCloudDesc: 'جهاز في Hermes Cloud، يُحفظ تلقائيًا بمجرد تسجيل الدخول.',
       kindSshDesc: 'تثبيت Hermes يُوصل إليه عبر SSH.',
       labelTitle: 'الاسم',
       labelDesc: 'مطلوب. يظهر أينما ظهر هذا المثيل، ويجب ألا يتكرر (مثلًا «المختبر المنزلي» أو «حاسوب العمل المحمول»).',
@@ -769,7 +797,7 @@ export const arSettings = {
       sameBackendHint: (label: string) => `الواجهة الخلفية نفسها التي يستخدمها «${label}»`,
       localAddHint: 'الاتصال المحلي غير متاح: الاتصال المحلي المُدار موجود بالفعل (يوجد اتصال واحد فقط).',
       cloudAddHint:
-        'نصيحة: تسجيل الدخول في قسم Hermes Cloud أعلاه يكتشف وكلاءك تلقائيًا — استخدم هذا النموذج فقط لتسجيل عنوان URL لمثيل معروف يدويًا.',
+        'نصيحة: تسجيل الدخول في قسم Hermes Cloud أعلاه يضيف أجهزتك تلقائيًا — استخدم هذا النموذج فقط لتسجيل عنوان URL لجهاز معروف يدويًا.',
       save: 'حفظ الاتصال',
       saving: 'جارٍ الحفظ…',
       cancel: 'إلغاء',
@@ -813,40 +841,14 @@ export const arSettings = {
         'تستخدم البوابات المستضافة OAuth أو اسم مستخدم وكلمة مرور؛ وقد تستخدم البوابات المستضافة ذاتيًا رمز جلسة.',
       cloudTitle: 'Hermes Cloud',
       cloudDesc: 'سجّل الدخول مرة واحدة إلى Hermes Cloud واختر من الوكلاء في حسابك — دون الحاجة إلى لصق رابط.',
-      cloudSignInTitle: 'Hermes Cloud',
-      cloudSignIn: 'تسجيل الدخول إلى Hermes Cloud',
-      cloudSignedIn: 'تم تسجيل الدخول إلى Hermes Cloud',
-      cloudNeedsSignIn: 'سجّل الدخول إلى Hermes Cloud لاكتشاف الوكلاء في حسابك.',
-      cloudSignedInDesc: 'لقد سجّلت الدخول. اختر وكيلًا أدناه؛ تتجدد الجلسة تلقائيًا.',
-      cloudAgentsTitle: 'وكلاؤك',
-      cloudOrgPickerTitle: 'اختر مؤسسة',
-      cloudOrgSelect: 'اختيار',
-      cloudOrgChange: 'تغيير المؤسسة',
-      cloudOrgRole: role => `الدور: ${role}`,
-      cloudLoadingAgents: 'جار تحميل وكلائك…',
-      cloudNoAgents: {
-        before: 'لم يُعثر على وكلاء في هذا الحساب. أنشئ واحداً في ',
-        linkText: 'Nous Portal',
-        after: '، ثم حدّث.'
-      },
-      cloudRefresh: 'تحديث',
-      cloudConnect: 'اتصال',
-      cloudSavedTitle: 'بوابات Hermes Cloud المحفوظة',
-      cloudSavedDesc:
-        'استخدم بوابة محفوظة دون تغيير البوابة الافتراضية. سجّل الدخول أدناه لإضافة مثيلات. تُدار الأسماء وتسجيل الدخول من قائمة الاتصالات المحفوظة.',
-      cloudUseSaved: 'استخدام البوابة',
-      cloudActive: 'نشطة في هذه النافذة',
-      cloudConnecting: 'جار الاتصال…',
-      cloudDiscoverFailed: 'تعذّر تحميل وكلائك في Hermes Cloud',
+      cloudBrowserPendingTitle: 'أكمل تسجيل الدخول في متصفحك',
+      cloudBrowserPendingDesc: 'صفحة تسجيل الدخول إلى Hermes Cloud مفتوحة في متصفحك الافتراضي.',
+      cloudCopySignInLink: 'نسخ رابط تسجيل الدخول',
+      cloudCancelSignIn: 'إلغاء تسجيل الدخول',
+      cloudSignInLinkCopied: 'تم نسخ رابط تسجيل الدخول',
+      cloudSignInLinkCopiedMessage: 'الصقه في متصفحك لمتابعة تسجيل الدخول.',
       cloudConnectFailed: 'تعذّر الاتصال بذلك الوكيل',
       cloudSignInFailed: 'فشل تسجيل الدخول إلى Hermes Cloud',
-      cloudSignedOutTitle: 'تم تسجيل الخروج من Hermes Cloud',
-      cloudSignedOutMessage: 'تم مسح جلسة Hermes Cloud.',
-      cloudConnectedTitle: 'متصل',
-      cloudConnectedPill: 'متصل',
-      cloudConnectedTo: name => `تم الاتصال بـ ${name}.`,
-      cloudAgentProvisioning: 'جار التهيئة…',
-      cloudStatusLabel: status => `الحالة: ${status}`,
       remoteUrlTitle: 'رابط البوابة البعيدة',
       remoteUrlDesc: 'العنوان الأساسي للواجهة الخلفية للوحة التحكم البعيدة. تُدعم بادئات المسار، مثل /hermes.',
       probing: 'جارٍ فحص طريقة مصادقة هذه البوابة…',
@@ -984,7 +986,22 @@ export const arSettings = {
         noLan: 'لا يملك هذا الحاسوب عنوان شبكة يمكن للأجهزة الأخرى الوصول إليه.',
         modePublic: 'عنواني الخاص',
         modePublicDetail: port =>
-          `عنوان HTTPS تديره بالفعل، مثل Tailscale Serve أو نفق، يحوّل إلى http://127.0.0.1:${port}.`
+          `عنوان HTTPS تديره بالفعل، مثل Tailscale Serve أو نفق، يحوّل إلى http://127.0.0.1:${port}.`,
+        multiAccount: providers =>
+          `قد يسمح تسجيل الدخول عبر ${providers} بأكثر من حساب. كل من يسجّل الدخول يتصرّف باسمك، بالمحادثات والذاكرة والوكيل والطرفية نفسها. امنح كل شخص ملفًا شخصيًا خاصًا به أو نسخة Hermes خاصة به.`,
+        multiAccountDocs: 'مالك واحد لكل Hermes'
+      },
+      userDevice: {
+        section: 'حاسوبك',
+        title: 'التنفيذ على هذا الحاسوب',
+        description:
+          'اسمح للوكلاء على أجهزتك الأخرى وفي Hermes Cloud بتشغيل الأوامر وقراءة الملفات وتعديلها واستخدام التطبيقات على هذا الحاسوب. تظل موافقات الأوامر في Hermes سارية.',
+        modes: { off: 'إيقاف', ask: 'السؤال في كل مرة', always: 'السماح دائمًا' },
+        status: (os, shell) => `${os} · ${shell}`,
+        noGitBash: 'يلزم Git for Windows لتشغيل الأوامر هنا. ثبّته من git-scm.com ثم أعد تشغيل Hermes.',
+        computerUseOn: 'التحكم في الحاسوب متاح.',
+        computerUseOff: 'التحكم في الحاسوب غير مثبّت على هذا الحاسوب.',
+        failed: 'تعذر تغيير هذا الإعداد'
       },
       webappHostDesc:
         'يعمل تطبيق الويب دائمًا على مضيف Hermes الذي يقدّمه. الاتصالات المحفوظة أدناه هي قائمة هذا الجهاز، وهي مشتركة مع تطبيق Hermes Desktop؛ ويُوصَل إلى البوابات الأخرى عبر هذا المضيف.',
@@ -1014,11 +1031,27 @@ export const arSettings = {
     keys: {
       loading: 'جار تحميل مفاتيح API وبيانات الاعتماد...',
       failedLoad: 'فشل تحميل مفاتيح API',
-      empty: 'لا يوجد شيء مضبوط في هذه الفئة بعد.'
+      empty: 'لا يوجد شيء مضبوط في هذه الفئة بعد.',
+      customTitle: 'مفاتيح مخصصة',
+      customHint:
+        'متغيرات بيئة في ملف .env لا يعرّفها Hermes بنفسه. استخدمها للمهارات أو السكربتات أو خوادم MCP أو أدواتك الخاصة.',
+      addCustomKey: 'إضافة مفتاح مخصص',
+      customKeyName: 'اسم المتغير',
+      customKeyNamePlaceholder: 'مثال: MY_SERVICE_API_KEY',
+      customKeyExists: 'يوجد متغير بهذا الاسم بالفعل.',
+      invalidKeyName: 'استخدم الأحرف والأرقام والشرطات السفلية فقط (يجب أن يبدأ الاسم بحرف أو شرطة سفلية).',
+      add: 'إضافة'
     },
     search: {
       placeholder: 'البحث في جميع الإعدادات…',
-      pill: 'بحث'
+      pill: 'بحث',
+      menuPlaceholder: 'ابحث في الإعدادات…',
+      menuLabel: 'البحث في الإعدادات',
+      appearancePlaceholder: 'ابحث في المظهر…',
+      advancedPlaceholder: 'ابحث في الإعدادات المتقدمة…',
+      noResults: query => `لا توجد إعدادات مطابقة لـ «${query}»`,
+      searchAll: 'البحث في جميع الإعدادات',
+      agentPrefix: 'الوكيل'
     },
     profileScope: {
       appliesTo: 'ينطبق على',
@@ -1055,7 +1088,6 @@ export const arSettings = {
       toggleFailed: (name, enabled) => `تعذّر ${enabled ? 'تفعيل' : 'تعطيل'} ${name}`,
       tabServers: 'الخوادم',
       tabCatalog: 'الكتالوج',
-      catalogLoading: 'جارٍ تحميل كتالوج MCP...',
       catalogLoadFailed: 'فشل تحميل كتالوج MCP',
       catalogEmpty: 'لا توجد إدخالات متاحة في الكتالوج.',
       catalogInstalled: 'مثبّت',
@@ -1064,10 +1096,7 @@ export const arSettings = {
       catalogInstall: 'تثبيت',
       catalogInstalling: 'جارٍ التثبيت...',
       catalogInstallStarted: name => `جارٍ تثبيت ${name}... يسري على الجلسات الجديدة عند الانتهاء.`,
-      catalogInstallFailed: name => `تعذّر تثبيت ${name}`,
-      catalogInstallTimeout: name => `توقف Hermes عن انتظار اكتمال تثبيت ${name}، لكن قد يكون التثبيت ما زال جاريًا.`,
       catalogEnvPrompt: name => `يتطلب ${name} بيانات اعتماد`,
-      catalogEnvRequired: 'املأ القيم المطلوبة قبل التثبيت.',
       capabilitySummary: (tools, prompts, resources) =>
         `مفعّل: ${[
           AR_PLURAL(tools, {
@@ -1159,6 +1188,8 @@ export const arSettings = {
       moaReferenceHint: 'يقدّم المشورة مرة واحدة لكل رسالة افتراضياً',
       mainAppliedTitle: 'تم تحديث النموذج الرئيسي',
       mainAppliedMessage: model => `ستستخدم الجلسات الجديدة ${model}.`,
+      moaNotConnected: 'غير متصل',
+      moaOpenProviders: 'فتح المزودين',
       setupProviderFallback: 'المزوّد',
       setUpProvider: name => `إعداد ${name}`,
       staleAuxBefore: (count, names) =>
@@ -1573,6 +1604,10 @@ export const arSettings = {
         }
       },
       browserRealProfile: {
+        unavailable:
+          'غير متاح: لا يحتوي الجهاز الذي يشغّل Hermes على Chrome أو Edge أو Brave أو Chromium كمتصفح افتراضي، فلا يوجد ملف تعريف لنسخه. وكلاء السحابة لا يملكون واحدًا أبدًا.',
+        unavailableNoProfile:
+          'غير متاح بعد: لم يُفتح المتصفح الافتراضي على الجهاز الذي يشغّل Hermes من قبل، لذا لا يوجد ملف تعريف لنسخه. افتحه مرة واحدة لإنشاء ملف تعريف، ثم عُد إلى هنا.',
         label: 'استخدام ملفي الشخصي الحقيقي في المتصفح',
         description:
           'ينسخ تسجيلات الدخول وملفات تعريف الارتباط من متصفحك الافتراضي إلى لقطة مُدارة يتصفح بها الوكيل، ويسجّل بها الدخول في علامة تبويب المتصفح المدمج أيضًا. لا يُفتح ملفك الشخصي الفعلي مباشرةً أبدًا. يسري على الجلسات الجديدة.',
@@ -1769,6 +1804,12 @@ export const arSettings = {
     advanced: {
       label: 'متقدم',
       description: 'للمطورين. الطرفية والملفات والفروقات وشريط الحالة والتخطيطات، كما أعددتها.'
+    },
+    actions: {
+      switchToAdvanced: 'التبديل إلى الوضع المتقدم',
+      switchToSimple: 'التبديل إلى الوضع البسيط',
+      currentlySimple: 'الوضع الحالي: بسيط',
+      currentlyAdvanced: 'الوضع الحالي: متقدم'
     }
   },
   modelAssignment: {

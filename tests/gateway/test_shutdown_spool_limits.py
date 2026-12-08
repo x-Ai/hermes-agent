@@ -13,17 +13,22 @@ def test_recovery_payload_memory_does_not_scale_with_backlog(
 ) -> None:
     monkeypatch.setattr(shutdown_flush, "_get_flush_dir", lambda: tmp_path)
     content = "x" * (256 * 1024)
+
+    class Messages:
+        def append(self, session_id: str, message) -> None:
+            assert message.content in (content, "warm")
+
+    class Sink:
+        messages = Messages()
+
+    # Replay one small payload first: the recovery path imports its message and transcript modules lazily, and
+    # how much of that import graph is still cold depends on which tests ran before; the budget is for payloads.
+    shutdown_flush.spool_dropped_transcript_message("sess", {"role": "user", "content": "warm", "timestamp": -1})
+    assert shutdown_flush.recover_pending_to_db(Sink()) == 1
     for seq in range(24):
         shutdown_flush.spool_dropped_transcript_message(
             "sess", {"role": "user", "content": content, "timestamp": seq},
         )
-
-    class Messages:
-        def append(self, session_id: str, message) -> None:
-            assert message.content == content
-
-    class Sink:
-        messages = Messages()
 
     tracemalloc.start()
     try:

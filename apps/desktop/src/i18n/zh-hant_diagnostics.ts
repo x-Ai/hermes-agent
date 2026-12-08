@@ -61,7 +61,7 @@ export const zhHantDiagnostics = {
       reactionFailed: '無法加上表情回應',
       runtimeNotReadyMessage: 'Hermes 桌面版啟動時無法驗證正在執行的後端。在能連線到閘道之前，部分功能可能無法使用。',
       runtimeNotReadyTitle: '執行環境尚未就緒',
-      toolGatewayEnabledMessage: labels => `${labels.join('、')}現已透過你的 Nous 訂閱執行，無需另外的 API 金鑰。`,
+      toolGatewayEnabledMessage: (...labels) => `${labels.join('、')}現已透過你的 Nous 訂閱執行，無需另外的 API 金鑰。`,
       toolGatewayEnabledTitle: '工具閘道已啟用',
       toolGatewayTools: {
         browser: '瀏覽器自動化',
@@ -83,6 +83,10 @@ export const zhHantDiagnostics = {
       disable: '停用',
       disabledMessage: name => `${name} MCP 已停用。你可以隨時從「技能與工具 → MCP」重新啟用。`,
       disableFailed: name => `無法停用 ${name} MCP。`
+    },
+    configIssues: {
+      title: 'config.yaml 有問題',
+      message: (count: number) => `Hermes 在 config.yaml 中發現 ${count} 個問題。修正前這些設定可能會被忽略。`
     },
     errors: {
       agentInitUnknownProvider: provider =>
@@ -122,6 +126,8 @@ export const zhHantDiagnostics = {
       invalidPreviewUrl: '預覽連結無效',
       methodNotAllowed: 'Hermes 的背景服務與應用程式不同步，可能是在更新後發生的。重新啟動它以修復此問題。',
       microphonePermission: '麥克風權限已被拒絕。',
+      errorPage: (status: null | number) =>
+        status === null ? '伺服器傳回了錯誤。請再試一次。' : `伺服器傳回了錯誤（${status}）。請再試一次。`,
       openaiRejectedApiKey: 'OpenAI 未接受你的 API 金鑰。請在「設定 → 工具與金鑰」中更新，然後再試一次。',
       openaiRejectedApiKeyWithStatus: status => `OpenAI 拒絕了該 API 金鑰 (${status} invalid_api_key)。`,
       openaiTtsNeedsKey: '語音功能需要 OpenAI 金鑰。請在「設定 → 工具與金鑰」中新增。',

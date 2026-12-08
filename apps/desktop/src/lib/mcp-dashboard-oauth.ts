@@ -3,8 +3,9 @@ import { type McpOAuthFlow, mcpOAuthRpc } from '@/api/mcp'
 import { translateNow } from '@/i18n'
 
 import { isMissingRpcMethod } from './gateway-rpc'
+import { hostHas } from './host-capabilities'
 
-interface CompleteOptions {
+export interface CompleteOptions {
   serverName: string
   profile?: ProfileScope
   cancelled?: () => boolean
@@ -33,7 +34,7 @@ export class McpOAuthCancelled extends Error {
 const defaultSleep = (milliseconds: number) => new Promise<void>(resolve => window.setTimeout(resolve, milliseconds))
 const UPDATE_BACKEND = 'Update the Hermes backend to support Desktop MCP OAuth callbacks.'
 
-function pinnedCallbackOnBackendHost(serverName: string, redirectUri: string | null, profile?: string): string {
+export function pinnedCallbackOnBackendHost(serverName: string, redirectUri: string | null, profile?: string): string {
   const flag = profile && profile !== 'default' ? `--profile ${profile} ` : ''
 
   return `${serverName} signs in through its fixed callback ${redirectUri}, which only the machine running the Hermes backend can receive. Run \`hermes ${flag}mcp login ${serverName}\` on that machine, or update the Hermes backend if it predates Desktop MCP OAuth callbacks.`
@@ -62,7 +63,7 @@ async function backendOnThisMachine(scope: { connectionId?: string; profile?: st
   }
 }
 
-function isLoopbackCallbackUri(redirectUri: string | null): boolean {
+export function isLoopbackCallbackUri(redirectUri: string | null): boolean {
   try {
     const redirect = new URL(redirectUri || '')
     const host = redirect.hostname.replace(/^\[|\]$/g, '').toLowerCase()
@@ -83,6 +84,12 @@ function isLoopbackCallbackUri(redirectUri: string | null): boolean {
   }
 }
 
+function missingMcpBridgeMessage(): string {
+  return hostHas('webappCopy')
+    ? translateNow('runtimeErrors.mcpOauthBrowserUnsupported')
+    : translateNow('runtimeErrors.mcpOauthCallbackUnsupported')
+}
+
 /** Remote gateways require the Desktop callback bridge. An explicitly local
  *  gateway can host its own loopback listener when that capability is absent. */
 export async function completeMcpDesktopOAuth({
@@ -100,9 +107,8 @@ export async function completeMcpDesktopOAuth({
 
   // A legacy null connection can resolve to a remote registry primary.
   if (!bridge && scope.connectionId !== 'local') {
-    throw new Error(translateNow('runtimeErrors.mcpOauthCallbackUnsupported'))
+    throw new Error(missingMcpBridgeMessage())
   }
-
   let listener: { id: string; redirectUri: string } | undefined
   let sessionId: string | undefined
   let authUrl: string | undefined

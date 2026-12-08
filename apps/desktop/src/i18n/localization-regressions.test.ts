@@ -171,12 +171,14 @@ describe('Chinese localization regressions', () => {
     // The Capabilities ▸ Plugins row reads the manifest's `localizedName`; the pane and
     // tab titles read `common.bots`. One feature, one name per locale — and in zh that
     // name must stay clear of 智能体, which is the kind pill of every agent-half plugin.
+    // The pane is classic-only (the redesign's Agents page hosts Bots), so its title reads
+    // classic's wording whichever shell is in force.
     const names = botsPlugin.localizedName
 
     expect(Object.keys(names).length).toBeGreaterThan(0)
 
     for (const [locale, name] of Object.entries(names)) {
-      expect(name, locale).toBe(resolveTranslations(locale).common.bots)
+      expect(name, locale).toBe(resolveTranslations(locale, 'classic').common.bots)
     }
   })
 

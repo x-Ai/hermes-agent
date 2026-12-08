@@ -24,7 +24,7 @@ class ConfigContext:
     current_base_url: str
     user_providers: dict
     custom_providers: list
-    excluded_providers: list = None
+    excluded_providers: Optional[list] = None
 
     def with_overrides(
         self, *, current_provider: Optional[str] = None, current_model: Optional[str] = None,
@@ -158,7 +158,7 @@ def build_models_payload(
         _apply_capabilities(rows, metadata_config=metadata_config)
     if featured:
         _apply_featured(rows, metadata_config=metadata_config)
-    _apply_custom_aliases(rows)
+    _apply_row_aliases(rows)
     from hermes_cli.models_validate import drop_unofferable_model_ids
 
     drop_unofferable_model_ids(rows)
@@ -535,6 +535,21 @@ def _reasoning_catalog_reader(slug: str):
     return read
 
 
+def _merge_route_reasoning(entry: dict[str, Any], support: Any) -> None:
+    """Fold a route's reasoning profile (``agent.reasoning_effort_catalog.route_reasoning_support``)
+    into one model's capability entry; ``None`` (no profile, or the lookup failed) changes nothing."""
+    if support is None:
+        return
+    if support.efforts == ():
+        # The route's own profile says this model takes no reasoning parameter.
+        entry["reasoning"] = False
+        entry.pop("can_disable_reasoning", None)
+    elif support.efforts:
+        entry["supported_efforts"] = list(support.efforts)
+    if entry["reasoning"] and "can_disable_reasoning" not in entry and support.can_disable is not None:
+        entry["can_disable_reasoning"] = support.can_disable
+
+
 def _apply_capabilities(rows: list[dict], *, metadata_config: dict | None = None) -> None:
     """Attach ``{model: {fast, reasoning, ...}}`` per row. ``reasoning`` defaults True when the catalog is
     silent (the dial is a no-op on models that ignore it; hiding it from a capable model is worse). A
@@ -543,9 +558,19 @@ def _apply_capabilities(rows: list[dict], *, metadata_config: dict | None = None
     ``supported_efforts`` is forwarded as a HINT (``agent.reasoning_effort_catalog``: plugin
     declaration → serving catalog → models.dev ``reasoning_options``). It is known to under-report
     levels a route honors (the Portal serves glm-5.3 ``minimal`` it never publishes), so the Desktop
-    dims and annotates unsupported levels rather than hiding them — the user can still pick one."""
-    from agent.codex_service_tiers import daybreak_offered, ultrafast_offered
+    dims and annotates unsupported levels rather than hiding them — the user can still pick one.
+    ``reasoning_efforts`` is the model's explicit declaration (config ``reasoning_efforts`` or the
+    managed catalog), present only then."""
+    from agent.codex_service_tiers import daybreak_offered, extended_context_window, ultrafast_offered
+    from agent.reasoning_effort import explicit_route_efforts
     from hermes_cli.models import model_supports_ultrafast, resolve_fast_mode_overrides
+
+    def _explicit_efforts(slug: str, model: str, base_url: str | None) -> tuple[str, ...]:
+        try:
+            return explicit_route_efforts(slug, model, base_url, metadata_config)
+        except Exception:  # the picker must never break on a catalog read
+            logging.getLogger(__name__).debug("explicit efforts lookup failed for %s", model, exc_info=True)
+            return ()
 
     try:
         from agent.models_dev import get_model_capabilities
@@ -585,6 +610,11 @@ def _apply_capabilities(rows: list[dict], *, metadata_config: dict | None = None
                 entry["ultrafast"] = True
             if not _app_server and daybreak_offered(model, provider=slug, base_url=row.get("api_url")):
                 entry["daybreak"] = True
+            if (window := extended_context_window(model, provider=slug, base_url=row.get("api_url"))):
+                entry["context_window"] = window  # the Desktop 900K toggle labels this account's real budget
+            if reasoning and (levels := _explicit_efforts(slug, model, row.get("api_url"))):
+                # The model's own declared levels (#164122): the same answer the entry clamp uses.
+                entry["reasoning_efforts"] = list(levels)
 
             detail = None
             if reasoning and read_reasoning_catalog is not None:
@@ -606,15 +636,7 @@ def _apply_capabilities(rows: list[dict], *, metadata_config: dict | None = None
                         profile=profile, catalog_caps=meta, aggregator_detail=detail)
                 except Exception:
                     support = None
-                if support is not None:
-                    if support.efforts == ():
-                        # The route's own profile says this model takes no reasoning parameter.
-                        entry["reasoning"] = False
-                        entry.pop("can_disable_reasoning", None)
-                    elif support.efforts:
-                        entry["supported_efforts"] = list(support.efforts)
-                    if entry["reasoning"] and "can_disable_reasoning" not in entry and support.can_disable is not None:
-                        entry["can_disable_reasoning"] = support.can_disable
+                _merge_route_reasoning(entry, support)
 
             caps[model] = entry
 
@@ -680,24 +702,27 @@ def _apply_featured(rows: list[dict], *, metadata_config: dict | None = None) ->
         row["featured_models"] = sorted(featured, key=lambda m: order[m])
 
 
-def _apply_custom_aliases(rows: list[dict]) -> None:
-    """Attach the accepted identity set to each user-defined row: ``model.options`` reports the canonical
-    ``custom:<key>`` while rows carry the bare key as ``slug``, so GUI exact-match never finds the row.
+def _apply_row_aliases(rows: list[dict]) -> None:
+    """Attach the accepted identity set to each row so GUI pickers match a saved provider by membership.
 
-    GUI pickers compare the two to decide which row is active; exact equality never matches for custom
-    providers (#87035). Exposing ``aliases`` — every current and legacy spelling from
-    :func:`hermes_cli.providers.custom_provider_aliases` — lets the frontend do a membership check instead.
+    User-defined rows: ``model.options`` reports the canonical ``custom:<key>`` while rows carry the bare
+    key as ``slug``, so exact-match never finds the row (#87035); expose every current and legacy spelling
+    from :func:`hermes_cli.providers.custom_provider_aliases`. Built-in and plugin rows: the profile's
+    declared ``aliases`` that still resolve to it, so a config saying ``github-copilot`` finds the
+    ``copilot`` row instead of a "set up provider" prompt.
     """
     from hermes_cli.providers import custom_provider_aliases
+    from providers import get_provider_profile
 
     for row in rows:
-        if not row.get("is_user_defined"):
-            continue
-        try:
-            row["aliases"] = sorted(
-                custom_provider_aliases(str(row.get("name", "")), str(row.get("slug", ""))))
-        except Exception:
-            continue
+        slug = str(row.get("slug", ""))
+        if row.get("is_user_defined"):
+            row["aliases"] = sorted(custom_provider_aliases(str(row.get("name", "")), slug))
+        elif (profile := get_provider_profile(slug)) is not None and profile.name == slug:
+            # Registration is last-writer-wins on an alias: advertise only the ones this row owns.
+            owned = sorted(a for a in profile.aliases if getattr(get_provider_profile(a), "name", "") == slug)
+            if owned:
+                row["aliases"] = owned
 
 
 # ─── Internal: row post-processing ──────────────────────────────────────
@@ -961,7 +986,7 @@ def _apply_pricing(rows: list[dict], *, force_fresh_nous_tier: bool = False, cac
             # it would lock the only row a free-tier install can select.
             continue
         try:
-            pricing_kwargs = {"cached_only": True} if cached_only else {}
+            pricing_kwargs: dict[str, Any] = {"cached_only": True} if cached_only else {}
             if slug.startswith("custom:"):
                 pricing_kwargs["base_url"] = str(row.get("api_url") or "")
             raw_pricing = get_pricing_for_provider(slug, **pricing_kwargs) or {}

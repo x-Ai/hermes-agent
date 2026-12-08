@@ -71,6 +71,28 @@ export const jaRuntime = {
     pluginIdentifierInvalid: 'プラグイン識別子が無効です',
     mcpOauthCallbackUnsupported: 'MCP OAuth コールバックに対応するには Hermes Desktop を更新してください',
     mcpOauthTimedOut: 'MCP OAuth の認可待ちがタイムアウトしました',
+    mcpOauthBrowserUnsupported:
+      '別のデバイスのブラウザからの MCP サインインはまだサポートされていません。Hermes を実行しているコンピューターで開くか、デスクトップアプリを使用してください。',
+    agentConfigLoading: 'エージェントの設定はまだ読み込み中です。',
+    agentAppearanceSaveFailed: 'エージェントの外観を保存できませんでした。',
+    agentTransferRemoteConfig: 'このクラウドエージェントは設定をリモート構成に保存しているため、転送を受け取れません。',
+    projectMoveConnectionChanged: '移動中にアクティブな Hermes 接続が変わりました',
+    projectMoveMembershipFailed: detail =>
+      `チャットフォルダーは移動しましたが、プロジェクトのメンバーシップを更新できませんでした: ${detail}`,
+    cloudMachineAsleep: name => `Hermes Cloud マシン「${name}」はスリープ中です。開くと起動します。`,
+    connectionRemovalUnavailable: '接続を削除できません。',
+    usageUnavailable: '使用量を取得できません。',
+    invalidFileName: '無効な名前です',
+    renameConnectionChanged: '名前の変更中にワークスペースの接続が変わりました',
+    renameUnsupported: 'このゲートウェイは名前の変更に対応していません',
+    replayOwnerUnavailable: 'リプレイの所有者を利用できません。セッションを開き直してください',
+    sessionOwnerAmbiguous:
+      'このセッション ID は複数のプロファイルに属しています。続行する前に所有するプロファイルを選択してください',
+    gatewayConnectionChangedReopen: 'Hermes ゲートウェイの接続が変わりました。セッションを開き直してください',
+    avatarImageTooLarge: '画像が大きすぎます（最大 15 MB）。',
+    avatarImageTypeUnsupported: 'サポートされていない画像形式です。PNG、JPEG、WebP、GIF を使用してください。',
+    avatarPhotoReadFailed: '写真を読み込めませんでした。',
+    avatarPhotoDimensionsFailed: '写真のサイズを読み取れませんでした。',
     audioContextUnavailable: 'クライアント側のウェイク取り込みに必要な AudioContext を利用できません',
     connectionBridgeUnavailable: 'Hermes Desktop の接続ブリッジを利用できません',
     builtinProviderId: (id: string, suggestion: string) =>

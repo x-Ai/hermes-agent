@@ -1,6 +1,7 @@
 import { arDesktopCommands } from './ar_desktop_commands'
 import { AR_PLURAL } from './ar_plural'
 import { arSessionCommands } from './ar_session_commands'
+import { arUpdateWait } from './ar_update_wait'
 import type { TranslationOverrides } from './define-locale'
 
 export const arBoot = {
@@ -27,6 +28,14 @@ export const arBoot = {
       waitingBackendReady: 'في انتظار جاهزية واجهة Hermes الخلفية',
       waitingForUpdate: 'في انتظار اكتمال التحديث الحالي…',
       waitingSetupChoice: 'في انتظار اختيارك لإعداد التشغيل الأول'
+    },
+    // نصوص تشغيل Webapp: تبويب المتصفح لا يسمّي تطبيق سطح المكتب (lib/boot-copy).
+    webapp: {
+      ready: 'Hermes جاهز',
+      steps: {
+        startingConnection: 'جار بدء الاتصال',
+        startingHermes: 'جار بدء Hermes...'
+      }
     },
     errors: {
       backgroundExited:
@@ -82,6 +91,7 @@ export const arBoot = {
       signedInMessage: 'جار إعادة الاتصال بالبوابة البعيدة...',
       signInIncompleteTitle: 'تسجيل الدخول غير مكتمل',
       signInIncompleteMessage: 'أُغلقت نافذة تسجيل الدخول قبل اكتمال المصادقة.',
+      browserSignInIncompleteMessage: 'لم يكتمل تسجيل الدخول في المتصفح.',
       signInFailed: 'فشل تسجيل الدخول',
       signInToRemoteGateway: 'تسجيل الدخول إلى البوابة البعيدة',
       signInWithProvider: provider => `تسجيل الدخول عبر ${provider}`,
@@ -247,6 +257,8 @@ export const arBoot = {
       'تعذّر على Hermes الوصول إلى خادم التحديثات. تحقّق من اتصالك بالإنترنت وأعد المحاولة. إذا كنت تستخدم Hermes بعيدًا، فتأكد من أنه متصل.',
     latestBody: 'أنت تستخدم أحدث إصدار.',
     latestBodyBackend: 'الواجهة الخلفية تعمل بأحدث إصدار.',
+    latestBodyBackendTrack: (track: string) => `الواجهة الخلفية تعمل بأحدث إصدار (${track}).`,
+    latestBodyBackendAhead: (track: string) => `الواجهة الخلفية متقدمة على أحدث إصدار (${track}).`,
     allSetTitle: 'كل شيء جاهز',
     availableTitle: 'يتوفر تحديث جديد',
     availableBody: 'إصدار جديد من Hermes جاهز للتثبيت.',
@@ -257,6 +269,9 @@ export const arBoot = {
     availableBodyAppInstaller:
       'إصدار جديد من Hermes جاهز. سيُغلَق Hermes، وسيُكمل Windows التحديث، ثم يُعاد فتح Hermes من تلقاء نفسه.',
     updateNow: 'التحديث الآن',
+    restartToUpdate: 'أعد التشغيل للتحديث',
+    updateStagedReady: 'التحديث جاهز — أعد التشغيل للتطبيق',
+    updatePreparingBackground: 'جارٍ تحضير التحديث في الخلفية…',
     maybeLater: 'ربما لاحقا',
     moreChanges: count =>
       AR_PLURAL(count, {
@@ -329,6 +344,7 @@ export const arBoot = {
     changeLogOther: 'تحسينات أخرى',
     changeLogFallbackLabel: 'في هذا التحديث',
     changeLogFallbackItem: 'تحسينات وإصلاحات',
+    wait: arUpdateWait,
     applyStatus: {
       preparing: 'جار تحديث الواجهة الخلفية...',
       pulling: 'جار تحديث الواجهة الخلفية...',
@@ -532,8 +548,9 @@ export const arBoot = {
     signInWith: provider => `تسجيل الدخول عبر ${provider}`,
     openedBrowser: provider => `فتحنا ${provider} في المتصفح.`,
     authorizeThere: 'صرّح لـ Hermes هناك.',
-    copyAuthCode: 'انسخ رمز التفويض والصقه أدناه.',
-    pasteAuthCode: 'الصق رمز التفويض',
+    copyAuthCode:
+      'إذا لم يعد المتصفح إلى هنا تلقائيًا، فانسخ رمز التفويض أو عنوان URL الكامل لإعادة التوجيه من شريط عنوان المتصفح والصقه أدناه.',
+    pasteAuthCode: 'الصق رمز التفويض أو عنوان URL لإعادة التوجيه',
     reopenAuthPage: 'إعادة فتح صفحة التفويض',
     waitingAuthorize: 'بانتظار التفويض...',
     externalPending: provider =>

@@ -85,6 +85,8 @@ export const enModelSettings: ModelSettingsTranslations = {
   moaAggregator: 'Aggregator',
   moaAggregatorBilled: 'acting model · billed for the run',
   moaReferenceHint: 'advises once per turn by default',
+  moaNotConnected: 'Not connected',
+  moaOpenProviders: 'Open Providers',
   subagents: {
     inherit: 'Inherit from main agent',
     modelOnly: 'Custom model (use parent credentials)',

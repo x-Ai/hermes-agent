@@ -1,0 +1,43 @@
+import type { PortalUiCopy } from './types_portal_ui'
+
+export const enPortalUi: PortalUiCopy = {
+  directory: {
+    yourAgents: 'Your agents',
+    aiAccountsKeys: 'AI accounts & keys',
+    aiAccountsKeysMeta: 'Shared by all your agents. Managed in Settings.',
+    openInSettings: 'Open in Settings'
+  },
+  avatar: {
+    artworkTitle: 'Artwork',
+    artworkDescription: 'Pick one of 256 cyanotype artworks and mask mode for this agent.',
+    removePhoto: 'Remove photo',
+    invert: 'Invert',
+    randomArtwork: 'Random artwork'
+  },
+  sidebar: {
+    activityNotifications: 'Activity notifications',
+    removeFromProject: 'Remove from project',
+    removedFromProject: 'Removed from project.',
+    movedToProject: name => `Moved to ${name}.`,
+    newProject: 'New project…',
+    releaseToCollapse: 'Release to collapse'
+  },
+  background: {
+    none: 'No background',
+    scrollLeft: 'Scroll backgrounds left',
+    scrollRight: 'Scroll backgrounds right'
+  },
+  overview: {
+    label: 'Overview',
+    review: 'Review',
+    filesEmpty: 'Files from this chat show up here'
+  },
+  tabs: {
+    moreTabs: count => `${count} more tabs`,
+    openInThisPanel: 'Open in this panel',
+    morePanelActions: 'More panel actions',
+    closeToolTabs: 'Close tool tabs',
+    scrollLeft: 'Scroll tabs left',
+    scrollRight: 'Scroll tabs right'
+  }
+}

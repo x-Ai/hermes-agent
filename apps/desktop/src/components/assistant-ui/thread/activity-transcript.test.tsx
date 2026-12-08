@@ -42,16 +42,16 @@ const FINISHED: ChatMessagePart[] = [
 ]
 
 describe('ActivityTranscript', () => {
-  it('draws a finished turn as the chat does: a thinking disclosure and a run under its summary', async () => {
+  it('draws a finished turn as the chat does: a thinking disclosure and one row per call', async () => {
     const { container } = render(<ActivityTranscript id="turn-1" parts={FINISHED} />)
 
     expect(container.querySelector('[data-slot="aui_assistant-message-content"]')).not.toBeNull()
     expect(container.querySelector('[data-slot="aui_thinking-disclosure"]')).not.toBeNull()
-    expect(await screen.findByText('Explored finding.go, ran 1 command')).toBeTruthy()
-
-    fireEvent.click(container.querySelector('[data-tool-summary] button[aria-expanded]') as HTMLButtonElement)
-
+    // The chat's work log is one row per call: a run no longer sums into a line to open first.
     await waitFor(() => expect(container.querySelectorAll('[data-tool-row]')).toHaveLength(2))
+    expect(container.querySelector('[data-tool-summary]')).toBeNull()
+    expect(screen.getByText('Read finding.go')).toBeTruthy()
+    expect(screen.getByText('Ran go test ./...')).toBeTruthy()
   })
 
   it('shows a command row with its command and exit code once opened', async () => {
@@ -78,7 +78,7 @@ describe('ActivityTranscript', () => {
     expect(container.textContent).toContain('exit 2')
   })
 
-  it('keeps a running turn live: its open call ticks as the chat ticker does', async () => {
+  it('keeps a running turn live: each open call is its own row, its timer ticking as the chat’s do', async () => {
     const { container } = render(
       <ActivityTranscript
         id="turn-3"
@@ -88,8 +88,13 @@ describe('ActivityTranscript', () => {
       />
     )
 
-    expect(await screen.findByText('Running 2 commands')).toBeTruthy()
-    expect(container.querySelector('[data-tool-ticker]')).not.toBeNull()
+    await waitFor(() => expect(container.querySelectorAll('[data-tool-row]')).toHaveLength(2))
+    expect(container.querySelectorAll('[data-tool-row] [data-slot="activity-timer"]')).toHaveLength(2)
+    expect(screen.getAllByRole('status', { name: 'Running' })).toHaveLength(2)
+    expect([...container.querySelectorAll('[data-tool-row]')].map(row => row.textContent)).toEqual([
+      expect.stringContaining('sleep 5'),
+      expect.stringContaining('sleep 6')
+    ])
   })
 
   it('draws nothing for a turn without activity', () => {

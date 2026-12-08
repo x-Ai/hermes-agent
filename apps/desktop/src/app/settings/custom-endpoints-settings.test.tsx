@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { type I18nContextValue, I18nProvider, useI18n } from '@/i18n'
 import { en } from '@/i18n/en'
-import type { CustomEndpointsResponse } from '@/types/hermes'
+import type { CustomEndpointsResponse } from '@/types/hermes_custom_endpoint'
 
 const getCustomEndpoints = vi.fn()
 const saveCustomEndpoint = vi.fn()
@@ -291,6 +291,59 @@ describe('CustomEndpointsSettings', () => {
       expect.objectContaining({ name: 'Studio gateway' }),
       'content-studio'
     )
+  })
+
+  it('Saving a cleared default Context cell tells the backend to drop the stored value (HADESK-485)', async () => {
+    // The fork edits Context in the limits table: the endpoint-wide value is its "All models" row.
+    getCustomEndpoints.mockResolvedValue({
+      ...savedResponse,
+      endpoints: [
+        {
+          ...savedResponse.endpoints[0],
+          default_token_limits: { context_length: 131072, max_input_tokens: null, max_output_tokens: null }
+        }
+      ]
+    })
+    saveCustomEndpoint.mockResolvedValue(savedResponse)
+
+    render(<CustomEndpointsSettings />)
+
+    fireEvent.click(await screen.findByText('Profile A'))
+    const ce = en.settings.customEndpoints
+    const context = screen.getByLabelText<HTMLInputElement>(`${ce.contextWindowLabel}: ${ce.defaultRowLabel}`)
+    expect(context.value).toBe('131072')
+    fireEvent.change(context, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    // A null field clears it; an omitted block would leave the old value on disk.
+    await waitFor(() =>
+      expect(saveCustomEndpoint).toHaveBeenCalledWith(
+        expect.objectContaining({
+          default_token_limits: expect.objectContaining({ context_length: null }),
+          id: 'profile-a-endpoint'
+        }),
+        'default'
+      )
+    )
+  })
+
+  it('an unrelated save leaves a stored Context untouched', async () => {
+    getCustomEndpoints.mockResolvedValue({
+      ...savedResponse,
+      endpoints: [{ ...savedResponse.endpoints[0], context_length: 65536 }]
+    })
+    saveCustomEndpoint.mockResolvedValue(savedResponse)
+
+    render(<CustomEndpointsSettings />)
+
+    fireEvent.click(await screen.findByText('Profile A'))
+    fireEvent.change(screen.getByDisplayValue('Profile A'), { target: { value: 'Renamed' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(saveCustomEndpoint).toHaveBeenCalled())
+    const [payload] = saveCustomEndpoint.mock.calls[0]
+    expect(payload).toMatchObject({ name: 'Renamed' })
+    expect(payload).not.toHaveProperty('context_length', expect.anything())
   })
 
   it('hydrates the API mode from a saved endpoint', async () => {

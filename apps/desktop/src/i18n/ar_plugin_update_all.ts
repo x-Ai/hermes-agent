@@ -16,6 +16,11 @@ export const arPluginUpdateAll: PluginUpdateAllTranslations = {
       : ''),
   updateAllNone: 'كل الإضافات محدّثة',
   updateAllFailed: 'تعذّر تحديث الإضافات',
+  checkForUpdates: 'البحث عن تحديثات',
+  checkingForUpdates: 'جارٍ الفحص…',
+  updatesAvailable: (count: number) => `${count} تحديثًا للإضافات متاح`,
+  checkFailed: 'تعذّر البحث عن التحديثات',
+  checkUnsupported: 'لا يمكن لهذه الخلفية البحث عن تحديثات الإضافات. حدّث Hermes لتمكين ذلك',
   autoUpdate: 'التحديث التلقائي',
   autoUpdateTip: (hours: number) =>
     `تطبيق تحديثات الإضافات تلقائيًا عندما تفحصها البوابة (${AR_PLURAL(hours, { one: 'كل ساعة', two: 'كل ساعتين', few: `كل ${hours} ساعات`, many: `كل ${hours} ساعة` })}). تُحمَّل الشيفرة المحدّثة في الجلسات الجديدة.`,

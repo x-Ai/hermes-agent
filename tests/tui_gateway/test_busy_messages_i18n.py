@@ -48,10 +48,10 @@ def test_compress_refusal_is_localized_and_keeps_its_marker(chinese):
     assert message != busy_message("/undo")
 
 
-def test_english_default_names_the_command_and_the_stop_affordances(monkeypatch):
+def test_english_default_names_the_command_and_the_stop_affordances(monkeypatch, tmp_path):
     monkeypatch.delenv("HERMES_LANGUAGE", raising=False)
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))  # no config.yaml: nothing names a language
     i18n.reset_language_cache()
-    monkeypatch.setattr(i18n, "_config_language", lambda: None)
     try:
         message = busy_message("undo")
         assert message.startswith("session busy") and "/undo" in message

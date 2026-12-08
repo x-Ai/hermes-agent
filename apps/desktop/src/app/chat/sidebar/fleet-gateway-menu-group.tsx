@@ -42,7 +42,7 @@ export function FleetGatewayMenuGroup({ group, onSelect, slot, wrapRow }: FleetG
       <DropdownMenuLabel className={cn(dropdownMenuSectionLabel, 'flex items-center gap-1.5')}>
         <ConnectionGlyph connection={group} />
         <span className="truncate">{displayConnectionLabel(group, t)}</span>
-        {!group.reachable && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-amber-500" />}
+        {!group.reachable && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-ds-warning" />}
       </DropdownMenuLabel>
       {[group.defaultAgent, ...group.named].map(agent => {
         const name = displayEntityName(agent.profile, t)

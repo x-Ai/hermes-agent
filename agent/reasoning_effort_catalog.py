@@ -152,12 +152,12 @@ def _catalog_support(
 
 
 def _entry_clamp_support(
-    name: str, model: str, api_mode: Optional[str], base_url: Optional[str],
+    name: str, model: str, api_mode: Optional[str], base_url: Optional[str], config: Optional[dict],
 ) -> Optional[RouteReasoningSupport]:
     """The route's entry clamp when it is narrower than the generic OpenAI-compat set: the Codex ladder,
     or the levels a managed local model's chat template accepts. The request is clamped onto these
     levels whatever any catalog says, so they are the verdict; None defers to the catalogs."""
-    efforts = _normalized(route_supported_efforts(name, model, api_mode, base_url))
+    efforts = _normalized(route_supported_efforts(name, model, api_mode, base_url, config))
     if name == "openai-codex":
         return RouteReasoningSupport(efforts, "none" in efforts, "codex")
     if _is_generic_ceiling(efforts):
@@ -180,7 +180,7 @@ def route_reasoning_support(
     mid = (model or "").strip()
     if not mid:
         return UNKNOWN_SUPPORT
-    entry_clamp = _entry_clamp_support(name, mid, api_mode, base_url)
+    entry_clamp = _entry_clamp_support(name, mid, api_mode, base_url, config)
     if entry_clamp is not None:
         return entry_clamp
 

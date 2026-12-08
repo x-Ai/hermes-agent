@@ -66,12 +66,16 @@ export const jaBilling: TranslationOverride<Translations['settings']['billing']>
     invoices: '請求書',
     plan: 'プラン',
     paymentAndCredits: '支払いとクレジット',
-    usage: '利用量'
+    usage: 'プランの上限'
+  },
+  usage: {
+    title: 'プランの上限'
   },
   buyCredits: {
     customAmount: '任意のクレジット金額',
     title: '今すぐクレジットを購入',
     buyButton: '購入',
+    portalAction: 'クレジットを購入',
     processing: '処理中…決済を確認しています',
     added: amount => `${amount} を追加しました。残高を更新しています。`,
     retry: '再試行',
@@ -142,6 +146,8 @@ export const jaBilling: TranslationOverride<Translations['settings']['billing']>
       description: '追加購入とサブスクリプション更新に使うカードを管理します。',
       addAction: '支払い方法を追加',
       updateAction: '更新',
+      manageAction: '管理',
+      managePaymentMethodAction: '支払い方法を管理',
       provenance: {
         autoRefill: '自動補充用カード',
         customerDefault: '既定のカード',

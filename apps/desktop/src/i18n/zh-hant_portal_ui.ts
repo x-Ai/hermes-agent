@@ -1,0 +1,43 @@
+import type { PortalUiCopy } from './types_portal_ui'
+
+export const zhHantPortalUi: PortalUiCopy = {
+  directory: {
+    yourAgents: '你的智慧體',
+    aiAccountsKeys: 'AI 帳號與金鑰',
+    aiAccountsKeysMeta: '由你的所有智慧體共用，在設定中管理。',
+    openInSettings: '在設定中開啟'
+  },
+  avatar: {
+    artworkTitle: '藝術圖案',
+    artworkDescription: '為此智慧體從 256 幅藍曬藝術圖中選擇一幅，並選擇遮罩模式。',
+    removePhoto: '移除照片',
+    invert: '反轉',
+    randomArtwork: '隨機圖案'
+  },
+  sidebar: {
+    activityNotifications: '活動通知',
+    removeFromProject: '從專案中移除',
+    removedFromProject: '已從專案中移除。',
+    movedToProject: name => `已移至 ${name}。`,
+    newProject: '新增專案…',
+    releaseToCollapse: '放開以收合'
+  },
+  background: {
+    none: '無背景',
+    scrollLeft: '向左捲動背景',
+    scrollRight: '向右捲動背景'
+  },
+  overview: {
+    label: '概覽',
+    review: '檢視',
+    filesEmpty: '此對話中的檔案會顯示在這裡'
+  },
+  tabs: {
+    moreTabs: count => `還有 ${count} 個分頁`,
+    openInThisPanel: '在此面板中開啟',
+    morePanelActions: '更多面板動作',
+    closeToolTabs: '關閉工具分頁',
+    scrollLeft: '向左捲動分頁',
+    scrollRight: '向右捲動分頁'
+  }
+}

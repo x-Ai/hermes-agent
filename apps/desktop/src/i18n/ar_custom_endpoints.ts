@@ -44,7 +44,7 @@ export const arCustomEndpoints: TranslationOverride<Translations['settings']['cu
     useNewChats: 'الاستخدام في المحادثات الجديدة',
     discoverModels: 'اكتشاف النماذج'
   },
-  save: 'حفظ نقطة النهاية',
+  save: 'حفظ',
   couldNotLoad: 'تعذّر تحميل نقاط النهاية المخصصة',
   endpointSaved: 'تم حفظ نقطة النهاية',
   endpointReachable: 'يمكن الوصول إلى نقطة النهاية',

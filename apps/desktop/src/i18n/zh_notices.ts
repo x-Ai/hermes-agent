@@ -36,6 +36,18 @@ export const zhNotices = {
     heading: '保留你已连接的应用',
     body: '登录免费的 Nous 账户，即可把你连接的应用（如 Gmail 或 Slack）保留在你的账户中'
   },
+  freePlanLimit: {
+    title: '你的免费额度已用尽',
+    body: time =>
+      (time ? `你的免费额度将于 ${time} 重置，` : '') +
+      '付费套餐每月 20 美元起，包含适用于所有模型的使用额度，还可让 Hermes 在云端运行，即使你关闭电脑，Hermes 也能继续工作',
+    status: time => (time ? `免费额度已用尽 · ${time} 重置` : '免费额度已用尽'),
+    viewPlans: '查看套餐',
+    sendWhenResets: '额度重置后发送',
+    sendsAt: time => `将于 ${time} 发送`,
+    welcomeBack: '欢迎回来！要我发送你上一条消息吗？',
+    sendPrompt: '发送上一条消息'
+  },
   billingBlock: {
     titleNous: 'Nous 额度已用尽',
     titleProvider: provider => `额度已用尽 — ${provider}`,
@@ -46,5 +58,11 @@ export const zhNotices = {
   }
 } satisfies Pick<
   TranslationOverrides,
-  'remoteDisplayBanner' | 'butterbar' | 'promptNotices' | 'keepAwakeOffer' | 'connectorOffer' | 'billingBlock'
+  | 'remoteDisplayBanner'
+  | 'butterbar'
+  | 'promptNotices'
+  | 'keepAwakeOffer'
+  | 'connectorOffer'
+  | 'billingBlock'
+  | 'freePlanLimit'
 >

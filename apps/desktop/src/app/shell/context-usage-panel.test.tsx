@@ -114,16 +114,16 @@ describe('useContextBreakdown', () => {
     const requestGateway = vi.fn().mockResolvedValue(breakdown)
 
     const { rerender } = renderHook(
-      ({ compressionCount }) =>
-        useContextBreakdown({ busy: true, compressionCount, enabled: true, requestGateway, sessionId: 'runtime-1' }),
-      { initialProps: { compressionCount: 0 } }
+      ({ compressions }) =>
+        useContextBreakdown({ busy: true, compressions, enabled: true, requestGateway, sessionId: 'runtime-1' }),
+      { initialProps: { compressions: 0 } }
     )
 
     await act(async () => undefined)
     expect(requestGateway).toHaveBeenCalledTimes(1)
 
     // Auto-compression committed mid-turn: the pre-compression rows are wrong by 5-10x (#94001).
-    rerender({ compressionCount: 1 })
+    rerender({ compressions: 1 })
     await act(async () => undefined)
     expect(requestGateway).toHaveBeenCalledTimes(2)
 
@@ -207,13 +207,13 @@ describe('useContextBreakdown', () => {
     const requestGateway = vi.fn().mockResolvedValue(breakdown)
 
     const { rerender } = renderHook(
-      ({ compressionCount }) =>
-        useContextBreakdown({ busy: false, compressionCount, enabled: true, requestGateway, sessionId: 'runtime-1' }),
-      { initialProps: { compressionCount: 0 } }
+      ({ compressions }) =>
+        useContextBreakdown({ busy: false, compressions, enabled: true, requestGateway, sessionId: 'runtime-1' }),
+      { initialProps: { compressions: 0 } }
     )
 
     await waitFor(() => expect(requestGateway).toHaveBeenCalledTimes(1))
-    rerender({ compressionCount: 1 })
+    rerender({ compressions: 1 })
     await waitFor(() => expect(requestGateway).toHaveBeenCalledTimes(2))
   })
 

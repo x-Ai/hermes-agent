@@ -21,6 +21,15 @@ export const zhHantCommandCenter = {
     commandCenter: '命令中心',
     appearance: '外觀',
     settings: '設定',
+    allAgents: '所有智慧體',
+    agentLabel: '智慧體',
+    portalBilling: '帳單與額度在入口網站中管理',
+    status: '狀態',
+    troubleshooting: '疑難排解',
+    logs: '記錄',
+    thisDevice: '此裝置',
+    activeChats: '使用中的對話',
+    versionLabel: '版本',
     changeTheme: '變更主題',
     changeColorMode: '變更色彩模式…',
     pets: {
@@ -127,7 +136,7 @@ export const zhHantCommandCenter = {
       },
       system: {
         title: '系統面板',
-        detail: '閘道狀態、記錄、重新啟動/更新'
+        detail: '閘道狀態、記錄與診斷'
       },
       usage: {
         title: '使用量面板',
@@ -234,6 +243,18 @@ export const zhHantCommandCenter = {
     sharedGatewayRestarted: count => `共享閘道已重新啟動（${count} 個機器人）`
   },
   messaging: {
+    sections: { setUp: '已設定', notSetUp: '未設定' },
+    manage: '管理',
+    setUp: '設定',
+    filter: '篩選',
+    filterShow: '顯示',
+    clearSearch: '清除搜尋',
+    waitingChip: count => `${count} 個等待中`,
+    turnOn: name => `開啟 ${name}`,
+    noChanges: '沒有要儲存的變更',
+    emptyTitle: '找不到訊息平台',
+    emptyQuery: query => `沒有平台符合「${query}」。`,
+    emptyBody: '請嘗試其他搜尋或篩選條件。',
     catalog: {
       sectionTitle: '可安裝',
       badges: { official: '官方', verified: '已驗證' },
@@ -292,6 +313,8 @@ export const zhHantCommandCenter = {
     replaceValue: '取代目前值',
     openDocs: '開啟文件',
     clearField: key => `清除 ${key}`,
+    clearConfirmTitle: key => `要清除 ${key} 嗎？`,
+    clearConfirmDesc: platform => `${platform} 將失去這個已儲存的值。要還原，請重新貼上。`,
     addListEntry: '再新增一個',
     removeListEntry: '移除',
     listEntryPlaceholder: '輸入 ID',
@@ -340,6 +363,8 @@ export const zhHantCommandCenter = {
       linkedAccounts: '已連結的帳號',
       unlink: '取消連結',
       unlinkFailed: '無法取消連結這個帳號',
+      unlinkConfirmTitle: '要取消連結這個帳號嗎？',
+      unlinkConfirmDesc: (account, platform) => `重新連結之前，${account} 將無法在 ${platform} 上傳訊息給 Hermes。`,
       stepOpen: (platform: string) => `1. 用手機掃描 QR 碼，或在 ${platform} 開啟機器人。`,
       stepSend: '2. 用要連結的帳號傳這則訊息給機器人：',
       open: (platform: string) => `開啟 ${platform}`,
@@ -1256,6 +1281,7 @@ export const zhHantCommandCenter = {
     }
   },
   profiles: {
+    tabTitle: '智慧體',
     close: '關閉設定檔',
     openFailed: profile => `開啟設定檔「${profile}」失敗`,
     switchFailed: profile => `切換至設定檔「${profile}」失敗`,
@@ -1408,6 +1434,7 @@ export const zhHantCommandCenter = {
     exportNeedsHost: name => `瀏覽器無法儲存設定檔封存。請在 Hermes 主機上執行：hermes profile export ${name}`
   },
   cron: {
+    tabTitle: '例行任務',
     control: zhHantCronControl,
     close: '關閉排程',
     title: '排程工作',

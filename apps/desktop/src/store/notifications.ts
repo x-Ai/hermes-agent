@@ -2,13 +2,22 @@ import { atom } from 'nanostores'
 
 import { getRuntimeI18nLocale, runtimeTranslations, translateNow } from '@/i18n/runtime'
 import { isBackendTimeout, localizeBackendTimeout } from '@/lib/backend-timeout'
+import { offerCloudSignInRefusal } from '@/lib/browser-transport'
+import { cloudSignInNoticeId } from '@/lib/cloud-signin-refusal'
 import { isDesktopQuitting, localizeDesktopQuitting } from '@/lib/desktop-quitting'
+import { errorPageText } from '@/lib/error-page-text'
 import { gatewayRefusalDetail, isOutOfSyncRpcParams } from '@/lib/gateway-rpc'
+import { isGatewayTransportLoss } from '@/lib/gateway-transport-loss'
 import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import { isProviderSetupErrorMessage } from '@/lib/provider-setup-errors'
 import { isTimeoutError } from '@/lib/with-timeout'
 import { type ErrorToastCategory, recordFriction } from '@/store/desktop-metrics'
 import { requestBackendRestart, requestRoute } from '@/store/recovery-requests'
+
+import {
+  decodeSshGatewayAttachIpcMessage,
+  sshGatewayAttachErrorKind
+} from '../../../shared/src/ssh-gateway-attach-errors'
 
 export type NotificationKind = 'error' | 'warning' | 'info' | 'success'
 
@@ -123,6 +132,7 @@ export function isDiskFullErrorMessage(message: string): boolean {
 const KEYS_ROUTE = (envKey: string) => `/settings?tab=keys&key=${encodeURIComponent(envKey)}`
 const GATEWAY_SETTINGS_ROUTE = '/settings?tab=gateway'
 const MAINTENANCE_ROUTE = '/command-center?section=maintenance'
+const COMPRESSION_MODEL_ROUTE = '/settings?tab=config:model&aux=compression'
 
 /** One-click recoveries reused by several rules. */
 export const RECOVERY_ACTIONS = {
@@ -149,6 +159,10 @@ export const RECOVERY_ACTIONS = {
   openMaintenance: (): NotificationAction => ({
     label: translateNow('notifications.actions.openMaintenance'),
     onClick: () => requestRoute(MAINTENANCE_ROUTE)
+  }),
+  openCompressionModel: (): NotificationAction => ({
+    label: translateNow('assistant.thread.errorChooseCompressionModel'),
+    onClick: () => requestRoute(COMPRESSION_MODEL_ROUTE)
   })
 }
 
@@ -340,6 +354,13 @@ const ERROR_SUMMARIES: ErrorSummaryRule[] = [
     hideDetail: true
   },
   {
+    // The gateway client's transport errors keep main's English, which retry paths match.
+    category: 'other',
+    test: isGatewayTransportLoss,
+    summarize: () => translateNow('prompts.gatewayDisconnected'),
+    hideDetail: true
+  },
+  {
     category: 'api_key_rejected',
     test: msg => /incorrect api key provided/i.test(msg) || /['"]code['"]\s*:\s*['"]invalid_api_key['"]/i.test(msg),
     summarize: () => translateNow('notifications.errors.openaiRejectedApiKey'),
@@ -484,7 +505,25 @@ export function readableError(
     }
   }
 
+  // The page's markup is no detail a person can read; the sentence names its status.
+  const errorPage = errorPageText(error)
+
+  if (errorPage) {
+    return { message: errorPage, category: 'unclassified' }
+  }
+
   const raw = error instanceof Error ? error.message : typeof error === 'string' ? error : fallback
+  // An SSH gateway attach failure is the host gateway's own reason plus the way out: shown whole,
+  // never summarized, shortened or replaced by a generic SSH sentence.
+  if (sshGatewayAttachErrorKind(error)) {
+    const message =
+      decodeSshGatewayAttachIpcMessage(raw)?.message ??
+      raw.match(/Error invoking remote method '[^']+': Error: (.+)$/s)?.[1] ??
+      raw
+
+    return { message, category: 'other' }
+  }
+
   const unwrapped = raw.match(/Error invoking remote method '[^']+': Error: (.+)$/)?.[1] ?? raw
   const cleaned = cleanErrorText(unwrapped)
   const rawDetail = cleaned.match(/"detail"\s*:\s*"([^"]+)"/)?.[1] ?? cleaned
@@ -570,6 +609,14 @@ export function notifyError(
   fallback: string,
   options: { action?: NotificationAction; id?: string } = {}
 ): string {
+  // A refused Nous login stands as its sign-in prompt (Desktop's arrives as an IPC message, the
+  // Webapp's typed): the toast is that prompt, never a second one beside it.
+  const refusal = offerCloudSignInRefusal(error)
+
+  if (refusal?.announced) {
+    return cloudSignInNoticeId(refusal.connectionId)
+  }
+
   const readable = readableError(error, fallback)
   logErrorToDesktopLog(error, fallback)
 

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { atom } from 'nanostores'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -5,7 +6,8 @@ import { DEFAULT_LOCALE, setRuntimeI18nLocale } from '@/i18n'
 
 // A failed profile switch or open toasts its title, and a non-English toast also shows that
 // title as its message (#81094 made these failures visible). The whole title is copy, and it
-// names the profile the way the sidebar does, so a Chinese UI reads 默认, never "default".
+// names the profile the way the sidebar does: the default profile is the brand name Hermes in
+// every locale, never the raw key "default", inside a Chinese sentence.
 
 const ensureGatewayForProfile = vi.fn(async (_profile: string): Promise<void> => {
   throw new Error('backend unreachable')
@@ -61,24 +63,24 @@ describe('failed profile switch and open toasts in a Chinese UI', () => {
     const title = await toastTitleInChinese(() => selectProfile('default'))
 
     expect(ensureGatewayForProfile).toHaveBeenCalledWith('default')
-    expect(title).toContain('默认')
+    expect(title).toContain('Hermes')
     // No English sentence around the name, and never the raw key "default".
-    expect(title).not.toMatch(/[A-Za-z]/)
+    expect(title.replace('Hermes', '')).not.toMatch(/[A-Za-z]/)
   })
 
   it('names the default profile in Chinese when a new chat in it fails to open', async () => {
     const title = await toastTitleInChinese(() => newSessionInProfile('default'))
 
     expect(ensureGatewayForProfile).toHaveBeenCalledWith('default')
-    expect(title).toContain('默认')
-    expect(title).not.toMatch(/[A-Za-z]/)
+    expect(title).toContain('Hermes')
+    expect(title.replace('Hermes', '')).not.toMatch(/[A-Za-z]/)
   })
 
   it('names the default profile in Chinese when a new chat on a registry agent fails to open', async () => {
     const title = await toastTitleInChinese(() => newSessionInAgent({ connectionId: 'mini', profile: 'default' }))
 
     expect(ensureGatewayForAgent).toHaveBeenCalledWith('mini', 'default')
-    expect(title).toContain('默认')
-    expect(title).not.toMatch(/[A-Za-z]/)
+    expect(title).toContain('Hermes')
+    expect(title.replace('Hermes', '')).not.toMatch(/[A-Za-z]/)
   })
 })

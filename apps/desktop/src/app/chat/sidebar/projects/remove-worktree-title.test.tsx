@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { ConfirmHost } from '@/components/confirm-host'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { I18nProvider, TRANSLATIONS } from '@/i18n'
+import { $confirmRequest } from '@/store/confirm'
 
 import { EnteredProjectContent } from './entered-content'
 import type { SidebarProjectTree } from './workspace-groups'
@@ -40,7 +42,10 @@ const TITLES = {
   ja: 'ワークツリー「feature」を削除しますか？'
 } as const
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  $confirmRequest.set(null)
+})
 
 describe('remove-worktree dialog title', () => {
   it.each(['ja', 'de'] as const)('names the worktree inside the %s sentence', async locale => {
@@ -51,6 +56,8 @@ describe('remove-worktree dialog title', () => {
         <SidebarProvider>
           <EnteredProjectContent project={app} renderRows={() => null} />
         </SidebarProvider>
+        {/* The question is the shell-level confirm() dialog, not one the project body holds. */}
+        <ConfirmHost />
       </I18nProvider>
     )
 

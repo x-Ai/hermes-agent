@@ -59,7 +59,9 @@ approval:
     no_reviewer:
       bypass: "onaylar atlanıyor (--yolo, /yolo veya approvals.mode: off)"
       absent: "bunu inceleyecek bir insan yok"
+      preconfirmed: "Hermes bunu bir insan incelemeden önceden onayladı"
     user_deny: "BLOCKED: bu komut, kullanıcı tanımlı reddetme kuralı '{pattern}' ile eşleşiyor (config.yaml içindeki approvals.deny). Ajan üzerinden çalıştırılamaz — --yolo, /yolo veya approvals.mode=off ile bile olmaz. Bu komutu YENİDEN DENEMEYİN ve başka biçimde yazmayın; kullanıcı bunu açıkça yasakladı."
+    user_deny_parser_limit: "BLOCKED: bu komut, approvals.deny kurallarının tamamına karşı denetlenemeyecek kadar derin iç içe veya büyük; bu yüzden ajan üzerinden çalıştırılamaz — --yolo, /yolo veya approvals.mode=off ile bile olmaz. YENİDEN DENEMEYİN veya yeniden ifade etmeyin: daha küçük, daha basit komutlar çalıştırın."
     sudo_stdin: "BLOCKED: {description}. Parolaları 'sudo -S' komutuna boru ile aktarmayın — bu bir kaba kuvvet saldırı vektörüdür. Ajanın parolasız sudo'ya ihtiyacı varsa .env dosyanızda SUDO_PASSWORD değerini ayarlayın ya da sudo komutunu kendi terminalinizde elle çalıştırın."
     smart_denied: "BLOCKED akıllı onay tarafından: {description}. Komut gerçekten tehlikeli olarak değerlendirildi. YENİDEN DENEMEYİN.{breaker}"
     breaker: " DEVRE KESİCİ: güvenlik gözden geçiricisi art arda {count} komutu engelledi. Bu işlemin varyasyonlarını denemeyi BIRAKIN. Engellenen işlemi kullanıcıya bildirin ve ya elle çalıştırmasını ya da /approve kullanmasını isteyin."
@@ -71,12 +73,15 @@ approval:
     fork_denied: "BLOCKED: bunun için kullanıcının onayı gerekiyor ({description}), ancak bir arka plan görevi kullanıcıya soramaz. Yeniden DENEMEYİN; onay gerektirmeyen bir yol bulun."
     plugin_deny: "BLOCKED: {subject} ancak {clause}. '{rule_key}' eklenti kuralı bu eylemi bir insan kararına ayırıyor, bu yüzden engel geçerli kalıyor. Başka bir yoldan yeniden denemeyin; kullanıcı müsait olduğunda nasıl ilerleneceğini ona sorun."
     flagged_subject: "Komut tehlikeli olarak işaretlendi ({description})"
+    remote_write_subject: "Komut uzak bir depoya yazıyor ({description})"
     approval_required_subject: "onay gerekiyor ({description})"
     tool_subject: "'{tool}' aracı onay gerektiriyor ({description})"
     advice_command: "Bu komuttan kaçınan başka bir yaklaşım bulun."
     advice_action: "Bu eylemden kaçınan başka bir yaklaşım bulun."
+    advice_remote_write: "Başka bir yoldan yeniden denemeyin; birleştirmeyi veya push işlemini kullanıcıya bırakın ve onu beklediğini bildirin."
     noun_dangerous_commands: "tehlikeli komutlara"
     noun_flagged_actions: "işaretli eylemlere"
+    noun_remote_writes: "uzak depo yazma işlemlerine"
     reason_timeout: "kullanıcı yanıtı olmadan zaman aşımına uğradı"
     reason_denied: "kullanıcı tarafından reddedildi"
     reason_withdrawn: "kullanıcı yanıt vermeden önce onay geri çekildi ({cause})"
@@ -87,12 +92,22 @@ approval:
       single_query_clause: "tek sorgu modu (-q) onay verecek bir kullanıcı olmadan çalışır"
       single_query_scope: "tek sorgu modunda"
       single_query_trust: "bu tek sorgu çalıştırmasına kasıtlı olarak güveniliyor"
+      hermes_launched_single_query_clause: "bu tek sorguluk çalıştırmayı (-q) onay verebilecek bir kullanıcı değil, bir Hermes turu başlattı"
+      hermes_launched_single_query_scope: "tek sorgu modunda"
+      hermes_launched_single_query_trust: "bu tek sorgu çalıştırmasına kasıtlı olarak güveniliyor"
       cron_clause: "cron işleri onay verecek bir kullanıcı olmadan çalışır"
       cron_scope: "cron işlerinde"
       cron_trust: "bu cron profiline kasıtlı olarak güveniliyor"
       unattended_clause: "bu oturum onay verecek bir kullanıcı olmadan gözetimsiz bir platformda ({platform}) çalışıyor"
       unattended_scope: "gözetimsiz platformlarda"
       unattended_trust: "bu yüzeydeki oturumlara kasıtlı olarak güveniliyor"
+      unattended_turn_clause: "bu turu onay verebilecek bir kullanıcı değil, {starter} başlattı"
+      unattended_turn_scope: "gözetimsiz turlarda"
+      unattended_turn_trust: "Hermes'in bu profilde başlattığı turlara kasıtlı olarak güveniliyor"
+      starter:
+        kanban_wake: "bir Kanban bildirimi"
+        process_notification: "bir arka plan süreci bildirimi"
+        delegation_result: "bir arka plan delegasyonunun sonucu"
     command:
       notify_failed: "BLOCKED: onay isteği kullanıcıya gönderilemedi. YENİDEN DENEMEYİN."
       gateway_refused: "BLOCKED: Komut {reason}.{reason_addendum} Kullanıcı bu eyleme rıza göstermedi. Bu komutu YENİDEN DENEMEYİN, başka biçimde YAZMAYIN ve aynı sonucu farklı bir komutla elde etmeye ÇALIŞMAYIN. Mevcut iş akışını durdurun ve başka bir yıkıcı ya da geri alınamaz eylemde bulunmadan önce kullanıcının yanıtını bekleyin.{timeout_addendum}{breaker}"
@@ -360,7 +375,7 @@ gateway:
     level_disabled: "none (devre dışı)"
     scope_session: "oturum geçersiz kılma"
     scope_global: "genel yapılandırma"
-    status: "🧠 **Akıl Yürütme Ayarları**\n\n**Güç:** `{level}`\n**Kapsam:** {scope}\n**Görüntüleme:** {display}\n\n_Kullanım:_ `/reasoning <none|minimal|low|medium|high|xhigh|max|ultra|reset|show|hide> [--global]`"
+    status: "🧠 **Akıl Yürütme Ayarları**\n\n**Güç:** `{level}`\n**Kapsam:** {scope}\n**Görüntüleme:** {display}\n\n_Kullanım:_ `/reasoning <{levels}|reset|show|hide> [--global]`"
     display_on: "açık ✓"
     display_off: "kapalı"
     display_set_on: "🧠 ✓ Akıl yürütme görüntüleme: **AÇIK**\n**{platform}** üzerinde her yanıttan önce modelin düşüncesi gösterilecek."
@@ -700,6 +715,8 @@ gateway:
   yolo:
     disabled: "⚠️ Bu oturumda YOLO modu **KAPALI** — tehlikeli komutlar onay gerektirecek."
     enabled: "⚡ Bu oturumda YOLO modu **AÇIK** — tüm komutlar otomatik onaylanır. Dikkatli kullanın."
+    admin_only: "YOLO modunu yalnızca gateway yöneticileri açabilir."
+    shared_refused: "YOLO modu paylaşılan bir sohbette veya ileti dizisinde açılamaz — diğer üyeler de devralır. Doğrudan mesaj kullanın."
   shared:
     fallback_model_suffix: " — yedek, asıl model `{primary}`"
     session_db_unavailable: "Oturum veritabanı kullanılamıyor."
@@ -806,6 +823,7 @@ gateway:
     no_credentials: "⚠️ Yapay zekâ model servisine bağlanamadım; bu nedenle mesaj işlenmedi. Yeniden giriş yapmak için /login, farklı bir model seçmek için /model kullanın. Sorun sürerse ana makinede `hermes doctor` çalıştırın."
     cron_session_read_only: "⚠️ Bu sohbet zamanlanmış bir göreve ait ve yalnızca o görevi çalıştırıyor, bu yüzden mesajın çalıştırılmadı. Göndermek için yeni bir sohbet başlat."
     workspace_unavailable: "⚠️ Bu sohbetin çalışma klasörü artık yok ({path}), bu yüzden mesajın çalıştırılmadı. Klasörü yeniden oluştur ya da sohbeti başka bir klasöre taşı (CLI'da `/worktree new`, masaüstü uygulamasında “Move to project”), sonra mesajını yeniden gönder."
+    workspace_recreated: "⚠️ Bu sohbetin worktree'si yoktu, bu yüzden Hermes {path} konumunda yenisini oluşturdu. Eskisindeki commit edilmemiş değişiklikler içinde yok."
     launch_credentials_unavailable: "⚠️ Bu sohbet, başlatıldığı API anahtarını artık kullanamıyor{detail}, bu yüzden içinde hiçbir şey çalıştırılamaz. Açık bir sohbet asla kendiliğinden başka bir anahtara geçmez, bu nedenle /retry de aynı şekilde başarısız olur. Mevcut anahtarınla yeni bir sohbet başlatmak için /new kullan."
   skills:
     disabled: "**{name}** skill'i kurulu ancak devre dışı.\nEtkinleştirmek için: `hermes skills config`"
@@ -1721,6 +1739,8 @@ slash:
     description: "Eski oturumların otomatik temizlenmesini aç/kapat"
   tools:
     description: "Araçları yönet: /tools [list|disable|enable] [name...]"
+  mcp:
+    description: "MCP sunucularını ve araçlarını etkileşimli olarak yönet"
   toolsets:
     description: "Kullanılabilir araç setlerini listele"
   skills:
@@ -2811,10 +2831,10 @@ cli:
       full_state_clamped: "10 satırla sınırlı"
       effort_line: "Akıl yürütme düzeyi:  {level}"
       display_line: "Akıl yürütme görüntüsü: {display} ({full})"
-      usage: "Kullanım: /reasoning <none|minimal|low|medium|high|xhigh|max|ultra|show|hide|full|clamp> [--global]"
+      usage: "Kullanım: /reasoning <{levels}|show|hide|full|clamp> [--global]"
       display_saved: "✓ Akıl yürütme görüntüsü: {headline} (kaydedildi)"
       display_off_note: "Not: akıl yürütme görüntüsü KAPALI — görmek için /reasoning show komutunu çalıştırın."
-      valid_levels: "Geçerli düzeyler: none, minimal, low, medium, high, xhigh, max, ultra"
+      valid_levels: "Geçerli düzeyler: {levels}"
       valid_display: "Görüntü:      show, hide"
       valid_scope: "Kapsam:       varsayılan olarak oturuma özel, kalıcı yapmak için --global"
       effort_set: "✓ Akıl yürütme düzeyi '{effort}' olarak ayarlandı {scope}"
@@ -3485,6 +3505,9 @@ cli:
     open_bot_no_home_channel: "⚠ Bu bot herkese yanıt veriyor ve ana kanalı yok. Müşterilere açmadan önce şuraya bakın:"
   fallback_check:
     none_configured: "Yapılandırılmış yedek sağlayıcı yok. Eklemek için: hermes fallback add"
+    dropped_header_one: "Yapılandırmada yok sayılan girdi sayısı: {count} ({declared} tanımlı, {usable} kullanılabilir):"
+    dropped_header: "Yapılandırmada yok sayılan girdi sayısı: {count} ({declared} tanımlı, {usable} kullanılabilir):"
+    dropped_rule: "Her girdi boş olmayan 'provider' ve 'model' anahtarlarına sahip bir eşleme olmalıdır; metin girdisi böyle bir eşleme olarak yeniden yazılmalıdır."
     static_only: "Yalnızca statik denetim (çıkarım isteği gönderilmedi). Her girdi için tek bir asgari istek göndermek üzere --live kullanın."
     col_provider_model: "Sağlayıcı / model"
     col_config: "Yapılandırma"
@@ -3862,9 +3885,9 @@ tips:
   t181: "Camofox (tespit önleyici Firefox) artık bir eklenti: hermes plugins install camofox."
   t182: "browser_exec birden çok tarayıcı adımını tek bir Python çağrısında çalıştırır — gezinme, çıkarma ve tıklama birlikte."
   t183: "browser.dialog_policy, sayfanın yerel iletişim kutularının nasıl ele alınacağını belirler: must_respond (ajan browser_dialog ile yanıtlar), auto_dismiss veya auto_accept."
-  t184: "hermes mcp, Nous onaylı MCP'leri tek tuşla kurabileceğiniz etkileşimli bir seçici açar."
-  t185: "hermes mcp catalog, depoyla birlikte gelen Nous onaylı MCP sunucularını listeler."
-  t186: "hermes mcp install <name>, bir katalog girdisini kurar, kimlik bilgilerini sorar ve hangi araçlarını etkinleştireceğinizi seçmenizi sağlar."
+  t184: "hermes mcp add <name> --url <url> --auth oauth, uzak bir MCP sunucusunu bağlar ve OAuth ile oturum açmanızı sağlar."
+  t185: "hermes mcp configure <name>, bir sunucunun hangi araçlarını ajanın göreceğini seçmeniz için bir kontrol listesi açar."
+  t186: "hermes mcp test <name>, yapılandırılmış bir MCP sunucusuna bağlanır ve araçlarını listeler, ekledikten sonra hızlı bir kontrol."
   t187: "MCP sunucuları config.yaml içinde yapılandırılır — hem stdio hem HTTP aktarımları desteklenir."
   t188: "Sunucu başına araç filtreleme: tools.include belirli araçları beyaz listeye, tools.exclude kara listeye alır."
   t189: "MCP sunucuları çalışma zamanında araç setlerini otomatik oluşturur — hermes tools bunları platform bazında açıp kapatabilir."
@@ -4160,6 +4183,9 @@ tui_gateway:
       provider_policy_blocked:
         title: "Model sağlayıcısı bu isteği reddetti (hesap politikası)"
         hint: "/model ile model değiştirin."
+      data_policy_denied:
+        title: "Bu model verilerinizle eğitilebilir ve bu sohbet bağlı bir uygulamanın sonucunu içeriyor"
+        hint: "/model ile eğitim yapmayan bir modele geçin veya /new ile yeni bir sohbet başlatın."
       guardrail_blocked:
         title: "Model sağlayıcısının istem enjeksiyonu koruması isteği engelledi (sorun anahtarınızda değil)"
         hint: "Sağlayıcının ayarlarında korumayı Redact veya Flag olarak değiştirin ya da /model ile model değiştirin."
@@ -4390,7 +4416,7 @@ tui_gateway:
     server_not_found: "'{name}' sunucusu bulunamadı"
     server_plugin_owned: "'{name}' sunucusu '{plugin}' eklentisi tarafından sağlanıyor ve değiştirilemez"
     server_exists: "'{name}' sunucusu zaten var"
-    unknown_catalog_entry: "Bilinmeyen MCP katalog girdisi veya ön ayar: {preset}"
+    unknown_catalog_entry: "Bilinmeyen MCP ön ayarı: {preset}; config.url veya config.command belirtin"
     config_shape: "yapılandırma bir 'url' (http) ya da 'command' (stdio) veya geçerli bir 'preset' belirtmeli"
     server_rejected: "'{name}' sunucusu reddedildi: şüpheli komut/argüman yapılandırması"
     malformed_config: "bozuk sunucu yapılandırması"
@@ -4733,6 +4759,7 @@ core:
     gave_up: "⏳ Otomatik kurtarma {total} döngüden sonra vazgeçti — sağlayıcı hâlâ kullanılamıyor."
   reasoning_recovery:
     effort_rejected: "⚠️  {model}, {effort} akıl yürütme gücünü reddediyor — yol değişene kadar yolun varsayılanı kullanılıyor, yeniden deneniyor..."
+    effort_clamped: "⚠️  {model}, {effort} akıl yürütme gücünü reddediyor — {clamped} kullanılıyor (kabul ettikleri: {levels}), yeniden deneniyor..."
     floor_required: "⚠️  {model} akıl yürütmeyi kapatamıyor — yol değişene kadar effort={effort} kullanılıyor, yeniden deneniyor..."
     disable_rejected: "⚠️  {model} akıl yürütmenin kapatılmasını reddediyor — yol değişene kadar yolun varsayılanı kullanılıyor, yeniden deneniyor..."
     replay_stripped: "⚠️  Sağlayıcı şifreli akıl yürütmenin yeniden oynatılmasını reddetti — {messages} mesajdan {items} eski öğe kaldırıldı, yeniden deneniyor..."
@@ -4768,6 +4795,9 @@ vault:
   browser_profile_source: "Tarayıcı profili — {browser}"
 
 shared:
+  # A named profile with no model.provider (hermes_cli/auth.py no_provider_message): selection is
+  # per profile by design, logins are shared; the line names the profile and its config.yaml.
+  no_provider_for_profile: "'{profile}' profili için bir model sağlayıcısı ayarlanmamış. Sağlayıcı her profil için ayrı seçilir: `hermes -p {profile} model` komutunu çalıştırın veya {config_path} içinde model.provider değerini ayarlayın."
   # /undo's line naming the files the undone turns changed (agent/checkpoints/undo_hint.py).
   undo_rollback:
     list: "↶ Geri alınan turlarda değişen dosyalar: {files}. Kontrol noktalarını listelemek ve birini geri yüklemek için /rollback çalıştırın."

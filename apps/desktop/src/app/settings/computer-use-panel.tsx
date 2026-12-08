@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { getActionStatus, getComputerUseStatus, grantComputerUsePermissions } from '@/hermes'
+import { getActionStatus, getComputerUseStatus, grantComputerUsePermissions, type ProfileScope } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { AlertTriangle, Check, ExternalLink, Loader2, RefreshCw, X } from '@/lib/icons'
 import { upsertDesktopActionTask } from '@/store/activity'
@@ -15,6 +15,7 @@ interface ComputerUsePanelProps {
   /** Re-read the parent toolset list after a permission/install change so the
    *  "Configured / Needs keys" pill stays in sync. */
   onConfiguredChange?: () => void
+  profile?: ProfileScope
 }
 
 function tone(granted: boolean | null) {
@@ -57,7 +58,7 @@ function PermissionRow({ granted, label, hint }: { granted: boolean | null; labe
  * Binary install/upgrade stays in the cua-driver provider's post-setup runner
  * below this card (the generic ToolsetConfigPanel).
  */
-export function ComputerUsePanel({ onConfiguredChange }: ComputerUsePanelProps) {
+export function ComputerUsePanel({ onConfiguredChange, profile }: ComputerUsePanelProps) {
   const { t } = useI18n()
   const copy = t.settings.toolsets.computerUse
   const [status, setStatus] = useState<ComputerUseStatus | null>(null)
@@ -67,15 +68,15 @@ export function ComputerUsePanel({ onConfiguredChange }: ComputerUsePanelProps) 
 
   const refresh = useCallback(async () => {
     try {
-      setStatus(await getComputerUseStatus())
+      setStatus(await getComputerUseStatus(profile))
     } catch (err) {
       notifyError(err, copy.statusReadFailed)
     } finally {
       setLoading(false)
     }
-  }, [copy.statusReadFailed])
+  }, [copy.statusReadFailed, profile])
 
-  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
     activeRef.current = true
     void refresh()
@@ -87,7 +88,7 @@ export function ComputerUsePanel({ onConfiguredChange }: ComputerUsePanelProps) 
     setGranting(true)
 
     try {
-      const started = await grantComputerUsePermissions()
+      const started = await grantComputerUsePermissions(profile)
 
       if (!started.ok) {
         notifyError(new Error('spawn failed'), copy.grantFailed)
@@ -109,7 +110,7 @@ export function ComputerUsePanel({ onConfiguredChange }: ComputerUsePanelProps) 
           break
         }
 
-        const polled = await getActionStatus(started.name, 200)
+        const polled = await getActionStatus(started.name, 200, profile)
         upsertDesktopActionTask(polled)
 
         if (!polled.running) {
@@ -130,7 +131,7 @@ export function ComputerUsePanel({ onConfiguredChange }: ComputerUsePanelProps) 
         setGranting(false)
       }
     }
-  }, [copy.approveMessage, copy.approveTitle, copy.grantFailed, onConfiguredChange, refresh])
+  }, [copy.approveMessage, copy.approveTitle, copy.grantFailed, onConfiguredChange, profile, refresh])
 
   if (loading) {
     return (

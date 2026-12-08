@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { DEFAULT_LOCALE, setRuntimeI18nLocale } from '@/i18n'
@@ -25,7 +26,8 @@ afterEach(() => {
 
 describe('prepareDefaultNewSession', () => {
   // A failed open toasts its title, and a non-English toast also shows that title as its
-  // message: the whole title is copy, and it names the profile the way the sidebar does.
+  // message: the whole title is copy, and it names the profile the way the sidebar does (the
+  // default profile is the brand name Hermes in every locale).
   it('names the default profile in the UI language when the saved default fails to open', async () => {
     $defaultProfileRoute.set({ connectionId: null, profile: 'default' })
     setRuntimeI18nLocale('zh')
@@ -37,9 +39,9 @@ describe('prepareDefaultNewSession', () => {
       const title = $notifications.get()[0].title ?? ''
 
       expect(ensureGatewayProfile).toHaveBeenCalledWith('default', { forceLegacyRoute: true })
-      expect(title).toContain('默认')
+      expect(title).toContain('Hermes')
       // No English sentence around the name, and never the raw key "default".
-      expect(title).not.toMatch(/[A-Za-z]/)
+      expect(title.replace('Hermes', '')).not.toMatch(/[A-Za-z]/)
     } finally {
       setRuntimeI18nLocale(DEFAULT_LOCALE)
     }

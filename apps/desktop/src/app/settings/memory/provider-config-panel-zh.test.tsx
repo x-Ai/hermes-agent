@@ -1,21 +1,26 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
+import type * as Hermes from '@/hermes'
 import { I18nProvider } from '@/i18n'
 import { TRANSLATIONS } from '@/i18n/catalog'
 import { setRuntimeI18nLocale } from '@/i18n/runtime'
+import type * as Profile from '@/store/profile'
 
 const getMemoryProviderConfig = vi.fn()
 
-vi.mock('@/hermes', () => ({
+vi.mock('@/hermes', async importOriginal => ({
+  ...(await importOriginal<typeof Hermes>()),
   getMemoryProviderConfig: (provider: string) => getMemoryProviderConfig(provider),
   saveMemoryProviderConfig: vi.fn()
 }))
 
-vi.mock('@/store/profile', async () => {
+// The panel's settings-scope seam reads the real profile store (and its @/hermes calls) at import, as
+// provider-config-panel.test.tsx mocks them.
+vi.mock('@/store/profile', async importOriginal => {
   const { atom } = await import('nanostores')
 
-  return { $activeGatewayProfile: atom('default') }
+  return { ...(await importOriginal<typeof Profile>()), $activeGatewayProfile: atom('default') }
 })
 
 vi.mock('@/store/notifications', () => ({ notify: vi.fn(), notifyError: vi.fn() }))

@@ -7,6 +7,7 @@ export const zhHantBackupTransfer: BackupTransferTranslations = {
   transferCommand: '移轉到 Hermes Cloud',
   backupTitle: '備份此代理',
   backupHelp: '一個檔案包含所有內容：每個設定檔、設定、記憶、技能、排程、聊天紀錄和金鑰。請妥善保管。',
+  unavailableHere: '此代理無法使用：它的設定儲存在遠端設定中，而不是其機器上的設定檔，而備份與轉移需要複製該檔案。',
   backup: '備份',
   backupRunning: '正在備份…',
   backupSaved: '已儲存。',
@@ -46,6 +47,8 @@ export const zhHantBackupTransfer: BackupTransferTranslations = {
   doneHelp: agent => `${agent} 現在就是此代理。`,
   botsOff: (bots, agent) =>
     `${bots} 移轉到 ${agent} 後會維持關閉。準備好之後，請到「訊息平台」頁面切換：這裡關閉，那裡開啟。`,
+  routinesPaused: (count, agent) =>
+    `${count} 個排程工作移轉到 ${agent} 後會維持暫停，所以每個仍只在這裡執行。準備好之後，請到「排程工作」頁面移動：這裡暫停，那裡繼續。`,
   gatewayDown: agent =>
     `檔案已送達，但 ${agent} 沒有重新啟動，所以它的機器人和排程工作都沒有執行。請從 Hermes Cloud 入口網站重新啟動它，或在它上面執行 \`hermes gateway start\`。`,
   undo: '復原',

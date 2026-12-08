@@ -37,7 +37,7 @@ export const ruCustomEndpoints: TranslationOverride<Translations['settings']['cu
     useNewChats: 'Использовать для новых чатов',
     discoverModels: 'Найти модели'
   },
-  save: 'Сохранить эндпоинт',
+  save: 'Сохранить',
   couldNotLoad: 'Не удалось загрузить свои эндпоинты',
   endpointSaved: 'Эндпоинт сохранён',
   endpointReachable: 'Эндпоинт доступен',

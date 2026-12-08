@@ -23,8 +23,7 @@ vi.mock('@/hermes', async importOriginal => ({
 vi.mock('@/lib/query-client', () => ({ invalidateProfileScopedQueries: vi.fn() }))
 vi.mock('@/store/starmap', () => ({ reloadOpenStarmapGraph: vi.fn(), resetStarmapGraph: vi.fn() }))
 
-const { I18nProvider } = await import('@/i18n')
-const { zh } = await import('@/i18n/zh')
+const { I18nProvider, resolveTranslations } = await import('@/i18n')
 const { $activeGatewayProfile, $profiles } = await import('@/store/profile')
 const { $settingsScopeOverride } = await import('@/store/settings-scope')
 const { ActiveProfileNote, SettingsProfileScope } = await import('./profile-scope')
@@ -48,17 +47,21 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
+// The zh note in the wording of the shell this window renders (classic or the redesign overlay).
+const editsProfileZh = (name: string) => resolveTranslations('zh').settings.profileScope.editsProfile(name)
+
 // The root profile's chip and the "applies to" note showed the canonical slug
 // `default` beside localized bot names; every other profile surface (rail,
-// Profiles page, model picker) already renders it through displayEntityName.
-it('names the root profile by the localized default name, chip and note alike, keyed on the slug', () => {
+// Profiles page, model picker) names it the same way: the brand name Hermes,
+// untranslated in every locale, inside the UI language's sentence.
+it('names the root profile Hermes in a zh note, chip and note alike, keyed on the slug', () => {
   mountZh(<SettingsProfileScope />)
 
   expect(screen.queryByRole('button', { name: 'default' })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: zh.common.defaultName }))
+  fireEvent.click(screen.getByRole('button', { name: 'Hermes' }))
 
   expect($settingsScopeOverride.get()).toBe('default')
-  expect(screen.getByRole('status').textContent).toBe(zh.settings.profileScope.editsProfile(zh.common.defaultName))
+  expect(screen.getByRole('status').textContent).toBe(editsProfileZh('Hermes'))
 })
 
 it('names an active root profile the same way in the read-only note', () => {
@@ -66,5 +69,5 @@ it('names an active root profile the same way in the read-only note', () => {
 
   mountZh(<ActiveProfileNote />)
 
-  expect(screen.getByRole('status').textContent).toBe(zh.settings.profileScope.editsProfile(zh.common.defaultName))
+  expect(screen.getByRole('status').textContent).toBe(editsProfileZh('Hermes'))
 })

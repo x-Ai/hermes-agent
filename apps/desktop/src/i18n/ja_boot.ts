@@ -26,14 +26,22 @@ export const jaBoot = {
       waitingForUpdate: '現在の更新が完了するまで待機中…',
       waitingSetupChoice: '初回セットアップの選択を待っています'
     },
+    // Webapp の起動時テキスト：ブラウザータブはデスクトップアプリを名乗らない（lib/boot-copy）。
+    webapp: {
+      ready: 'Hermes の準備ができました',
+      steps: {
+        startingConnection: '接続を開始中',
+        startingHermes: 'Hermes を起動中…'
+      }
+    },
     errors: {
       backgroundExited: 'Hermes バックグラウンドプロセスが終了しました。',
       backgroundExitedDuringStartup: '起動中に Hermes バックグラウンドプロセスが終了しました。',
       backendStopped: 'バックエンドが停止しました',
       desktopBootFailed: 'デスクトップの起動に失敗しました',
-      gatewayConnectionLost: 'ゲートウェイへの接続が切断されました',
+      gatewayConnectionLost: 'Hermes の接続が切断されました',
       gatewayConnectionLostDetail:
-        'バックグラウンドで再試行しています。読み取りや下書きは続けられます。問題が続く場合はゲートウェイ設定を開いてください。',
+        '再接続を試みています。閲覧や下書きは引き続き行えます。この状態が続く場合は、今すぐ再接続するか、接続設定を確認してください。',
       gatewaySignInRequired: 'ゲートウェイへのサインインが必要です',
       ipcBridgeUnavailable: 'デスクトップ IPC ブリッジが利用できません。',
       restartHermes: 'Hermes を再起動',
@@ -75,6 +83,7 @@ export const jaBoot = {
       signedInMessage: 'リモートゲートウェイに再接続中…',
       signInIncompleteTitle: 'サインインが完了していません',
       signInIncompleteMessage: '認証が完了する前にログインウィンドウが閉じられました。',
+      browserSignInIncompleteMessage: 'ブラウザーでのサインインが完了しませんでした。',
       signInFailed: 'サインインに失敗しました',
       signInToRemoteGateway: 'リモートゲートウェイにサインイン',
       signInWithProvider: provider => `${provider} でサインイン`,

@@ -1,6 +1,7 @@
 import { useStore } from '@nanostores/react'
 
 import {
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -9,7 +10,10 @@ import {
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
 import { notifyError } from '@/store/notifications'
+import { requestRoute } from '@/store/recovery-requests'
 import { $voiceLiveStatus, selectedVoiceChatMode, setVoiceChatMode } from '@/store/voice-live'
+
+const VOICE_SETTINGS_ROUTE = '/settings?tab=config:voice&full=1'
 
 export function voiceLiveUnavailableReason(reason: null | string, fallback: string): string {
   return !reason || /no OpenAI API key/i.test(reason) ? fallback : reason
@@ -56,16 +60,23 @@ export function VoiceEngineRows({ disabled }: { disabled: boolean }) {
           {c.voiceEngineChained}
         </DropdownMenuRadioItem>
         <DropdownMenuRadioItem className={dropdownMenuRow} disabled={disabled || !liveAvailable} value="gpt-live">
-          <span className="flex min-w-0 flex-col">
-            <span>{c.voiceEngineLive}</span>
-            {liveAvailable ? null : (
-              <span className="text-muted-foreground truncate text-xs">
-                {liveUnavailableReason}
-              </span>
-            )}
-          </span>
+          {c.voiceEngineLive}
         </DropdownMenuRadioItem>
       </DropdownMenuRadioGroup>
+      {liveAvailable ? null : (
+        <DropdownMenuItem
+          className={dropdownMenuRow}
+          onSelect={() => {
+            triggerHaptic('open')
+            requestRoute(VOICE_SETTINGS_ROUTE)
+          }}
+        >
+          <span className="flex min-w-0 flex-col">
+            <span>{t.settings.subpages.voiceConversation}</span>
+            <span className="text-muted-foreground truncate text-xs">{liveUnavailableReason}</span>
+          </span>
+        </DropdownMenuItem>
+      )}
     </>
   )
 }

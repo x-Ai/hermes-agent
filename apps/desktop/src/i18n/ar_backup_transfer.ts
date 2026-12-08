@@ -1,3 +1,4 @@
+import { AR_PLURAL } from './ar_plural'
 import type { BackupTransferTranslations } from './types_backup_transfer'
 
 // الإعدادات ▸ النسخ الاحتياطي والنقل، يجمعها ar_settings.ts بوصفها `settings.backup`.
@@ -8,6 +9,8 @@ export const arBackupTransfer: BackupTransferTranslations = {
   backupTitle: 'نسخ هذا الوكيل احتياطيًا',
   backupHelp:
     'ملف واحد يضم كل شيء: كل ملفات التعريف والإعدادات والذاكرة والمهارات والجداول وسجل المحادثات والمفاتيح. احتفظ به سرًّا.',
+  unavailableHere:
+    'غير متاح لهذا الوكيل: إعداداته محفوظة في تهيئة عن بُعد بدلًا من ملف إعدادات على جهازه، والنسخ الاحتياطي والنقل ينسخان ذلك الملف.',
   backup: 'نسخ احتياطي',
   backupRunning: 'جارٍ النسخ الاحتياطي…',
   backupSaved: 'تم الحفظ.',
@@ -55,6 +58,13 @@ export const arBackupTransfer: BackupTransferTranslations = {
   doneHelp: agent => `أصبح ${agent} هو هذا الوكيل الآن.`,
   botsOff: (bots, agent) =>
     `انتقلت ${bots} إلى ${agent} وهي متوقفة. حين تكون مستعدًا، حوّلها من صفحة المراسلة: أوقفها هنا وشغّلها هناك.`,
+  routinesPaused: (count, agent) =>
+    `${AR_PLURAL(count, {
+      one: 'انتقلت مهمة مجدولة واحدة',
+      two: 'انتقلت مهمتان مجدولتان',
+      few: `انتقلت ${count} مهام مجدولة`,
+      many: `انتقلت ${count} مهمة مجدولة`
+    })} إلى ${agent} وهي متوقفة مؤقتًا، لذا لا يزال كلٌّ منها يعمل هنا فقط. حين تكون مستعدًا، انقلها من صفحة المهام المجدولة: أوقفها مؤقتًا هنا واستأنفها هناك.`,
   gatewayDown: agent =>
     `وصلت الملفات، لكن ${agent} لم يُعِد التشغيل، لذا فإن روبوتاته ومهامه المجدولة لا تعمل. أعد تشغيله من بوابة Hermes Cloud، أو شغّل عليه \`hermes gateway start\`.`,
   undo: 'تراجع',

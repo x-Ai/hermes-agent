@@ -60,7 +60,7 @@ vi.mock('../session-import', () => ({ SessionImportView: () => null }))
 vi.mock('../session-picker-overlay', () => ({ SessionPickerOverlay: () => null }))
 vi.mock('../session-switcher', () => ({ SessionSwitcher: () => null }))
 vi.mock('../settings/plugin-install-modal', () => ({ PluginInstallModal: () => null }))
-vi.mock('../shell/titlebar-controls', () => ({ TitlebarControls: () => null }))
+vi.mock('../shell/titlebar-controls', () => ({ TitlebarControls: () => null, TitlebarSessionTab: () => null }))
 vi.mock('../updates-overlay', () => ({ UpdatesOverlay: () => null }))
 vi.mock('./mcp-install-deeplink-dialog', () => ({ McpInstallDeepLinkDialog: () => null }))
 vi.mock('./surfaces', () => ({
@@ -112,7 +112,8 @@ afterEach(() => {
 
 describe('ContribWiring wake word in another profile', () => {
   // A failed switch toasts its title, and a non-English toast also shows that title as its
-  // message: the whole title is copy, and it names the profile the way the sidebar does.
+  // message: the whole title is copy, and it names the profile the way the sidebar does (the
+  // default profile is the brand name Hermes in every locale).
   it('names the default profile in the UI language when the switch without a new chat fails', async () => {
     $activeGatewayProfile.set('work')
     render(
@@ -136,9 +137,9 @@ describe('ContribWiring wake word in another profile', () => {
       const title = $notifications.get()[0].title ?? ''
 
       expect(fixture.ensureGatewayProfile).toHaveBeenCalledWith('default')
-      expect(title).toContain('默认')
+      expect(title).toContain('Hermes')
       // No English sentence around the name, and never the raw key "default".
-      expect(title).not.toMatch(/[A-Za-z]/)
+      expect(title.replace('Hermes', '')).not.toMatch(/[A-Za-z]/)
     } finally {
       setRuntimeI18nLocale(DEFAULT_LOCALE)
     }

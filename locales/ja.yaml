@@ -58,7 +58,9 @@ approval:
     no_reviewer:
       bypass: "承認がバイパスされています（--yolo、/yolo または approvals.mode: off）"
       absent: "確認できる人間がいません"
+      preconfirmed: "Hermes が人間の確認なしに事前承認しました"
     user_deny: "BLOCKED: このコマンドはユーザー定義の拒否ルール '{pattern}'（config.yaml の approvals.deny）に一致します。エージェント経由では実行できません — --yolo、/yolo、approvals.mode=off でも不可です。このコマンドを再試行したり言い換えたりしないでください。ユーザーが明示的に禁止しています。"
+    user_deny_parser_limit: "BLOCKED: このコマンドはネストが深すぎるか大きすぎるため、approvals.deny ルールを全体に対して確認できません。エージェント経由では実行できません — --yolo、/yolo、approvals.mode=off でも不可です。再試行したり言い換えたりせず、より小さく単純なコマンドを実行してください。"
     sudo_stdin: "BLOCKED: {description}。'sudo -S' にパスワードをパイプしないでください — これは総当たり攻撃の経路です。エージェントにパスワードなしの sudo が必要なら .env ファイルに SUDO_PASSWORD を設定するか、sudo コマンドを自分のターミナルで手動で実行してください。"
     smart_denied: "BLOCKED（スマート承認による）: {description}。このコマンドは本当に危険だと判定されました。再試行しないでください。{breaker}"
     breaker: "サーキットブレーカー: セキュリティレビュアーが {count} 件連続でコマンドをブロックしました。この操作のバリエーションを試すのをやめてください。ブロックされた操作をユーザーに報告し、手動で実行してもらうか /approve を使ってもらってください。"
@@ -70,12 +72,15 @@ approval:
     fork_denied: "BLOCKED: これにはユーザーの承認が必要です（{description}）が、バックグラウンドタスクはユーザーに確認できません。再試行しないでください。承認が不要な方法を見つけてください。"
     plugin_deny: "BLOCKED: {subject}が、{clause}。プラグインルール '{rule_key}' はこの操作を人間の判断に委ねているため、ブロックは維持されます。別の経路で再試行せず、ユーザーが対応できるときに進め方を尋ねてください。"
     flagged_subject: "コマンドが危険と判定されました（{description}）"
+    remote_write_subject: "コマンドがリモートリポジトリに書き込みます（{description}）"
     approval_required_subject: "承認が必要です（{description}）"
     tool_subject: "ツール '{tool}' には承認が必要です（{description}）"
     advice_command: "このコマンドを使わない別の方法を探してください。"
     advice_action: "この操作を使わない別の方法を探してください。"
+    advice_remote_write: "別の経路で再試行しないでください。マージやプッシュはユーザーに任せ、ユーザーの対応待ちであることを報告してください。"
     noun_dangerous_commands: "危険なコマンド"
     noun_flagged_actions: "フラグ付きの操作"
+    noun_remote_writes: "リモートリポジトリへの書き込み"
     reason_timeout: "ユーザーの応答がないままタイムアウトしました"
     reason_denied: "ユーザーに拒否されました"
     reason_withdrawn: "ユーザーが回答する前に承認を取り下げられました（{cause}）"
@@ -86,12 +91,22 @@ approval:
       single_query_clause: "シングルクエリモード（-q）は承認できるユーザーがいない状態で実行されます"
       single_query_scope: "シングルクエリモードで"
       single_query_trust: "このシングルクエリ実行を意図的に信頼している"
+      hermes_launched_single_query_clause: "このシングルクエリ実行（-q）は承認できるユーザーではなく Hermes のターンが開始しました"
+      hermes_launched_single_query_scope: "シングルクエリモードで"
+      hermes_launched_single_query_trust: "このシングルクエリ実行を意図的に信頼している"
       cron_clause: "cron ジョブは承認できるユーザーがいない状態で実行されます"
       cron_scope: "cron ジョブで"
       cron_trust: "この cron プロファイルを意図的に信頼している"
       unattended_clause: "このセッションは承認できるユーザーがいない無人プラットフォーム（{platform}）で実行されています"
       unattended_scope: "無人プラットフォームで"
       unattended_trust: "このサーフェス上のセッションを意図的に信頼している"
+      unattended_turn_clause: "このターンは承認できるユーザーではなく{starter}によって開始されました"
+      unattended_turn_scope: "無人のターンで"
+      unattended_turn_trust: "このプロファイルで Hermes が開始するターンを意図的に信頼している"
+      starter:
+        kanban_wake: "Kanban の通知"
+        process_notification: "バックグラウンドプロセスの通知"
+        delegation_result: "バックグラウンド委任の結果"
     command:
       notify_failed: "BLOCKED: ユーザーへの承認リクエストの送信に失敗しました。再試行しないでください。"
       gateway_refused: "BLOCKED: コマンドは{reason}。{reason_addendum}ユーザーはこの操作に同意していません。このコマンドを再試行せず、言い換えず、別のコマンドで同じ結果を得ようともしないでください。現在のワークフローを停止し、これ以上の破壊的または取り消せない操作を行う前にユーザーの応答を待ってください。{timeout_addendum}{breaker}"
@@ -359,7 +374,7 @@ gateway:
     level_disabled: "none (無効)"
     scope_session: "セッションのオーバーライド"
     scope_global: "グローバル設定"
-    status: "🧠 **推論設定**\n\n**強度:** `{level}`\n**スコープ:** {scope}\n**表示:** {display}\n\n_使い方:_ `/reasoning <none|minimal|low|medium|high|xhigh|max|ultra|reset|show|hide> [--global]`"
+    status: "🧠 **推論設定**\n\n**強度:** `{level}`\n**スコープ:** {scope}\n**表示:** {display}\n\n_使い方:_ `/reasoning <{levels}|reset|show|hide> [--global]`"
     display_on: "オン ✓"
     display_off: "オフ"
     display_set_on: "🧠 ✓ 推論表示: **オン**\n**{platform}** 上で各応答の前にモデルの思考が表示されます。"
@@ -699,6 +714,8 @@ gateway:
   yolo:
     disabled: "⚠️ このセッションの YOLO モードは **OFF** — 危険なコマンドには承認が必要です。"
     enabled: "⚡ このセッションの YOLO モードは **ON** — すべてのコマンドが自動承認されます。注意して使用してください。"
+    admin_only: "YOLO モードを有効にできるのはゲートウェイ管理者だけです。"
+    shared_refused: "共有チャットやスレッドでは YOLO モードを有効にできません — 他のメンバーにも適用されてしまいます。DM を使ってください。"
   shared:
     fallback_model_suffix: " — 代替モデル、本来は `{primary}`"
     session_db_unavailable: "セッションデータベースが利用できません。"
@@ -805,6 +822,7 @@ gateway:
     no_credentials: "⚠️ AI モデルサービスに接続できなかったため、このメッセージは処理されませんでした。/login で再度サインインするか、/model で別のモデルを選んでください。失敗が続く場合は、ホストで `hermes doctor` を実行してください。"
     cron_session_read_only: "⚠️ このチャットはスケジュールされたジョブ専用で、そのジョブしか実行しないため、メッセージは実行されませんでした。送信するには新しいチャットを開始してください。"
     workspace_unavailable: "⚠️ このチャットの作業フォルダーが見つかりません（{path}）。そのためメッセージは実行されませんでした。フォルダーを作り直すか、チャットを別のフォルダーへ移動してから（CLI では `/worktree new`、デスクトップアプリでは「Move to project」）、もう一度送信してください。"
+    workspace_recreated: "⚠️ このチャットの worktree が見つからなかったため、Hermes が {path} に新しく作成しました。以前の worktree のコミットされていない変更は含まれていません。"
     launch_credentials_unavailable: "⚠️ このチャットは開始時の API キーをもう使えないため{detail}、このチャットでは何も実行できません。開いているチャットが自動で別のキーに切り替わることはないので、/retry でも同じように失敗します。/new で現在のキーを使う新しいチャットを始めてください。"
   skills:
     disabled: "**{name}** スキルはインストールされていますが無効です。\n有効化するには: `hermes skills config`"
@@ -1720,6 +1738,8 @@ slash:
     description: "古いセッションの自動整理のオン/オフを切り替え"
   tools:
     description: "ツールを管理: /tools [list|disable|enable] [name...]"
+  mcp:
+    description: "MCP サーバーとツールを対話形式で管理"
   toolsets:
     description: "利用可能なツールセットを一覧表示"
   skills:
@@ -2810,10 +2830,10 @@ cli:
       full_state_clamped: "10 行に制限"
       effort_line: "推論の労力:  {level}"
       display_line: "推論の表示: {display}（{full}）"
-      usage: "使い方: /reasoning <none|minimal|low|medium|high|xhigh|max|ultra|show|hide|full|clamp> [--global]"
+      usage: "使い方: /reasoning <{levels}|show|hide|full|clamp> [--global]"
       display_saved: "✓ 推論の表示: {headline}（保存済み）"
       display_off_note: "注意: 推論の表示はオフです — 表示するには /reasoning show を実行してください。"
-      valid_levels: "有効なレベル: none, minimal, low, medium, high, xhigh, max, ultra"
+      valid_levels: "有効なレベル: {levels}"
       valid_display: "表示:         show, hide"
       valid_scope: "範囲:         デフォルトはセッション単位、永続化するには --global"
       effort_set: "✓ 推論の労力を '{effort}' に設定しました {scope}"
@@ -3484,6 +3504,9 @@ cli:
     open_bot_no_home_channel: "⚠ このボットは誰にでも応答し、ホームチャンネルも設定されていません。顧客に公開する前に、こちらを参照してください:"
   fallback_check:
     none_configured: "フォールバックプロバイダーが設定されていません。追加するには: hermes fallback add"
+    dropped_header_one: "設定内の {count} 件のエントリが無視されました（宣言 {declared} 件、使用可能 {usable} 件）:"
+    dropped_header: "設定内の {count} 件のエントリが無視されました（宣言 {declared} 件、使用可能 {usable} 件）:"
+    dropped_rule: "各エントリは空でない 'provider' と 'model' キーを持つマッピングである必要があります。文字列のエントリもそのようなマッピングに書き換えてください。"
     static_only: "静的チェックのみです（推論リクエストは送信していません）。--live を付けると、エントリーごとに最小限のリクエストを 1 件送信します。"
     col_provider_model: "プロバイダー / モデル"
     col_config: "設定"
@@ -3861,9 +3884,9 @@ tips:
   t181: "Camofox（検出回避 Firefox）はプラグインになりました: hermes plugins install camofox。"
   t182: "browser_exec は複数のブラウザ操作を 1 回の Python 呼び出しで実行します — 移動・抽出・クリックをまとめて。"
   t183: "browser.dialog_policy はページのネイティブダイアログの扱いを決めます: must_respond（エージェントが browser_dialog で応答）、auto_dismiss、auto_accept。"
-  t184: "hermes mcp は Nous 承認済み MCP の対話型ピッカーを開き、キー 1 つでインストールできます。"
-  t185: "hermes mcp catalog はリポジトリに同梱されている Nous 承認済みの MCP サーバーを一覧表示します。"
-  t186: "hermes mcp install <name> はカタログの項目をインストールし、認証情報の入力を求め、有効にするツールを選択させてくれます。"
+  t184: "hermes mcp add <name> --url <url> --auth oauth はリモートの MCP サーバーに接続し、OAuth でサインインします。"
+  t185: "hermes mcp configure <name> はチェックリストを開き、サーバーのどのツールをエージェントに見せるかを選べます。"
+  t186: "hermes mcp test <name> は設定済みの MCP サーバーに接続してツールを一覧表示します。追加後の簡単な確認に使えます。"
   t187: "MCP サーバーは config.yaml で設定します。stdio と HTTP の両方のトランスポートに対応しています。"
   t188: "サーバーごとのツールフィルタリング: tools.include で特定のツールをホワイトリストに、tools.exclude でブラックリストに登録します。"
   t189: "MCP サーバーは実行時にツールセットを自動生成します。hermes tools でプラットフォームごとにオン/オフを切り替えられます。"
@@ -4159,6 +4182,9 @@ tui_gateway:
       provider_policy_blocked:
         title: "モデルプロバイダーがこのリクエストを拒否しました（アカウントポリシー）"
         hint: "/model で切り替えてください"
+      data_policy_denied:
+        title: "このモデルはあなたのデータで学習する可能性があり、このチャットには接続済みアプリの結果が含まれています"
+        hint: "/model で学習しないモデルに切り替えるか、/new で新しいチャットを開始してください。"
       guardrail_blocked:
         title: "モデルプロバイダーのプロンプトインジェクション対策がリクエストをブロックしました（キーの問題ではありません）"
         hint: "プロバイダーの設定で対策を Redact または Flag に変更するか、/model で切り替えてください。"
@@ -4389,7 +4415,7 @@ tui_gateway:
     server_not_found: "サーバー '{name}' が見つかりません"
     server_plugin_owned: "サーバー '{name}' はプラグイン '{plugin}' が提供しているため変更できません"
     server_exists: "サーバー '{name}' は既に存在します"
-    unknown_catalog_entry: "不明な MCP カタログ項目またはプリセットです: {preset}"
+    unknown_catalog_entry: "不明な MCP プリセットです: {preset}。config.url または config.command を指定してください"
     config_shape: "設定には 'url'（http）か 'command'（stdio）、または有効な 'preset' を指定する必要があります"
     server_rejected: "サーバー '{name}' は拒否されました: コマンド/引数の設定が疑わしいです"
     malformed_config: "サーバー設定の形式が不正です"
@@ -4732,6 +4758,7 @@ core:
     gave_up: "⏳ 自動復旧は {total} サイクル後に断念しました — プロバイダーは依然として利用できません"
   reasoning_recovery:
     effort_rejected: "⚠️  {model} は推論強度 {effort} を受け付けません — ルートが変わるまでルートの既定値を使用し、再試行しています..."
+    effort_clamped: "⚠️  {model} は推論強度 {effort} を受け付けません — {clamped} を使用します（受け付ける値: {levels}）。再試行しています..."
     floor_required: "⚠️  {model} は推論を無効にできません — ルートが変わるまで effort={effort} を使用し、再試行しています..."
     disable_rejected: "⚠️  {model} は推論の無効化を受け付けません — ルートが変わるまでルートの既定値を使用し、再試行しています..."
     replay_stripped: "⚠️  暗号化された推論のリプレイがプロバイダーに拒否されました — {messages} 件のメッセージから古い項目 {items} 件を削除し、再試行しています..."
@@ -4767,6 +4794,9 @@ vault:
   browser_profile_source: "ブラウザープロファイル — {browser}"
 
 shared:
+  # A named profile with no model.provider (hermes_cli/auth.py no_provider_message): selection is
+  # per profile by design, logins are shared; the line names the profile and its config.yaml.
+  no_provider_for_profile: "プロファイル '{profile}' にはモデルプロバイダーが設定されていません。プロバイダーはプロファイルごとに選択します: `hermes -p {profile} model` を実行するか、{config_path} で model.provider を設定してください。"
   # /undo's line naming the files the undone turns changed (agent/checkpoints/undo_hint.py).
   undo_rollback:
     list: "↶ 取り消したターンで変更されたファイル: {files}。/rollback でチェックポイントを一覧表示し、1 つを復元してください。"

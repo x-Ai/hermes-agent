@@ -4,6 +4,7 @@ One relay often fronts Chat Completions, Responses, Anthropic Messages and Gemin
 models at once; the entry-level ``api_mode`` sent every model down one wire. The pin must reach the
 runtime for that model (new chat, ``/model``, resume), leave unpinned models on the entry's
 protocol, and a Gemini pin must get the Google provider's native client on the relay URL.
+The Google provider ships as a catalog plugin, so a stub ``gemini`` profile stands in for it.
 """
 
 from __future__ import annotations
@@ -52,6 +53,37 @@ def home(tmp_path, monkeypatch):
     return root
 
 
+class _NativeClient:
+    def __init__(self, **kwargs):
+        self.kwargs = kwargs
+        self.base_url = kwargs.get("base_url")
+
+
+@pytest.fixture
+def gemini_provider():
+    """A ``gemini`` profile whose native-wire client records how the runtime built it."""
+    import hermes_cli.auth
+    import providers
+    from providers.base import ProviderProfile
+
+    class StubGemini(ProviderProfile):
+        def create_client(self, **client_kwargs):
+            return _NativeClient(**client_kwargs) if client_kwargs.get("native_wire") else None
+
+    providers.list_providers()  # discovery first, so the stub survives it
+    tables = (providers._REGISTRY, providers._SOURCES, hermes_cli.auth.PROVIDER_REGISTRY)
+    saved = [(table, table.get("gemini")) for table in tables]
+    providers.register_provider(StubGemini(
+        name="gemini", base_url="https://generativelanguage.googleapis.com/v1beta", api_mode="chat_completions"))
+    yield
+    for table, value in saved:
+        if value is None:
+            table.pop("gemini", None)
+        else:
+            table["gemini"] = value
+    providers._PROVIDER_LIST_CACHE = None
+
+
 @pytest.mark.parametrize(("model", "api_mode"), [
     ("claude-x", "anthropic_messages"),
     ("resp-x", "codex_responses"),
@@ -81,27 +113,26 @@ def test_moving_off_a_pinned_model_returns_to_the_endpoint_protocol(home):
     assert model_derived_api_mode("custom:plain", "p1") is None
 
 
-def test_a_gemini_pin_gets_the_native_client_on_the_relay_url(home):
+def test_a_gemini_pin_gets_the_native_client_on_the_relay_url(home, gemini_provider):
     from agent.agent_runtime_helpers import _provider_supplied_client
-    from plugins.model_providers.google.native_adapter import GeminiNativeClient
 
     kwargs = {"api_key": "sk-test", "base_url": "https://relay.example/v1"}
     client = _provider_supplied_client(SimpleNamespace(provider="custom:relay", model="gemini-x"), kwargs)
 
-    assert isinstance(client, GeminiNativeClient)
+    assert isinstance(client, _NativeClient)
     assert client.base_url == "https://relay.example/v1"
     # Any other model on the same endpoint keeps the standard client path.
     assert _provider_supplied_client(SimpleNamespace(provider="custom:relay", model="gpt-x"), kwargs) is None
 
 
-def test_auxiliary_tasks_follow_the_pin(home):
+def test_auxiliary_tasks_follow_the_pin(home, gemini_provider):
     from agent.auxiliary_client import resolve_provider_client
-    from plugins.model_providers.google.native_adapter import GeminiNativeClient
 
     client, model = resolve_provider_client("custom:relay", model="gemini-x")
 
     assert model == "gemini-x"
-    assert isinstance(client, GeminiNativeClient)
+    assert isinstance(client, _NativeClient)
+    assert client.base_url == "https://relay.example/v1"
 
 
 def test_the_desktop_saves_lists_and_clears_a_models_protocol(home):
@@ -145,18 +176,18 @@ def gemini_home(home):
     return home
 
 
-def test_an_endpoint_pinned_to_gemini_runs_every_unpinned_model_through_the_native_client(gemini_home):
+def test_an_endpoint_pinned_to_gemini_runs_every_unpinned_model_through_the_native_client(
+        gemini_home, gemini_provider):
     from agent.agent_runtime_helpers import _provider_supplied_client
     from agent.auxiliary_client import resolve_provider_client
     from hermes_cli.runtime_provider import resolve_runtime_provider
-    from plugins.model_providers.google.native_adapter import GeminiNativeClient
 
     # The runtime records the transport generateContent rides on, never a mode no transport serves.
     assert resolve_runtime_provider(requested="custom:gem", target_model="g1")["api_mode"] == "chat_completions"
     kwargs = {"api_key": "sk-test", "base_url": "https://gem.example/v1beta"}
     assert isinstance(_provider_supplied_client(SimpleNamespace(provider="custom:gem", model="g1"), kwargs),
-                      GeminiNativeClient)
-    assert isinstance(resolve_provider_client("custom:gem", model="g1")[0], GeminiNativeClient)
+                      _NativeClient)
+    assert isinstance(resolve_provider_client("custom:gem", model="g1")[0], _NativeClient)
     # A model pinned to another wire leaves the endpoint's.
     assert _provider_supplied_client(SimpleNamespace(provider="custom:gem", model="c1"), kwargs) is None
 

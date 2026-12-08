@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -46,7 +47,7 @@ async function renderWebComposer(locale: keyof typeof NAMES) {
 
   // The upload route answers by file: nginx's HTML 413 for one, a proxy's 502 for the rest.
   const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-    const file = (init?.body as FormData).get('file') as File
+    const file = (init?.body as FormData | undefined)?.get('file') as File
 
     return file.name === NAMES[locale].proxied
       ? new Response(NGINX_413, { status: 413 })

@@ -13,7 +13,7 @@ import { resolveProfileColor } from '@/lib/profile-color'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { $primaryGatewayRoute } from '@/store/gateway-primary-route'
 import { $sidebarShowArchived } from '@/store/layout'
-import { $profileColors, $profiles, normalizeProfileKey } from '@/store/profile'
+import { $profileColors, $profiles, defaultAgentDisplayName, normalizeProfileKey } from '@/store/profile'
 import { $sessionProfilesFailed, $sessionsLoadError, isSessionProfileUnread } from '@/store/session'
 
 import type { SidebarSessionGroup } from './projects/workspace-groups'
@@ -74,7 +74,7 @@ function ownerGroup(
   colors: Record<string, string>,
   t: Translations
 ): SidebarSessionGroup {
-  const name = displayEntityName(profile, t)
+  const name = displayEntityName(defaultAgentDisplayName(profile), t)
 
   return {
     id: JSON.stringify([connectionId, profile]),
@@ -106,7 +106,7 @@ export function scopeGatewaySessionGroups(
   return groups.map(group => ({
     ...group,
     id: JSON.stringify([scope, group.id]),
-    label: mixed ? group.label : displayEntityName(group.profile!, t)
+    label: mixed ? group.label : displayEntityName(defaultAgentDisplayName(group.profile!), t)
   }))
 }
 

@@ -1,60 +1,103 @@
 /**
  * ROUTE (PAGE) TILES — a full-page view rendered as a layout-tree pane BESIDE
  * the main thread, the page analog of session tiles. Built-in pages
- * (Capabilities / Messaging / Artifacts) render their view; plugin pages render
+ * (Connections / Capabilities / Messaging / Artifacts) render their view; plugin pages render
  * their `ROUTES_AREA` contribution. Lifecycle mirrors session tiles:
  * `openRouteTile(path)` -> `watchRouteTiles` registers a pane docked beside
  * main -> tree adoption lands it on the chosen edge; closing removes it.
  */
 
-import { lazy, type ReactNode, Suspense } from 'react'
+import { type ReactNode, Suspense } from 'react'
 
 import { ContribBoundary, ContribRender } from '@/contrib/react/boundary'
 import { useContributions } from '@/contrib/react/use-contributions'
-import { LocalizedTabTitle, translateNow, type Translations, useI18n } from '@/i18n'
-import { $routeTiles, closeRouteTile, type RouteTile } from '@/store/route-tiles'
+import { runtimeTranslations, type Translations, useI18n } from '@/i18n'
+import { getRuntimeI18nLocale } from '@/i18n/runtime'
+import { LinkPaneContext } from '@/lib/external-link'
+import {
+  $routeTiles,
+  closeRouteTile,
+  ROUTE_TILE_PREFIX,
+  type RouteTile,
+  watchOnePagePerSide
+} from '@/store/route-tiles'
+import { $portalShell, usePortalShell } from '@/store/shell-variant'
 
+import { connectionsCopy } from '../capabilities/connectors/redesign/connections-copy'
+import { RouteTileContext } from '../overlays/overlay-view'
+import {
+  ArtifactsView,
+  CapabilitiesView,
+  ConnectionsView,
+  CronView,
+  InboxView,
+  MessagingView,
+  ProfilesView,
+  SettingsView
+} from '../page-views'
 import {
   $routesVersion,
   ARTIFACTS_ROUTE,
   CAPABILITIES_ROUTE,
+  CONNECTIONS_ROUTE,
   contributedRoutes,
+  CRON_ROUTE,
   INBOX_ROUTE,
   MESSAGING_ROUTE,
-  ROUTES_AREA
+  PROFILES_ROUTE,
+  ROUTES_AREA,
+  SETTINGS_ROUTE
 } from '../routes'
 
 import { paneMirror } from './pane-mirror'
 
-const CapabilitiesView = lazy(async () => ({ default: (await import('../capabilities')).CapabilitiesView }))
-const MessagingView = lazy(async () => ({ default: (await import('../messaging')).MessagingView }))
-const ArtifactsView = lazy(async () => ({ default: (await import('../artifacts')).ArtifactsView }))
-const InboxView = lazy(async () => ({ default: (await import('../inbox')).InboxView }))
+interface BuiltinPage {
+  render: () => ReactNode
+  /** Classic's tab title, in the app's language. */
+  title: (t: Translations) => string
+  /** The redesign's: the page's nav label, in the app's language and the shell's wording. */
+  label: (t: Translations) => string
+}
 
 // Built-in page views + their pane titles, keyed by route.
-const BUILTIN_PAGES: Record<
-  string,
-  { render: () => ReactNode; title: (translations: Translations) => string; titleKey: string }
-> = {
+const BUILTIN_PAGES: Record<string, BuiltinPage> = {
   [ARTIFACTS_ROUTE]: {
     render: () => <ArtifactsView />,
-    title: translations => translations.commandCenter.nav.artifacts.title,
-    titleKey: 'commandCenter.nav.artifacts.title'
+    title: t => t.commandCenter.nav.artifacts.title,
+    label: t => t.sidebar.nav.artifacts
   },
   [MESSAGING_ROUTE]: {
     render: () => <MessagingView />,
-    title: translations => translations.commandCenter.nav.messaging.title,
-    titleKey: 'commandCenter.nav.messaging.title'
+    title: t => t.commandCenter.nav.messaging.title,
+    label: t => t.sidebar.nav.messaging
+  },
+  [CONNECTIONS_ROUTE]: {
+    render: () => <ConnectionsView />,
+    title: () => connectionsCopy(getRuntimeI18nLocale()).page.title,
+    // The redesigned surface's own localized title (it is "Connections" in every language).
+    label: () => connectionsCopy(getRuntimeI18nLocale()).page.title
   },
   [CAPABILITIES_ROUTE]: {
-    render: () => <CapabilitiesView />,
-    title: translations => translations.commandCenter.nav.capabilities.title,
-    titleKey: 'commandCenter.nav.capabilities.title'
+    render: () => <CapabilitiesView surface="capabilities" />,
+    title: t => t.commandCenter.nav.capabilities.title,
+    // The redesign names this destination "Hermes Market"; classic keeps "Capabilities".
+    label: () => 'Hermes Market'
   },
-  [INBOX_ROUTE]: {
-    render: () => <InboxView />,
-    title: translations => translations.inbox.title,
-    titleKey: 'inbox.title'
+  [INBOX_ROUTE]: { render: () => <InboxView />, title: t => t.inbox.title, label: t => t.sidebar.nav.inbox },
+  [CRON_ROUTE]: {
+    render: () => <CronView onClose={() => closeRouteTile(CRON_ROUTE)} />,
+    title: t => t.cron.tabTitle,
+    label: t => t.cron.title
+  },
+  [PROFILES_ROUTE]: {
+    render: () => <ProfilesView onClose={() => closeRouteTile(PROFILES_ROUTE)} />,
+    title: t => t.profiles.tabTitle,
+    label: t => t.profiles.title
+  },
+  [SETTINGS_ROUTE]: {
+    render: () => <SettingsView onClose={() => closeRouteTile(SETTINGS_ROUTE)} />,
+    title: t => t.commandCenter.settings,
+    label: t => t.commandCenter.settings
   }
 }
 
@@ -71,10 +114,32 @@ const humanizePath = (path: string): string =>
  *  else a humanized path — never the internal `${source}:${id}` key. */
 function routeTitle(path: string): string {
   if (BUILTIN_PAGES[path]) {
-    return translateNow(BUILTIN_PAGES[path].titleKey)
+    return BUILTIN_PAGES[path].title(runtimeTranslations())
   }
 
   return contributedRoutes().find(r => r.path === path)?.title ?? humanizePath(path)
+}
+
+/** A built-in page's tab label, live: it follows a language or shell switch without re-registering. */
+function BuiltinPageTitle({ page }: { page: BuiltinPage }) {
+  const { t } = useI18n()
+  const portal = usePortalShell()
+
+  return <>{portal ? page.label(t) : page.title(t)}</>
+}
+
+// A page docked beside the chat is still a page: its links (dialogs included)
+// open where a page's links open, whatever route the window shows.
+function RouteTileFrame({ children }: { children: ReactNode }) {
+  return (
+    <RouteTileContext.Provider value={true}>
+      <LinkPaneContext.Provider value="page">
+        <div className="h-full min-h-0 w-full" data-route-tile="">
+          {children}
+        </div>
+      </LinkPaneContext.Provider>
+    </RouteTileContext.Provider>
+  )
 }
 
 export function RouteTilePane({ path }: { path: string }) {
@@ -89,19 +154,23 @@ export function RouteTilePane({ path }: { path: string }) {
 
   if (builtin) {
     return (
-      <ContribBoundary id={path}>
-        <Suspense fallback={null}>
-          <ContribRender render={builtin.render} />
-        </Suspense>
-      </ContribBoundary>
+      <RouteTileFrame>
+        <ContribBoundary id={path}>
+          <Suspense fallback={null}>
+            <ContribRender render={builtin.render} />
+          </Suspense>
+        </ContribBoundary>
+      </RouteTileFrame>
     )
   }
 
   if (contrib) {
     return (
-      <ContribBoundary id={path}>
-        <ContribRender render={contrib.render} />
-      </ContribBoundary>
+      <RouteTileFrame>
+        <ContribBoundary id={path}>
+          <ContribRender render={contrib.render} />
+        </ContribBoundary>
+      </RouteTileFrame>
     )
   }
 
@@ -116,22 +185,26 @@ export function RouteTilePane({ path }: { path: string }) {
 // Route tile -> pane contribution sync (call once from the app root).
 // ---------------------------------------------------------------------------
 
-/** Keep pane contributions mirroring `$routeTiles`. Call once from the root. */
-export const watchRouteTiles = paneMirror<RouteTile>({
+const mirrorRouteTiles = paneMirror<RouteTile>({
   source: $routeTiles,
   // A tile restored before its plugin route registers must pick up the
   // contribution's title once it lands, not keep the humanized-path fallback.
   also: [$routesVersion],
   key: t => t.path,
-  prefix: 'route-tile',
+  prefix: ROUTE_TILE_PREFIX,
   dir: t => t.dir,
   minWidth: '22rem',
   title: routeTitle,
-  tabTitle: path => {
-    const builtin = BUILTIN_PAGES[path]
-
-    return builtin ? <LocalizedTabTitle select={builtin.title} /> : routeTitle(path)
-  },
+  tabTitle: path => BUILTIN_PAGES[path] && <BuiltinPageTitle page={BUILTIN_PAGES[path]} />,
+  tabTitleText: path =>
+    BUILTIN_PAGES[path] && $portalShell.get() ? BUILTIN_PAGES[path].label(runtimeTranslations()) : routeTitle(path),
   render: path => <RouteTilePane path={path} />,
   close: closeRouteTile
 })
+
+/** Keep pane contributions mirroring `$routeTiles`, one page per side of the chat
+ *  (a drag or a restored layout included). Call once from the root. */
+export function watchRouteTiles() {
+  mirrorRouteTiles()
+  watchOnePagePerSide()
+}

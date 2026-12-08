@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { I18nProvider, TRANSLATIONS } from '@/i18n'
+import { I18nProvider, resolveTranslations } from '@/i18n'
 
 import { ConfigField } from './config-field'
 import { fieldCopyForSchemaKey } from './field-copy'
@@ -11,7 +11,7 @@ afterEach(cleanup)
 it('renders the translated Echo Transcripts copy without changing its toggle value', () => {
   for (const locale of ['zh', 'zh-hant'] as const) {
     const onChange = vi.fn()
-    const t = TRANSLATIONS[locale]
+    const t = resolveTranslations(locale)
 
     const { unmount } = render(
       <I18nProvider configClient={null} initialLocale={locale}>
@@ -83,7 +83,7 @@ it('preserves distinct Unicode descriptions but suppresses label and schema-key 
 // locale's "provider default" placeholder, and edits keep raw voice names.
 it('shows the DeepInfra voice sentinel as a localized placeholder, not as text', () => {
   for (const locale of ['zh', 'zh-hant'] as const) {
-    const t = TRANSLATIONS[locale]
+    const t = resolveTranslations(locale)
 
     const { unmount } = render(
       <I18nProvider configClient={null} initialLocale={locale}>
@@ -94,7 +94,7 @@ it('shows the DeepInfra voice sentinel as a localized placeholder, not as text',
     const input = screen.getByPlaceholderText(t.settings.config.providerDefault) as HTMLInputElement
     expect(input.value).toBe('')
     expect(screen.queryByDisplayValue('default')).toBeNull()
-    expect(t.settings.config.providerDefault).not.toBe(TRANSLATIONS.en.settings.config.providerDefault)
+    expect(t.settings.config.providerDefault).not.toBe(resolveTranslations('en').settings.config.providerDefault)
     unmount()
   }
 })

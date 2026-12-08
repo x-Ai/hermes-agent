@@ -1,6 +1,6 @@
 import { useValue } from '@hermes/plugin-sdk'
 
-import { avatarColor, botAppearance, BotFace } from './avatar'
+import { avatarColor, botAppearance, BotBadge } from './avatar'
 import { isBackfilledFacePng } from './avatar-image'
 import { $botMeta } from './data'
 
@@ -11,7 +11,7 @@ export function RoomBotAvatar({ name, size = 24 }: { name: string; size?: number
   const photo = appearance.image && !isBackfilledFacePng(appearance.image) ? appearance.image : null
 
   return (
-    <BotFace
+    <BotBadge
       color={avatarColor(appearance.color, name)}
       image={photo}
       name={name}

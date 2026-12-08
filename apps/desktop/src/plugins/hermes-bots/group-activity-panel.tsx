@@ -50,8 +50,11 @@ export function GroupActivityPanel({
   const summary = (!running && unresolvedFailure(activity)) || latest
 
   return (
-    <div className="border-b border-(--ui-stroke-tertiary) px-4">
-      <div className="mx-auto flex w-full max-w-3xl items-center gap-1">
+    <div className="border-b border-(--ui-stroke-tertiary) px-4" data-room-activity-panel="">
+      <div
+        className="mx-auto flex w-full max-w-[var(--portal-conversation-column,48rem)] items-center gap-1"
+        data-room-activity-inner=""
+      >
         <RowButton
           aria-controls={`group-activity:${group}`}
           aria-expanded={open}
@@ -76,7 +79,11 @@ export function GroupActivityPanel({
         ) : null}
       </div>
       {open ? (
-        <div className="mx-auto grid w-full max-w-3xl gap-0.5 px-2.5 pb-1.5" id={`group-activity:${group}`}>
+        <div
+          className="mx-auto grid w-full max-w-[var(--portal-conversation-column,48rem)] gap-0.5 px-2.5 pb-1.5"
+          data-room-activity-inner=""
+          id={`group-activity:${group}`}
+        >
           {activity.length ? (
             [...activity].reverse().map((event, i) => (
               <div className="flex items-center gap-1.5 text-[0.7rem]" key={`${event.at}:${i}`}>

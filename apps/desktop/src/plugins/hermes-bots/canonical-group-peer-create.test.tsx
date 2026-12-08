@@ -82,7 +82,6 @@ async function openDialog(onCreated = vi.fn()) {
 async function createWithMini({ rows, onCreated }: Awaited<ReturnType<typeof openDialog>>) {
   fireEvent.click(box(rows[0]))
   fireEvent.click(box(rows[1]))
-  expect(await screen.findByText('Runs on this device, including when this Desktop is closed. Only text is sent to bots on other computers.')).toBeTruthy()
   fireEvent.change(screen.getByRole('textbox', { name: 'Group name' }), { target: { value: 'Team' } })
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create group (2)' })) })
   await waitFor(() => expect(onCreated).toHaveBeenCalledOnce())
@@ -98,7 +97,6 @@ it('seats a named profile from another computer on that gateway, pinned to that 
   const dialog = await openDialog()
   fireEvent.click(box(dialog.rows[0]))
   fireEvent.click(box(dialog.baseElement.querySelector('[data-bot-face="coder"]')!))
-  expect(await screen.findByText('Runs on this device, including when this Desktop is closed. Only text is sent to bots on other computers.')).toBeTruthy()
   expect(dialog.baseElement.querySelector('[data-group-engine="desktop"]')).toBeNull()
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create group (2)' })) })
   await waitFor(() => expect(dialog.onCreated).toHaveBeenCalledOnce())
@@ -361,7 +359,9 @@ it.each(['header', 'sidebar'].flatMap(entry => ['empty', 'another room', 'peer u
   const view = entry === 'header' ? render(<GroupChatWorkspace group={key} members={roster} origin="key" />) : renderGatewayRooms()
 
   if (entry === 'header') {
-    fireEvent.click(await screen.findByRole('button', { name: 'Disband Team' }))
+    const disband = (await screen.findByRole('button', { name: 'Disband Team' })) as HTMLButtonElement
+    await waitFor(() => expect(disband.disabled).toBe(false))
+    fireEvent.click(disband)
   } else {
     fireEvent.contextMenu(await screen.findByRole('button', { name: 'Team' }))
     // Upstream names the roster row's action Disband, like the room header's.

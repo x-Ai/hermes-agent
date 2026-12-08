@@ -60,7 +60,9 @@ approval:
     no_reviewer:
       bypass: "las aprobaciones se omiten (--yolo, /yolo o approvals.mode: off)"
       absent: "no hay ninguna persona presente para revisarlo"
+      preconfirmed: "Hermes lo confirmó de antemano sin que una persona lo revisara"
     user_deny: "BLOCKED: este comando coincide con la regla de denegación definida por el usuario '{pattern}' (approvals.deny en config.yaml). No se puede ejecutar a través del agente, ni siquiera con --yolo, /yolo o approvals.mode=off. NO reintentes ni reformules este comando; el usuario lo ha prohibido explícitamente."
+    user_deny_parser_limit: "BLOCKED: este comando está demasiado anidado o es demasiado grande para comprobarlo entero contra las reglas de approvals.deny, así que no se puede ejecutar a través del agente, ni siquiera con --yolo, /yolo o approvals.mode=off. NO lo reintentes ni lo reformules: ejecuta comandos más pequeños y sencillos."
     sudo_stdin: "BLOCKED: {description}. No envíes contraseñas por tubería a 'sudo -S': es un vector de ataque de fuerza bruta. Define SUDO_PASSWORD en tu archivo .env si el agente necesita sudo sin contraseña, o ejecuta el comando sudo manualmente en tu propia terminal."
     smart_denied: "BLOCKED por la aprobación inteligente: {description}. El comando se evaluó como realmente peligroso. NO reintentes.{breaker}"
     breaker: " CORTACIRCUITOS: el revisor de seguridad bloqueó {count} comandos consecutivos. DEJA de intentar variantes de esta operación. Informa al usuario de la operación bloqueada y pídele que la ejecute manualmente o que use /approve."
@@ -72,12 +74,15 @@ approval:
     fork_denied: "BLOCKED: esto necesita la aprobación del usuario ({description}), pero una tarea en segundo plano no puede preguntar al usuario. NO lo reintentes; busca un enfoque que no necesite aprobación."
     plugin_deny: "BLOCKED: {subject}, pero {clause}. La regla del plugin '{rule_key}' reserva esta acción para una decisión humana, así que el bloqueo se mantiene. No lo reintentes por otra vía; pregunta al usuario cómo proceder cuando esté disponible."
     flagged_subject: "Comando marcado como peligroso ({description})"
+    remote_write_subject: "El comando escribe en un repositorio remoto ({description})"
     approval_required_subject: "se requiere aprobación ({description})"
     tool_subject: "La herramienta '{tool}' requiere aprobación ({description})"
     advice_command: "Busca otro enfoque que evite este comando."
     advice_action: "Busca otro enfoque que evite esta acción."
+    advice_remote_write: "No lo reintentes por otra vía; deja el merge o el push para el usuario e informa de que está esperándolo."
     noun_dangerous_commands: "comandos peligrosos"
     noun_flagged_actions: "acciones marcadas"
+    noun_remote_writes: "escrituras en repositorios remotos"
     reason_timeout: "agotó el tiempo de espera sin respuesta del usuario"
     reason_denied: "recibió una denegación del usuario"
     reason_withdrawn: "perdió su aprobación antes de que el usuario respondiera ({cause})"
@@ -88,12 +93,22 @@ approval:
       single_query_clause: "el modo de consulta única (-q) se ejecuta sin un usuario presente que pueda aprobarlo"
       single_query_scope: "en modo de consulta única"
       single_query_trust: "esta ejecución de consulta única es de confianza intencionadamente"
+      hermes_launched_single_query_clause: "esta ejecución de consulta única (-q) la inició un turno de Hermes, no un usuario presente que pueda aprobarla"
+      hermes_launched_single_query_scope: "en modo de consulta única"
+      hermes_launched_single_query_trust: "esta ejecución de consulta única es de confianza intencionadamente"
       cron_clause: "las tareas cron se ejecutan sin un usuario presente que pueda aprobarlo"
       cron_scope: "en tareas cron"
       cron_trust: "este perfil de cron es de confianza intencionadamente"
       unattended_clause: "esta sesión se ejecuta en una plataforma sin supervisión ({platform}) sin un usuario presente que pueda aprobarlo"
       unattended_scope: "en plataformas sin supervisión"
       unattended_trust: "las sesiones en esta superficie son de confianza intencionadamente"
+      unattended_turn_clause: "este turno lo inició {starter}, no un usuario presente que pueda aprobarlo"
+      unattended_turn_scope: "en turnos sin supervisión"
+      unattended_turn_trust: "los turnos que Hermes inicia en este perfil son de confianza intencionadamente"
+      starter:
+        kanban_wake: "una notificación de Kanban"
+        process_notification: "una notificación de un proceso en segundo plano"
+        delegation_result: "el resultado de una delegación en segundo plano"
     command:
       notify_failed: "BLOCKED: no se pudo enviar la solicitud de aprobación al usuario. NO reintentes."
       gateway_refused: "BLOCKED: el comando {reason}.{reason_addendum} El usuario NO ha consentido esta acción. NO reintentes este comando, NO lo reformules y NO intentes obtener el mismo resultado con otro comando. Detén el flujo de trabajo actual y espera la respuesta del usuario antes de realizar cualquier otra acción destructiva o irreversible.{timeout_addendum}{breaker}"
@@ -361,7 +376,7 @@ gateway:
     level_disabled: "none (deshabilitado)"
     scope_session: "anulación de sesión"
     scope_global: "configuración global"
-    status: "🧠 **Ajustes de razonamiento**\n\n**Esfuerzo:** `{level}`\n**Alcance:** {scope}\n**Visualización:** {display}\n\n_Uso:_ `/reasoning <none|minimal|low|medium|high|xhigh|max|ultra|reset|show|hide> [--global]`"
+    status: "🧠 **Ajustes de razonamiento**\n\n**Esfuerzo:** `{level}`\n**Alcance:** {scope}\n**Visualización:** {display}\n\n_Uso:_ `/reasoning <{levels}|reset|show|hide> [--global]`"
     display_on: "activada ✓"
     display_off: "desactivada"
     display_set_on: "🧠 ✓ Visualización de razonamiento: **ACTIVADA**\nEl pensamiento del modelo se mostrará antes de cada respuesta en **{platform}**."
@@ -701,6 +716,8 @@ gateway:
   yolo:
     disabled: "⚠️ Modo YOLO **DESACTIVADO** en esta sesión — los comandos peligrosos requerirán aprobación."
     enabled: "⚡ Modo YOLO **ACTIVADO** en esta sesión — todos los comandos se aprueban automáticamente. Úsalo con precaución."
+    admin_only: "Solo los administradores del gateway pueden activar el modo YOLO."
+    shared_refused: "El modo YOLO no se puede activar en un chat o hilo compartido: los demás miembros lo heredarían. Usa un mensaje directo."
   shared:
     fallback_model_suffix: " — respaldo de `{primary}`"
     session_db_unavailable: "Base de datos de sesiones no disponible."
@@ -807,6 +824,7 @@ gateway:
     no_credentials: "⚠️ No pude conectar con el servicio del modelo de IA, así que este mensaje no se procesó. Usa /login para iniciar sesión de nuevo, o /model para elegir otro modelo. Si sigue fallando, ejecuta `hermes doctor` en el host."
     cron_session_read_only: "⚠️ Este chat pertenece a una tarea programada y solo ejecuta esa tarea, así que tu mensaje no se ejecutó. Empieza un chat nuevo para enviarlo."
     workspace_unavailable: "⚠️ La carpeta de trabajo de este chat ya no existe ({path}), así que tu mensaje no se ejecutó. Vuelve a crear la carpeta o mueve el chat a otra (`/worktree new` en la CLI, «Mover a proyecto» en la app de escritorio) y vuelve a enviar tu mensaje."
+    workspace_recreated: "⚠️ El worktree de este chat ya no existía, así que Hermes creó uno nuevo en {path}. Los cambios sin confirmar del anterior no están en él."
     launch_credentials_unavailable: "⚠️ Este chat ya no puede usar la clave de API con la que se inició{detail}, así que ya no se puede ejecutar nada en él. Un chat abierto nunca cambia por sí solo a otra clave, así que /retry falla de la misma forma. Usa /new para empezar un chat nuevo con tu clave actual."
   skills:
     disabled: "La skill **{name}** está instalada pero desactivada.\nActívala con: `hermes skills config`"
@@ -1722,6 +1740,8 @@ slash:
     description: "Activar o desactivar la limpieza automática de sesiones antiguas"
   tools:
     description: "Gestionar herramientas: /tools [list|disable|enable] [name...]"
+  mcp:
+    description: "Gestionar servidores y herramientas MCP de forma interactiva"
   toolsets:
     description: "Listar los conjuntos de herramientas disponibles"
   skills:
@@ -2812,10 +2832,10 @@ cli:
       full_state_clamped: "recortado a 10 líneas"
       effort_line: "Esfuerzo de razonamiento:  {level}"
       display_line: "Visualización del razonamiento: {display} ({full})"
-      usage: "Uso: /reasoning <none|minimal|low|medium|high|xhigh|max|ultra|show|hide|full|clamp> [--global]"
+      usage: "Uso: /reasoning <{levels}|show|hide|full|clamp> [--global]"
       display_saved: "✓ Visualización del razonamiento: {headline} (guardado)"
       display_off_note: "Nota: la visualización del razonamiento está OFF — ejecuta /reasoning show para verlo."
-      valid_levels: "Niveles válidos: none, minimal, low, medium, high, xhigh, max, ultra"
+      valid_levels: "Niveles válidos: {levels}"
       valid_display: "Visualización: show, hide"
       valid_scope: "Alcance:       solo esta sesión por defecto, --global para que persista"
       effort_set: "✓ Esfuerzo de razonamiento establecido en '{effort}' {scope}"
@@ -3486,6 +3506,9 @@ cli:
     open_bot_no_home_channel: "⚠ Este bot responde a cualquiera y no tiene canal principal. Antes de abrirlo a clientes, consulta"
   fallback_check:
     none_configured: "No hay proveedores de respaldo configurados. Añade uno con: hermes fallback add"
+    dropped_header_one: "Entradas de la configuración ignoradas: {count} ({declared} declaradas, {usable} utilizables):"
+    dropped_header: "Entradas de la configuración ignoradas: {count} ({declared} declaradas, {usable} utilizables):"
+    dropped_rule: "Cada entrada debe ser un mapeo con las claves 'provider' y 'model' no vacías; una entrada de texto debe reescribirse como ese mapeo."
     static_only: "Solo comprobación estática (no se envió ninguna solicitud de inferencia). Usa --live para enviar una solicitud mínima por entrada."
     col_provider_model: "Proveedor / modelo"
     col_config: "Config"
@@ -3863,9 +3886,9 @@ tips:
   t181: "Camofox (Firefox antidetección) ahora es un plugin: hermes plugins install camofox."
   t182: "browser_exec ejecuta varios pasos del navegador en una sola llamada de Python: navegar, extraer y hacer clic a la vez."
   t183: "browser.dialog_policy define cómo se gestionan los diálogos nativos de la página: must_respond (el agente responde con browser_dialog), auto_dismiss o auto_accept."
-  t184: "hermes mcp abre un selector interactivo de MCPs aprobados por Nous que puedes instalar con una sola tecla."
-  t185: "hermes mcp catalog lista los servidores MCP aprobados por Nous que se incluyen con el repositorio."
-  t186: "hermes mcp install <name> instala una entrada del catálogo, pide las credenciales y te deja elegir cuáles de sus herramientas activar."
+  t184: "hermes mcp add <name> --url <url> --auth oauth conecta un servidor MCP remoto e inicia sesión con OAuth."
+  t185: "hermes mcp configure <name> abre una lista para elegir qué herramientas de un servidor ve el agente."
+  t186: "hermes mcp test <name> se conecta a un servidor MCP configurado y lista sus herramientas: una comprobación rápida tras añadirlo."
   t187: "Los servidores MCP se configuran en config.yaml: se admiten los transportes stdio y HTTP."
   t188: "Filtrado de herramientas por servidor: tools.include permite y tools.exclude bloquea herramientas concretas."
   t189: "Los servidores MCP generan sus conjuntos de herramientas al arrancar; hermes tools los activa o desactiva por plataforma."
@@ -4161,6 +4184,9 @@ tui_gateway:
       provider_policy_blocked:
         title: "El proveedor del modelo rechazó esta solicitud (política de la cuenta)"
         hint: "Cambia de modelo con /model."
+      data_policy_denied:
+        title: "Este modelo puede entrenarse con tus datos, y este chat contiene un resultado de una app conectada"
+        hint: "Cambia a un modelo que no entrene con /model o empieza un chat nuevo con /new."
       guardrail_blocked:
         title: "La protección contra inyección de prompts del proveedor del modelo bloqueó la solicitud (no es tu clave)"
         hint: "Cambia la protección a Redact o Flag en la configuración del proveedor, o cambia de modelo con /model."
@@ -4391,7 +4417,7 @@ tui_gateway:
     server_not_found: "servidor '{name}' no encontrado"
     server_plugin_owned: "el servidor '{name}' lo proporciona el plugin '{plugin}' y no se puede modificar"
     server_exists: "el servidor '{name}' ya existe"
-    unknown_catalog_entry: "Entrada del catálogo MCP o preajuste desconocido: {preset}"
+    unknown_catalog_entry: "Preajuste MCP desconocido: {preset}; indica config.url o config.command"
     config_shape: "la configuración debe indicar una 'url' (http) o un 'command' (stdio), o un 'preset' válido"
     server_rejected: "servidor '{name}' rechazado: configuración de comando/argumentos sospechosa"
     malformed_config: "configuración de servidor mal formada"
@@ -4734,6 +4760,7 @@ core:
     gave_up: "⏳ La recuperación automática se rindió tras {total} ciclos — el proveedor sigue sin estar disponible."
   reasoning_recovery:
     effort_rejected: "⚠️  {model} rechaza el esfuerzo de razonamiento {effort} — se usa el valor predeterminado de la ruta hasta que cambie la ruta, reintentando..."
+    effort_clamped: "⚠️  {model} rechaza el esfuerzo de razonamiento {effort} — se usa {clamped} (acepta {levels}), reintentando..."
     floor_required: "⚠️  {model} no puede desactivar el razonamiento — se usa effort={effort} hasta que cambie la ruta, reintentando..."
     disable_rejected: "⚠️  {model} rechaza que se desactive el razonamiento — se usa el valor predeterminado de la ruta hasta que cambie la ruta, reintentando..."
     replay_stripped: "⚠️  El proveedor rechazó la reproducción del razonamiento cifrado — se quitaron {items} elemento(s) obsoleto(s) de {messages} mensaje(s), reintentando..."
@@ -4769,6 +4796,9 @@ vault:
   browser_profile_source: "Perfil del navegador — {browser}"
 
 shared:
+  # A named profile with no model.provider (hermes_cli/auth.py no_provider_message): selection is
+  # per profile by design, logins are shared; the line names the profile and its config.yaml.
+  no_provider_for_profile: "El perfil '{profile}' no tiene ningún proveedor de modelo configurado. El proveedor se elige por perfil: ejecuta `hermes -p {profile} model` o define model.provider en {config_path}."
   # /undo's line naming the files the undone turns changed (agent/checkpoints/undo_hint.py).
   undo_rollback:
     list: "↶ Archivos cambiados en los turnos deshechos: {files}. Ejecuta /rollback para listar los checkpoints y restaurar uno."

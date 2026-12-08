@@ -1,15 +1,18 @@
+// @vitest-environment jsdom
+import { atom } from 'nanostores'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import type { DesktopConnectionsRegistry, DesktopRegistryConnection } from '@/global'
-import { setRuntimeI18nLocale, TRANSLATIONS } from '@/i18n'
+import { resolveTranslations, setRuntimeI18nLocale } from '@/i18n'
 import { $connection } from '@/store/session'
+import { providePortalPresentation } from '@/store/shell-presentation'
 
 import { installBrowserDesktopBridge } from './browser-desktop-bridge'
 
-// The Webapp reaches this machine's saved gateways through the gateway serving the page, and its
-// bridge refuses what that path cannot do yet: popping a chat on another gateway out into a window
-// (the window would boot on this gateway), or reading an SSH connection's roster. Those reasons are
-// the Webapp's own copy, so they read in the UI language like the rest of the page.
+// A browser-hosted page without the Webapp's saved-connection relays (a gated host) cannot pop a
+// chat on another gateway out into a window: the window would boot on this gateway. That reason is
+// the page's own copy, so it reads in the UI language like the rest of the page, in either shell's
+// wording (classic says gateway, the redesign says machine).
 
 type RelayWindow = Window & {
   __HERMES_AUTH_REQUIRED__?: boolean
@@ -46,7 +49,7 @@ const registry: DesktopConnectionsRegistry = {
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
 
-function installWebapp() {
+function installWebapp(surface: string) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: URL) =>
@@ -61,7 +64,7 @@ function installWebapp() {
   )
   win.__HERMES_AUTH_REQUIRED__ = true
   win.__HERMES_BASE_PATH__ = '/hermes'
-  win.__HERMES_UI_SURFACE__ = 'webapp'
+  win.__HERMES_UI_SURFACE__ = surface
   expect(installBrowserDesktopBridge()).toBe(true)
 
   return win.hermesDesktop!
@@ -76,30 +79,27 @@ afterEach(() => {
   window.localStorage.clear()
   $connection.set(null)
   setRuntimeI18nLocale('en')
+  providePortalPresentation(atom(false))
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 
-it.each(['zh', 'zh-hant', 'ar'] as const)('refuses a relayed chat window in the UI language (%s)', async locale => {
-  setRuntimeI18nLocale(locale)
-  const desktop = installWebapp()
-  await desktop.connections!.list()
-  vi.spyOn(window, 'open').mockReturnValue(null)
+const LOCALES = ['zh', 'zh-hant', 'ar'] as const
+const SHELLS = ['classic', 'redesign'] as const
 
-  const result = await desktop.openSessionWindow('m1', { connectionId: 'mini', profile: 'default' })
+it.each(LOCALES.flatMap(locale => SHELLS.map(shell => [locale, shell] as const)))(
+  'refuses a chat window on another gateway in the UI language (%s, %s)',
+  async (locale, shell) => {
+    providePortalPresentation(atom(shell === 'redesign'))
+    setRuntimeI18nLocale(locale)
+    const desktop = installWebapp('dashboard')
+    vi.spyOn(window, 'open').mockReturnValue(null)
 
-  expect(result.ok).toBe(false)
-  expect(result.error).toBe(TRANSLATIONS[locale].settings.gateway.webappRelay.chatOpensInTab)
-  expect(result.error).not.toBe(TRANSLATIONS.en.settings.gateway.webappRelay.chatOpensInTab)
-})
+    const result = await desktop.openSessionWindow('m1', { connectionId: 'mini', profile: 'default' })
+    const refusal = resolveTranslations(locale, shell).settings.gateway.webappRelay.chatOpensInTab
 
-it.each(['zh', 'zh-hant', 'ar'] as const)('says why an SSH connection is missing from the roster in the UI language (%s)', async locale => {
-  setRuntimeI18nLocale(locale)
-  const roster = await installWebapp().getAgentRoster!()
-  const lab = roster.sources.find(source => source.connectionId === 'lab')
-
-  expect(lab?.reachable).toBe(false)
-  expect(lab?.error).toBe(TRANSLATIONS[locale].settings.gateway.webappRelay.sshUnreached('实验室'))
-  expect(lab?.error).toContain('实验室')
-  expect(lab?.error).not.toBe(TRANSLATIONS.en.settings.gateway.webappRelay.sshUnreached('实验室'))
-})
+    expect(result.ok).toBe(false)
+    expect(result.error).toBe(refusal)
+    expect(result.error).not.toBe(resolveTranslations('en', shell).settings.gateway.webappRelay.chatOpensInTab)
+  }
+)

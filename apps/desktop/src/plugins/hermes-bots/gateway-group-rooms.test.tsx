@@ -39,7 +39,12 @@ vi.mock('@hermes/plugin-sdk', async importOriginal => {
   }
 })
 
-import { $canonicalGroupBindings, forgetCanonicalGroup, refreshGatewayGroupRooms } from './canonical-group-registry'
+import {
+  $canonicalGroupBindings,
+  $disbandedGatewayRooms,
+  forgetCanonicalGroup,
+  refreshGatewayGroupRooms
+} from './canonical-group-registry'
 import { renderGatewayRooms } from './gateway-group-rooms-test-harness'
 
 const gatewayState = () => gateway.state as ReturnType<typeof atom<string>>
@@ -59,6 +64,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   $canonicalGroupBindings.set({})
+  $disbandedGatewayRooms.set(new Set())
   vi.clearAllMocks()
   gatewayState().set('connecting')
   connectionId().set('local')

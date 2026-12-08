@@ -76,6 +76,25 @@ export interface RuntimeErrorsCopy {
   pluginIdentifierInvalid: string
   mcpOauthCallbackUnsupported: string
   mcpOauthTimedOut: string
+  mcpOauthBrowserUnsupported: string
+  agentConfigLoading: string
+  agentAppearanceSaveFailed: string
+  agentTransferRemoteConfig: string
+  projectMoveConnectionChanged: string
+  projectMoveMembershipFailed: (detail: string) => string
+  cloudMachineAsleep: (name: string) => string
+  connectionRemovalUnavailable: string
+  usageUnavailable: string
+  invalidFileName: string
+  renameConnectionChanged: string
+  renameUnsupported: string
+  replayOwnerUnavailable: string
+  sessionOwnerAmbiguous: string
+  gatewayConnectionChangedReopen: string
+  avatarImageTooLarge: string
+  avatarImageTypeUnsupported: string
+  avatarPhotoReadFailed: string
+  avatarPhotoDimensionsFailed: string
   audioContextUnavailable: string
   connectionBridgeUnavailable: string
   /** The custom-endpoint route's 422 for an id that names a built-in provider (its English detail is the marker). */

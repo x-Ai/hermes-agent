@@ -27,9 +27,10 @@ def chinese(monkeypatch):
 
 
 @pytest.fixture
-def english(monkeypatch):
+def english(monkeypatch, tmp_path):
+    # A home with no config.yaml: nothing names a language, so English.
     monkeypatch.delenv("HERMES_LANGUAGE", raising=False)
-    monkeypatch.setattr(i18n, "_config_language", lambda: None)
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     i18n.reset_language_cache()
     yield
     i18n.reset_language_cache()

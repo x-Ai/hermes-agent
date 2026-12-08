@@ -34,7 +34,7 @@ import {
 import type { ClipboardEvent, DragEvent, ReactNode } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { avatarColor, botAppearance, BotFace } from './avatar'
+import { avatarColor, botAppearance, BotBadge } from './avatar'
 import { isBackfilledFacePng } from './avatar-image'
 import type { CanonicalGroupOrigin } from './canonical-group-registry'
 import {
@@ -719,6 +719,10 @@ interface GroupChatWorkspaceProps {
   origin?: CanonicalGroupOrigin
   members: GroupMember[]
   onBack?: () => void
+  /** Mounted inside a closeable main-window tab: omit the redundant Back button. */
+  inMainTab?: boolean
+  /** Workspace pane id when mounted as a main tab, so Overview matches this exact tab. */
+  paneId?: string
   visible?: boolean
 }
 
@@ -951,7 +955,7 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
   const bottomSentinelRef = useRef<HTMLDivElement | null>(null)
   const [mainComposerInput, threadReplyInput] = [useRef<HTMLTextAreaElement>(null), useRef<HTMLTextAreaElement>(null)]
   const stickToBottomRef = useRef(true)
-  // eslint-disable-next-line no-restricted-syntax -- tracks live scroll position from a DOM listener, not an atom
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- tracks live scroll position from a DOM listener, not an atom
   useEffect(() => {
     const sentinel = bottomSentinelRef.current
 
@@ -987,7 +991,7 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
   // hidden → visible edge — an explicit reopen, so it overrides a stale
   // read-position and mirrors what a fresh open does.
   const wasVisibleRef = useRef(visible)
-  // eslint-disable-next-line no-restricted-syntax -- previous-value tracker for the hidden → visible edge; lagging a render IS the contract
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- previous-value tracker for the hidden → visible edge; lagging a render IS the contract
   useEffect(() => {
     if (visible && !wasVisibleRef.current) {
       stickToBottomRef.current = true
@@ -1269,7 +1273,7 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
     const image = appearance.image ?? null
 
     return (
-      <BotFace
+      <BotBadge
         color={avatarColor(appearance.color, name)}
         image={image && !isBackfilledFacePng(image) ? image : null}
         name={name}
@@ -1488,6 +1492,7 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
       data-preview-annotate-destination="group"
       data-preview-annotate-group={group}
       data-preview-annotate-owner-key={groupWorkspaceOwnerKey(group)}
+      data-room-surface=""
       onDragLeave={event => {
         // Only clear when leaving the room container itself, not when the
         // cursor moves between its children. React types relatedTarget as a
@@ -1521,12 +1526,12 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
         onStop={() => void stopRoomRun()}
         running={Boolean(room.running)}
       />
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4" data-room-transcript="">
         {/* minmax(0,1fr): an implicit grid track is min-content sized, so one */}
         {/* unbreakable code line widened every entry to its own width and the */}
         {/* log scrolled sideways as a whole instead of the code block (#91878). */}
         {/* mt-auto anchors a short room on the composer, like a chat thread. */}
-        <div className="mx-auto mt-auto grid w-full max-w-3xl grid-cols-[minmax(0,1fr)] gap-0.5 py-4">
+        <div className="mx-auto mt-auto grid w-full max-w-[var(--portal-conversation-column,48rem)] grid-cols-[minmax(0,1fr)] gap-1.5 py-5" data-room-transcript-column="">
           {room.log.length
             ? logChildren
             : [
@@ -1562,7 +1567,7 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
           above={attachmentRow(null)}
           attach={<div className={ROOM_COMPOSER_AREAS.button}>{attachButton(null)}</div>}
           canSend={Boolean(draft.trim() || imagesFor(null).length)}
-          className="mx-auto w-full max-w-3xl"
+          className="mx-auto w-full max-w-[var(--portal-conversation-column,48rem)]"
           onSubmit={submit}
           sendLabel={b.group.newThread}
         >
@@ -1641,14 +1646,13 @@ function GroupChatMainView({ group, origin }: GroupChatMainViewProps) {
   const roster = useValue($lastRoster)
   const members = groupChatMemberBots(group, roster, allMeta)
 
+  const paneId = `plugin-workspace:${ID}:group:${slugifyProfileName(group)}`
+
   // Older SDKs have no paneVisibility: fall back to an always-visible atom so
   // the hook order stays stable and behavior matches the previous build.
   const $visible = useMemo(
-    () =>
-      typeof host.paneVisibility === 'function'
-        ? host.paneVisibility(`plugin-workspace:${ID}:group:${slugifyProfileName(group)}`)
-        : atom(true),
-    [group]
+    () => (typeof host.paneVisibility === 'function' ? host.paneVisibility(paneId) : atom(true)),
+    [paneId]
   )
 
   const visible = useValue($visible)
@@ -1656,9 +1660,11 @@ function GroupChatMainView({ group, origin }: GroupChatMainViewProps) {
   return (
     <GroupChatWorkspace
       group={group}
+      inMainTab
       members={members}
       onBack={() => closeGroupChatMainTab(group)}
       origin={origin}
+      paneId={paneId}
       visible={visible}
     />
   )

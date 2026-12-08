@@ -11,11 +11,14 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import type { ProfileScope } from '@/hermes'
 import { saveMemoryProviderConfig } from '@/hermes'
-import { useI18n } from '@/i18n'
+import { resolveTranslations, useI18n } from '@/i18n'
+import { shellWordingFor } from '@/i18n/registry'
 import { ExternalLink, Loader2, Save, SlidersHorizontal } from '@/lib/icons'
 import { notify, notifyError } from '@/store/notifications'
 import { $activeGatewayProfile } from '@/store/profile'
+import { usePortalPresentation } from '@/store/shell-presentation'
 import type { MemoryProviderConfig, MemoryProviderField } from '@/types/hermes'
 
 import { ListRow } from '../primitives'
@@ -54,14 +57,16 @@ export function ProviderConfigModal({
   onSaved
 }: {
   config: MemoryProviderConfig
-  profile?: null | string
+  profile?: ProfileScope
   provider: string
   open: boolean
   onOpenChange: (open: boolean) => void
   onSaved: () => Promise<void> | void
 }) {
-  const { t } = useI18n()
-  const copy = t.settings.memoryProvider
+  const { locale, t } = useI18n()
+  // This window's shell picks the wording (classic: profile, redesign: agent) as upstream's shellCopy did, so
+  // the scope noun holds outside an I18nProvider too; inside one this is the provider's own catalog.
+  const copy = resolveTranslations(locale, shellWordingFor(usePortalPresentation())).settings.memoryProvider
   const activeProfile = useStore($activeGatewayProfile)
   const [values, setValues] = useState<Record<string, string>>({})
   const [seeded, setSeeded] = useState<Record<string, string>>({})
@@ -99,7 +104,12 @@ export function ProviderConfigModal({
       <DialogContent bodyClassName="dt-portal-scrollbar" className="max-w-2xl">
         <DialogHeader>
           <DialogTitle icon={SlidersHorizontal}>{copy.fullConfigTitle(config.label)}</DialogTitle>
-          <DialogDescription>{copy.fullConfigDescription(config.label, profile ?? activeProfile)}</DialogDescription>
+          <DialogDescription>
+            {copy.fullConfigDescription(
+              config.label,
+              (typeof profile === 'string' ? profile : profile?.profile) ?? activeProfile
+            )}
+          </DialogDescription>
           {config.docs_url && (
             <a
               className="inline-flex w-fit items-center gap-1 text-[length:var(--conversation-caption-font-size)] text-(--ui-accent-secondary) underline-offset-4 transition-colors hover:underline"

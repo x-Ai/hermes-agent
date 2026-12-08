@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 'react'
+import { type Dispatch, type ReactNode, type SetStateAction, useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -21,7 +21,8 @@ import { confirm } from '@/store/confirm'
 import { notify, notifyError } from '@/store/notifications'
 import { $profiles } from '@/store/profile'
 import { $settingsRequestProfile, setSettingsScope } from '@/store/settings-scope'
-import type { CustomEndpoint, CustomEndpointApiMode, CustomEndpointUpdate } from '@/types/hermes'
+import { usePortalShell } from '@/store/shell-variant'
+import type { CustomEndpoint, CustomEndpointApiMode, CustomEndpointUpdate } from '@/types/hermes_custom_endpoint'
 import type {
   CustomEndpointMaxTokensField,
   CustomEndpointModelApiMode,
@@ -31,9 +32,12 @@ import type {
 
 import { ComboboxInput } from './combobox-input'
 import { EmptyState, Pill, SectionHeading, SettingsContent, SettingsSkeleton } from './primitives'
-import { SettingsProfileScope } from './profile-scope'
+import { SettingsProfileScope, useSettingsRequestScope } from './profile-scope'
+import { SettingsCard, SettingsGroup, SettingsOverview } from './settings-card'
 
 interface CustomEndpointsSettingsProps {
+  /** The standalone Providers page's sub-view switcher (Portal only). */
+  header?: ReactNode
   onConfigSaved?: () => void
   onMainModelChanged?: (provider: string, model: string) => void
 }
@@ -150,11 +154,17 @@ interface EndpointRowProps {
 
 function EndpointRow({ activating, deleting, endpoint, onActivate, onDelete, onSelect }: EndpointRowProps) {
   const { t } = useI18n()
+  const redesign = usePortalShell()
   const ce = t.settings.customEndpoints
   const shared = isSharedEndpoint(endpoint)
 
   return (
-    <div className="grid gap-3 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+    <div
+      className={cn(
+        'grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center',
+        redesign ? 'global-settings-card-body py-4' : 'p-3'
+      )}
+    >
       <button className="min-w-0 text-left" onClick={() => onSelect(endpoint)} type="button">
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-sm font-medium">{endpoint.name}</span>
@@ -195,6 +205,101 @@ function EndpointRow({ activating, deleting, endpoint, onActivate, onDelete, onS
             {deleting === endpoint.id ? <Loader2 className="animate-spin" /> : <Trash2 />}
           </Button>
         )}
+      </div>
+    </div>
+  )
+}
+
+/** The User-Agent the endpoint sees, with a browser preset for relays and WAFs that only accept browser-like agents. */
+function UserAgentField({ form, setForm }: Omit<ModelApiModeSelectProps, 'model'>) {
+  const ce = useI18n().t.settings.customEndpoints
+
+  return (
+    <div className="grid gap-1.5 text-xs text-muted-foreground">
+      <label className="grid gap-1.5">
+        {ce.userAgentLabel}
+        <Input
+          onChange={event => setForm(current => ({ ...current, userAgent: event.target.value }))}
+          placeholder={BROWSER_USER_AGENT_PRESET}
+          value={form.userAgent}
+        />
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          onClick={() => setForm(current => ({ ...current, userAgent: BROWSER_USER_AGENT_PRESET }))}
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          {ce.useBrowserUserAgent}
+        </Button>
+        <span className="text-[0.66rem] leading-4 text-muted-foreground/80">{ce.userAgentHint}</span>
+      </div>
+    </div>
+  )
+}
+
+/** Extra request headers sent with every call to the endpoint: name/value rows, added and removed in place. */
+function ExtraHeadersField({ form, setForm }: Omit<ModelApiModeSelectProps, 'model'>) {
+  const { t } = useI18n()
+  const ce = t.settings.customEndpoints
+
+  function updateHeaderRow(index: number, patch: Partial<HeaderRow>) {
+    setForm(current => ({
+      ...current,
+      extraHeaders: current.extraHeaders.map((row, i) => (i === index ? { ...row, ...patch } : row))
+    }))
+  }
+
+  return (
+    <div className="grid gap-1.5 text-xs text-muted-foreground">
+      <span>{ce.extraHeadersLabel}</span>
+      <span className="text-[0.66rem] leading-4 text-muted-foreground/80">{ce.extraHeadersHint}</span>
+      {form.extraHeaders.map((row, index) => (
+        <div className="grid gap-2 sm:grid-cols-[minmax(8rem,1fr)_minmax(0,2fr)_auto]" key={index}>
+          <Input
+            aria-label={`${ce.headerNamePlaceholder} ${index + 1}`}
+            onChange={event => updateHeaderRow(index, { name: event.target.value })}
+            placeholder={ce.headerNamePlaceholder}
+            value={row.name}
+          />
+          <Input
+            aria-label={`${ce.headerValuePlaceholder} ${index + 1}`}
+            onChange={event => updateHeaderRow(index, { value: event.target.value })}
+            placeholder={ce.headerValuePlaceholder}
+            value={row.value}
+          />
+          <Button
+            aria-label={ce.removeHeader}
+            onClick={() =>
+              setForm(current => ({
+                ...current,
+                extraHeaders: current.extraHeaders.filter((_, i) => i !== index)
+              }))
+            }
+            size="icon-sm"
+            type="button"
+            variant="ghost"
+          >
+            <Trash2 />
+          </Button>
+        </div>
+      ))}
+      <div>
+        <Button
+          onClick={() =>
+            setForm(current => ({
+              ...current,
+              extraHeaders: [...current.extraHeaders, { name: '', value: '' }]
+            }))
+          }
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          <Plus />
+          {ce.addHeader}
+        </Button>
       </div>
     </div>
   )
@@ -414,7 +519,7 @@ function formFromEndpoint(endpoint: CustomEndpoint): EndpointForm {
   }
 }
 
-function toPayload(
+export function toPayload(
   form: EndpointForm,
   models?: string[],
   modelDetails?: CustomEndpointModelDetail[]
@@ -470,8 +575,43 @@ function toPayload(
   }
 }
 
-export function CustomEndpointsSettings({ onConfigSaved, onMainModelChanged }: CustomEndpointsSettingsProps) {
+interface RedesignCustomEndpointsProps {
+  count: number
+  editor: ReactNode
+  editorTitle: string
+  header?: ReactNode
+  list: ReactNode
+  notice?: ReactNode
+}
+
+/** Custom endpoints in the redesign: the saved list and the editor, each on one card. The editor is
+ *  the same full one classic shows (per-model limits, capability and protocol pins, headers). */
+function RedesignCustomEndpoints({ count, editor, editorTitle, header, list, notice }: RedesignCustomEndpointsProps) {
   const { t } = useI18n()
+
+  return (
+    <SettingsContent>
+      {header}
+      <SettingsProfileScope className="mb-5" />
+      <SettingsOverview>
+        <SettingsGroup meta={`${count}`} title={t.settings.customEndpoints.title}>
+          <SettingsCard>{list}</SettingsCard>
+        </SettingsGroup>
+
+        <SettingsGroup title={editorTitle}>
+          {notice}
+          <SettingsCard>
+            <div className="grid gap-3 global-settings-card-body py-4">{editor}</div>
+          </SettingsCard>
+        </SettingsGroup>
+      </SettingsOverview>
+    </SettingsContent>
+  )
+}
+
+export function CustomEndpointsSettings({ header, onConfigSaved, onMainModelChanged }: CustomEndpointsSettingsProps) {
+  const { t } = useI18n()
+  const redesign = usePortalShell()
   const ce = t.settings.customEndpoints
   const copyRef = useRef(ce)
   copyRef.current = ce
@@ -486,7 +626,8 @@ export function CustomEndpointsSettings({ onConfigSaved, onMainModelChanged }: C
   // Shared settings "Applies to" scope: read/write this profile's endpoints,
   // not whichever Bot is active in the left rail. Undefined follows the
   // active profile (request-shaped — never pass null, which retargets primary).
-  const scopeProfile = useStore($settingsRequestProfile)
+  const requestedProfile = useStore($settingsRequestProfile)
+  const scopeProfile = useSettingsRequestScope(requestedProfile)
   const profiles = useStore($profiles)
   const mounted = useRef(false)
   // A shared endpoint is edited in the main profile: the jump moves the "Applies to" scope there and
@@ -522,7 +663,7 @@ export function CustomEndpointsSettings({ onConfigSaved, onMainModelChanged }: C
     requestAnimationFrame(() => nameInputRef.current?.focus())
   }
 
-  // eslint-disable-next-line no-restricted-syntax -- lifecycle guard drops stale async completions; it does not mirror an atom
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- lifecycle guard drops stale async completions; it does not mirror an atom
   useEffect(() => {
     let cancelled = false
     mounted.current = true
@@ -739,6 +880,7 @@ export function CustomEndpointsSettings({ onConfigSaved, onMainModelChanged }: C
   if (loading) {
     return (
       <SettingsContent>
+        {header}
         <SettingsProfileScope className="mb-5" />
         <SettingsSkeleton sections={[{ heading: true, rows: 3 }]} />
       </SettingsContent>
@@ -866,13 +1008,6 @@ export function CustomEndpointsSettings({ onConfigSaved, onMainModelChanged }: C
     })
   }
 
-  function updateHeaderRow(index: number, patch: Partial<HeaderRow>) {
-    setForm(current => ({
-      ...current,
-      extraHeaders: current.extraHeaders.map((row, i) => (i === index ? { ...row, ...patch } : row))
-    }))
-  }
-
   function renderLimitInputs(model: null | string, values: ModelTokenLimitForm) {
     const scope = model ?? ce.defaultRowLabel
 
@@ -907,6 +1042,243 @@ export function CustomEndpointsSettings({ onConfigSaved, onMainModelChanged }: C
     })
   }
 
+  const endpointList = endpoints.length ? (
+    endpoints.map(endpoint => (
+      <EndpointRow
+        activating={activating}
+        deleting={deleting}
+        endpoint={endpoint}
+        key={endpoint.id}
+        onActivate={target => void handleActivate(target)}
+        onDelete={target => void handleDelete(target)}
+        onSelect={selectEndpoint}
+      />
+    ))
+  ) : (
+    <EmptyState
+      description={t.settings.customEndpoints.emptyDescription}
+      title={t.settings.customEndpoints.emptyTitle}
+    />
+  )
+
+  const editorTitle = editingId ? ce.editTitle : ce.addTitle
+  const sharedNotice = editingShared && <SharedEndpointNotice onEditInMain={editInMainProfile} />
+
+  const editorBody = (
+    <>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="grid content-start gap-1.5 text-xs text-muted-foreground">
+          {ce.fields.name}
+          <Input
+            onChange={event => setForm(current => ({ ...current, name: event.target.value }))}
+            placeholder={t.settings.customEndpoints.namePlaceholder}
+            ref={nameInputRef}
+            value={form.name}
+          />
+        </label>
+        <label className="grid content-start gap-1.5 text-xs text-muted-foreground">
+          {ce.fields.providerId}
+          <Input
+            disabled={Boolean(editingId)}
+            onChange={event => setForm(current => ({ ...current, id: event.target.value }))}
+            placeholder="axet-proxy"
+            value={form.id}
+          />
+          <span className="text-[0.66rem] leading-4 text-muted-foreground/80">{ce.providerIdHint}</span>
+        </label>
+      </div>
+      <label className="grid gap-1.5 text-xs text-muted-foreground">
+        {ce.fields.endpointUrl}
+        <Input
+          onChange={event => setForm(current => ({ ...current, baseUrl: event.target.value }))}
+          placeholder="http://127.0.0.1:8081/v1"
+          value={form.baseUrl}
+        />
+      </label>
+      <fieldset className="grid min-w-0 gap-1.5 text-xs text-muted-foreground">
+        <legend className="mb-1.5">{ce.apiModeLabel}</legend>
+        <SegmentedControl
+          className="w-full max-w-full"
+          onChange={apiMode => setForm(current => ({ ...current, apiMode }))}
+          options={apiModeOptions}
+          value={form.apiMode}
+        />
+      </fieldset>
+      <div className="grid gap-1.5 text-xs text-muted-foreground">
+        {ce.authSchemeLabel}
+        <SegmentedControl
+          onChange={value => setForm(current => ({ ...current, authScheme: value === 'auto' ? '' : value }))}
+          options={[
+            { id: 'auto', label: ce.authSchemeAuto },
+            { id: 'bearer', label: 'Authorization: Bearer' },
+            { id: 'x-api-key', label: 'x-api-key' }
+          ]}
+          value={form.authScheme || 'auto'}
+        />
+        <p className="text-[0.66rem] leading-4">{ce.authSchemeHint}</p>
+      </div>
+      {showMaxTokensField && (
+        <div className="grid gap-1.5 text-xs text-muted-foreground">
+          {ce.maxTokensFieldLabel}
+          <SegmentedControl
+            onChange={maxTokensField => setForm(current => ({ ...current, maxTokensField }))}
+            options={MAX_TOKENS_FIELD_IDS.map(id => ({ id, label: id || ce.maxTokensFieldAuto }))}
+            value={form.maxTokensField}
+          />
+          <p className="text-[0.66rem] leading-4">{ce.maxTokensFieldHint}</p>
+        </div>
+      )}
+      <label className="grid gap-1.5 text-xs text-muted-foreground">
+        {ce.defaultModelLabel}
+        <ComboboxInput
+          onChange={model => setForm(current => ({ ...current, model }))}
+          options={allModelOptions}
+          placeholder="gpt-5.4"
+          value={form.model}
+        />
+      </label>
+      <div className="grid gap-1.5 text-xs text-muted-foreground">
+        <span>{ce.contextLabel}</span>
+        <span className="text-[0.66rem] leading-4 text-muted-foreground/80">{ce.contextHint}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button disabled={!fillable} onClick={fillDetectedValues} size="sm" type="button" variant="outline">
+            {ce.fillDetected}
+          </Button>
+          <span className="text-[0.66rem] leading-4 text-muted-foreground/80">{ce.fillDetectedHint}</span>
+        </div>
+        <div className="max-h-72 divide-y divide-border/40 overflow-y-auto rounded-md border border-border/50">
+          {/* Frozen header: an opaque wrapper carries the tint so rows never show through while scrolling. */}
+          <div className="sticky top-0 z-10 hidden bg-card sm:block">
+            <div className={cn('grid gap-2 bg-muted/20 px-2 py-1.5 text-[0.66rem]', TABLE_GRID)}>
+              <span>{ce.modelLabel}</span>
+              {tokenLimitFields.map(field => (
+                <span key={field.key}>{field.label}</span>
+              ))}
+              {capabilityFields.map(field => (
+                <span key={field.key}>{field.label}</span>
+              ))}
+              <span>{ce.modelApiModeLabel}</span>
+            </div>
+          </div>
+          <div className={cn('grid items-center gap-2 bg-muted/10 p-2', TABLE_GRID)}>
+            <span className="truncate text-[0.72rem] font-medium text-foreground">{ce.defaultRowLabel}</span>
+            {renderLimitInputs(null, form.defaultTokenLimits)}
+            <span className="hidden sm:block" />
+            <span className="hidden sm:block" />
+            <span className="hidden sm:block" />
+          </div>
+          {allModelOptions.map(model => (
+            <div className={cn('grid items-center gap-2 p-2', TABLE_GRID)} key={model}>
+              <span className="truncate font-mono text-[0.72rem] text-foreground" title={model}>
+                {model}
+              </span>
+              {renderLimitInputs(model, form.modelTokenLimits[model] ?? EMPTY_LIMITS)}
+              {capabilityFields.map(field => (
+                <label className="grid gap-1 text-[0.66rem] sm:block" key={field.key}>
+                  <span className="sm:sr-only">{field.label}</span>
+                  <select
+                    aria-label={`${field.label}: ${model}`}
+                    className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+                    onChange={event => updateModelCapability(model, field.key, event.target.value as CapabilityPin)}
+                    value={form.modelCapabilities[model]?.[field.key] ?? ''}
+                  >
+                    {capabilityOptions.map(option => (
+                      <option key={option.id} value={option.id}>
+                        {option.id === '' ? capabilityAutoLabel(model, field.key) : option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+              <ModelApiModeSelect form={form} model={model} setForm={setForm} />
+            </div>
+          ))}
+        </div>
+      </div>
+      <label className="grid gap-1.5 text-xs text-muted-foreground">
+        {ce.fields.apiKey}
+        <Input
+          onChange={event => setForm(current => ({ ...current, apiKey: event.target.value }))}
+          placeholder={editingId ? ce.keyKeepPlaceholder : ce.keyOptionalPlaceholder}
+          type="password"
+          value={form.apiKey}
+        />
+      </label>
+      <UserAgentField form={form} setForm={setForm} />
+      <ExtraHeadersField form={form} setForm={setForm} />
+      <label className="grid gap-1.5 text-xs text-muted-foreground">
+        {ce.extraBodyLabel}
+        <textarea
+          aria-invalid={extraBodyInvalid || undefined}
+          className={cn(
+            'min-h-20 w-full rounded-md border border-input bg-background px-2 py-1.5 font-mono text-xs',
+            extraBodyInvalid && 'border-destructive'
+          )}
+          onChange={event => setForm(current => ({ ...current, extraBody: event.target.value }))}
+          placeholder='{"chat_template_kwargs": {"enable_thinking": false}}'
+          spellCheck={false}
+          value={form.extraBody}
+        />
+        <span
+          className={cn('text-[0.66rem] leading-4', extraBodyInvalid ? 'text-destructive' : 'text-muted-foreground/80')}
+        >
+          {extraBodyInvalid ? ce.extraBodyInvalid : ce.extraBodyHint}
+        </span>
+      </label>
+      <label className="grid gap-1.5 text-xs text-muted-foreground">
+        {ce.catalogProviderLabel}
+        <Input
+          onChange={event => setForm(current => ({ ...current, catalogProvider: event.target.value }))}
+          placeholder="deepseek"
+          value={form.catalogProvider}
+        />
+        <span className="text-[0.66rem] leading-4 text-muted-foreground/80">{ce.catalogProviderHint}</span>
+      </label>
+      <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+        <label className="flex items-center gap-2">
+          <Checkbox
+            checked={form.makeDefault}
+            onCheckedChange={checked => setForm(current => ({ ...current, makeDefault: checked === true }))}
+          />
+          {ce.fields.useNewChats}
+        </label>
+        <label className="flex items-center gap-2">
+          <Checkbox
+            checked={form.discoverModels}
+            onCheckedChange={checked => setForm(current => ({ ...current, discoverModels: checked === true }))}
+          />
+          {ce.fields.discoverModels}
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={testing || !form.baseUrl.trim()} onClick={() => void handleValidate()} variant="outline">
+          {testing ? <Loader2 className="animate-spin" /> : <Zap />}
+          {ce.test}
+        </Button>
+        <Button disabled={saving || !canSave} onClick={() => void handleSave()}>
+          {saving ? <Loader2 className="animate-spin" /> : <Save />}
+          {ce.save}
+        </Button>
+        <Button className={cn(!editingId && 'hidden')} onClick={startNewEndpoint} type="button" variant="ghost">
+          {ce.newEndpoint}
+        </Button>
+      </div>
+    </>
+  )
+
+  if (redesign) {
+    return (
+      <RedesignCustomEndpoints
+        count={endpoints.length}
+        editor={editorBody}
+        editorTitle={editorTitle}
+        header={header}
+        list={endpointList}
+        notice={sharedNotice}
+      />
+    )
+  }
+
   return (
     <SettingsContent>
       <SettingsProfileScope className="mb-5" />
@@ -924,308 +1296,13 @@ export function CustomEndpointsSettings({ onConfigSaved, onMainModelChanged }: C
             page
             title={t.settings.customEndpoints.title}
           />
-          <div className="divide-y divide-border/40 rounded-md border border-border/50">
-            {endpoints.length ? (
-              endpoints.map(endpoint => (
-                <EndpointRow
-                  activating={activating}
-                  deleting={deleting}
-                  endpoint={endpoint}
-                  key={endpoint.id}
-                  onActivate={target => void handleActivate(target)}
-                  onDelete={target => void handleDelete(target)}
-                  onSelect={selectEndpoint}
-                />
-              ))
-            ) : (
-              <EmptyState
-                description={t.settings.customEndpoints.emptyDescription}
-                title={t.settings.customEndpoints.emptyTitle}
-              />
-            )}
-          </div>
+          <div className="divide-y divide-border/40 rounded-md border border-border/50">{endpointList}</div>
         </section>
 
         <section>
-          <SectionHeading icon={Plus} title={editingId ? ce.editTitle : ce.addTitle} />
-          {editingShared && <SharedEndpointNotice onEditInMain={editInMainProfile} />}
-          <div className="grid gap-3 rounded-md border border-border/50 p-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="grid content-start gap-1.5 text-xs text-muted-foreground">
-                {ce.fields.name}
-                <Input
-                  onChange={event => setForm(current => ({ ...current, name: event.target.value }))}
-                  placeholder={t.settings.customEndpoints.namePlaceholder}
-                  ref={nameInputRef}
-                  value={form.name}
-                />
-              </label>
-              <label className="grid content-start gap-1.5 text-xs text-muted-foreground">
-                {ce.fields.providerId}
-                <Input
-                  disabled={Boolean(editingId)}
-                  onChange={event => setForm(current => ({ ...current, id: event.target.value }))}
-                  placeholder="axet-proxy"
-                  value={form.id}
-                />
-                <span className="text-[0.66rem] leading-4 text-muted-foreground/80">{ce.providerIdHint}</span>
-              </label>
-            </div>
-            <label className="grid gap-1.5 text-xs text-muted-foreground">
-              {ce.fields.endpointUrl}
-              <Input
-                onChange={event => setForm(current => ({ ...current, baseUrl: event.target.value }))}
-                placeholder="http://127.0.0.1:8081/v1"
-                value={form.baseUrl}
-              />
-            </label>
-            <fieldset className="grid min-w-0 gap-1.5 text-xs text-muted-foreground">
-              <legend className="mb-1.5">{ce.apiModeLabel}</legend>
-              <SegmentedControl
-                className="w-full max-w-full"
-                onChange={apiMode => setForm(current => ({ ...current, apiMode }))}
-                options={apiModeOptions}
-                value={form.apiMode}
-              />
-            </fieldset>
-            <div className="grid gap-1.5 text-xs text-muted-foreground">
-              {ce.authSchemeLabel}
-              <SegmentedControl
-                onChange={value => setForm(current => ({ ...current, authScheme: value === 'auto' ? '' : value }))}
-                options={[
-                  { id: 'auto', label: ce.authSchemeAuto },
-                  { id: 'bearer', label: 'Authorization: Bearer' },
-                  { id: 'x-api-key', label: 'x-api-key' }
-                ]}
-                value={form.authScheme || 'auto'}
-              />
-              <p className="text-[0.66rem] leading-4">{ce.authSchemeHint}</p>
-            </div>
-            {showMaxTokensField && (
-              <div className="grid gap-1.5 text-xs text-muted-foreground">
-                {ce.maxTokensFieldLabel}
-                <SegmentedControl
-                  onChange={maxTokensField => setForm(current => ({ ...current, maxTokensField }))}
-                  options={MAX_TOKENS_FIELD_IDS.map(id => ({ id, label: id || ce.maxTokensFieldAuto }))}
-                  value={form.maxTokensField}
-                />
-                <p className="text-[0.66rem] leading-4">{ce.maxTokensFieldHint}</p>
-              </div>
-            )}
-            <label className="grid gap-1.5 text-xs text-muted-foreground">
-              {ce.defaultModelLabel}
-              <ComboboxInput
-                onChange={model => setForm(current => ({ ...current, model }))}
-                options={allModelOptions}
-                placeholder="gpt-5.4"
-                value={form.model}
-              />
-            </label>
-            <div className="grid gap-1.5 text-xs text-muted-foreground">
-              <span>{ce.contextLabel}</span>
-              <span className="text-[0.66rem] leading-4 text-muted-foreground/80">{ce.contextHint}</span>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button disabled={!fillable} onClick={fillDetectedValues} size="sm" type="button" variant="outline">
-                  {ce.fillDetected}
-                </Button>
-                <span className="text-[0.66rem] leading-4 text-muted-foreground/80">{ce.fillDetectedHint}</span>
-              </div>
-              <div className="max-h-72 divide-y divide-border/40 overflow-y-auto rounded-md border border-border/50">
-                {/* Frozen header: an opaque wrapper carries the tint so rows never show through while scrolling. */}
-                <div className="sticky top-0 z-10 hidden bg-card sm:block">
-                  <div className={cn('grid gap-2 bg-muted/20 px-2 py-1.5 text-[0.66rem]', TABLE_GRID)}>
-                    <span>{ce.modelLabel}</span>
-                    {tokenLimitFields.map(field => (
-                      <span key={field.key}>{field.label}</span>
-                    ))}
-                    {capabilityFields.map(field => (
-                      <span key={field.key}>{field.label}</span>
-                    ))}
-                    <span>{ce.modelApiModeLabel}</span>
-                  </div>
-                </div>
-                <div className={cn('grid items-center gap-2 bg-muted/10 p-2', TABLE_GRID)}>
-                  <span className="truncate text-[0.72rem] font-medium text-foreground">{ce.defaultRowLabel}</span>
-                  {renderLimitInputs(null, form.defaultTokenLimits)}
-                  <span className="hidden sm:block" />
-                  <span className="hidden sm:block" />
-                  <span className="hidden sm:block" />
-                </div>
-                {allModelOptions.map(model => (
-                  <div className={cn('grid items-center gap-2 p-2', TABLE_GRID)} key={model}>
-                    <span className="truncate font-mono text-[0.72rem] text-foreground" title={model}>
-                      {model}
-                    </span>
-                    {renderLimitInputs(model, form.modelTokenLimits[model] ?? EMPTY_LIMITS)}
-                    {capabilityFields.map(field => (
-                      <label className="grid gap-1 text-[0.66rem] sm:block" key={field.key}>
-                        <span className="sm:sr-only">{field.label}</span>
-                        <select
-                          aria-label={`${field.label}: ${model}`}
-                          className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
-                          onChange={event =>
-                            updateModelCapability(model, field.key, event.target.value as CapabilityPin)
-                          }
-                          value={form.modelCapabilities[model]?.[field.key] ?? ''}
-                        >
-                          {capabilityOptions.map(option => (
-                            <option key={option.id} value={option.id}>
-                              {option.id === '' ? capabilityAutoLabel(model, field.key) : option.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    ))}
-                    <ModelApiModeSelect form={form} model={model} setForm={setForm} />
-                  </div>
-                ))}
-              </div>
-            </div>
-            <label className="grid gap-1.5 text-xs text-muted-foreground">
-              {ce.fields.apiKey}
-              <Input
-                onChange={event => setForm(current => ({ ...current, apiKey: event.target.value }))}
-                placeholder={editingId ? ce.keyKeepPlaceholder : ce.keyOptionalPlaceholder}
-                type="password"
-                value={form.apiKey}
-              />
-            </label>
-            <div className="grid gap-1.5 text-xs text-muted-foreground">
-              <label className="grid gap-1.5">
-                {ce.userAgentLabel}
-                <Input
-                  onChange={event => setForm(current => ({ ...current, userAgent: event.target.value }))}
-                  placeholder={BROWSER_USER_AGENT_PRESET}
-                  value={form.userAgent}
-                />
-              </label>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  onClick={() => setForm(current => ({ ...current, userAgent: BROWSER_USER_AGENT_PRESET }))}
-                  size="sm"
-                  type="button"
-                  variant="outline"
-                >
-                  {ce.useBrowserUserAgent}
-                </Button>
-                <span className="text-[0.66rem] leading-4 text-muted-foreground/80">{ce.userAgentHint}</span>
-              </div>
-            </div>
-            <div className="grid gap-1.5 text-xs text-muted-foreground">
-              <span>{ce.extraHeadersLabel}</span>
-              <span className="text-[0.66rem] leading-4 text-muted-foreground/80">{ce.extraHeadersHint}</span>
-              {form.extraHeaders.map((row, index) => (
-                <div className="grid gap-2 sm:grid-cols-[minmax(8rem,1fr)_minmax(0,2fr)_auto]" key={index}>
-                  <Input
-                    aria-label={`${ce.headerNamePlaceholder} ${index + 1}`}
-                    onChange={event => updateHeaderRow(index, { name: event.target.value })}
-                    placeholder={ce.headerNamePlaceholder}
-                    value={row.name}
-                  />
-                  <Input
-                    aria-label={`${ce.headerValuePlaceholder} ${index + 1}`}
-                    onChange={event => updateHeaderRow(index, { value: event.target.value })}
-                    placeholder={ce.headerValuePlaceholder}
-                    value={row.value}
-                  />
-                  <Button
-                    aria-label={ce.removeHeader}
-                    onClick={() =>
-                      setForm(current => ({
-                        ...current,
-                        extraHeaders: current.extraHeaders.filter((_, i) => i !== index)
-                      }))
-                    }
-                    size="icon-sm"
-                    type="button"
-                    variant="ghost"
-                  >
-                    <Trash2 />
-                  </Button>
-                </div>
-              ))}
-              <div>
-                <Button
-                  onClick={() =>
-                    setForm(current => ({
-                      ...current,
-                      extraHeaders: [...current.extraHeaders, { name: '', value: '' }]
-                    }))
-                  }
-                  size="sm"
-                  type="button"
-                  variant="outline"
-                >
-                  <Plus />
-                  {ce.addHeader}
-                </Button>
-              </div>
-            </div>
-            <label className="grid gap-1.5 text-xs text-muted-foreground">
-              {ce.extraBodyLabel}
-              <textarea
-                aria-invalid={extraBodyInvalid || undefined}
-                className={cn(
-                  'min-h-20 w-full rounded-md border border-input bg-background px-2 py-1.5 font-mono text-xs',
-                  extraBodyInvalid && 'border-destructive'
-                )}
-                onChange={event => setForm(current => ({ ...current, extraBody: event.target.value }))}
-                placeholder='{"chat_template_kwargs": {"enable_thinking": false}}'
-                spellCheck={false}
-                value={form.extraBody}
-              />
-              <span
-                className={cn(
-                  'text-[0.66rem] leading-4',
-                  extraBodyInvalid ? 'text-destructive' : 'text-muted-foreground/80'
-                )}
-              >
-                {extraBodyInvalid ? ce.extraBodyInvalid : ce.extraBodyHint}
-              </span>
-            </label>
-            <label className="grid gap-1.5 text-xs text-muted-foreground">
-              {ce.catalogProviderLabel}
-              <Input
-                onChange={event => setForm(current => ({ ...current, catalogProvider: event.target.value }))}
-                placeholder="deepseek"
-                value={form.catalogProvider}
-              />
-              <span className="text-[0.66rem] leading-4 text-muted-foreground/80">{ce.catalogProviderHint}</span>
-            </label>
-            <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-              <label className="flex items-center gap-2">
-                <Checkbox
-                  checked={form.makeDefault}
-                  onCheckedChange={checked => setForm(current => ({ ...current, makeDefault: checked === true }))}
-                />
-                {ce.fields.useNewChats}
-              </label>
-              <label className="flex items-center gap-2">
-                <Checkbox
-                  checked={form.discoverModels}
-                  onCheckedChange={checked => setForm(current => ({ ...current, discoverModels: checked === true }))}
-                />
-                {ce.fields.discoverModels}
-              </label>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                disabled={testing || !form.baseUrl.trim()}
-                onClick={() => void handleValidate()}
-                variant="outline"
-              >
-                {testing ? <Loader2 className="animate-spin" /> : <Zap />}
-                {ce.test}
-              </Button>
-              <Button disabled={saving || !canSave} onClick={() => void handleSave()}>
-                {saving ? <Loader2 className="animate-spin" /> : <Save />}
-                {ce.save}
-              </Button>
-              <Button className={cn(!editingId && 'hidden')} onClick={startNewEndpoint} type="button" variant="ghost">
-                {ce.newEndpoint}
-              </Button>
-            </div>
-          </div>
+          <SectionHeading icon={Plus} title={editorTitle} />
+          {sharedNotice}
+          <div className="grid gap-3 rounded-md border border-border/50 p-3">{editorBody}</div>
         </section>
       </div>
     </SettingsContent>

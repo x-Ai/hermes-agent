@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ComposerTriggerPopover } from '@/app/chat/composer/trigger-popover'
 import { renderCommandsCatalog } from '@/app/session/hooks/use-prompt-actions/utils'
 import type { HermesGateway } from '@/hermes'
-import { I18nProvider, useI18n } from '@/i18n'
+import { I18nProvider, resolveTranslations, useI18n } from '@/i18n'
 import { BUNDLED_LOCALES, TRANSLATIONS } from '@/i18n/catalog'
 import { setRuntimeI18nLocale } from '@/i18n/runtime'
 import type { Locale } from '@/i18n/types'
@@ -48,7 +48,9 @@ afterEach(() => {
 
 describe('desktop slash description localization', () => {
   it('uses the active catalog across aliases and help while preserving unknown descriptions and usage syntax', () => {
-    for (const [locale, copy] of Object.entries(TRANSLATIONS)) {
+    for (const locale of Object.keys(TRANSLATIONS) as Locale[]) {
+      const copy = resolveTranslations(locale)
+
       setRuntimeI18nLocale(locale as Locale)
 
       for (const command of [
@@ -67,12 +69,12 @@ describe('desktop slash description localization', () => {
         expect(desktopSlashDescription(command, 'backend')).toBe(expected)
       }
 
-      for (const command of Object.keys(TRANSLATIONS.en.composer.commandDescs)) {
+      for (const command of Object.keys(resolveTranslations('en').composer.commandDescs)) {
         expect(copy.composer.commandDescs[command], `${locale}: ${command}`).toBeTruthy()
 
         if (locale !== 'en') {
           expect(copy.composer.commandDescs[command], `${locale}: ${command}`).not.toBe(
-            TRANSLATIONS.en.composer.commandDescs[command]
+            resolveTranslations('en').composer.commandDescs[command]
           )
         }
       }
@@ -139,7 +141,8 @@ describe('desktop slash description localization', () => {
     // Wait for the row itself: before it loads, `undefined` would match a missing key.
     await waitFor(() => expect(browseRow()).toBeDefined())
 
-    expect(browseRow()?.label).toBe(TRANSLATIONS.zh.composer.browseAllSessions)
+    // The live shell's wording: the redesign calls the row's sessions "chats".
+    expect(browseRow()?.label).toBe(resolveTranslations('zh').composer.browseAllSessions)
   })
 
   it('never shows another locale the English the desktop writes for a built-in', () => {
@@ -226,7 +229,7 @@ describe('desktop slash description localization', () => {
             const items = api.search!(query)
 
             expect(items.find(item => item.metadata?.command === '/new')?.description).toBe(
-              TRANSLATIONS[locale].composer.commandDescs['/new']
+              resolveTranslations(locale).composer.commandDescs['/new']
             )
             expect(items.find(item => item.metadata?.command === '/my-skill')?.description).toBe(
               'Author-owned description'

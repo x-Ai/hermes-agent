@@ -60,7 +60,9 @@ approval:
     no_reviewer:
       bypass: "goedkeurings word omseil (--yolo, /yolo of approvals.mode: off)"
       absent: "geen mens is teenwoordig om dit na te gaan nie"
+      preconfirmed: "Hermes het dit vooraf bevestig sonder dat 'n mens dit nagegaan het"
     user_deny: "BLOCKED: hierdie opdrag pas by die gebruikergedefinieerde weierreël '{pattern}' (approvals.deny in config.yaml). Dit kan nie via die agent uitgevoer word nie — selfs nie met --yolo, /yolo of approvals.mode=off nie. MOENIE hierdie opdrag weer probeer of herformuleer nie; die gebruiker het dit uitdruklik verbied."
+    user_deny_parser_limit: "BLOCKED: hierdie opdrag is te diep geneste of te groot om in sy geheel teen die approvals.deny-reëls nagegaan te word, dus kan dit nie via die agent uitgevoer word nie — selfs nie met --yolo, /yolo of approvals.mode=off nie. MOENIE dit weer probeer of herformuleer nie: voer kleiner, eenvoudiger opdragte uit."
     sudo_stdin: "BLOCKED: {description}. Moenie wagwoorde na 'sudo -S' pyp nie — dit is 'n brute-krag-aanvalsvektor. Stel SUDO_PASSWORD in jou .env-lêer as die agent wagwoordlose sudo nodig het, of voer die sudo-opdrag self in jou eie terminaal uit."
     smart_denied: "BLOCKED deur slim goedkeuring: {description}. Die opdrag is as werklik gevaarlik beoordeel. MOENIE weer probeer nie.{breaker}"
     breaker: " STROOMBREKER: {count} opeenvolgende opdragte is deur die sekuriteitsbeoordelaar geblokkeer. HOU OP om variasies van hierdie bewerking te probeer. Rapporteer die geblokkeerde bewerking aan die gebruiker en vra hom om dit óf self uit te voer óf /approve te gebruik."
@@ -72,12 +74,15 @@ approval:
     fork_denied: "BLOCKED: dit het die gebruiker se goedkeuring nodig ({description}), maar 'n agtergrondtaak kan nie die gebruiker vra nie. Moet NIE weer probeer nie; vind 'n benadering wat geen goedkeuring nodig het nie."
     plugin_deny: "BLOCKED: {subject}, maar {clause}. Plugin-reël '{rule_key}' hou hierdie aksie vir 'n menslike besluit voor, dus bly die blokkering staan. Moenie dit langs 'n ander roete weer probeer nie; vra die gebruiker hoe om voort te gaan wanneer hulle beskikbaar is."
     flagged_subject: "Opdrag as gevaarlik gemerk ({description})"
+    remote_write_subject: "Opdrag skryf na 'n afgeleë bewaarplek ({description})"
     approval_required_subject: "goedkeuring vereis ({description})"
     tool_subject: "Die gereedskap '{tool}' vereis goedkeuring ({description})"
     advice_command: "Vind 'n ander benadering wat hierdie opdrag vermy."
     advice_action: "Vind 'n ander benadering wat hierdie aksie vermy."
+    advice_remote_write: "Moenie dit langs 'n ander roete weer probeer nie; laat die samesmelting of push vir die gebruiker en rapporteer dat dit op hulle wag."
     noun_dangerous_commands: "gevaarlike opdragte"
     noun_flagged_actions: "gemerkte aksies"
+    noun_remote_writes: "skryfwerk na afgeleë bewaarplekke"
     reason_timeout: "het verstryk sonder 'n antwoord van die gebruiker"
     reason_denied: "is deur die gebruiker geweier"
     reason_withdrawn: "se goedkeuring is teruggetrek voordat die gebruiker geantwoord het ({cause})"
@@ -88,12 +93,22 @@ approval:
       single_query_clause: "enkelnavraagmodus (-q) loop sonder 'n gebruiker wat teenwoordig is om goed te keur"
       single_query_scope: "in enkelnavraagmodus"
       single_query_trust: "hierdie enkelnavraaglopie doelbewus vertrou word"
+      hermes_launched_single_query_clause: "hierdie enkelnavraag-lopie (-q) is deur 'n Hermes-beurt begin, nie deur 'n gebruiker wat teenwoordig is om goed te keur nie"
+      hermes_launched_single_query_scope: "in enkelnavraagmodus"
+      hermes_launched_single_query_trust: "hierdie enkelnavraaglopie doelbewus vertrou word"
       cron_clause: "cron-take loop sonder 'n gebruiker wat teenwoordig is om goed te keur"
       cron_scope: "in cron-take"
       cron_trust: "hierdie cron-profiel doelbewus vertrou word"
       unattended_clause: "hierdie sessie loop op 'n onbewaakte platform ({platform}) sonder 'n gebruiker wat teenwoordig is om goed te keur"
       unattended_scope: "op onbewaakte platforms"
       unattended_trust: "sessies op hierdie oppervlak doelbewus vertrou word"
+      unattended_turn_clause: "hierdie beurt is deur {starter} begin, nie deur 'n gebruiker wat teenwoordig is om goed te keur nie"
+      unattended_turn_scope: "in onbewaakte beurte"
+      unattended_turn_trust: "beurte wat Hermes op hierdie profiel begin, doelbewus vertrou word"
+      starter:
+        kanban_wake: "'n Kanban-kennisgewing"
+        process_notification: "'n agtergrondproses-kennisgewing"
+        delegation_result: "'n agtergrond-delegasie se resultaat"
     command:
       notify_failed: "BLOCKED: kon nie die goedkeuringsversoek aan die gebruiker stuur nie. MOENIE weer probeer nie."
       gateway_refused: "BLOCKED: Die opdrag {reason}.{reason_addendum} Die gebruiker het NIE tot hierdie aksie toegestem nie. MOENIE hierdie opdrag weer probeer nie, MOENIE dit herformuleer nie en MOENIE dieselfde uitkoms via 'n ander opdrag probeer bereik nie. Stop die huidige werkvloei en wag vir die gebruiker se antwoord voordat jy enige verdere vernietigende of onomkeerbare aksie neem.{timeout_addendum}{breaker}"
@@ -361,7 +376,7 @@ gateway:
     level_disabled: "none (gedeaktiveer)"
     scope_session: "sessie-oorskryf"
     scope_global: "globale konfigurasie"
-    status: "🧠 **Redenering-instellings**\n\n**Inspanning:** `{level}`\n**Bereik:** {scope}\n**Vertoon:** {display}\n\n_Gebruik:_ `/reasoning <none|minimal|low|medium|high|xhigh|max|ultra|reset|show|hide> [--global]`"
+    status: "🧠 **Redenering-instellings**\n\n**Inspanning:** `{level}`\n**Bereik:** {scope}\n**Vertoon:** {display}\n\n_Gebruik:_ `/reasoning <{levels}|reset|show|hide> [--global]`"
     display_on: "aan ✓"
     display_off: "af"
     display_set_on: "🧠 ✓ Redenering-vertoon: **AAN**\nDie model se denke sal voor elke antwoord op **{platform}** vertoon word."
@@ -701,6 +716,8 @@ gateway:
   yolo:
     disabled: "⚠️ YOLO-modus **AF** vir hierdie sessie — gevaarlike opdragte sal goedkeuring vereis."
     enabled: "⚡ YOLO-modus **AAN** vir hierdie sessie — alle opdragte word outomaties goedgekeur. Gebruik versigtig."
+    admin_only: "Slegs gateway-administrateurs kan YOLO-modus aanskakel."
+    shared_refused: "YOLO-modus kan nie in 'n gedeelde klets of draad aangeskakel word nie — ander lede sou dit erf. Gebruik 'n direkte boodskap."
   shared:
     fallback_model_suffix: " — terugval vir `{primary}`"
     session_db_unavailable: "Sessie-databasis is nie beskikbaar nie."
@@ -807,6 +824,7 @@ gateway:
     no_credentials: "⚠️ Ek kon nie met die KI-modeldiens verbind nie, so hierdie boodskap is nie verwerk nie. Gebruik /login om weer aan te meld, of /model om 'n ander model te kies. As dit aanhou misluk, voer `hermes doctor` op die gasheer uit."
     cron_session_read_only: "⚠️ Hierdie klets behoort aan 'n geskeduleerde taak en voer net daardie taak uit, so jou boodskap is nie uitgevoer nie. Begin 'n nuwe klets om dit te stuur."
     workspace_unavailable: "⚠️ Hierdie klets se werkvouer bestaan nie meer nie ({path}), so jou boodskap is nie uitgevoer nie. Skep die vouer weer, of skuif die klets na 'n ander een (`/worktree new` in die CLI, “Move to project” in die rekenaarprogram), en stuur dan jou boodskap weer."
+    workspace_recreated: "⚠️ Hierdie klets se worktree was weg, so Hermes het 'n nuwe een by {path} gemaak. Ongecommitteerde veranderinge van die ou een is nie daarin nie."
     launch_credentials_unavailable: "⚠️ Hierdie klets kan nie meer die API-sleutel gebruik waarmee dit begin is nie{detail}, daarom kan niks daarin loop nie. 'n Oop klets skakel nooit self na 'n ander sleutel oor nie, so /retry misluk op dieselfde manier. Gebruik /new om 'n nuwe klets met jou huidige sleutel te begin."
   skills:
     disabled: "Die **{name}**-vaardigheid is geïnstalleer, maar gedeaktiveer.\nAktiveer dit met: `hermes skills config`"
@@ -1722,6 +1740,8 @@ slash:
     description: "Skakel outomatiese opruiming van ou sessies aan of af"
   tools:
     description: "Bestuur gereedskap: /tools [list|disable|enable] [name...]"
+  mcp:
+    description: "Bestuur MCP-bedieners en -gereedskap interaktief"
   toolsets:
     description: "Lys beskikbare gereedskapstelle"
   skills:
@@ -2812,10 +2832,10 @@ cli:
       full_state_clamped: "beperk tot 10 reëls"
       effort_line: "Redenering-inspanning:  {level}"
       display_line: "Redenering-vertoon: {display} ({full})"
-      usage: "Gebruik: /reasoning <none|minimal|low|medium|high|xhigh|max|ultra|show|hide|full|clamp> [--global]"
+      usage: "Gebruik: /reasoning <{levels}|show|hide|full|clamp> [--global]"
       display_saved: "✓ Redenering-vertoon: {headline} (gestoor)"
       display_off_note: "Let wel: redenering-vertoon is AF — voer /reasoning show uit om dit te sien."
-      valid_levels: "Geldige vlakke: none, minimal, low, medium, high, xhigh, max, ultra"
+      valid_levels: "Geldige vlakke: {levels}"
       valid_display: "Vertoon:      show, hide"
       valid_scope: "Bereik:       by verstek sessie-gebonde, --global om permanent te stoor"
       effort_set: "✓ Redenering-inspanning gestel op '{effort}' {scope}"
@@ -3486,6 +3506,9 @@ cli:
     open_bot_no_home_channel: "⚠ Hierdie bot antwoord enigiemand en het geen tuiste-kanaal nie. Voordat jy dit vir kliënte oopstel, sien"
   fallback_check:
     none_configured: "Geen rugsteunverskaffers is opgestel nie. Voeg een by met: hermes fallback add"
+    dropped_header_one: "Geïgnoreerde inskrywings in konfig: {count} ({declared} verklaar, {usable} bruikbaar):"
+    dropped_header: "Geïgnoreerde inskrywings in konfig: {count} ({declared} verklaar, {usable} bruikbaar):"
+    dropped_rule: "Elke inskrywing moet 'n afbeelding wees met nie-leë 'provider'- en 'model'-sleutels; 'n stringinskrywing moet as so 'n afbeelding herskryf word."
     static_only: "Slegs 'n statiese kontrole (geen inferensieversoek gestuur nie). Gebruik --live om een minimale versoek per inskrywing te stuur."
     col_provider_model: "Verskaffer / model"
     col_config: "Konfig"
@@ -3863,9 +3886,9 @@ tips:
   t181: "Camofox (Firefox teen opsporing) is nou 'n inprop: hermes plugins install camofox."
   t182: "browser_exec voer verskeie blaaierstappe in een Python-oproep uit — navigeer, onttrek en klik saam."
   t183: "browser.dialog_policy bepaal hoe inheemse bladsy-dialoë hanteer word: must_respond (die agent antwoord met browser_dialog), auto_dismiss of auto_accept."
-  t184: "hermes mcp maak 'n interaktiewe kieser van Nous-goedgekeurde MCP's oop wat jy met een toetsdruk kan installeer."
-  t185: "hermes mcp catalog lys Nous-goedgekeurde MCP-bedieners wat saam met die bewaarplek verskeep word."
-  t186: "hermes mcp install <name> installeer 'n katalogus-inskrywing, vra vir geloofsbriewe en laat jou kies watter van sy gereedskap om te aktiveer."
+  t184: "hermes mcp add <name> --url <url> --auth oauth koppel 'n afgeleë MCP-bediener en meld jou met OAuth aan."
+  t185: "hermes mcp configure <name> maak 'n kontrolelys oop waarmee jy kies watter van 'n bediener se gereedskap die agent sien."
+  t186: "hermes mcp test <name> koppel aan 'n opgestelde MCP-bediener en lys sy gereedskap, 'n vinnige toets nadat jy een bygevoeg het."
   t187: "MCP-bedieners word in config.yaml opgestel — beide stdio- en HTTP-vervoer word ondersteun."
   t188: "Gereedskapfiltrering per bediener: tools.include witlys en tools.exclude swartlys spesifieke gereedskap."
   t189: "MCP-bedieners genereer outomaties gereedskapstelle tydens looptyd — hermes tools kan hulle per platform aan- of afskakel."
@@ -4161,6 +4184,9 @@ tui_gateway:
       provider_policy_blocked:
         title: "Die modelverskaffer het hierdie versoek geweier (rekeningbeleid)"
         hint: "Skakel oor met /model."
+      data_policy_denied:
+        title: "Hierdie model kan op jou data oefen, en hierdie klets bevat 'n resultaat van 'n gekoppelde toep"
+        hint: "Wissel na 'n model wat nie oefen nie met /model, of begin 'n nuwe klets met /new."
       guardrail_blocked:
         title: "Die modelverskaffer se beskerming teen promptinspuiting het die versoek geblokkeer (nie jou sleutel nie)"
         hint: "Stel die beskerming in die verskaffer se instellings op Redact of Flag, of skakel oor met /model."
@@ -4391,7 +4417,7 @@ tui_gateway:
     server_not_found: "bediener '{name}' nie gevind nie"
     server_plugin_owned: "bediener '{name}' word deur inprop '{plugin}' verskaf en kan nie gewysig word nie"
     server_exists: "bediener '{name}' bestaan reeds"
-    unknown_catalog_entry: "Onbekende MCP-katalogusinskrywing of voorinstelling: {preset}"
+    unknown_catalog_entry: "Onbekende MCP-voorinstelling: {preset}; gee config.url of config.command"
     config_shape: "die konfigurasie moet 'n 'url' (http) of 'command' (stdio), of 'n geldige 'preset' spesifiseer"
     server_rejected: "bediener '{name}' verwerp: verdagte opdrag-/argumentkonfigurasie"
     malformed_config: "misvormde bedienerkonfigurasie"
@@ -4734,6 +4760,7 @@ core:
     gave_up: "⏳ Outomatiese herstel het ná {total} siklusse opgegee — die verskaffer is steeds nie beskikbaar nie."
   reasoning_recovery:
     effort_rejected: "⚠️  {model} verwerp redenering-inspanning {effort} — gebruik die roete se verstek totdat die roete verander, probeer weer..."
+    effort_clamped: "⚠️  {model} verwerp redenering-inspanning {effort} — gebruik {clamped} (dit aanvaar {levels}), probeer weer..."
     floor_required: "⚠️  {model} kan nie redenering afskakel nie — gebruik effort={effort} totdat die roete verander, probeer weer..."
     disable_rejected: "⚠️  {model} verwerp die afskakel van redenering — gebruik die roete se verstek totdat die roete verander, probeer weer..."
     replay_stripped: "⚠️  Die verskaffer het die herspeel van geënkripteerde redenering verwerp — {items} verouderde item(s) uit {messages} boodskap(pe) verwyder, probeer weer..."
@@ -4769,6 +4796,9 @@ vault:
   browser_profile_source: "Blaaierprofiel — {browser}"
 
 shared:
+  # A named profile with no model.provider (hermes_cli/auth.py no_provider_message): selection is
+  # per profile by design, logins are shared; the line names the profile and its config.yaml.
+  no_provider_for_profile: "Profiel '{profile}' het geen modelverskaffer gestel nie. Verskafferkeuse is per profiel: voer `hermes -p {profile} model` uit of stel model.provider in {config_path}."
   # /undo's line naming the files the undone turns changed (agent/checkpoints/undo_hint.py).
   undo_rollback:
     list: "↶ Lêers wat in die ongedane beurte verander is: {files}. Voer /rollback uit om kontrolepunte te lys en een te herstel."

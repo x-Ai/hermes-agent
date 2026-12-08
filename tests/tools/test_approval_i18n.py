@@ -65,10 +65,10 @@ def test_gate_outcomes_and_unattended_contexts_are_localized(chinese):
     assert approval._ACTION_GATE.shows_breaker("cli_denied") is False
 
 
-def test_english_stays_the_default_and_matches_the_catalog(monkeypatch):
+def test_english_stays_the_default_and_matches_the_catalog(monkeypatch, tmp_path):
     monkeypatch.delenv("HERMES_LANGUAGE", raising=False)
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))  # no config.yaml: nothing names a language
     i18n.reset_language_cache()
-    monkeypatch.setattr(i18n, "_config_language", lambda: None)
     try:
         result = _hardline_block_result("fork bomb")
         assert result["message"] == _english("approval.blocked.hardline", description="fork bomb")

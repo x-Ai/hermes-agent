@@ -12,6 +12,7 @@ import { notifyError } from '@/store/notifications'
 import type { MemoryProviderConfig, MemoryProviderField } from '@/types/hermes'
 
 import { ListRow, Pill } from '../primitives'
+import { useSettingsRequestScope } from '../profile-scope'
 
 import { FieldControl, FieldTitle } from './field-control'
 import { ProviderConfigModal } from './provider-config-modal'
@@ -23,9 +24,10 @@ function seedValues(config: MemoryProviderConfig): Record<string, string> {
   )
 }
 
-export function ProviderConfigPanel({ profile, provider }: { profile?: string; provider: string }) {
+export function ProviderConfigPanel({ profile: requestedProfile, provider }: { profile?: string; provider: string }) {
   const { t } = useI18n()
   const copy = t.settings.memoryProvider
+  const profile = useSettingsRequestScope(requestedProfile)
   const [config, setConfig] = useState<MemoryProviderConfig | null>(null)
   const [loadError, setLoadError] = useState<null | string>(null)
   const [values, setValues] = useState<Record<string, string>>({})
@@ -43,7 +45,7 @@ export function ProviderConfigPanel({ profile, provider }: { profile?: string; p
       setLoadError(null)
     } catch (err) {
       setConfig(null)
-      setLoadError(err instanceof Error ? err.message : copy.loadFailedFallback)
+      setLoadError(err instanceof Error ? err.message : '')
     }
   }, [profile, provider])
 
@@ -94,11 +96,11 @@ export function ProviderConfigPanel({ profile, provider }: { profile?: string; p
   }
 
   if (!config) {
-    if (loadError) {
+    if (loadError !== null) {
       return (
         <div className="flex items-center justify-between gap-3 py-2">
           <span className="text-[length:var(--conversation-caption-font-size)] text-muted-foreground">
-            {copy.loadFailed(localizeBackendTimeout(loadError, t.runtimeErrors))}
+            {copy.loadFailed(localizeBackendTimeout(loadError || copy.loadFailedFallback, t.runtimeErrors))}
           </span>
           <Button onClick={() => void refresh()} size="sm" type="button" variant="secondary">
             {t.common.retry}

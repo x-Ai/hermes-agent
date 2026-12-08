@@ -23,9 +23,9 @@ def chinese(monkeypatch):
     i18n.reset_language_cache()
 
 
-def test_english_rendering_matches_the_legacy_constants(monkeypatch):
+def test_english_rendering_matches_the_legacy_constants(monkeypatch, tmp_path):
     monkeypatch.delenv("HERMES_LANGUAGE", raising=False)
-    monkeypatch.setattr(i18n, "_config_language", lambda: None)
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))  # no config.yaml: nothing names a language
     i18n.reset_language_cache()
     try:
         assert failed_turn_notice([{"role": "user", "content": "hi"}]) == FAILED_TURN_NOTICE

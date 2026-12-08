@@ -58,7 +58,9 @@ approval:
     no_reviewer:
       bypass: "批准已被略過（--yolo、/yolo 或 approvals.mode: off）"
       absent: "目前沒有可以審查它的人"
+      preconfirmed: "Hermes 未經人工審查就預先確認了它"
     user_deny: "BLOCKED：此指令符合使用者自訂的拒絕規則 '{pattern}'（config.yaml 中的 approvals.deny）。無法透過代理執行——即使使用 --yolo、/yolo 或 approvals.mode=off 也不行。不要重試或改寫此指令；使用者已明確禁止它。"
+    user_deny_parser_limit: "BLOCKED：此指令巢狀過深或過大，無法對其全部內容檢查 approvals.deny 規則，因此無法透過代理執行——即使使用 --yolo、/yolo 或 approvals.mode=off 也不行。不要重試或改寫它；請改為執行更小、更簡單的指令。"
     sudo_stdin: "BLOCKED：{description}。不要把密碼透過管線傳給 'sudo -S'——這是一種暴力破解攻擊途徑。如果代理需要免密碼 sudo，請在 .env 檔案中設定 SUDO_PASSWORD，或在你自己的終端機中手動執行該 sudo 指令。"
     smart_denied: "BLOCKED（智慧審批）：{description}。該指令被評估為確實危險。不要重試。{breaker}"
     breaker: "斷路器已觸發：安全審查器已連續封鎖 {count} 個指令。停止嘗試此操作的各種變體。向使用者回報被封鎖的操作，並請其手動執行或使用 /approve。"
@@ -70,12 +72,15 @@ approval:
     fork_denied: "BLOCKED：此操作需要使用者批准（{description}），但背景工作無法詢問使用者。請勿重試；請改用不需要批准的方法。"
     plugin_deny: "BLOCKED：{subject}，但{clause}。外掛規則「{rule_key}」將此動作保留給人來決定，因此封鎖維持有效。請勿改走其他途徑重試；請在使用者有空時詢問該如何繼續。"
     flagged_subject: "指令被標記為危險（{description}）"
+    remote_write_subject: "指令會寫入遠端儲存庫（{description}）"
     approval_required_subject: "需要批准（{description}）"
     tool_subject: "工具 '{tool}' 需要批准（{description}）"
     advice_command: "請另尋不需要此指令的方案。"
     advice_action: "請另尋不需要此操作的方案。"
+    advice_remote_write: "不要透過其他途徑重試；把合併或推送留給使用者，並回報它正在等待使用者處理。"
     noun_dangerous_commands: "危險指令"
     noun_flagged_actions: "被標記的操作"
+    noun_remote_writes: "遠端儲存庫寫入"
     reason_timeout: "逾時且使用者未回應"
     reason_denied: "被使用者拒絕"
     reason_withdrawn: "的批准在使用者回答之前被撤回（{cause}）"
@@ -86,12 +91,22 @@ approval:
       single_query_clause: "單次查詢模式（-q）執行時沒有使用者在場批准"
       single_query_scope: "在單次查詢模式下"
       single_query_trust: "此單次查詢執行確實可信"
+      hermes_launched_single_query_clause: "此單次查詢執行（-q）由 Hermes 的一個回合啟動，而不是由在場批准的使用者啟動"
+      hermes_launched_single_query_scope: "在單次查詢模式下"
+      hermes_launched_single_query_trust: "此單次查詢執行確實可信"
       cron_clause: "cron 工作執行時沒有使用者在場批准"
       cron_scope: "在 cron 工作中"
       cron_trust: "此 cron 設定檔確實可信"
       unattended_clause: "此工作階段在無人看管的平台（{platform}）上執行，沒有使用者在場批准"
       unattended_scope: "在無人看管的平台上"
       unattended_trust: "此平台上的工作階段確實可信"
+      unattended_turn_clause: "此回合由{starter}啟動，而不是由在場批准的使用者啟動"
+      unattended_turn_scope: "在無人看管的回合中"
+      unattended_turn_trust: "Hermes 在此設定檔上啟動的回合確實可信"
+      starter:
+        kanban_wake: "一則 Kanban 通知"
+        process_notification: "一則背景程序通知"
+        delegation_result: "一個背景委派任務的結果"
     command:
       notify_failed: "BLOCKED：向使用者傳送批准請求失敗。不要重試。"
       gateway_refused: "BLOCKED：指令{reason}。{reason_addendum}使用者尚未同意此操作。不要重試此指令，不要改寫它，也不要透過其他指令達成同樣的結果。停止目前的工作流程，等待使用者回應後再進行任何進一步的破壞性或不可逆操作。{timeout_addendum}{breaker}"
@@ -359,7 +374,7 @@ gateway:
     level_disabled: "none（已停用）"
     scope_session: "工作階段覆寫"
     scope_global: "全域設定"
-    status: "🧠 **推理設定**\n\n**強度：** `{level}`\n**範圍：** {scope}\n**顯示：** {display}\n\n_用法：_ `/reasoning <none|minimal|low|medium|high|xhigh|max|ultra|reset|show|hide> [--global]`"
+    status: "🧠 **推理設定**\n\n**強度：** `{level}`\n**範圍：** {scope}\n**顯示：** {display}\n\n_用法：_ `/reasoning <{levels}|reset|show|hide> [--global]`"
     display_on: "開啟 ✓"
     display_off: "關閉"
     display_set_on: "🧠 ✓ 推理顯示：**開啟**\n在 **{platform}** 上每次回應前將顯示模型的思考過程。"
@@ -699,6 +714,8 @@ gateway:
   yolo:
     disabled: "⚠️ 本工作階段 YOLO 模式 **已關閉** — 危險指令將需要批准。"
     enabled: "⚡ 本工作階段 YOLO 模式 **已開啟** — 所有指令自動批准。請謹慎使用。"
+    admin_only: "只有閘道管理員可以開啟 YOLO 模式。"
+    shared_refused: "無法在共享聊天或討論串中開啟 YOLO 模式——其他成員也會繼承它。請使用私訊。"
   shared:
     fallback_model_suffix: " — 備援，原為 `{primary}`"
     session_db_unavailable: "工作階段資料庫無法使用。"
@@ -805,6 +822,7 @@ gateway:
     no_credentials: "⚠️ 我無法連上 AI 模型服務，因此這則訊息未被處理。請使用 /login 重新登入，或使用 /model 選擇其他模型。若持續失敗，請在主機上執行 `hermes doctor`。"
     cron_session_read_only: "⚠️ 此聊天屬於一個排程工作，只會執行該工作，因此你的訊息未被執行。請開始新的聊天後再傳送。"
     workspace_unavailable: "⚠️ 此聊天的工作資料夾已不存在（{path}），因此你的訊息未被執行。請重新建立該資料夾，或將聊天移至其他資料夾（CLI 中使用 `/worktree new`，桌面應用程式中使用「Move to project」），然後再次傳送訊息。"
+    workspace_recreated: "⚠️ 此聊天的 worktree 已不存在，Hermes 已在 {path} 新建了一個。舊 worktree 中未提交的變更不在其中。"
     launch_credentials_unavailable: "⚠️ 此聊天無法再使用它開始時的 API 金鑰{detail}，因此無法在其中執行任何內容。開啟中的聊天不會自行切換到其他金鑰，所以 /retry 也會以同樣方式失敗。請使用 /new 以目前的金鑰開始新聊天。"
   skills:
     disabled: "**{name}** 技能已安裝但已停用。\n啟用方式：`hermes skills config`"
@@ -1720,6 +1738,8 @@ slash:
     description: "開啟或關閉舊工作階段的自動清理"
   tools:
     description: "管理工具：/tools [list|disable|enable] [name...]"
+  mcp:
+    description: "以互動方式管理 MCP 伺服器和工具"
   toolsets:
     description: "列出可用的工具集"
   skills:
@@ -2810,10 +2830,10 @@ cli:
       full_state_clamped: "限制為 10 行"
       effort_line: "推理強度：  {level}"
       display_line: "推理顯示：{display}（{full}）"
-      usage: "用法：/reasoning <none|minimal|low|medium|high|xhigh|max|ultra|show|hide|full|clamp> [--global]"
+      usage: "用法：/reasoning <{levels}|show|hide|full|clamp> [--global]"
       display_saved: "✓ 推理顯示：{headline}（已儲存）"
       display_off_note: "注意：推理顯示目前為 OFF — 執行 /reasoning show 即可查看。"
-      valid_levels: "有效等級：none, minimal, low, medium, high, xhigh, max, ultra"
+      valid_levels: "有效等級：{levels}"
       valid_display: "顯示：      show, hide"
       valid_scope: "範圍：        預設僅限本次工作階段，加上 --global 可永久儲存"
       effort_set: "✓ 推理強度已設為「{effort}」{scope}"
@@ -3484,6 +3504,9 @@ cli:
     open_bot_no_home_channel: "⚠ 這個機器人會回覆任何人，且尚未設定主頻道。向客戶開放之前，請先參閱："
   fallback_check:
     none_configured: "尚未設定備用提供方。新增方式：hermes fallback add"
+    dropped_header_one: "設定中有 {count} 個項目被忽略（宣告 {declared} 個，可用 {usable} 個）："
+    dropped_header: "設定中有 {count} 個項目被忽略（宣告 {declared} 個，可用 {usable} 個）："
+    dropped_rule: "每個項目都必須是包含非空 'provider' 與 'model' 鍵的對應，字串項目也需改寫為這樣的對應。"
     static_only: "僅做靜態檢查（未傳送推理請求）。使用 --live 可為每個項目傳送一個最小請求。"
     col_provider_model: "提供方 / 模型"
     col_config: "設定"
@@ -3861,9 +3884,9 @@ tips:
   t181: "Camofox（反偵測 Firefox）現已改為外掛：hermes plugins install camofox。"
   t182: "browser_exec 在一次 Python 呼叫中執行多個瀏覽器步驟——導覽、擷取與點擊一次完成。"
   t183: "browser.dialog_policy 決定如何處理頁面的原生對話框：must_respond（代理以 browser_dialog 回應）、auto_dismiss 或 auto_accept。"
-  t184: "hermes mcp 會開啟互動式選擇器，列出 Nous 核准的 MCP，按一個鍵即可安裝。"
-  t185: "hermes mcp catalog 會列出隨儲存庫附帶、經 Nous 核准的 MCP 伺服器。"
-  t186: "hermes mcp install <name> 會安裝目錄中的項目、提示你輸入憑證，並讓你選擇要啟用哪些工具。"
+  t184: "hermes mcp add <name> --url <url> --auth oauth 會連接遠端 MCP 伺服器，並以 OAuth 登入。"
+  t185: "hermes mcp configure <name> 會開啟勾選清單，讓你選擇代理能看到伺服器的哪些工具。"
+  t186: "hermes mcp test <name> 會連接已設定的 MCP 伺服器並列出其工具，新增後可快速確認。"
   t187: "MCP 伺服器在 config.yaml 中設定 — 同時支援 stdio 與 HTTP 傳輸。"
   t188: "每個伺服器可各自過濾工具：tools.include 列出允許的工具，tools.exclude 列出排除的工具。"
   t189: "MCP 伺服器會在執行時自動產生工具集 — 可用 hermes tools 依平台個別切換。"
@@ -4159,6 +4182,9 @@ tui_gateway:
       provider_policy_blocked:
         title: "模型提供方拒絕了此請求（帳戶政策）"
         hint: "用 /model 切換模型。"
+      data_policy_denied:
+        title: "此模型可能會用你的資料進行訓練，而此聊天包含來自已連接應用程式的結果"
+        hint: "用 /model 切換到不訓練的模型，或用 /new 開始新的聊天。"
       guardrail_blocked:
         title: "模型提供方的提示注入防護封鎖了此請求（不是你的金鑰問題）"
         hint: "在提供方設定中把防護改為 Redact 或 Flag，或用 /model 切換模型。"
@@ -4389,7 +4415,7 @@ tui_gateway:
     server_not_found: "找不到伺服器 '{name}'"
     server_plugin_owned: "伺服器 '{name}' 由外掛 '{plugin}' 提供，無法修改"
     server_exists: "伺服器 '{name}' 已存在"
-    unknown_catalog_entry: "未知的 MCP 目錄項目或預設：{preset}"
+    unknown_catalog_entry: "未知的 MCP 預設：{preset}，請提供 config.url 或 config.command。"
     config_shape: "設定必須指定 'url'（http）或 'command'（stdio），或一個有效的 'preset'"
     server_rejected: "伺服器 '{name}' 遭拒：指令/參數設定可疑"
     malformed_config: "伺服器設定格式錯誤"
@@ -4732,6 +4758,7 @@ core:
     gave_up: "⏳ 自動復原在 {total} 輪後放棄 — 供應商仍無法使用。"
   reasoning_recovery:
     effort_rejected: "⚠️  {model} 不接受推理強度 {effort} — 在路由變更前改用該路由的預設值，正在重試..."
+    effort_clamped: "⚠️  {model} 不接受推理強度 {effort} — 改用 {clamped}（它接受 {levels}），正在重試..."
     floor_required: "⚠️  {model} 無法關閉推理 — 在路由變更前使用 effort={effort}，正在重試..."
     disable_rejected: "⚠️  {model} 不允許關閉推理 — 在路由變更前改用該路由的預設值，正在重試..."
     replay_stripped: "⚠️  供應商拒絕了加密推理重播 — 已從 {messages} 則訊息中移除 {items} 個過期項目，正在重試..."
@@ -4767,6 +4794,9 @@ vault:
   browser_profile_source: "瀏覽器設定檔 — {browser}"
 
 shared:
+  # A named profile with no model.provider (hermes_cli/auth.py no_provider_message): selection is
+  # per profile by design, logins are shared; the line names the profile and its config.yaml.
+  no_provider_for_profile: "設定檔 '{profile}' 尚未設定模型提供方。提供方需依設定檔分別選擇：執行 `hermes -p {profile} model`，或在 {config_path} 中設定 model.provider。"
   # /undo's line naming the files the undone turns changed (agent/checkpoints/undo_hint.py).
   undo_rollback:
     list: "↶ 已復原回合中變更的檔案：{files}。執行 /rollback 列出檢查點並還原其中一個。"

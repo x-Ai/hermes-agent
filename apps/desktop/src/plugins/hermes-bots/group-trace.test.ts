@@ -43,7 +43,7 @@ describe('compactGroupTrace', () => {
     const error = `Traceback (most recent call last):\n${frames}\n${exception}`
     // A budget only the 500-char tier fits: a long turn's traces land there.
     const trace = compactGroupTrace('turn-1b', [toolPart('c1', JSON.stringify({ error, status: 'error' }))], 1_000)
-    const stored = JSON.parse(String((trace?.parts[0] as { result: string }).result)) as { error: string }
+    const stored = JSON.parse(String((trace?.parts[0] as { result: string } | undefined)?.result)) as { error: string }
 
     expect(stored.error.length).toBe(500)
     expect(stored.error.startsWith('Traceback (most recent call last):')).toBe(true)
@@ -65,7 +65,7 @@ describe('compactGroupTrace', () => {
       parts.map((_, index) => `step ${index}`)
     )
     // A row still reads its exit code from the cut output.
-    expect(JSON.parse(String((trace?.parts[0] as { result: string }).result)).exit_code).toBe(0)
+    expect(JSON.parse(String((trace?.parts[0] as { result: string } | undefined)?.result)).exit_code).toBe(0)
   })
 
   it('drops the oldest steps, counted, only when even the tightest cut does not fit', () => {
@@ -75,7 +75,7 @@ describe('compactGroupTrace', () => {
     expect(groupTraceChars(trace)).toBeLessThanOrEqual(GROUP_TRACE_CHARS + 1_000)
     expect(trace?.dropped).toBeGreaterThan(0)
     expect((trace?.dropped ?? 0) + (trace?.parts.length ?? 0)).toBe(600)
-    expect((trace?.parts.at(-1) as { toolCallId: string }).toolCallId).toBe('c599')
+    expect((trace?.parts.at(-1) as { toolCallId: string } | undefined)?.toolCallId).toBe('c599')
     // The same turn fits whole in a hosted room's larger in-memory budget.
     expect(compactGroupTrace('turn-2c', parts, GROUP_HOSTED_TRACE_CHARS)?.dropped).toBeUndefined()
   })

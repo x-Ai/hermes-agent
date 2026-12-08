@@ -1,7 +1,7 @@
 import { act, cleanup } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { setRuntimeI18nLocale, TRANSLATIONS } from '@/i18n'
+import { resolveTranslations, setRuntimeI18nLocale, TRANSLATIONS } from '@/i18n'
 import * as nativeNotifications from '@/store/native-notifications'
 import { clearNotifications } from '@/store/notifications'
 
@@ -30,7 +30,8 @@ it.each(['message.complete', 'error', 'normal'] as const)(
     setRuntimeI18nLocale('zh')
     const notify = vi.spyOn(nativeNotifications, 'dispatchNativeNotification').mockReturnValue(true)
     const stream = renderMessageStream('api-error-session')
-    const copy = TRANSLATIONS.zh.notifications
+    // The window's own wording: the default shell names the agent in the turn titles ("智能体已完成").
+    const copy = resolveTranslations('zh').notifications
     const normalReply = `Example response: ${EXHAUSTED}`
     const localized = `${copy.errors.providerRetriesExhausted('rate_limit', 'OpenRouter', '3', null)}\n\n${copy.errors.providerSaid(SUMMARY)}`
 

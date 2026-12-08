@@ -72,7 +72,9 @@ approval:
     no_reviewer:
       bypass: "approvals are bypassed (--yolo, /yolo or approvals.mode: off)"
       absent: "no human is present to review it"
+      preconfirmed: "Hermes pre-confirmed it without a human reviewing it"
     user_deny: "BLOCKED: this command matches the user-defined deny rule '{pattern}' (approvals.deny in config.yaml). It cannot be executed via the agent — not even with --yolo, /yolo, or approvals.mode=off. Do NOT retry or rephrase this command; the user has explicitly forbidden it."
+    user_deny_parser_limit: "BLOCKED: this command is too deeply nested or too large for the approvals.deny rules to be checked against all of it, so it cannot be executed via the agent — not even with --yolo, /yolo, or approvals.mode=off. Do NOT retry or rephrase it: run smaller, simpler commands."
     sudo_stdin: "BLOCKED: {description}. Do not pipe passwords to 'sudo -S' — this is a brute-force attack vector. Set SUDO_PASSWORD in your .env file if the agent needs passwordless sudo, or run the sudo command manually in your own terminal."
     smart_denied: "BLOCKED by smart approval: {description}. The command was assessed as genuinely dangerous. Do NOT retry.{breaker}"
     breaker: " CIRCUIT BREAKER: {count} consecutive commands were blocked by the security reviewer. STOP attempting variations of this operation. Report the blocked operation to the user and either ask them to run it manually or use /approve."
@@ -84,12 +86,15 @@ approval:
     fork_denied: "BLOCKED: this needs the user's approval ({description}), but a background task cannot ask the user. Do NOT retry; find an approach that needs no approval."
     plugin_deny: "BLOCKED: {subject} but {clause}. Plugin rule '{rule_key}' reserves this action for a human decision, so the block stands. Do not retry it by another route; ask the user how to proceed when they are available."
     flagged_subject: "Command flagged as dangerous ({description})"
+    remote_write_subject: "Command writes to a remote repository ({description})"
     approval_required_subject: "approval required ({description})"
     tool_subject: "Tool '{tool}' requires approval ({description})"
     advice_command: "Find an alternative approach that avoids this command."
     advice_action: "Find an alternative approach that avoids this action."
+    advice_remote_write: "Do not retry it by another route; leave the merge or push for the user and report that it is waiting for them."
     noun_dangerous_commands: "dangerous commands"
     noun_flagged_actions: "flagged actions"
+    noun_remote_writes: "remote repository writes"
     reason_timeout: "timed out without user response"
     reason_denied: "denied by user"
     reason_withdrawn: "approval was withdrawn before the user answered ({cause})"
@@ -100,12 +105,22 @@ approval:
       single_query_clause: "single-query mode (-q) runs without a user present to approve it"
       single_query_scope: "in single-query mode"
       single_query_trust: "this single-query run is intentionally trusted"
+      hermes_launched_single_query_clause: "this single-query run (-q) was started by a Hermes turn, not by a user present to approve it"
+      hermes_launched_single_query_scope: "in single-query mode"
+      hermes_launched_single_query_trust: "this single-query run is intentionally trusted"
       cron_clause: "cron jobs run without a user present to approve it"
       cron_scope: "in cron jobs"
       cron_trust: "this cron profile is intentionally trusted"
       unattended_clause: "this session runs on an unattended platform ({platform}) with no user present to approve it"
       unattended_scope: "on unattended platforms"
       unattended_trust: "sessions on this surface are intentionally trusted"
+      unattended_turn_clause: "this turn was started by {starter}, not by a user present to approve it"
+      unattended_turn_scope: "in unattended turns"
+      unattended_turn_trust: "turns Hermes starts on this profile are intentionally trusted"
+      starter:
+        kanban_wake: "a Kanban notification"
+        process_notification: "a background process notification"
+        delegation_result: "a background delegation's result"
     command:
       notify_failed: "BLOCKED: Failed to send approval request to user. Do NOT retry."
       gateway_refused: "BLOCKED: Command {reason}.{reason_addendum} The user has NOT consented to this action. Do NOT retry this command, do NOT rephrase it, and do NOT attempt the same outcome via a different command. Stop the current workflow and wait for the user to respond before taking any further destructive or irreversible action.{timeout_addendum}{breaker}"
@@ -375,7 +390,7 @@ gateway:
     level_disabled: "none (disabled)"
     scope_session: "session override"
     scope_global: "global config"
-    status: "🧠 **Reasoning Settings**\n\n**Effort:** `{level}`\n**Scope:** {scope}\n**Display:** {display}\n\n_Usage:_ `/reasoning <none|minimal|low|medium|high|xhigh|max|ultra|reset|show|hide> [--global]`"
+    status: "🧠 **Reasoning Settings**\n\n**Effort:** `{level}`\n**Scope:** {scope}\n**Display:** {display}\n\n_Usage:_ `/reasoning <{levels}|reset|show|hide> [--global]`"
     display_on: "on ✓"
     display_off: "off"
     display_set_on: "🧠 ✓ Reasoning display: **ON**\nModel thinking will be shown before each response on **{platform}**."
@@ -715,6 +730,8 @@ gateway:
   yolo:
     disabled: "⚠️ YOLO mode **OFF** for this session — dangerous commands will require approval."
     enabled: "⚡ YOLO mode **ON** for this session — all commands auto-approved. Use with caution."
+    admin_only: "Only gateway admins can turn on YOLO mode."
+    shared_refused: "YOLO mode can't be turned on in a shared chat or thread — other members would inherit it. Use a DM."
   shared:
     fallback_model_suffix: " — fallback for `{primary}`"
     session_db_unavailable: "Session database not available."
@@ -827,6 +844,7 @@ gateway:
     no_credentials: "⚠️ I couldn't connect to the AI model service, so this message wasn't processed. Use /login to sign in again, or /model to pick a different model. If it keeps failing, run `hermes doctor` on the host."
     cron_session_read_only: "⚠️ This chat belongs to a scheduled job and only runs that job, so your message was not run. Start a new chat to send it."
     workspace_unavailable: "⚠️ This chat's working folder no longer exists ({path}), so your message was not run. Recreate the folder, or move the chat to another one (`/worktree new` in the CLI, Move to project in the desktop app), then send your message again."
+    workspace_recreated: "⚠️ This chat's worktree was gone, so Hermes made a new one at {path}. Uncommitted changes from the old one are not in it."
     launch_credentials_unavailable: "⚠️ This chat can't use the API key it was started with any more{detail}, so nothing can run in it. An open chat never switches to a different key on its own, so /retry fails the same way. Use /new to start a new chat on your current key."
 
   skills:
@@ -1803,6 +1821,8 @@ slash:
     description: "Turn automatic pruning of old sessions on or off"
   tools:
     description: "Manage tools: /tools [list|disable|enable] [name...]"
+  mcp:
+    description: "Manage MCP servers and tools interactively"
   toolsets:
     description: "List available toolsets"
   skills:
@@ -2922,10 +2942,10 @@ cli:
       full_state_clamped: "clamped to 10 lines"
       effort_line: "Reasoning effort:  {level}"
       display_line: "Reasoning display: {display} ({full})"
-      usage: "Usage: /reasoning <none|minimal|low|medium|high|xhigh|max|ultra|show|hide|full|clamp> [--global]"
+      usage: "Usage: /reasoning <{levels}|show|hide|full|clamp> [--global]"
       display_saved: "✓ Reasoning display: {headline} (saved)"
       display_off_note: "Note: reasoning display is OFF — run /reasoning show to see it."
-      valid_levels: "Valid levels: none, minimal, low, medium, high, xhigh, max, ultra"
+      valid_levels: "Valid levels: {levels}"
       valid_display: "Display:      show, hide"
       valid_scope: "Scope:        session-scoped by default, --global to persist"
       effort_set: "✓ Reasoning effort set to '{effort}' {scope}"
@@ -3599,6 +3619,9 @@ cli:
 
   fallback_check:
     none_configured: "No fallback providers configured. Add one with: hermes fallback add"
+    dropped_header_one: "{count} entry in config ignored ({declared} declared, {usable} usable):"
+    dropped_header: "{count} entries in config ignored ({declared} declared, {usable} usable):"
+    dropped_rule: "Each entry must be a mapping with non-empty 'provider' and 'model' keys; a string entry must be rewritten as such a mapping."
     static_only: "Static check only (no inference request sent). Use --live to send one minimal request per entry."
     col_provider_model: "Provider / model"
     col_config: "Config"
@@ -3988,9 +4011,9 @@ tips:
   t181: "Camofox (anti-detection Firefox) is a plugin now: hermes plugins install camofox."
   t182: "browser_exec runs several browser steps in one Python call — navigate, extract and click together."
   t183: "browser.dialog_policy sets how native page dialogs are handled: must_respond (the agent answers with browser_dialog), auto_dismiss or auto_accept."
-  t184: "hermes mcp opens an interactive picker of Nous-approved MCPs you can install in one keystroke."
-  t185: "hermes mcp catalog lists Nous-approved MCP servers shipped with the repo."
-  t186: "hermes mcp install <name> installs a catalog entry, prompts for credentials, and lets you pick which of its tools to enable."
+  t184: "hermes mcp add <name> --url <url> --auth oauth connects a remote MCP server and signs you in with OAuth."
+  t185: "hermes mcp configure <name> opens a checklist to choose which of a server's tools the agent sees."
+  t186: "hermes mcp test <name> connects to a configured MCP server and lists its tools. Run it right after adding one."
   t187: "MCP servers are configured in config.yaml — both stdio and HTTP transports supported."
   t188: "Per-server tool filtering: tools.include whitelists and tools.exclude blacklists specific tools."
   t189: "MCP servers auto-generate toolsets at runtime — hermes tools can toggle them per platform."
@@ -4288,6 +4311,9 @@ tui_gateway:
       provider_policy_blocked:
         title: "The model provider refused this request (account policy)"
         hint: "Switch with /model."
+      data_policy_denied:
+        title: "This model may train on your data, and this chat holds a connected-app result"
+        hint: "Switch to a no-training model with /model, or start a new chat with /new."
       guardrail_blocked:
         title: "The model provider's prompt-injection guardrail blocked the request (not your key)"
         hint: "Change the guardrail to Redact or Flag in the provider's settings, or switch with /model."
@@ -4518,7 +4544,7 @@ tui_gateway:
     server_not_found: "server '{name}' not found"
     server_plugin_owned: "server '{name}' is provided by plugin '{plugin}' and cannot be modified"
     server_exists: "server '{name}' already exists"
-    unknown_catalog_entry: "Unknown MCP catalog entry or preset: {preset}"
+    unknown_catalog_entry: "Unknown MCP preset: {preset}; pass config.url or config.command"
     config_shape: "config must specify a 'url' (http) or 'command' (stdio), or a valid 'preset'"
     server_rejected: "server '{name}' rejected: suspicious command/args configuration"
     malformed_config: "malformed server config"
@@ -4861,6 +4887,7 @@ core:
     gave_up: "⏳ Automatic recovery gave up after {total} cycles — the provider is still unavailable."
   reasoning_recovery:
     effort_rejected: "⚠️  {model} rejects reasoning effort {effort} — using the route's default until the route changes, retrying..."
+    effort_clamped: "⚠️  {model} rejects reasoning effort {effort} — using {clamped} (it accepts {levels}), retrying..."
     floor_required: "⚠️  {model} cannot disable reasoning — using effort={effort} until the route changes, retrying..."
     disable_rejected: "⚠️  {model} rejects disabling reasoning — using the route's default until the route changes, retrying..."
     replay_stripped: "⚠️  Encrypted reasoning replay was rejected by the provider — stripped stale {items} item(s) from {messages} message(s), retrying..."
@@ -4896,6 +4923,9 @@ vault:
   browser_profile_source: "Browser profile — {browser}"
 
 shared:
+  # A named profile with no model.provider (hermes_cli/auth.py no_provider_message): selection is
+  # per profile by design, logins are shared; the line names the profile and its config.yaml.
+  no_provider_for_profile: "Profile '{profile}' has no model provider set. Provider selection is per profile: run `hermes -p {profile} model` or set model.provider in {config_path}."
   # /undo's line naming the files the undone turns changed (agent/checkpoints/undo_hint.py).
   undo_rollback:
     list: "↶ Files changed in the undone turns: {files}. Run /rollback to see checkpoints and restore them."

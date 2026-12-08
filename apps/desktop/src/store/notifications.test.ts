@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import { JsonRpcGatewayError } from '@hermes/shared'
 import { beforeEach, expect, test, vi } from 'vitest'
 
-import { setRuntimeI18nLocale, TRANSLATIONS } from '@/i18n'
+import { resolveTranslations, setRuntimeI18nLocale, TRANSLATIONS } from '@/i18n'
 import { en } from '@/i18n/en'
 
 import { $notifications, clearNotifications, isDiskFullErrorMessage, notifyError } from './notifications'
@@ -164,6 +165,23 @@ test.each([
   expect($notifications.get()[0]).toMatchObject({
     title: TRANSLATIONS.zh.settings.customEndpoints.saveFailed,
     message: TRANSLATIONS.zh.runtimeErrors[key],
+    detail: undefined
+  })
+})
+
+// The gateway client's transport errors keep main's English (retry paths match it); the toast
+// reads the offline sentence in the UI language, never the English text under Details.
+test.each([
+  'Hermes gateway connection closed (code 4514: gateway_lost)',
+  'Hermes gateway connection closed before protocol readiness',
+  'Hermes gateway is not connected'
+])('a gateway transport loss is localized: %s', message => {
+  setRuntimeI18nLocale('zh')
+  notifyError(new Error(message), TRANSLATIONS.zh.settings.customEndpoints.saveFailed)
+
+  expect($notifications.get()[0]).toMatchObject({
+    title: TRANSLATIONS.zh.settings.customEndpoints.saveFailed,
+    message: resolveTranslations('zh').prompts.gatewayDisconnected,
     detail: undefined
   })
 })
@@ -435,4 +453,17 @@ test.each(['zh', 'zh-hant'] as const)('a %s object-detail error toasts the local
 
   expect(fallback).not.toBe(en.settings.connections.testFailed)
   expect($notifications.get()[0]).toMatchObject({ message: fallback, detail: sshTimeout })
+})
+
+test('a proxy’s HTML error page toasts as one sentence with no markup detail; other errors keep their detail', () => {
+  const page = `502: <!DOCTYPE html><html><head><title>502 Bad Gateway</title></head><body>${'<p>origin down</p>'.repeat(30)}</body></html>`
+  notifyError(new Error(`Error invoking remote method 'hermes:api': Error: ${page}`), 'Could not duplicate agent')
+
+  const [shown] = $notifications.get()
+  expect(shown?.message).toBe(en.notifications.errors.errorPage(502))
+  expect(shown?.detail).toBeUndefined()
+
+  const reason = `400: ${'Profile name is reserved by another installation on this machine. '.repeat(4)}`
+  notifyError(new Error(reason), 'Could not duplicate agent')
+  expect($notifications.get()[0]?.detail).toBe(reason.trim())
 })

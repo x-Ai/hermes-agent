@@ -25,6 +25,7 @@ export const arAssistant = {
       loadingSession: 'جارٍ تحميل الجلسة',
       openSessionFailed: 'تعذّر فتح هذه الجلسة',
       showEarlier: 'عرض الرسائل الأقدم',
+      showNewer: 'عرض الرسائل الأحدث',
       loadingResponse: 'يحمّل Hermes ردًا',
       steered: 'تم التوجيه',
       responseContinuing: 'جارٍ المتابعة…',
@@ -143,6 +144,8 @@ export const arAssistant = {
       thought: 'فكّر',
       thoughtBriefly: 'فكّر قليلاً',
       thoughtFor: duration => `فكّر لمدة ${duration}`,
+      worked: 'عمل',
+      workedFor: duration => `عمل لمدة ${duration}`,
       activityWorking: 'يعمل...',
       activityWorked: 'عمل',
       activityWorkedFor: duration => `عمل لمدة ${duration}`,
@@ -226,6 +229,11 @@ export const arAssistant = {
           title: (_provider, model) => `${model || 'هذا النموذج'} غير متاح`,
           body: (provider, model) => `لا يوفّر ${provider} ${model || 'هذا النموذج'} في حسابك. اختر نموذجًا آخر.`
         },
+        data_policy_denied: {
+          title: 'تحتاج هذه المحادثة إلى نموذج لا يتدرّب على بياناتك',
+          body: (provider, model) =>
+            `تحتوي هذه المحادثة على نتيجة من تطبيق متصل. قد يتدرّب ${model || 'هذا النموذج'} لدى ${provider} على بياناتك، لذا لم يرسلها Hermes. اختر نموذجًا لا يفعل ذلك، أو ابدأ محادثة جديدة.`
+        },
         provider_policy_blocked: {
           title: (provider, model) => `إعدادات ${provider} تحظر ${model || 'هذا النموذج'}`,
           body: provider =>
@@ -283,7 +291,7 @@ export const arAssistant = {
         },
         free_tier_rate_limited: {
           title: 'نفدت الحصة المجانية',
-          body: 'تتجدد قريبًا. سجّل الدخول بحساب Nous للحصول على حصة أكبر، فهو مجاني.'
+          body: 'سجّل الدخول أو أنشئ حسابًا في Nous Portal للمتابعة، أو اربط مزوّدًا آخر.'
         },
         free_tier_at_capacity: {
           title: 'المستوى المجاني مزدحم',
@@ -345,6 +353,13 @@ export const arAssistant = {
       errorOpenBillingSettings: 'فتح إعدادات الفوترة',
       errorStartNewSession: 'بدء جلسة جديدة',
       errorSwitchProvider: 'تبديل المزوّد',
+      errorUpgradePlan: 'ترقية الخطة',
+      errorChooseCompressionModel: 'اختيار نموذج الضغط',
+      errorDataPolicyFreeModel: {
+        title: 'لا يمكن للنماذج المجانية قراءة هذه المحادثة',
+        body: 'تحتوي هذه المحادثة على نتيجة من تطبيق متصل، وقد تتدرّب النماذج المجانية على بياناتك. قم بترقية الخطة لاستخدام نموذج لا يفعل ذلك، أو ابدأ محادثة جديدة دون تلك النتيجة.'
+      },
+      errorConnectProvider: 'استخدام مزوّد آخر',
       errorSignInAgain: provider => `تسجيل الدخول إلى ${provider} مجددًا`,
       errorOauthExpired: provider =>
         `انتهت صلاحية تسجيل دخولك إلى ${provider} أو أُلغي. سجّل الدخول مجددًا لمتابعة المحادثة.`,
@@ -369,8 +384,15 @@ export const arAssistant = {
       copyFullResponse: 'نسخ الرد الكامل',
       readAloudFullResponseHint: 'انقر مع الضغط على Shift: قراءة الرد الكامل بصوت عالٍ',
       contentRefusedNotice: 'رفض مرشّح الأمان في النموذج هذه الرسالة — جرّب طلبًا مختلفًا.',
+      failedTurnRetry: {
+        before: 'لم تتم معالجة طلبك. ',
+        action: 'أرسله مرة أخرى',
+        after: ' إذا كنت لا تزال تريدني أن أنفذه.'
+      },
       editMessage: 'تعديل الرسالة',
       expandMessage: 'توسيع الرسالة',
+      pinPrompts: 'تثبيت الرسائل',
+      unpinPrompts: 'إلغاء تثبيت الرسائل',
       scrollToBottom: 'التمرير إلى الأسفل',
       stop: 'إيقاف',
       restorePrevious: 'استعادة نقطة الاستعادة السابقة',
@@ -417,7 +439,7 @@ export const arAssistant = {
       errorOpenHermesFolder: 'فتح مجلد Hermes',
       errorOpenHermesFolderFailed: 'تعذّر فتح مجلد Hermes',
       errorUpdateApiKey: 'تحديث مفتاح API',
-      errorSignInFreeTier: 'تسجيل الدخول بحساب Nous',
+      errorSignInFreeTier: 'تسجيل الدخول أو إنشاء حساب في Nous Portal',
       errorRateLimitResetBody: (provider, time) => `بلغت حد الطلبات في ${provider}. يُعاد ضبطه عند ${time}.`,
       errorRetryAtResetShort: time => `إعادة المحاولة عند ${time}`,
       errorChooseModelLink: 'اختيار نموذج آخر',
@@ -472,6 +494,15 @@ export const arAssistant = {
         alwaysTitle: 'السماح دائمًا بهذا الموقع؟',
         alwaysDescription:
           'تتم إضافة الموقع إلى المواقع المسموح بها لهذا الملف الشخصي. لن يسأل Hermes عنه مرة أخرى في أي محادثة.'
+      },
+      device: {
+        title: 'هل تريد التشغيل على حاسوبك؟',
+        allowOnce: 'السماح مرة واحدة',
+        allowSession: 'السماح لهذه المحادثة',
+        deny: 'رفض',
+        badge: 'حاسوبك',
+        badgeHint: 'تم التشغيل على حاسوبك، وليس على جهاز الوكيل.',
+        sendFailed: 'تعذر إرسال إجابتك'
       }
     },
     clarify: {
@@ -553,6 +584,12 @@ export const arAssistant = {
       statusRecovered: 'تم التعافي',
       statusDone: 'تم',
       memoryWriteNoted: 'سُجّلت محاولة الكتابة في الذاكرة',
+      previewSummary: size => `عرض المعاينة (${size} إجمالاً)`,
+      previewSummaryUnknown: 'عرض المعاينة',
+      showAllOutput: 'عرض الكل',
+      loadingFullOutput: 'جارٍ التحميل…',
+      loadFullOutputFailed: 'تعذر تحميل المخرجات الكاملة',
+      retryLoadFullOutput: 'إعادة المحاولة',
       failedToWriteFile: detail => `تعذّرت كتابة الملف: ${detail}`,
       sensitiveSystemPathWriteRefused: path =>
         `رُفضت الكتابة إلى مسار نظام حساس: ${path}\nإذا كنت بحاجة إلى تعديل ملفات النظام، فاستخدم أداة الطرفية مع sudo.`,
@@ -849,6 +886,7 @@ export const arAssistant = {
           many: `فشل ${count} استدعاءً للأدوات`,
           other: `فشل ${count} استدعاء للأدوات`
         }),
+      notRecordedCalls: (count: number) => `عدد استدعاءات الأدوات الإضافية غير المسجلة: ${count}`,
       skillActivity: {
         loading: 'جارٍ تحميل المهارة',
         loaded: 'تم تحميل المهارة',

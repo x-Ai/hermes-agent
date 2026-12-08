@@ -15,6 +15,9 @@ interface InstallerCopy {
   welcome: {
     tagline: string
     install: string
+    autostartTitle: string
+    autostartTooltip: string
+    autostartAbout: string
   }
   progress: {
     done: string
@@ -39,6 +42,8 @@ interface InstallerCopy {
     launchTimedOut: string
     stillOpenTitle: string
     stillOpenMessage: string
+    backgroundOn: string
+    backgroundFailed: string
   }
   failure: {
     installTitle: string
@@ -238,7 +243,11 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
     common: { loading: 'Loading', cancel: 'Cancel', openLogs: 'Open logs', log: 'Log' },
     welcome: {
       tagline: 'The agent that grows with you. We’ll set things up in the background — takes a few minutes.',
-      install: 'Install Hermes'
+      install: 'Install Hermes',
+      autostartTitle: 'Run Hermes in the background at login',
+      autostartTooltip:
+        'Routines and phone connections work without opening the app. If this is off, open Hermes after you log in to use them. You can change this anytime in Settings → System → Startup.',
+      autostartAbout: 'About running Hermes in the background'
     },
     progress: {
       done: 'Done',
@@ -264,7 +273,9 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
       launchTimedOut: 'The desktop launch request timed out. Please try Launch again.',
       stillOpenTitle: 'Setup is still open',
       stillOpenMessage:
-        'Hermes was started, but Setup didn’t close by itself. If the desktop app hasn’t opened, run `hermes desktop` from a terminal.'
+        'Hermes was started, but Setup didn’t close by itself. If the desktop app hasn’t opened, run `hermes desktop` from a terminal.',
+      backgroundOn: 'Runs in the background at login',
+      backgroundFailed: 'Couldn’t turn on running in the background · change it in Settings → System → Startup'
     },
     failure: {
       installTitle: 'Install didn’t finish',
@@ -281,7 +292,10 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
     common: { loading: '加载中', cancel: '取消', openLogs: '打开日志', log: '日志' },
     welcome: {
       tagline: '与你共同成长的智能体，我们会在后台完成设置，通常只需几分钟',
-      install: '安装 Hermes'
+      install: '安装 Hermes',
+      autostartTitle: '登录时在后台运行 Hermes',
+      autostartTooltip: '无需打开应用，例行任务和手机连接也能工作，关闭后需要在登录后打开 Hermes 才能使用它们，你可以随时在“设置 → 系统 → 启动”中更改',
+      autostartAbout: '关于在后台运行 Hermes'
     },
     progress: {
       done: '完成',
@@ -306,7 +320,9 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
       launchTimedOut: '桌面应用启动请求超时，请再试一次',
       stillOpenTitle: '安装程序仍在运行',
       stillOpenMessage:
-        'Hermes 已启动，但安装程序没有自动关闭；如果桌面应用没有打开，请在终端运行 `hermes desktop`'
+        'Hermes 已启动，但安装程序没有自动关闭；如果桌面应用没有打开，请在终端运行 `hermes desktop`',
+      backgroundOn: '登录时在后台运行',
+      backgroundFailed: '无法开启后台运行 · 可在“设置 → 系统 → 启动”中更改'
     },
     failure: {
       installTitle: '安装未完成',
@@ -323,7 +339,10 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
     common: { loading: '載入中', cancel: '取消', openLogs: '開啟記錄', log: '記錄' },
     welcome: {
       tagline: '與您共同成長的智慧代理。我們會在背景完成設定，通常只需幾分鐘',
-      install: '安裝 Hermes'
+      install: '安裝 Hermes',
+      autostartTitle: '登入時在背景執行 Hermes',
+      autostartTooltip: '無需開啟應用程式，例行工作與手機連線也能運作。若關閉此選項，需在登入後開啟 Hermes 才能使用。您可以隨時在「設定 → 系統 → 啟動」中變更',
+      autostartAbout: '關於在背景執行 Hermes'
     },
     progress: {
       done: '完成',
@@ -348,7 +367,9 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
       launchTimedOut: '桌面應用程式啟動要求逾時，請再試一次',
       stillOpenTitle: '安裝程式仍在執行',
       stillOpenMessage:
-        'Hermes 已啟動，但安裝程式沒有自動關閉。如果桌面應用程式沒有開啟，請在終端機執行 `hermes desktop`'
+        'Hermes 已啟動，但安裝程式沒有自動關閉。如果桌面應用程式沒有開啟，請在終端機執行 `hermes desktop`',
+      backgroundOn: '登入時在背景執行',
+      backgroundFailed: '無法開啟背景執行 · 可在「設定 → 系統 → 啟動」中變更'
     },
     failure: {
       installTitle: '安裝未完成',
@@ -365,7 +386,10 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
     common: { loading: '読み込み中', cancel: 'キャンセル', openLogs: 'ログを開く', log: 'ログ' },
     welcome: {
       tagline: 'あなたとともに成長するエージェントです。バックグラウンドで数分かけてセットアップします',
-      install: 'Hermes をインストール'
+      install: 'Hermes をインストール',
+      autostartTitle: 'ログイン時に Hermes をバックグラウンドで実行',
+      autostartTooltip: 'アプリを開かなくてもルーティンとスマートフォン接続が動作します。オフの場合は、ログイン後に Hermes を開くと使えます。設定 → システム → 起動 でいつでも変更できます',
+      autostartAbout: 'Hermes のバックグラウンド実行について'
     },
     progress: {
       done: '完了',
@@ -391,7 +415,9 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
       launchTimedOut: 'デスクトップアプリの起動要求がタイムアウトしました。もう一度起動してください',
       stillOpenTitle: 'セットアップがまだ開いています',
       stillOpenMessage:
-        'Hermes は起動しましたが、セットアップが自動で閉じませんでした。デスクトップアプリが開かない場合は、ターミナルで `hermes desktop` を実行してください'
+        'Hermes は起動しましたが、セットアップが自動で閉じませんでした。デスクトップアプリが開かない場合は、ターミナルで `hermes desktop` を実行してください',
+      backgroundOn: 'ログイン時にバックグラウンドで実行',
+      backgroundFailed: 'バックグラウンド実行をオンにできませんでした · 設定 → システム → 起動 で変更できます'
     },
     failure: {
       installTitle: 'インストールが完了しませんでした',
@@ -408,7 +434,11 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
     common: { loading: 'جار التحميل', cancel: 'إلغاء', openLogs: 'فتح السجلات', log: 'السجل' },
     welcome: {
       tagline: 'الوكيل الذي ينمو معك. سنكمل الإعداد في الخلفية خلال بضع دقائق.',
-      install: 'تثبيت Hermes'
+      install: 'تثبيت Hermes',
+      autostartTitle: 'تشغيل Hermes في الخلفية عند تسجيل الدخول',
+      autostartTooltip:
+        'تعمل الروتينات واتصالات الهاتف دون فتح التطبيق. إذا كان هذا الخيار متوقفًا، فافتح Hermes بعد تسجيل الدخول لاستخدامها. يمكنك تغيير ذلك في أي وقت من الإعدادات ← النظام ← بدء التشغيل.',
+      autostartAbout: 'حول تشغيل Hermes في الخلفية'
     },
     progress: {
       done: 'تم',
@@ -433,7 +463,9 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
       launchTimedOut: 'انتهت مهلة طلب تشغيل تطبيق سطح المكتب. يُرجى محاولة التشغيل مرة أخرى.',
       stillOpenTitle: 'لا يزال الإعداد مفتوحًا',
       stillOpenMessage:
-        'تم تشغيل Hermes، لكن الإعداد لم يُغلق تلقائيًا. إذا لم يُفتح تطبيق سطح المكتب، فشغّل `hermes desktop` من الطرفية.'
+        'تم تشغيل Hermes، لكن الإعداد لم يُغلق تلقائيًا. إذا لم يُفتح تطبيق سطح المكتب، فشغّل `hermes desktop` من الطرفية.',
+      backgroundOn: 'يعمل في الخلفية عند تسجيل الدخول',
+      backgroundFailed: 'تعذّر تشغيل العمل في الخلفية · غيّر ذلك من الإعدادات ← النظام ← بدء التشغيل'
     },
     failure: {
       installTitle: 'لم يكتمل التثبيت',
@@ -450,7 +482,11 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
     common: { loading: 'Загрузка', cancel: 'Отмена', openLogs: 'Открыть журналы', log: 'Журнал' },
     welcome: {
       tagline: 'Агент, который развивается вместе с вами. Настройка в фоне займёт несколько минут.',
-      install: 'Установить Hermes'
+      install: 'Установить Hermes',
+      autostartTitle: 'Запускать Hermes в фоне при входе в систему',
+      autostartTooltip:
+        'Рутины и подключения телефона работают без открытия приложения. Если параметр выключен, откройте Hermes после входа в систему, чтобы ими пользоваться. Изменить это можно в любой момент: Настройки → Система → Запуск.',
+      autostartAbout: 'О работе Hermes в фоне'
     },
     progress: {
       done: 'Готово',
@@ -476,7 +512,9 @@ const MESSAGES: Record<InstallerLocale, InstallerCopy> = {
       launchTimedOut: 'Запрос на запуск приложения превысил время ожидания. Попробуйте запустить ещё раз.',
       stillOpenTitle: 'Установщик всё ещё открыт',
       stillOpenMessage:
-        'Hermes запущен, но установщик не закрылся сам. Если приложение не открылось, выполните `hermes desktop` в терминале.'
+        'Hermes запущен, но установщик не закрылся сам. Если приложение не открылось, выполните `hermes desktop` в терминале.',
+      backgroundOn: 'Работает в фоне после входа в систему',
+      backgroundFailed: 'Не удалось включить работу в фоне · измените это в разделе Настройки → Система → Запуск'
     },
     failure: {
       installTitle: 'Установка не завершена',

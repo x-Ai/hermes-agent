@@ -43,9 +43,11 @@ export function ArtifactCard({ code, detection, streaming = false }: ArtifactCar
   const view = useSessionView()
   const runtimeId = useStore(view.$runtimeId)
   const storedId = useStore(view.$storedId)
+  const transcriptStoredId = useStore(view.$transcriptStoredId)
   const registry = useStore($artifactRegistry)
-  const sessionId = storedId || runtimeId || ''
-
+  // The chat this card's message belongs to: prefer the live transcript's stored id when bound,
+  // else fall back to runtimeId or storedId so cold-resumed / read-only transcripts still register.
+  const sessionId = transcriptStoredId || runtimeId || storedId || ''
   const trimmed = code.trim()
 
   // Register/version the artifact once its fence has finished streaming.
@@ -130,6 +132,7 @@ export function ArtifactCard({ code, detection, streaming = false }: ArtifactCar
               {copy.versionBadge(versionIndex + 1, versionCount)}
             </span>
           )}
+          {/* The source line count keeps the diff palette of a tool row's +/− counts; it is no success status. */}
           <span className="shrink-0 font-mono text-[0.75rem] tabular-nums text-emerald-600 dark:text-emerald-400">
             +{lineCount}
           </span>

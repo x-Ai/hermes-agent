@@ -55,6 +55,7 @@ export const zhHantAssistant = {
       loadingSession: '正在載入工作階段',
       openSessionFailed: '無法開啟此工作階段',
       showEarlier: '顯示較早的訊息',
+      showNewer: '顯示較新的訊息',
       loadingResponse: 'Hermes 正在載入回覆',
       steered: '已引導',
       asyncDelegationFailure: detail => `（失敗：${detail}）`,
@@ -160,6 +161,8 @@ export const zhHantAssistant = {
       activityWorking: '工作中',
       activityWorked: '已工作',
       activityWorkedFor: duration => `工作了 ${duration}`,
+      worked: '已工作',
+      workedFor: duration => `工作了 ${duration}`,
       turnDuration: duration => `此回合耗時 ${duration}`,
       today: time => `今天，${time}`,
       yesterday: time => `昨天，${time}`,
@@ -246,6 +249,11 @@ export const zhHantAssistant = {
           title: (_provider, model) => `${model || '此模型'}無法使用`,
           body: (provider, model) => `${provider} 未在你的帳戶上提供${model ? ` ${model}` : '此模型'}。請選擇其他模型。`
         },
+        data_policy_denied: {
+          title: '此聊天需要不使用你的資料訓練的模型',
+          body: (provider, model) =>
+            `此聊天包含來自已連接應用程式的結果。${provider} 上的${model ? ` ${model}` : '此模型'}可能會用你的資料進行訓練，因此 Hermes 沒有傳送。請選擇不訓練的模型，或開始新的聊天。`
+        },
         provider_policy_blocked: {
           title: (provider, model) => `${provider} 設定封鎖了${model ? ` ${model}` : '此模型'}`,
           body: provider =>
@@ -293,7 +301,7 @@ export const zhHantAssistant = {
         },
         free_tier_rate_limited: {
           title: '免費額度已用完',
-          body: '額度很快就會恢復。使用 Nous 帳戶登入可獲得更多額度，完全免費。'
+          body: '登入或註冊 Nous Portal 以繼續，或連接其他供應商。'
         },
         free_tier_at_capacity: {
           title: '免費方案忙碌中',
@@ -370,6 +378,13 @@ export const zhHantAssistant = {
       errorOpenBillingSettings: '開啟帳單設定',
       errorStartNewSession: '開始新工作階段',
       errorSwitchProvider: '切換供應商',
+      errorUpgradePlan: '升級方案',
+      errorChooseCompressionModel: '選擇壓縮模型',
+      errorDataPolicyFreeModel: {
+        title: '免費模型無法讀取此聊天',
+        body: '此聊天包含來自已連接應用程式的結果，而免費模型可能會用你的資料進行訓練。升級方案後即可使用不訓練的模型，或開始一個不含該結果的新聊天。'
+      },
+      errorConnectProvider: '使用其他供應商',
       errorSignInAgain: provider => `重新登入 ${provider}`,
       errorOauthExpired: provider => `你的 ${provider} 登入已過期或被撤銷。請重新登入以繼續聊天。`,
       errorOpenLogs: '開啟日誌',
@@ -386,9 +401,16 @@ export const zhHantAssistant = {
       copyFullResponse: '複製完整回覆',
       readAloudFullResponseHint: '按住 Shift 點擊：朗讀完整回覆',
       contentRefusedNotice: '此訊息遭模型的安全篩選器拒絕——請換個問題再試。',
+      failedTurnRetry: {
+        before: '你的請求未被處理。如果仍希望我執行，請',
+        action: '再次傳送',
+        after: '。'
+      },
       editMessage: '編輯訊息',
       expandMessage: '展開訊息',
       scrollToBottom: '捲動到底部',
+      pinPrompts: '固定提示',
+      unpinPrompts: '取消固定提示',
       stop: '停止',
       restorePrevious: '還原至上一個檢查點',
       restoreCheckpoint: '還原檢查點',
@@ -422,7 +444,7 @@ export const zhHantAssistant = {
       errorOpenHermesFolder: '開啟 Hermes 資料夾',
       errorOpenHermesFolderFailed: '無法開啟 Hermes 資料夾',
       errorUpdateApiKey: '更新 API 金鑰',
-      errorSignInFreeTier: '使用 Nous 帳戶登入',
+      errorSignInFreeTier: '登入或註冊 Nous Portal',
       errorRateLimitResetBody: (provider, time) => `你已達到 ${provider} 的速率限制，將於 ${time} 重設。`,
       errorRetryAtResetShort: time => `於 ${time} 重試`,
       errorChooseModelLink: '選擇其他模型',
@@ -473,6 +495,15 @@ export const zhHantAssistant = {
         timedOut: site => `要求已逾時 — 未授予 ${site} 的存取權。請讓 Hermes 重試。`,
         alwaysTitle: '一律允許此網站？',
         alwaysDescription: '此網站將加入此設定檔的允許網站。Hermes 在任何對話中都不會再詢問。'
+      },
+      device: {
+        title: '在你的電腦上執行？',
+        allowOnce: '允許一次',
+        allowSession: '在此對話中允許',
+        deny: '拒絕',
+        badge: '你的電腦',
+        badgeHint: '此操作在你的電腦上執行，而不是在代理的機器上。',
+        sendFailed: '無法傳送你的回答'
       }
     },
     clarify: {
@@ -526,6 +557,7 @@ export const zhHantAssistant = {
       copyQuery: '複製查詢',
       copyFile: '複製檔案',
       copyPath: '複製路徑',
+      notRecordedCalls: (count: number) => `另有 ${count} 次工具呼叫未記錄`,
       outputAlt: '工具輸出',
       rawResponse: '原始回應',
       copyActivity: '複製活動',
@@ -615,6 +647,12 @@ export const zhHantAssistant = {
         },
         separator: '，'
       },
+      previewSummary: size => `目前為預覽（共 ${size}）`,
+      previewSummaryUnknown: '目前為預覽',
+      showAllOutput: '顯示全部',
+      loadingFullOutput: '載入中…',
+      loadFullOutputFailed: '無法載入完整輸出',
+      retryLoadFullOutput: '重試',
       actions: {
         read: '已讀取',
         reading: '正在讀取',

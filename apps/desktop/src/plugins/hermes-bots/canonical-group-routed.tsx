@@ -51,7 +51,10 @@ export function CanonicalGroupRoutedRow({
   }
 
   return (
-    <p className="px-2 py-1 text-xs text-(--ui-text-secondary)" data-testid="room-routed">
+    <p
+      className="px-2 py-1 text-[length:calc(0.75rem*var(--conversation-meta-scale,1))] leading-[calc(1rem*var(--conversation-meta-scale,1))] text-(--ui-text-secondary)"
+      data-testid="room-routed"
+    >
       {text}
     </p>
   )
@@ -61,7 +64,10 @@ export function CanonicalGroupContinuedRow() {
   const labels = useCanonicalGroupLabels()
 
   return (
-    <p className="px-2 py-1 text-xs text-(--ui-text-secondary)" data-testid="room-continued">
+    <p
+      className="px-2 py-1 text-[length:calc(0.75rem*var(--conversation-meta-scale,1))] leading-[calc(1rem*var(--conversation-meta-scale,1))] text-(--ui-text-secondary)"
+      data-testid="room-continued"
+    >
       {labels.continued}
     </p>
   )
@@ -155,7 +161,10 @@ export function pausedDiscussions(
   const moved = movedOnPauses(ordered)
   // A Stop, or a newer user message in its thread, after the discussion's own message fences it for
   // good, even one older than the cap notice (the gateway refuses that Continue).
-  const lastStop = ordered.reduce((seq, event) => (event.kind === 'room.stop_requested' ? event.seq : seq), 0)
+  const lastStop = ordered.reduce(
+    (seq, event) => (['room.stop_requested', 'room.members_changed'].includes(event.kind) ? event.seq : seq),
+    0
+  )
   const sourceSeq = new Map(
     ordered.flatMap(event =>
       event.kind === 'message.user' && event.event_id ? [[event.event_id, event.seq] as const] : []
@@ -216,7 +225,7 @@ export function CanonicalGroupPausedRow({
   return (
     <RoomNoticeRow kind={event.kind}>
       <div className="flex min-w-0 flex-wrap items-center gap-2" data-testid="room-paused">
-        <strong className="text-[0.6875rem] font-medium text-(--ui-text-secondary)">
+        <strong className="text-[length:calc(0.6875rem*var(--conversation-meta-scale,1))] font-medium text-(--ui-text-secondary)">
           {fill(labels.pausedAfter, { count })}
         </strong>
         {actionable && (

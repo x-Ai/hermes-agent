@@ -17,5 +17,22 @@ export const enGatewayMenu: GatewayMenuTranslations = {
   connection: label => `Connection: ${label}`,
   recentActivity: 'Recent activity',
   viewAllLogs: 'View all logs →',
-  messagingPlatforms: 'Messaging platforms'
+  messagingPlatforms: 'Messaging platforms',
+  connectionLabel: 'Connection',
+  inferenceLabel: 'Inference',
+  machineStatus: (machine, status) => `${machine} status: ${status}`,
+  address: 'Address',
+  deviceActions: device => `Device details and actions: ${device}`,
+  expandAgentsFor: device => `Expand agents for ${device}`,
+  collapseAgentsFor: device => `Collapse agents for ${device}`,
+  openInSettings: 'Open in settings',
+  ordering: 'Ordering',
+  troubleshootConnection: 'Troubleshoot connection',
+  viewActivity: 'View activity',
+  reconnectDevice: 'Reconnect this device',
+  checkAgain: 'Check again',
+  switchToMachine: 'Switch to this gateway',
+  machineSettings: 'Gateways',
+  restartTitle: 'Restart the gateway?',
+  restartBody: 'Turns running on this gateway stop. It comes back in a few seconds and reconnects on its own.'
 }

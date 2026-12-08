@@ -66,12 +66,16 @@ export const ruBilling: TranslationOverride<Translations['settings']['billing']>
     invoices: 'Счета',
     plan: 'Тариф',
     paymentAndCredits: 'Оплата и кредиты',
-    usage: 'Использование'
+    usage: 'Лимиты тарифа'
+  },
+  usage: {
+    title: 'Лимиты тарифа'
   },
   buyCredits: {
     customAmount: 'Своя сумма кредитов',
     title: 'Купить кредиты сейчас',
     buyButton: 'Купить',
+    portalAction: 'Купить кредиты',
     processing: 'Обработка… проверяем зачисление',
     added: amount => `Добавлено: ${amount}. Баланс обновляется.`,
     retry: 'Повторить',
@@ -143,6 +147,8 @@ export const ruBilling: TranslationOverride<Translations['settings']['billing']>
       description: 'Карта, с которой оплачиваются пополнения и продление подписки.',
       addAction: 'Добавить способ оплаты',
       updateAction: 'Изменить',
+      manageAction: 'Управлять',
+      managePaymentMethodAction: 'Управлять способом оплаты',
       provenance: {
         autoRefill: 'карта автопополнения',
         customerDefault: 'карта по умолчанию',

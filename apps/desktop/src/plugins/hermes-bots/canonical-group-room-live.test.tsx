@@ -28,6 +28,7 @@ vi.mock('@hermes/plugin-sdk', async () => {
 })
 
 import { $canonicalRoomLive, canonicalRoomLiveKey } from './canonical-group-details'
+import { CANONICAL_GROUP_LOCALES } from './canonical-group-locales'
 import { prepareCanonicalGroupSend, readCanonicalGroupSend } from './canonical-group-send'
 import { CanonicalGroupWorkspace } from './canonical-group-workspace'
 
@@ -84,7 +85,7 @@ it('starts a new thread after a refused reply is cancelled', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Reply to Ops' }))
   fireEvent.change(screen.getByRole('textbox'), { target: { value: '@ops ship it' } })
   fireEvent.click(screen.getByRole('button', { name: 'Send' }))
-  await screen.findByText('The gateway refused this message. Edit it and send again.')
+  await screen.findByText(CANONICAL_GROUP_LOCALES.en.sendRefused)
   await waitFor(() => expect((screen.getByRole('textbox') as HTMLTextAreaElement).disabled).toBe(false))
   fireEvent.click(screen.getByRole('button', { name: 'Cancel reply' }))
   expect(screen.queryByText('Replying to Ops')).toBeNull()
@@ -102,12 +103,24 @@ it('starts a new thread after a refused reply is cancelled', async () => {
 it('puts the caret in the composer, after the seeded mention, when Reply is pressed', async () => {
   const binding = { connectionId: 'remote', profile: 'team', roomId: 'reply-focus' }
 
-  const events = [{ seq: 1, room_id: binding.roomId, event_id: 'm1', kind: 'message.member', actor: { kind: 'member', id: 'ops' },
-    payload: { text: 'Deploy is green.', thread_id: 'thread-ops' } }]
+  const events = [
+    {
+      seq: 1,
+      room_id: binding.roomId,
+      event_id: 'm1',
+      kind: 'message.member',
+      actor: { kind: 'member', id: 'ops' },
+      payload: { text: 'Deploy is green.', thread_id: 'thread-ops' }
+    }
+  ]
 
-  request.mockImplementation(async (_route, method) => method === 'groups.state'
-    ? { room: { name: 'Room', members }, driver_status: {} }
-    : method === 'groups.log' ? { events } : {})
+  request.mockImplementation(async (_route, method) =>
+    method === 'groups.state'
+      ? { room: { name: 'Room', members }, driver_status: {} }
+      : method === 'groups.log'
+        ? { events }
+        : {}
+  )
   render(<CanonicalGroupWorkspace binding={binding} />)
   const input = screen.getByRole('textbox') as HTMLTextAreaElement
   await waitFor(() => expect(input.disabled).toBe(false))
@@ -221,7 +234,7 @@ it('keeps a refused other-window reply in its thread, then hands this window its
   await prepareCanonicalGroupSend(binding, { text: 'other reply', attachments: [], thread_id: 'other-thread' })
   fireEvent.change(screen.getByRole('textbox'), { target: { value: '@ops ship it' } })
   fireEvent.click(screen.getByRole('button', { name: 'Send' }))
-  await screen.findByText('The gateway refused this message. Edit it and send again.')
+  await screen.findByText(CANONICAL_GROUP_LOCALES.en.sendRefused)
   await waitFor(() => expect((screen.getByRole('textbox') as HTMLTextAreaElement).disabled).toBe(false))
   expect(screen.queryByText('Replying to Ops')).toBeNull()
   refuse = false

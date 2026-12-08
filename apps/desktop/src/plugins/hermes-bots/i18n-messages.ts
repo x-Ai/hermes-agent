@@ -41,7 +41,9 @@ export type BotsMessages = {
     modelSwitchFailed: string
     newDescription: string
     name: string
+    nameHint: string
     title: string
+    titleHint: string
     description: string
     createOn: string
     general: string
@@ -60,12 +62,15 @@ export type BotsMessages = {
     createEmpty: string
     nameTakenHint: string
     nameFirstHint: string
+    nameReserved: (name: string) => string
+    plugins: string
+    pluginsHint: string
+    noPlugins: string
+    pluginInstallFailed: (name: string) => string
     newerDesktop: string
     newerGateway: string
     emptySkillsHint: string
     defaultToolsHint: string
-    catalog: string
-    catalogInstalled: string
     mcpHint: string
     creating: string
     createBot: string
@@ -236,6 +241,10 @@ export type BotsMessages = {
     openUnreachableMessage: string
     openChatFailedTitle: (botName: string) => string
     openChatFailedMessage: string
+    /** One-line reasons a redesign agent row's failed open states in the toast body. */
+    openReasonParked: (botName: string) => string
+    openReasonUnreachable: string
+    openReasonTimeout: (botName: string) => string
     openGateways: string
     /** The bot's connection was removed, so it has no route to dial: the open
      *  toast's detail and the Screen's error. */
@@ -244,6 +253,7 @@ export type BotsMessages = {
     neverResetsBody: string
     /** Stands under the bot's name in a chat it has not spoken in yet. */
     chatEmpty: string
+    chatEmptyAsk: (name: string) => string
     /** First line of a brand-new bot's forever-chat — see `kickoffText`. */
     kickoff: string
     description: string
@@ -322,123 +332,109 @@ export type BotsMessages = {
     noPetMatches: string
   }
   /** Group chats: the room, its composer, threads and activity feed. */
-  group: GroupCreateCopy & GroupBlock<{
-    newTitle: string
-    manageDesc: string
-    manageTitle: string
-    settingsTitle: string
-    settingsDesc: string
-    nameLabel: string
-    holdDetection: string
-    holdDetectionHint: string
-    compressHistory: string
-    compressHistoryHint: (member: string) => string
-    compressing: (member: string) => string
-    compressDone: (member: string, compressed: number, detail: string) => string
-    compressNothing: (member: string) => string
-    compressFailed: (member: string, error: string) => string
-    searchToAdd: string
-    searchToAddPlaceholder: string
-    removeFromSelection: string
-    disbandTitle: string
-    deleteTitle: string
-    deleteAction: string
-    composerPlaceholder: string
-    slashCommandsUnsupported: string
-    attachmentFallback: string
-    pastedImage: string
-    attachmentTooLarge: (name: string) => string
-    attachHint: string
-    newThread: string
-    reply: string
-    replyInThread: string
-    replyInThreadPlaceholder: string
-    openThread: string
-    collapseThread: string
-    collapseThreadLabel: string
-    activity: string
-    noActivityYet: string
-    showActivity: string
-    hideActivity: string
-    stop: string
-    stopHint: string
-    heldMembersStatus: (members: string) => string
-    holdReleaseHint: string
-    needsYourInput: string
-    noMembersToSend: (group: string) => string
-    pictureGenerationFailed: string
-    nameTaken: (name: string) => string
-    /** The reader's own lines in a room: the transcript speaker and the roster preview. */
-    you: string
-    settingsHint: (group: string) => string
-    settingsLabel: (group: string) => string
-    disbandHint: (group: string) => string
-    disbandLabel: (group: string) => string
-    disbandAction: string
-    disbanding: string
-    disbandDone: string
-    disbanded: (group: string) => string
-    stopped: (group: string) => string
-    removeAttachment: string
-    threadFallback: string
-    replyCount: (replies: number) => string
-    dropToThread: string
-    dropToRoom: string
-    waitingForAnswer: string
-    memberThinking: (name: string) => string
-    roomWorking: string
-    messageRoom: (group: string) => string
-    newThreadPlaceholder: (group: string) => string
-    everyoneMeta: string
-    commandApproval: string
-    answerFailed: (handle: string, error: string) => string
-    wantsToRunCommand: (handle: string) => string
-    asks: (handle: string) => string
-    ownAnswerPlaceholder: string
-    answerPlaceholder: string
-    sending: string
-    answerTo: (member: string) => string
-    openGroupChat: string
-    memberAdded: (member: string, group: string) => string
-    memberRemoved: (member: string, group: string) => string
-    createdWith: (group: string, count: number) => string
-    manageMembers: string
-    manageMembersAria: string
-    manageMembersDescription: (max: number, group: string) => string
-    manageMembersCount: (count: number) => string
-    cancel: string
-    saveMembers: string
-    createAndJoin: string
-    newGroupPlaceholder: string
-    groupNamePlaceholder: string
-    noBots: string
-    noBotsMatch: (query: string) => string
-    noBotsYet: string
-    deleting: string
-    deleted: string
-    deleteDescription: (name: string) => string
-    deletedGroup: (name: string) => string
-    attachmentFailed: (file: string, member: string) => string
-    emptyResponse: string
-    noFreeName: string
-  }>
+  group: GroupCreateCopy &
+    GroupBlock<{
+      newTitle: string
+      manageDesc: string
+      manageTitle: string
+      settingsTitle: string
+      settingsDesc: string
+      nameLabel: string
+      holdDetection: string
+      holdDetectionHint: string
+      compressHistory: string
+      compressHistoryHint: (member: string) => string
+      compressing: (member: string) => string
+      compressDone: (member: string, compressed: number, detail: string) => string
+      compressNothing: (member: string) => string
+      compressFailed: (member: string, error: string) => string
+      searchToAdd: string
+      searchToAddPlaceholder: string
+      removeFromSelection: string
+      disbandTitle: string
+      deleteTitle: string
+      deleteAction: string
+      composerPlaceholder: string
+      slashCommandsUnsupported: string
+      attachmentFallback: string
+      pastedImage: string
+      attachmentTooLarge: (name: string) => string
+      attachHint: string
+      newThread: string
+      reply: string
+      replyInThread: string
+      replyInThreadPlaceholder: string
+      openThread: string
+      collapseThread: string
+      collapseThreadLabel: string
+      activity: string
+      noActivityYet: string
+      showActivity: string
+      hideActivity: string
+      stop: string
+      stopHint: string
+      heldMembersStatus: (members: string) => string
+      holdReleaseHint: string
+      needsYourInput: string
+      noMembersToSend: (group: string) => string
+      pictureGenerationFailed: string
+      nameTaken: (name: string) => string
+      /** The reader's own lines in a room: the transcript speaker and the roster preview. */
+      you: string
+      settingsHint: (group: string) => string
+      settingsLabel: (group: string) => string
+      disbandHint: (group: string) => string
+      disbandLabel: (group: string) => string
+      disbandAction: string
+      disbanding: string
+      disbandDone: string
+      disbanded: (group: string) => string
+      stopped: (group: string) => string
+      removeAttachment: string
+      threadFallback: string
+      replyCount: (replies: number) => string
+      dropToThread: string
+      dropToRoom: string
+      waitingForAnswer: string
+      memberThinking: (name: string) => string
+      roomWorking: string
+      messageRoom: (group: string) => string
+      newThreadPlaceholder: (group: string) => string
+      everyoneMeta: string
+      commandApproval: string
+      answerFailed: (handle: string, error: string) => string
+      wantsToRunCommand: (handle: string) => string
+      asks: (handle: string) => string
+      ownAnswerPlaceholder: string
+      answerPlaceholder: string
+      sending: string
+      answerTo: (member: string) => string
+      openGroupChat: string
+      memberAdded: (member: string, group: string) => string
+      memberRemoved: (member: string, group: string) => string
+      createdWith: (group: string, count: number) => string
+      manageMembers: string
+      manageMembersAria: string
+      manageMembersDescription: (max: number, group: string) => string
+      manageMembersCount: (count: number) => string
+      cancel: string
+      saveMembers: string
+      createAndJoin: string
+      newGroupPlaceholder: string
+      groupNamePlaceholder: string
+      noBots: string
+      noBotsMatch: (query: string) => string
+      noBotsYet: string
+      deleting: string
+      deleted: string
+      deleteDescription: (name: string) => string
+      deletedGroup: (name: string) => string
+      attachmentFailed: (file: string, member: string) => string
+      emptyResponse: string
+      noFreeName: string
+    }>
   /** Skills hub + MCP setup surfaces embedded in the bot editor. */
   tools: {
-    addServerFailed: string
-    noTarget: string
-    setKeyFailed: (name: string) => string
-    configured: (name: string) => string
-    authenticated: (name: string) => string
-    testFailed: string
-    completeSignIn: string
-    needsSetup: (name: string) => string
-    setUpDone: string
-    saveTest: string
-    authorizing: string
-    working: string
-    setupFailed: string
-    signIn: string
-    setUp: string
     filterSkills: string
     noMcpServers: string
     setupDone: string
@@ -486,6 +482,9 @@ export type BotsMessages = {
     portalWatching: string
     portalYouControl: string
     portalOtherControls: string
+    holderAgent: string
+    holderYou: string
+    holderViewer: string
     portalStopped: string
     portalNotInstalled: string
     portalUnsupported: string

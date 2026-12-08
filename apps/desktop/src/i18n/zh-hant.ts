@@ -1,5 +1,7 @@
 import { defineLocale, type TranslationOverrides } from './define-locale'
 import { introZhHant } from './intro-zh-hant'
+import { portalComposerCopy } from './portal-composer-copy'
+import { simplifiedAgentsCopy } from './simplified-agents'
 import { zhHantArtifacts } from './zh-hant_artifacts'
 import { zhHantAssistant } from './zh-hant_assistant'
 import { zhHantBoot } from './zh-hant_boot'
@@ -12,12 +14,50 @@ import { zhHantCommon } from './zh-hant_common'
 import { zhHantConnectors } from './zh-hant_connectors'
 import { zhHantDiagnostics } from './zh-hant_diagnostics'
 import { zhHantFirstRun } from './zh-hant_first_run'
+import { zhHantGatewayAutostart } from './zh-hant_gateway_autostart'
 import { zhHantInbox } from './zh-hant_inbox'
+import { zhHantPortalUi } from './zh-hant_portal_ui'
 import { zhHantRuntime } from './zh-hant_runtime'
 import { zhHantSettings } from './zh-hant_settings'
 
 export const zhHantOverrides = {
-  catalog: zhHantCatalog,
+  catalog: {
+    ...zhHantCatalog,
+    searchCategories: '搜尋分類',
+    noCategoryMatches: (query: string) => `沒有符合「${query}」的分類。`,
+    clearSearch: '清除搜尋',
+    showAllCategories: (count: number) => `顯示全部 ${count}`,
+    relevance: '關聯性'
+  },
+  githubPrLink: {
+    stateMerged: '已合併',
+    stateOpen: '開放',
+    stateDraft: '草稿',
+    stateClosed: '已關閉',
+    branch: '分支',
+    privateRepo: '私有儲存庫'
+  },
+  linearIssueLink: {
+    stateTriage: '分流',
+    stateBacklog: '待辦池',
+    stateUnstarted: '待處理',
+    stateStarted: '進行中',
+    stateCompleted: '已完成',
+    stateCanceled: '已取消',
+    priorityUrgent: '緊急',
+    priorityHigh: '高',
+    priorityMedium: '中',
+    priorityLow: '低',
+    priority: '優先級',
+    assignee: '負責人',
+    labels: '標籤'
+  },
+  simplifiedAgents: simplifiedAgentsCopy['zh-hant'],
+  gatewayAutostart: zhHantGatewayAutostart,
+  chatAgentChip: {
+    hideAgentName: '隱藏代理名稱',
+    showAgentName: '顯示代理名稱'
+  },
   skillDeepLink: {
     installTitle: (name: string) => `安裝「${name}」？`,
     installDescription: '此技能將於新的工作階段中可用，請僅安裝可信來源的內容',
@@ -47,9 +87,10 @@ export const zhHantOverrides = {
     whatIsCollected: '統計哪些內容',
     collectedActivity: '工作階段：長度、結果、錯誤類型、每日活躍時間',
     collectedModels: '模型：使用哪些模型、token 總量',
-    collectedNames: '功能：使用或關閉的內建工具、指令、應用程式區域和設定',
+    collectedNames: '功能：使用的內建工具、指令、應用程式區域，以及變更或關閉的設定',
     collectedMilestones: '設定：完成了哪些步驟、提供方連線、技能、外掛和排程工作的數量',
-    collectedReliability: '應用程式健康狀態：當機、啟動與回覆速度、更新、訊息平台連線',
+    collectedReliability:
+      '應用程式健康狀態：當機、啟動與回覆速度、更新、訊息平台連線、各類型連線的閘道數量、它們的登入與啟動方式以及連線是否成功',
     collectedUsage: '代理品質：未成功的編輯、損壞的工具呼叫、卡住的迴圈、每個任務的成本',
     collectedMachine: '機器：作業系統、記憶體範圍、GPU 類型、Hermes 版本、本機模型使用情況',
     sending:
@@ -85,6 +126,7 @@ export const zhHantOverrides = {
   connectorOffer: zhHantBoot.connectorOffer,
   billingBlock: zhHantCommon.billingBlock,
   billingPage: zhHantCommon.billingPage,
+  freePlanLimit: zhHantCommon.freePlanLimit,
   sendDiagnostics: zhHantDiagnostics.sendDiagnostics,
   titlebar: zhHantChrome.titlebar,
   keybinds: zhHantChrome.keybinds,
@@ -92,6 +134,7 @@ export const zhHantOverrides = {
   timelineEvents: zhHantChat.timelineEvents,
   runtimeErrors: zhHantRuntime.runtimeErrors,
   sharedProviders: zhHantRuntime.sharedProviders,
+  portalUi: zhHantPortalUi,
   findInPage: zhHantChrome.findInPage,
   language: zhHantSettings.language,
   quickEntry: zhHantChat.quickEntry,
@@ -117,6 +160,7 @@ export const zhHantOverrides = {
   artifactPreview: zhHantArtifacts.artifactPreview,
   sidebar: zhHantChrome.sidebar,
   composer: {
+    ...portalComposerCopy.zhhant,
     ...zhHantChat.composer,
     redirect: '重新導向目前的執行',
     queueLostNote: '重新啟動期間該回合已遺失',
@@ -147,6 +191,12 @@ export const zhHantOverrides = {
     advanced: {
       label: '進階',
       description: '面向開發者。終端機、檔案、差異、狀態列和版面配置，按你的設定顯示。'
+    },
+    actions: {
+      switchToAdvanced: '切換到進階模式',
+      switchToSimple: '切換到簡潔模式',
+      currentlySimple: '目前為簡潔模式',
+      currentlyAdvanced: '目前為進階模式'
     }
   },
   zones: zhHantChrome.zones,
@@ -166,6 +216,15 @@ export const zhHantOverrides = {
     capabilities: { title: '能力', text: 'Hermes 可使用的技能、工具與外掛程式，在這裡新增更多。' },
     messaging: { title: '訊息平台', text: '透過 Telegram、Slack、Discord 等聯絡 Hermes。' },
     rightPane: { title: '工作窗格', text: '在右側開啟檔案、終端機、審閱與應用程式內瀏覽器。' }
+  },
+  pageDescriptions: {
+    library: '你的代理產生或儲存的圖片、檔案與連結，全都集中在這裡。',
+    agent: '這個代理可以做什麼、知道什麼，以及何時自主工作。',
+    providers: '你的代理所依賴的 AI 服務。使用帳號登入或新增金鑰。',
+    toolsKeys: '讓你的代理使用外部工具（例如網頁搜尋或語音）的金鑰。',
+    mainModel: '新對話開始使用的模型，以及它的思考強度。',
+    behavior: '你的代理如何與你交流，以及在對話中顯示什麼。',
+    projectsDiscovery: '你的代理在這台電腦上的工作位置，以及 Hermes 檢查哪些資料夾來尋找專案。'
   }
 } satisfies TranslationOverrides
 

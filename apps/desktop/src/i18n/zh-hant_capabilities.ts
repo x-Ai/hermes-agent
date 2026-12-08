@@ -4,6 +4,15 @@ import { zhHantPluginUpdateAll } from './zh-hant_plugin_update_all'
 
 export const zhHantCapabilities = {
   skills: {
+    inventoryScopeHint:
+      '安裝項目適用於所選代理及機器。各代理的工具啟用狀態和覆寫設定在代理設定中管理。使用同一 Nous 帳戶的代理會共用託管連接器帳戶。',
+    agentScopeHint: '變更僅適用於此代理。現有對話會保留目前的工具。',
+    toolSecretsHint:
+      '此代理使用的 API 金鑰、端點和供應商。供應商登入憑證可能在代理之間共用；使用同一 Nous 帳戶的代理會共用託管連接器帳戶。',
+    openAgentSettings: '設定檔設定',
+    openToolLibrary: '瀏覽工具庫',
+    remotePluginHint: '在此設定檔所屬的閘道上開啟它以管理外掛程式。外掛程式安裝使用已連線的閘道。',
+    showAllToolsets: (count: number) => `顯示全部 ${count} 項`,
     tabSkills: '技能',
     tabToolsets: '工具集',
     configuringProfile: '正在設定：',
@@ -72,6 +81,13 @@ export const zhHantCapabilities = {
       agentTitle: '代理外掛程式',
       agentBlurb: '擴充所選設定檔的代理——工具、掛鉤、提供者。重新啟動閘道後生效。',
       pageBlurb: '外掛程式可以擴充此應用程式、代理，或兩者——每個部分都有各自的開關。',
+      restartRequired: '需要重新啟動',
+      restartRequiredTip: '重新啟動 Hermes 後此外掛程式才會生效。',
+      restartRequiredToast: (name: string) => `${name} 已開啟。重新啟動 Hermes 後生效。`,
+      restartRequiredBanner: (count: number, names: string) =>
+        count === 1
+          ? `${names} 需要重新啟動 Hermes 才能生效。`
+          : `${count} 個外掛程式需要重新啟動 Hermes 才能生效：${names}。`,
       halfDesktop: '桌面',
       halfDesktopHint: '此應用程式，所有設定檔共用',
       halfAgent: '代理',

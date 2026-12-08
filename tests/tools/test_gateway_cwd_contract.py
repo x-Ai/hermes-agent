@@ -12,7 +12,7 @@ and a future refactor of these sites can't silently regress the contract.
 The terminal's ``cd`` is part of the same contract: a gateway turn hands its
 tools the session id as task id while the terminal records each ``cd`` under the
 chat's session key, and every surface reads that record
-(``tools.terminal_tool.get_task_session_cwd``).
+(``tools.terminal_tool.tool_session_cwd``).
 """
 
 from __future__ import annotations

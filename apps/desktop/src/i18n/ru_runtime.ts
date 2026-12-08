@@ -70,6 +70,29 @@ export const ruRuntime = {
     pluginIdentifierInvalid: 'Недопустимый идентификатор плагина.',
     mcpOauthCallbackUnsupported: 'Обновите Hermes Desktop для поддержки обратных вызовов MCP OAuth.',
     mcpOauthTimedOut: 'Истекло время ожидания авторизации MCP OAuth',
+    mcpOauthBrowserUnsupported:
+      'Вход в MCP из браузера на другом устройстве пока не поддерживается. Откройте Hermes на компьютере, где он запущен, или используйте настольное приложение.',
+    agentConfigLoading: 'Конфигурация агента ещё загружается.',
+    agentAppearanceSaveFailed: 'Не удалось сохранить внешний вид агента.',
+    agentTransferRemoteConfig:
+      'Этот облачный агент хранит настройки в удалённой конфигурации, поэтому не может принять перенос.',
+    projectMoveConnectionChanged: 'Активное подключение Hermes изменилось во время перемещения',
+    projectMoveMembershipFailed: detail =>
+      `Папка чата перемещена, но не удалось обновить принадлежность к проекту: ${detail}`,
+    cloudMachineAsleep: name => `Компьютер Hermes Cloud «${name}» спит; откройте его, чтобы разбудить.`,
+    connectionRemovalUnavailable: 'Удаление подключения недоступно.',
+    usageUnavailable: 'Данные об использовании недоступны.',
+    invalidFileName: 'Недопустимое имя',
+    renameConnectionChanged: 'Подключение рабочей области изменилось во время переименования',
+    renameUnsupported: 'Этот шлюз не поддерживает переименование',
+    replayOwnerUnavailable: 'Владелец воспроизведения недоступен; откройте сеанс заново',
+    sessionOwnerAmbiguous:
+      'Этот ID сеанса принадлежит нескольким профилям; выберите профиль-владелец, прежде чем продолжить',
+    gatewayConnectionChangedReopen: 'Подключение к шлюзу Hermes изменилось; откройте сеанс заново',
+    avatarImageTooLarge: 'Изображение слишком большое (максимум 15 МБ).',
+    avatarImageTypeUnsupported: 'Неподдерживаемый тип изображения. Используйте PNG, JPEG, WebP или GIF.',
+    avatarPhotoReadFailed: 'Не удалось прочитать фото.',
+    avatarPhotoDimensionsFailed: 'Не удалось определить размеры фото.',
     audioContextUnavailable: 'AudioContext недоступен для прослушивания слова активации на клиенте',
     connectionBridgeUnavailable: 'Мост соединений Hermes Desktop недоступен',
     builtinProviderId: (id: string, suggestion: string) =>

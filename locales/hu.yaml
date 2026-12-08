@@ -60,7 +60,9 @@ approval:
     no_reviewer:
       bypass: "a jóváhagyások ki vannak kerülve (--yolo, /yolo vagy approvals.mode: off)"
       absent: "nincs jelen ember, aki átnézhetné"
+      preconfirmed: "a Hermes előre jóváhagyta anélkül, hogy egy ember átnézte volna"
     user_deny: "BLOCKED: ez a parancs illeszkedik a felhasználó által megadott '{pattern}' tiltószabályra (approvals.deny a config.yaml-ban). Nem futtatható az ügynökön keresztül — még --yolo, /yolo vagy approvals.mode=off mellett sem. NE próbáld újra és NE fogalmazd át ezt a parancsot; a felhasználó kifejezetten megtiltotta."
+    user_deny_parser_limit: "BLOCKED: ez a parancs túl mélyen beágyazott vagy túl nagy ahhoz, hogy teljes egészében ellenőrizni lehessen az approvals.deny szabályok alapján, ezért nem futtatható az ügynökön keresztül — még --yolo, /yolo vagy approvals.mode=off mellett sem. NE próbáld újra és NE fogalmazd át: futtass kisebb, egyszerűbb parancsokat."
     sudo_stdin: "BLOCKED: {description}. Ne adj át jelszót csővezetéken a 'sudo -S' parancsnak — ez nyers erős támadási vektor. Állítsd be a SUDO_PASSWORD értéket a .env fájlban, ha az ügynöknek jelszó nélküli sudo kell, vagy futtasd a sudo parancsot kézzel a saját termináljaidban."
     smart_denied: "BLOCKED az intelligens jóváhagyás által: {description}. A parancs valóban veszélyesnek minősült. NE próbáld újra.{breaker}"
     breaker: " MEGSZAKÍTÓ: a biztonsági ellenőr {count} egymást követő parancsot tiltott le. HAGYD ABBA a művelet változatainak próbálgatását. Jelentsd a letiltott műveletet a felhasználónak, és kérd meg, hogy futtassa kézzel, vagy használja az /approve parancsot."
@@ -72,12 +74,15 @@ approval:
     fork_denied: "BLOCKED: ehhez a felhasználó jóváhagyása kell ({description}), de egy háttérfeladat nem tudja megkérdezni a felhasználót. NE próbáld újra; keress olyan megoldást, amelyhez nem kell jóváhagyás."
     plugin_deny: "BLOCKED: {subject}, de {clause}. A(z) '{rule_key}' pluginszabály ezt a műveletet emberi döntésre tartja fenn, ezért a tiltás érvényben marad. Ne próbáld újra más úton; kérdezd meg a felhasználót, hogyan folytasd, amikor elérhető."
     flagged_subject: "A parancs veszélyesként lett megjelölve ({description})"
+    remote_write_subject: "A parancs távoli tárolóba ír ({description})"
     approval_required_subject: "jóváhagyás szükséges ({description})"
     tool_subject: "A(z) '{tool}' eszköz jóváhagyást igényel ({description})"
     advice_command: "Keress más megközelítést, amely elkerüli ezt a parancsot."
     advice_action: "Keress más megközelítést, amely elkerüli ezt a műveletet."
+    advice_remote_write: "Ne próbáld újra más úton; hagyd a merge-et vagy a pusht a felhasználóra, és jelezd, hogy rá vár."
     noun_dangerous_commands: "veszélyes parancsok"
     noun_flagged_actions: "megjelölt műveletek"
+    noun_remote_writes: "távoli tárolóba írások"
     reason_timeout: "időtúllépés felhasználói válasz nélkül"
     reason_denied: "a felhasználó elutasította"
     reason_withdrawn: "a jóváhagyást visszavonták, mielőtt a felhasználó válaszolt volna ({cause})"
@@ -88,12 +93,22 @@ approval:
       single_query_clause: "az egyszeri lekérdezés módja (-q) jóváhagyásra képes felhasználó jelenléte nélkül fut"
       single_query_scope: "egyszeri lekérdezés módban"
       single_query_trust: "ez az egyszeri lekérdezéses futás szándékosan megbízhatónak számít"
+      hermes_launched_single_query_clause: "ezt az egylekérdezéses futtatást (-q) egy Hermes-kör indította, nem egy jóváhagyásra képes jelen lévő felhasználó"
+      hermes_launched_single_query_scope: "egyszeri lekérdezés módban"
+      hermes_launched_single_query_trust: "ez az egyszeri lekérdezéses futás szándékosan megbízhatónak számít"
       cron_clause: "a cron feladatok jóváhagyásra képes felhasználó jelenléte nélkül futnak"
       cron_scope: "cron feladatokban"
       cron_trust: "ez a cron profil szándékosan megbízhatónak számít"
       unattended_clause: "ez a munkamenet felügyelet nélküli platformon ({platform}) fut, jóváhagyásra képes felhasználó jelenléte nélkül"
       unattended_scope: "felügyelet nélküli platformokon"
       unattended_trust: "az ezen a felületen futó munkamenetek szándékosan megbízhatónak számítanak"
+      unattended_turn_clause: "ezt a kört {starter} indította, nem egy jóváhagyásra képes jelen lévő felhasználó"
+      unattended_turn_scope: "felügyelet nélküli körökben"
+      unattended_turn_trust: "a Hermes által ezen a profilon indított körök szándékosan megbízhatónak számítanak"
+      starter:
+        kanban_wake: "egy Kanban-értesítés"
+        process_notification: "egy háttérfolyamat-értesítés"
+        delegation_result: "egy háttérdelegálás eredménye"
     command:
       notify_failed: "BLOCKED: a jóváhagyási kérést nem sikerült elküldeni a felhasználónak. NE próbáld újra."
       gateway_refused: "BLOCKED: parancs — {reason}.{reason_addendum} A felhasználó NEM járult hozzá ehhez a művelethez. NE próbáld újra ezt a parancsot, NE fogalmazd át, és NE próbáld ugyanazt az eredményt más paranccsal elérni. Állítsd le a jelenlegi munkafolyamatot, és várd meg a felhasználó válaszát, mielőtt bármilyen további romboló vagy visszafordíthatatlan műveletet végeznél.{timeout_addendum}{breaker}"
@@ -364,7 +379,7 @@ gateway:
     level_disabled: "none (kikapcsolva)"
     scope_session: "munkamenet-felülbírálás"
     scope_global: "globális konfiguráció"
-    status: "🧠 **Gondolkodási beállítások**\n\n**Erőfeszítés:** `{level}`\n**Hatókör:** {scope}\n**Megjelenítés:** {display}\n\n_Használat:_ `/reasoning <none|minimal|low|medium|high|xhigh|max|ultra|reset|show|hide> [--global]`"
+    status: "🧠 **Gondolkodási beállítások**\n\n**Erőfeszítés:** `{level}`\n**Hatókör:** {scope}\n**Megjelenítés:** {display}\n\n_Használat:_ `/reasoning <{levels}|reset|show|hide> [--global]`"
     display_on: "be ✓"
     display_off: "ki"
     display_set_on: "🧠 ✓ Gondolkodás megjelenítése: **BE**\nA modell gondolatai minden válasz előtt megjelennek itt: **{platform}**."
@@ -704,6 +719,8 @@ gateway:
   yolo:
     disabled: "⚠️ YOLO mód **KI** ebben a munkamenetben — a veszélyes parancsok jóváhagyást igényelnek."
     enabled: "⚡ YOLO mód **BE** ebben a munkamenetben — minden parancs automatikusan jóváhagyva. Óvatosan használd."
+    admin_only: "A YOLO módot csak a gateway adminisztrátorai kapcsolhatják be."
+    shared_refused: "A YOLO mód nem kapcsolható be megosztott csevegésben vagy szálban — a többi tag is örökölné. Használj közvetlen üzenetet."
   shared:
     fallback_model_suffix: " — tartalék ehhez: `{primary}`"
     session_db_unavailable: "A munkamenet-adatbázis nem érhető el."
@@ -818,6 +835,7 @@ gateway:
     no_credentials: "⚠️ Nem tudtam kapcsolódni az AI-modellszolgáltatáshoz, ezért ez az üzenet nem lett feldolgozva. Jelentkezz be újra a /login paranccsal, vagy válassz másik modellt a /model paranccsal. Ha továbbra is hibázik, futtasd a `hermes doctor` parancsot a gépen."
     cron_session_read_only: "⚠️ Ez a csevegés egy ütemezett feladathoz tartozik, és csak azt futtatja, ezért az üzeneted nem futott le. Indíts új csevegést az elküldéséhez."
     workspace_unavailable: "⚠️ Ennek a csevegésnek a munkamappája már nem létezik ({path}), ezért az üzeneted nem futott le. Hozd létre újra a mappát, vagy helyezd át a csevegést egy másikba (`/worktree new` a CLI-ben, „Move to project” az asztali alkalmazásban), majd küldd el újra az üzenetet."
+    workspace_recreated: "⚠️ Ennek a csevegésnek a worktree-je eltűnt, ezért a Hermes újat hozott létre itt: {path}. A régi nem commitolt módosításai nincsenek benne."
     launch_credentials_unavailable: "⚠️ Ez a csevegés már nem tudja használni azt az API-kulcsot, amellyel elindult{detail}, ezért semmi sem futhat benne. Egy nyitott csevegés soha nem vált magától másik kulcsra, így a /retry ugyanígy hibázik. A /new paranccsal indíts új csevegést a jelenlegi kulcsoddal."
   skills:
     disabled: "A(z) **{name}** skill telepítve van, de ki van kapcsolva.\nBekapcsolás: `hermes skills config`"
@@ -1740,6 +1758,8 @@ slash:
     description: "A régi munkamenetek automatikus kitakarításának be-/kikapcsolása"
   tools:
     description: "Eszközök kezelése: /tools [list|disable|enable] [name...]"
+  mcp:
+    description: "MCP-szerverek és -eszközök interaktív kezelése"
   toolsets:
     description: "Elérhető eszközkészletek listázása"
   skills:
@@ -2830,10 +2850,10 @@ cli:
       full_state_clamped: "10 sorra vágva"
       effort_line: "Gondolkodási erőfeszítés:  {level}"
       display_line: "Gondolkodás megjelenítése: {display} ({full})"
-      usage: "Használat: /reasoning <none|minimal|low|medium|high|xhigh|max|ultra|show|hide|full|clamp> [--global]"
+      usage: "Használat: /reasoning <{levels}|show|hide|full|clamp> [--global]"
       display_saved: "✓ Gondolkodás megjelenítése: {headline} (mentve)"
       display_off_note: "Megjegyzés: a gondolkodás megjelenítése KI van kapcsolva — a /reasoning show paranccsal láthatod."
-      valid_levels: "Érvényes szintek: none, minimal, low, medium, high, xhigh, max, ultra"
+      valid_levels: "Érvényes szintek: {levels}"
       valid_display: "Megjelenítés: show, hide"
       valid_scope: "Hatókör:      alapból munkamenet-szintű, a --global kapcsolóval tartós"
       effort_set: "✓ Gondolkodási erőfeszítés beállítva: '{effort}' {scope}"
@@ -3504,6 +3524,9 @@ cli:
     open_bot_no_home_channel: "⚠ Ez a bot bárkinek válaszol, és nincs home csatornája. Mielőtt megnyitnád az ügyfelek előtt, olvasd el:"
   fallback_check:
     none_configured: "Nincs beállítva tartalék szolgáltató. Hozzáadás: hermes fallback add"
+    dropped_header_one: "Figyelmen kívül hagyott konfigurációs bejegyzések: {count} ({declared} megadva, {usable} használható):"
+    dropped_header: "Figyelmen kívül hagyott konfigurációs bejegyzések: {count} ({declared} megadva, {usable} használható):"
+    dropped_rule: "Minden bejegyzésnek nem üres 'provider' és 'model' kulcsokat tartalmazó leképezésnek kell lennie; a szöveges bejegyzést ilyen leképezésként kell megírni."
     static_only: "Csak statikus ellenőrzés (nem ment ki következtetési kérés). A --live kapcsolóval bejegyzésenként egy minimális kérés megy ki."
     col_provider_model: "Szolgáltató / modell"
     col_config: "Konfig"
@@ -3881,9 +3904,9 @@ tips:
   t181: "A Camofox (észlelésgátló Firefox) mostantól bővítmény: hermes plugins install camofox."
   t182: "A browser_exec több böngészőlépést futtat egyetlen Python-hívásban — navigálás, kinyerés és kattintás együtt."
   t183: "A browser.dialog_policy határozza meg, hogyan kezelődnek az oldal natív párbeszédablakai: must_respond (az ügynök a browser_dialog eszközzel válaszol), auto_dismiss vagy auto_accept."
-  t184: "A hermes mcp interaktív választót nyit a Nous által jóváhagyott MCP-kből, amelyeket egy billentyűnyomással telepíthetsz."
-  t185: "A hermes mcp catalog kilistázza a repóval szállított, Nous által jóváhagyott MCP-szervereket."
-  t186: "A hermes mcp install <name> telepít egy katalógusbejegyzést, bekéri a hitelesítő adatokat, és kiválaszthatod, mely eszközeit engedélyezed."
+  t184: "A hermes mcp add <name> --url <url> --auth oauth csatlakoztat egy távoli MCP-szervert, és OAuth-tal bejelentkeztet."
+  t185: "A hermes mcp configure <name> egy jelölőlistát nyit, ahol kiválaszthatod, a szerver mely eszközeit látja az ügynök."
+  t186: "A hermes mcp test <name> csatlakozik egy beállított MCP-szerverhez, és kilistázza az eszközeit – gyors ellenőrzés hozzáadás után."
   t187: "Az MCP-szerverek a config.yaml fájlban konfigurálhatók – a stdio és a HTTP transport is támogatott."
   t188: "Szerverenkénti eszközszűrés: a tools.include engedélyezi, a tools.exclude kizárja a megadott eszközöket."
   t189: "Az MCP-szerverek futás közben automatikusan eszközkészleteket generálnak – a hermes tools platformonként kapcsolhatja őket."
@@ -4179,6 +4202,9 @@ tui_gateway:
       provider_policy_blocked:
         title: "A modellszolgáltató elutasította ezt a kérést (fiókszabályzat)"
         hint: "Válts modellt a /model paranccsal."
+      data_policy_denied:
+        title: "Ez a modell tanulhat az adataidból, és ez a csevegés egy csatlakoztatott alkalmazás eredményét tartalmazza"
+        hint: "Válts tanítás nélküli modellre a /model paranccsal, vagy kezdj új csevegést a /new paranccsal."
       guardrail_blocked:
         title: "A modellszolgáltató prompt-injekció elleni védelme letiltotta a kérést (nem a kulcsoddal van baj)"
         hint: "Állítsd a védelmet Redact vagy Flag módra a szolgáltató beállításaiban, vagy válts modellt a /model paranccsal."
@@ -4409,7 +4435,7 @@ tui_gateway:
     server_not_found: "a(z) '{name}' kiszolgáló nem található"
     server_plugin_owned: "a(z) '{name}' kiszolgálót a(z) '{plugin}' bővítmény biztosítja, nem módosítható"
     server_exists: "a(z) '{name}' kiszolgáló már létezik"
-    unknown_catalog_entry: "Ismeretlen MCP-katalógusbejegyzés vagy előbeállítás: {preset}"
+    unknown_catalog_entry: "Ismeretlen MCP-előbeállítás: {preset}; adja meg a config.url vagy a config.command értéket"
     config_shape: "a konfigurációnak meg kell adnia egy 'url'-t (http) vagy 'command'-ot (stdio), vagy egy érvényes 'preset'-et"
     server_rejected: "a(z) '{name}' kiszolgáló elutasítva: gyanús parancs-/argumentumkonfiguráció"
     malformed_config: "hibás kiszolgálókonfiguráció"
@@ -4752,6 +4778,7 @@ core:
     gave_up: "⏳ Az automatikus helyreállítás {total} ciklus után feladta — a szolgáltató továbbra sem érhető el."
   reasoning_recovery:
     effort_rejected: "⚠️  A(z) {model} elutasítja a(z) {effort} gondolkodási erőfeszítést — az útvonal változásáig az útvonal alapértéke érvényes, újrapróbálás..."
+    effort_clamped: "⚠️  A(z) {model} elutasítja a(z) {effort} gondolkodási erőfeszítést — a(z) {clamped} érték használatával (elfogadott: {levels}), újrapróbálás..."
     floor_required: "⚠️  A(z) {model} nem tudja kikapcsolni a gondolkodást — az útvonal változásáig effort={effort} érvényes, újrapróbálás..."
     disable_rejected: "⚠️  A(z) {model} elutasítja a gondolkodás kikapcsolását — az útvonal változásáig az útvonal alapértéke érvényes, újrapróbálás..."
     replay_stripped: "⚠️  A szolgáltató elutasította a titkosított gondolkodás visszajátszását — {items} elavult elem eltávolítva {messages} üzenetből, újrapróbálás..."
@@ -4787,6 +4814,9 @@ vault:
   browser_profile_source: "Böngészőprofil — {browser}"
 
 shared:
+  # A named profile with no model.provider (hermes_cli/auth.py no_provider_message): selection is
+  # per profile by design, logins are shared; the line names the profile and its config.yaml.
+  no_provider_for_profile: "A(z) '{profile}' profilhoz nincs modellszolgáltató beállítva. A szolgáltatót profilonként kell kiválasztani: futtasd a `hermes -p {profile} model` parancsot, vagy állítsd be a model.provider értékét itt: {config_path}."
   # /undo's line naming the files the undone turns changed (agent/checkpoints/undo_hint.py).
   undo_rollback:
     list: "↶ A visszavont körökben módosított fájlok: {files}. Futtasd a /rollback parancsot az ellenőrzőpontok listázásához és egy visszaállításához."

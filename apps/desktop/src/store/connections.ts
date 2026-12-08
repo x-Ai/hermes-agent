@@ -15,6 +15,11 @@ import {
 } from '@/lib/with-timeout'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { $defaultProfileRoute, refreshDefaultProfile } from '@/store/default-profile'
+import {
+  type ConnectionSwitchStage,
+  noteConnectionSwitch,
+  noteConnectionSwitchFailure
+} from '@/store/desktop-connection-metrics'
 import { $fleetRoster, refreshFleetRoster } from '@/store/fleet-roster'
 import { supersedeGatewaySwitch } from '@/store/gateway-switch'
 import {
@@ -167,7 +172,12 @@ export function _resetConnectionsForTests(): void {
 // exactly, never a bare profile string. An older explicit agent route must not
 // override the selected source. The silent boot restore is not a user choice,
 // so it keeps a route the user pinned (gateway-group +) while it was in flight.
-function rehomeNewChatDraft(profile: string, keepExplicitRoute = false, connectionId?: string): void {
+function rehomeNewChatDraft(
+  profile: string,
+  keepExplicitRoute = false,
+  connectionId?: string,
+  preserveRoute = false
+): void {
   $newChatProfile.set(profile)
 
   if (!keepExplicitRoute) {
@@ -175,7 +185,7 @@ function rehomeNewChatDraft(profile: string, keepExplicitRoute = false, connecti
   }
 
   captureNewChatSource(connectionId)
-  requestFreshSession()
+  requestFreshSession({ preserveRoute })
 }
 
 // Returns what puts the current draft back (an explicit agent route and a
@@ -208,6 +218,7 @@ interface DraftRehome {
   restore: () => void
   revision: number
   undoneAs: null | number
+  preserveRoute: boolean
 }
 
 // The re-home of the latest pick that reached its turn and whose pick has not
@@ -255,7 +266,7 @@ function undoDraftRehome(rehome: DraftRehome): void {
   }
 
   rehome.restore()
-  requestFreshSession()
+  requestFreshSession({ preserveRoute: rehome.preserveRoute })
   rehome.undoneAs = currentNewChatIntent()
 }
 
@@ -347,6 +358,14 @@ function waitForInitialConnection(): Promise<void> {
   })
 }
 
+function noteRestoreUnreachable(connectionId: string): void {
+  const kind = $connectionsRegistry.get()?.connections.find(entry => entry.id === connectionId)?.kind
+
+  if (kind) {
+    noteConnectionSwitch(kind, true, 'failed_dial')
+  }
+}
+
 /** The silent launch restore lands only while its target can still be reached.
  *  The window shows the source main opened first while the restore dials, and a
  *  down target's dial waits out its readiness budget: once the roster reports
@@ -369,6 +388,8 @@ async function restoreConnection(connectionId: string, options: SelectConnection
 
   const off = $fleetRoster.subscribe(roster => {
     if (ownsPick() && launchTargetUnreachable(roster, connectionId)) {
+      // The restore's own catch never runs for this pick (abandoning supersedes it): count it here.
+      noteRestoreUnreachable(connectionId)
       abandonPick()
     }
   })
@@ -590,6 +611,8 @@ export interface SelectConnectionOptions {
   /** Land on this profile of the target source instead of the one last used
    *  there. The fleet profile rail passes the exact square the user clicked. */
   profile?: null | string
+  /** Reset the chat behind a settings page without navigating away from it. */
+  preserveRoute?: boolean
   /** This call restores the source the window launched on; it is not a switch
    *  the user asked for, so the persisted "All profiles" browse mode must be
    *  left alone. The boot path passes it explicitly: the old inference
@@ -641,13 +664,31 @@ function isBootRestore(options: SelectConnectionOptions): boolean {
  *  only reaches this with `switching` true because "All profiles" is on. A user
  *  pick collapses the browse view; a boot restore leaves it alone, since
  *  collapsing it here dropped the user back to a single profile at every launch. */
-async function settleLivePair(connectionId: string, targetProfile: string, restoreOnBoot: boolean): Promise<void> {
+async function settleLivePair(
+  connectionId: string,
+  targetProfile: string,
+  restoreOnBoot: boolean,
+  preserveRoute = false
+): Promise<void> {
   if (!restoreOnBoot) {
     $showAllProfiles.set(false)
   }
 
-  rehomeNewChatDraft(targetProfile)
+  rehomeNewChatDraft(targetProfile, false, undefined, preserveRoute)
   await rememberConnection(connectionId)
+}
+
+// A kept socket can outlive cookie/native OAuth REST auth. Prove the cheapest
+// protected read before the draft is replaced; the exact failure reaches the
+// caller (network failures are not sign-in errors).
+async function proveRestSignIn(
+  target: { authMode?: string; id: string; kind: string },
+  profile: string,
+  timeoutMessage: string
+): Promise<void> {
+  if (target.authMode === 'oauth' && (target.kind === 'remote' || target.kind === 'cloud')) {
+    await withTimeout(getProfiles({ connectionId: target.id, profile }), SOURCE_SWITCH_DIAL_TIMEOUT_MS, timeoutMessage)
+  }
 }
 
 export async function selectConnection(connectionId: string, options: SelectConnectionOptions = {}): Promise<void> {
@@ -710,7 +751,7 @@ export async function selectConnection(connectionId: string, options: SelectConn
   }
 
   if (pendingTarget === null && currentConnectionId === connectionId && currentProfile === targetProfile) {
-    await settleLivePair(connectionId, targetProfile, restoreOnBoot)
+    await settleLivePair(connectionId, targetProfile, restoreOnBoot, options.preserveRoute)
 
     return
   }
@@ -768,14 +809,15 @@ export async function selectConnection(connectionId: string, options: SelectConn
       setActiveSessionId(null)
       setSelectedStoredSessionId(null)
       const restore = draftBeforePick(ahead)
-      rehomeNewChatDraft(targetProfile, restoreOnBoot, connectionId)
+      rehomeNewChatDraft(targetProfile, restoreOnBoot, connectionId, options.preserveRoute)
 
       const rehome: DraftRehome = {
         intent: currentNewChatIntent(),
         landed: targetIsActive,
         restore,
         revision,
-        undoneAs: null
+        undoneAs: null,
+        preserveRoute: options.preserveRoute ?? false
       }
 
       tentativeRehome = rehome
@@ -784,6 +826,9 @@ export async function selectConnection(connectionId: string, options: SelectConn
 
     return true
   }
+
+  // Which stage a failure belongs to, for the connect-outcome count (no label or error text leaves).
+  let failedStage: ConnectionSwitchStage = 'failed_dial'
 
   try {
     // The timeout and not-active errors are the switch toast's detail, so they
@@ -799,23 +844,14 @@ export async function selectConnection(connectionId: string, options: SelectConn
       return
     }
 
-    // A kept socket can outlive cookie/native OAuth REST auth. Prove the
-    // cheapest protected read before the draft is replaced; the exact failure
-    // reaches the caller (network failures are not sign-in errors).
-    if (
-      targetConnection.authMode === 'oauth' &&
-      (targetConnection.kind === 'remote' || targetConnection.kind === 'cloud')
-    ) {
-      await withTimeout(
-        getProfiles({ connectionId, profile: targetProfile }),
-        SOURCE_SWITCH_DIAL_TIMEOUT_MS,
-        timeoutMessage
-      )
+    failedStage = 'failed_sign_in'
+    await proveRestSignIn(targetConnection, targetProfile, timeoutMessage)
 
-      if (revision !== switchRevision) {
-        return
-      }
+    if (revision !== switchRevision) {
+      return
     }
+
+    failedStage = 'failed_activate'
 
     try {
       await withTimeout(
@@ -839,6 +875,7 @@ export async function selectConnection(connectionId: string, options: SelectConn
       return
     }
 
+    noteConnectionSwitch(targetConnection.kind, restoreOnBoot, 'ok')
     await rememberConnection(connectionId)
 
     if (revision === switchRevision) {
@@ -856,6 +893,7 @@ export async function selectConnection(connectionId: string, options: SelectConn
       return
     }
 
+    noteConnectionSwitchFailure(targetConnection.kind, restoreOnBoot, failedStage, error, activation.signal.aborted)
     throw error
   } finally {
     releaseTentativeRehome(revision)

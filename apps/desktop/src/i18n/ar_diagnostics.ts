@@ -76,7 +76,7 @@ export const arDiagnostics = {
       runtimeNotReadyMessage:
         'تعذّر على Hermes Desktop التحقق من الواجهة الخلفية العاملة عند بدء التشغيل. قد تكون بعض الميزات غير متاحة حتى يمكن الوصول إلى البوابة.',
       runtimeNotReadyTitle: 'بيئة التشغيل غير جاهزة',
-      toolGatewayEnabledMessage: labels => {
+      toolGatewayEnabledMessage: (...labels) => {
         const list = labels.length === 1 ? labels[0] : `${labels.slice(0, -1).join('، ')} و${labels.at(-1)}`
 
         return `${list}: تعمل الآن عبر اشتراكك في Nous — لا حاجة إلى مفاتيح API منفصلة.`
@@ -102,6 +102,11 @@ export const arDiagnostics = {
       disable: 'تعطيل',
       disabledMessage: name => `تم تعطيل ${name} MCP. يمكنك إعادة تفعيله في أي وقت من المهارات ← MCP.`,
       disableFailed: name => `تعذّر تعطيل ${name} MCP.`
+    },
+    configIssues: {
+      title: 'مشكلات في config.yaml',
+      message: (count: number) =>
+        `عثر Hermes على ${count} من المشكلات في config.yaml. قد يتم تجاهل هذه الإعدادات حتى يتم إصلاحها.`
     },
     errors: {
       agentInitUnknownProvider: provider =>
@@ -144,6 +149,8 @@ export const arDiagnostics = {
       methodNotAllowed:
         'الخدمة الخلفية لـ Hermes غير متوافقة مع التطبيق، على الأرجح بعد تحديث. أعد تشغيلها لإصلاح ذلك.',
       microphonePermission: 'تم رفض إذن الميكروفون.',
+      errorPage: (status: null | number) =>
+        status === null ? 'أعاد الخادم خطأً. حاول مرة أخرى.' : `أعاد الخادم خطأً (${status}). حاول مرة أخرى.`,
       openaiRejectedApiKey: 'لم يقبل OpenAI مفتاح API الخاص بك. حدّثه من الإعدادات ← المفاتيح ثم حاول مرة أخرى.',
       openaiRejectedApiKeyWithStatus: status => `رفض OpenAI مفتاح API (${status} invalid_api_key).`,
       openaiTtsNeedsKey: 'يتطلب الصوت مفتاح OpenAI. أضفه من الإعدادات ← المفاتيح.',

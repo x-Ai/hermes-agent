@@ -1,7 +1,9 @@
+// @vitest-environment jsdom
 import type { AppendMessage } from '@assistant-ui/react'
 import { JsonRpcGatewayError } from '@hermes/shared'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { resolveTranslations, setRuntimeI18nLocale } from '@/i18n'
 import type { ChatMessage } from '@/lib/chat-messages'
 import { errorCardActions } from '@/lib/error-surface'
 
@@ -11,10 +13,13 @@ import {
   base64FromDataUrl,
   clearSessionRecentlyInterrupted,
   clearSubmitInFlight,
+  failedTurnRetryAllowed,
   friendlyRemoteAttachError,
   type GatewayRequest,
   imageFilenameFromPath,
   inlineErrorMessage,
+  isAdmittedFailedTurn,
+  isFailedUserTurn,
   isSessionBusyError,
   isSessionIdCandidate,
   isSessionNotFoundError,
@@ -130,6 +135,24 @@ describe('inlineErrorMessage', () => {
 
   it('falls back for non-error, non-string input', () => {
     expect(inlineErrorMessage(undefined, 'fallback')).toBe('fallback')
+  })
+
+  // The gateway client keeps main's English for its retry matchers; a refused send's card reads the UI language.
+  it('names a gateway transport loss in the UI language', () => {
+    setRuntimeI18nLocale('zh')
+
+    try {
+      for (const message of [
+        'Hermes gateway connection closed (code 4514: gateway_lost)',
+        'Hermes gateway is not connected'
+      ]) {
+        expect(inlineErrorMessage(new Error(message), 'fallback')).toBe(
+          resolveTranslations('zh').prompts.gatewayDisconnected
+        )
+      }
+    } finally {
+      setRuntimeI18nLocale('en')
+    }
   })
 })
 
@@ -529,5 +552,48 @@ describe('renderRpcResult', () => {
       expect(renderRpcResult('plain string', 'x')).toBe('')
       expect(renderRpcResult(42, 'x')).toBe('')
     })
+  })
+})
+
+describe('failed-turn notices in the ordinal space', () => {
+  const notice: ChatMessage = {
+    id: 'notice-1',
+    role: 'system',
+    parts: [{ type: 'text', text: 'Your request was not processed. Send it again.' }],
+    failedTurnRetry: { prompt: 'do the thing' }
+  }
+
+  const prompt = (extra: Partial<ChatMessage> = {}): ChatMessage => ({
+    id: 'user-1',
+    role: 'user',
+    parts: [{ type: 'text', text: 'do the thing' }],
+    ...extra
+  })
+
+  it('counts a persisted prompt closed only by its notice as an admitted failure', () => {
+    const messages = [prompt({ rowId: 42 }), notice]
+
+    expect(isAdmittedFailedTurn(messages, 0)).toBe(true)
+    expect(isFailedUserTurn(messages, 0)).toBe(false)
+  })
+
+  it('keeps an unpersisted prompt closed by a notice in the failed-submit space', () => {
+    const messages = [prompt(), notice]
+
+    expect(isAdmittedFailedTurn(messages, 0)).toBe(false)
+    expect(isFailedUserTurn(messages, 0)).toBe(true)
+  })
+})
+
+describe('failedTurnRetryAllowed', () => {
+  const eligible = { hasPayload: true, newerUserTurn: false, readOnly: false, running: false, retrying: false }
+
+  it('offers the retry only when the turn is latest, writable and idle', () => {
+    expect(failedTurnRetryAllowed(eligible)).toBe(true)
+    expect(failedTurnRetryAllowed({ ...eligible, readOnly: true })).toBe(false)
+    expect(failedTurnRetryAllowed({ ...eligible, newerUserTurn: true })).toBe(false)
+    expect(failedTurnRetryAllowed({ ...eligible, running: true })).toBe(false)
+    expect(failedTurnRetryAllowed({ ...eligible, retrying: true })).toBe(false)
+    expect(failedTurnRetryAllowed({ ...eligible, hasPayload: false })).toBe(false)
   })
 })

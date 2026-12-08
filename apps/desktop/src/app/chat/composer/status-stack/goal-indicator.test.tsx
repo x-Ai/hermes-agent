@@ -27,7 +27,7 @@ const goal = (status: SessionGoal['status'], title = 'ship the feature', detail?
 
 function renderStack(sessionId: null | string = SID, locale: 'en' | 'zh' = 'en') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={['/settings']}>
       <I18nProvider configClient={null} initialLocale={locale}>
         <ComposerStatusStack queue={null} sessionId={sessionId} />
       </I18nProvider>

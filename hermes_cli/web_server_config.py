@@ -761,6 +761,7 @@ def _apply_main_assignment_sync(cfg: dict, provider: str, model: str, base_url: 
     from hermes_cli.model_assignment import (
         BARE_CUSTOM_SELECTORS, apply_main_model_assignment, entry_points_elsewhere, is_explicit_custom_endpoint,
     )
+    from hermes_cli.model_switch_providers import alias_credential_on_disk
     # Recorded from the SUBMITTED args, before preparation fills a URL from a named entry.
     explicit_endpoint = is_explicit_custom_endpoint(provider, base_url)
     base_url, result = prepared or _prepare_main_assignment(cfg, provider, model, base_url, api_key)
@@ -797,10 +798,14 @@ def _apply_main_assignment_sync(cfg: dict, provider: str, model: str, base_url: 
         except ValueError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
     model_cfg = apply_main_model_assignment(cfg.get("model", {}), result, stored_key)
+    # A picked alias's own key pointer (applied by the canonical shape) outranks any entry's: another
+    # ``providers:`` block at the alias URL hydrating here would relaunch the pick on that account.
+    alias_credential = alias_credential_on_disk(None, result)
+    alias_owned = bool(alias_credential) and all(model_cfg.get(k) == v for k, v in alias_credential.items())
     if rotated_key_env:
         model_cfg["key_env"] = rotated_key_env
         model_cfg.pop("api_key", None)
-    elif not foreign_entry:
+    elif not alias_owned and not foreign_entry:
         _resolve_assignment_credentials(model_cfg, provider, provider_entry)
     cfg["model"] = model_cfg
     if shared_envs and stored_key != api_key:

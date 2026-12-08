@@ -1,6 +1,17 @@
 import { AR_PLURAL } from './ar_plural'
 import type { TranslationOverrides } from './define-locale'
 
+const arSubagents = (count: number) =>
+  AR_PLURAL(count, {
+    one: 'وكيل فرعي واحد',
+    two: 'وكيلان فرعيان',
+    few: `${count} وكلاء فرعيين`,
+    many: `${count} وكيلًا فرعيًا`
+  })
+
+const arTasks = (count: number) =>
+  AR_PLURAL(count, { one: 'مهمة واحدة', two: 'مهمتان', few: `${count} مهام`, many: `${count} مهمة` })
+
 export const arChrome = {
   externalOpenFailed: {
     title: 'تعذّر فتح هذا الرابط',
@@ -90,6 +101,8 @@ export const arChrome = {
       'nav.artifacts': 'فتح العناصر',
       'nav.cron': 'فتح المهام المجدولة',
       'nav.agents': 'فتح الوكلاء',
+      'nav.back': 'رجوع',
+      'nav.forward': 'تقدّم',
       'session.new': 'جلسة جديدة',
       'session.newTab': 'علامة تبويب جلسة جديدة',
       'session.newWindow': 'جلسة جديدة في نافذة',
@@ -163,6 +176,7 @@ export const arChrome = {
       'profile.prev': 'الملف الشخصي السابق',
       'profile.toggleAll': 'تبديل عرض كل الملفات الشخصية',
       'profile.create': 'إنشاء ملف شخصي',
+      'agents.new': 'ملف شخصي جديد (صفحة الملفات الشخصية)',
       'composer.send': 'إرسال الرسالة',
       'composer.newline': 'إدراج سطر جديد',
       'composer.steer': 'توجيه الدور الجاري',
@@ -377,6 +391,7 @@ export const arChrome = {
     showMoreIn: (count, label) => `إظهار ${count} أخرى في ${label}`,
     loading: 'جار التحميل...',
     loadMore: 'تحميل المزيد',
+    loadOlder: 'تحميل الأقدم',
     loadCount: step => `تحميل ${step} أخرى`,
     messageCount: count =>
       AR_PLURAL(count, { one: 'رسالة واحدة', two: 'رسالتان', few: `${count} رسائل`, many: `${count} رسالة` }),
@@ -396,6 +411,7 @@ export const arChrome = {
       copyId: 'نسخ المعرف',
       export: 'تصدير',
       branchFrom: 'فرع',
+      branchTag: branch => `الفرع ${branch}`,
       rename: 'إعادة تسمية…',
       archive: 'أرشفة',
       unarchive: 'إلغاء الأرشفة',
@@ -404,6 +420,8 @@ export const arChrome = {
       hideTabBar: 'إخفاء شريط التبويبات',
       openInNewTab: 'فتح في تبويب جديد',
       openInSplit: 'فتح في تقسيم',
+      alreadyOpen: 'مفتوح بالفعل',
+      openInNewTabAlreadyOpen: 'فتح في تبويب جديد، غير متاح، مفتوح بالفعل',
       splitDirections: {
         right: 'يمين',
         bottom: 'أسفل',
@@ -418,6 +436,26 @@ export const arChrome = {
       finishedUnread: 'اكتملت وفيها جديد',
       backgroundRunning: 'تعمل في الخلفية',
       draftSession: 'مسودة — لم تُرسل بعد',
+      statusWorking: 'قيد العمل',
+      statusNeedsYou: 'بانتظارك',
+      statusNeedsInput: 'يتطلب إدخالاً',
+      statusDelegatingSimple: count => `${count} قيد التشغيل`,
+      statusDelegatingAdvanced: count => arSubagents(count),
+      statusBackgroundSimple: 'قيد التشغيل',
+      statusBackgroundAdvanced: 'مهمة خلفية',
+      popoverWorkingSimple: count => `جارٍ كتابة الرد · ${arTasks(count)} قيد التشغيل`,
+      popoverWorkingAdvanced: count => `جارٍ كتابة الرد · ${arSubagents(count)} قيد التشغيل`,
+      popoverDelegatingSimple: count => `قيد الإنهاء · متبقي ${count}`,
+      popoverDelegatingAdvanced: count => `${arSubagents(count)} قيد التشغيل`,
+      taskStatusRunning: 'قيد التشغيل',
+      taskStatusDone: 'تم',
+      srDelegatingSimple: count => `الرد جاهز، ولا تزال ${arTasks(count)} قيد التشغيل`,
+      srDelegatingAdvanced: count => `الرد جاهز، ولا يزال ${arSubagents(count)} قيد التشغيل`,
+      srAllTasksDoneSimple: 'اكتملت جميع المهام',
+      srAllTasksDoneAdvanced: 'اكتمل جميع الوكلاء الفرعيين',
+      rollupNeedsYou: count => `${count} بانتظارك`,
+      rollupWorking: count => `${count} قيد العمل`,
+      rollupRunning: count => `${count} قيد التشغيل`,
       handoffOrigin: platform => `قادمة من ${platform}`,
       ownedByProfile: profile => `مملوكة للملف الشخصي ${profile}`,
       renamed: 'تمت إعادة التسمية',
@@ -559,9 +597,12 @@ export const arChrome = {
       fastFailed: 'فشل تحديث الوضع السريع',
       sendsOnRoute: (level: string) => `يُرسل ${level} على هذا المسار`,
       daybreak: 'Daybreak',
-      daybreakFailed: 'فشل تحديث Daybreak'
+      daybreakFailed: 'فشل تحديث Daybreak',
+      extendedContext: (size: string) => `سياق ${size}`
     },
     gatewayMenu: {
+      connectionLabel: 'الاتصال',
+      inferenceLabel: 'الاستدلال',
       gateway: 'البوابة',
       connected: 'متصل',
       connecting: 'جار الاتصال',
@@ -577,7 +618,22 @@ export const arChrome = {
       viewAllLogs: 'عرض كل السجلات ←',
       messagingPlatforms: 'منصات المراسلة',
       closed: 'مغلق',
-      error: 'خطأ'
+      error: 'خطأ',
+      machineStatus: (machine, status) => `حالة ${machine}: ${status}`,
+      address: 'العنوان',
+      deviceActions: device => `تفاصيل الجهاز وإجراءاته: ${device}`,
+      expandAgentsFor: device => `توسيع وكلاء ${device}`,
+      collapseAgentsFor: device => `طي وكلاء ${device}`,
+      openInSettings: 'فتح في الإعدادات',
+      ordering: 'الترتيب',
+      troubleshootConnection: 'استكشاف مشكلات الاتصال وإصلاحها',
+      viewActivity: 'عرض النشاط',
+      reconnectDevice: 'إعادة الاتصال بهذا الجهاز',
+      checkAgain: 'تحقّق مجددًا',
+      switchToMachine: 'التبديل إلى هذه البوابة',
+      machineSettings: 'البوابات',
+      restartTitle: 'إعادة تشغيل البوابة؟',
+      restartBody: 'ستتوقف الردود الجارية على هذه البوابة. ستعود خلال ثوانٍ وتعيد الاتصال تلقائيًا.'
     },
     approvalMode: {
       title: 'وضع الموافقة',
@@ -796,6 +852,7 @@ export const arChrome = {
     hideStripTab: title => `إخفاء ${title}`,
     zoneMenuLabel: title => `خيارات المنطقة لـ ${title}`,
     lastTabKeptTitle: 'يبقى آخر تبويب',
+    resizePanes: 'تغيير حجم الأجزاء',
     lastTabKeptBody:
       'تحتاج هذه المنطقة إلى تبويب مرئي واحد على الأقل. أظهر تبويبا آخر أولا، أو اطو الشريط الجانبي بأكمله.',
     toggleStripTab: title => `تبديل تبويب ${title}`,

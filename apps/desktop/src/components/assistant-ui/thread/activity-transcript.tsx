@@ -1,6 +1,6 @@
 /**
- * One turn's activity drawn the way the chat draws its own replies: thinking disclosures, tool runs
- * under their group summary, command cards with the exit badge, read and search rows, durations,
+ * One turn's activity drawn the way the chat draws its own replies: thinking disclosures, one row per
+ * tool call, command cards with the exit badge, read and search rows, durations,
  * running and failed states. It is for a session no chat surface shows, such as a Bot Mode room
  * member's hidden session. The parts come from `applyActivityFrame` (live frames) or
  * `activityPartsFromRows` (stored rows) and go through the chat's own runtime conversion and
@@ -103,6 +103,7 @@ function detachedSessionView(sessionId: null | string): SessionView {
     $reasoningEfforts: atom<null | string[]>(null),
     $runtimeId: atom(sessionId),
     $storedId: atom<null | string>(null),
+    $transcriptStoredId: atom<null | string>(null),
     $turnStartedAt: atom<null | number>(null)
   }
 }

@@ -70,12 +70,16 @@ export const arBilling: TranslationOverride<Translations['settings']['billing']>
     invoices: 'الفواتير',
     plan: 'الخطة',
     paymentAndCredits: 'الدفع والرصيد',
-    usage: 'الاستخدام'
+    usage: 'حدود الخطة'
+  },
+  usage: {
+    title: 'حدود الخطة'
   },
   buyCredits: {
     customAmount: 'مبلغ رصيد مخصص',
     title: 'شراء رصيد الآن',
     buyButton: 'شراء',
+    portalAction: 'شراء رصيد',
     processing: 'جارٍ المعالجة… يجري التحقق من التسوية',
     added: amount => `تمت إضافة ${amount}. جارٍ تحديث الرصيد.`,
     retry: 'إعادة المحاولة',
@@ -146,6 +150,8 @@ export const arBilling: TranslationOverride<Translations['settings']['billing']>
       description: 'أدِر البطاقة المستخدمة للتعبئة وتجديد الاشتراك.',
       addAction: 'إضافة وسيلة دفع',
       updateAction: 'تحديث',
+      manageAction: 'إدارة',
+      managePaymentMethodAction: 'إدارة وسيلة الدفع',
       provenance: {
         autoRefill: 'بطاقة التعبئة التلقائية',
         customerDefault: 'البطاقة الافتراضية للحساب',

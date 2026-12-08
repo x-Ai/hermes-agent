@@ -26,6 +26,14 @@ export const ruBoot = {
       waitingForUpdate: 'Ожидание завершения текущего обновления…',
       waitingSetupChoice: 'Ожидание вашего выбора при первом запуске'
     },
+    // Тексты запуска Webapp: вкладка браузера не называет десктопное приложение (lib/boot-copy).
+    webapp: {
+      ready: 'Hermes готов',
+      steps: {
+        startingConnection: 'Запуск подключения',
+        startingHermes: 'Запускаем Hermes…'
+      }
+    },
     errors: {
       backgroundExited:
         'Служба, в которой работают ваши чаты, неожиданно остановилась. Перезапустите её, чтобы продолжить. Чаты и настройки в сохранности.',
@@ -81,6 +89,7 @@ export const ruBoot = {
       signedInMessage: 'Переподключение к удалённому шлюзу…',
       signInIncompleteTitle: 'Вход не завершён',
       signInIncompleteMessage: 'Окно входа закрылось до завершения аутентификации.',
+      browserSignInIncompleteMessage: 'Вход в браузере не был завершён.',
       signInFailed: 'Не удалось войти',
       signInToRemoteGateway: 'Войти в удалённый шлюз',
       signInWithProvider: provider => `Войти через ${provider}`,

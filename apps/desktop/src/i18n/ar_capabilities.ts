@@ -93,12 +93,31 @@ export const arCapabilities = {
     skillArchivedTitle: 'تمت أرشفة المهارة',
     skillArchivedMessage: 'يمكن استعادتها باستخدام hermes curator restore.',
     tabPlugins: 'الإضافات',
+    inventoryScopeHint:
+      'تخص عمليات التثبيت الوكيل والجهاز المحددين. تُدار خيارات تفعيل الأدوات والتجاوز الخاصة بكل وكيل في إعداداته. تُشارك حسابات الموصلات المستضافة بين الوكلاء الذين يستخدمون حساب Nous نفسه.',
+    agentScopeHint: 'تنطبق التغييرات على هذا الوكيل فقط. تحتفظ المحادثات الحالية بأدواتها الحالية.',
+    toolSecretsHint:
+      'مفاتيح API ونقاط الاتصال والمزودون الذين يستخدمهم هذا الوكيل. قد تُشارك بيانات تسجيل الدخول إلى المزودين بين الوكلاء؛ وتُشارك حسابات الموصلات المستضافة بين الوكلاء الذين يستخدمون حساب Nous نفسه.',
+    openAgentSettings: 'إعدادات الملف الشخصي',
+    openToolLibrary: 'تصفح مكتبة الأدوات',
+    remotePluginHint: 'افتح هذا الملف الشخصي على بوابته لإدارة إضافاته. يستخدم تثبيت الإضافات البوابة المتصلة.',
+    showAllToolsets: (count: number) => `عرض الكل (${count})`,
     plugins: {
       ...arPluginUpdateAll,
       agentTitle: 'إضافات الوكيل',
       agentBlurb:
         'وسّع قدرات الوكيل في الملف الشخصي المحدد — أدوات وخطافات ومزوّدون. تسري التغييرات بعد إعادة تشغيل البوابة.',
       pageBlurb: 'يمكن للإضافة أن توسّع هذا التطبيق أو الوكيل أو كليهما — ولكل جزء مفتاح تشغيل خاص به.',
+      restartRequired: 'يتطلب إعادة التشغيل',
+      restartRequiredTip: 'أعد تشغيل Hermes حتى يبدأ مفعول هذه الإضافة.',
+      restartRequiredToast: (name: string) => `تم تفعيل ${name}. أعد تشغيل Hermes حتى يبدأ مفعولها.`,
+      restartRequiredBanner: (count: number, names: string) =>
+        AR_PLURAL(count, {
+          one: `تحتاج الإضافة ${names} إلى إعادة تشغيل Hermes حتى يبدأ مفعولها.`,
+          two: `تحتاج إضافتان إلى إعادة تشغيل Hermes حتى يبدأ مفعولهما: ${names}.`,
+          few: `تحتاج ${count} إضافات إلى إعادة تشغيل Hermes حتى يبدأ مفعولها: ${names}.`,
+          many: `تحتاج ${count} إضافة إلى إعادة تشغيل Hermes حتى يبدأ مفعولها: ${names}.`
+        }),
       halfDesktop: 'تطبيق سطح المكتب',
       halfDesktopHint: 'هذا التطبيق، وهو نفسه في كل الملفات الشخصية',
       halfAgent: 'الوكيل',
@@ -124,8 +143,7 @@ export const arCapabilities = {
       toolsetOff: (name: string, profile: string) => `تم تعطيل أدوات الوكيل الخاصة بـ ${name} في ${profile}`,
       toolsetToggleFailed: (name: string) =>
         `تعذّر تبديل حالة أدوات الوكيل الخاصة بـ ${name}؛ وبقيت لوحة تطبيق سطح المكتب دون تغيير`,
-      legacyBackend:
-        'هذه الواجهة الخلفية أقدم من دعم تبديل الإضافات بمعرّفاتها — حدّث Hermes لإدارة هذه الإضافة من هنا.',
+      legacyBackend: 'هذه الواجهة الخلفية أقدم من دعم تبديل الإضافات بمعرّفاتها — حدّث Hermes لإدارة هذه الإضافة من هنا.',
       portableBadge: 'محمولة',
       serverStates: {
         connected: 'متصل',
@@ -149,8 +167,7 @@ export const arCapabilities = {
       },
       alreadyInstalled: (name: string) => `${name} مثبّت بالفعل في هذا الملف الشخصي.`,
       catalogProvenance: (sha: string) => `ثُبّتت من كتالوج Hermes${sha ? ` عند الإيداع ${sha}` : ''}.`,
-      pinnedProvenance: (sha: string) =>
-        `مقيّدة بالإيداع ${sha}. تُرفض التحديثات إلى أن يُعاد تثبيتها مقيّدةً بإيداع جديد.`,
+      pinnedProvenance: (sha: string) => `مقيّدة بالإيداع ${sha}. تُرفض التحديثات إلى أن يُعاد تثبيتها مقيّدةً بإيداع جديد.`,
       pinnedBadge: (sha: string) => `مقيّدة @ ${sha}`,
       updateToPin: (sha: string) => `تحديث إلى ${sha}`,
       updateFailed: (name: string) => `تعذّر تحديث ${name}`,

@@ -15,10 +15,12 @@ import time
 import uuid
 from agent.i18n import t
 from approval import context as _ctx
+from approval.detection import parser_budget as _parser_budget
 from approval.detection.ansi_c import expand_ansi_c_quotes
 from utils import unlink_files_older_than
+from approval.detection.deny_projection import _deny_projection_variants
 from approval.detection.patterns import (
-    _FALLBACK_MATCH_SUFFIX, _MALFORMED_EXEC_DESCRIPTION, _PARSER_LIMIT_DESCRIPTION, _deny_command_variants)
+    _FALLBACK_MATCH_SUFFIX, _MALFORMED_EXEC_DESCRIPTION, _PARSER_LIMIT_DESCRIPTION, _command_detection_variants)
 
 logger = logging.getLogger("approval.gate")
 
@@ -37,16 +39,31 @@ def _match_user_deny_rule(command: str) -> str | None:
     globs = [p.strip() for p in deny_patterns if isinstance(p, str) and p.strip()]
     if not globs:
         return None
-    for command_variant in _deny_command_variants(command):
-        candidate = command_variant.lower().strip()
-        for pattern in globs:
-            if fnmatch.fnmatchcase(candidate, pattern.lower()):
-                return pattern
-    return None
+    # Two reads of the command: the floors' detection variants (the walk the hardline scan runs under an
+    # equal budget) and the deny projections. Each gets its own budget: sharing one left the projections
+    # only what the first read had not spent, refusing benign commands the hardline scan reads in full.
+    # Code a read did not inspect (eval nested past the limit, a spent budget) refuses, not "no rule matched".
+    capped: list[str] = []
+    walks = (lambda: _command_detection_variants(command, floors=True, capped=capped),
+             lambda: _deny_projection_variants(command, capped))
+    try:
+        for walk in walks:
+            with _parser_budget.parser_budget(command):
+                for command_variant in walk():
+                    candidate = command_variant.lower().strip()
+                    for pattern in globs:
+                        if fnmatch.fnmatchcase(candidate, pattern.lower()):
+                            return pattern
+    except (_parser_budget.ParserBudgetExceeded, RecursionError):
+        return _PARSER_LIMIT_DESCRIPTION
+    return _PARSER_LIMIT_DESCRIPTION if capped else None
 
 
 def _user_deny_block_result(pattern: str) -> dict:
-    """Build the standard block result for an ``approvals.deny`` match."""
+    """Build the standard block result for an ``approvals.deny`` match, or for a command the deny
+    matcher could not finish reading (*pattern* is then the parser-limit description)."""
+    if pattern == _PARSER_LIMIT_DESCRIPTION:
+        return {"approved": False, "user_deny": True, "message": t("approval.blocked.user_deny_parser_limit")}
     return {"approved": False, "user_deny": True, "message": t("approval.blocked.user_deny", pattern=pattern)}
 
 

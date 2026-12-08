@@ -124,12 +124,12 @@ def _translate_mounted_cwd(
 
 
 def get_session_execution_cwd(task_id: Optional[str]) -> Optional[str]:
-    """Return *task_id*'s session cwd (``terminal_tool.get_task_session_cwd``) translated into the
+    """Return *task_id*'s session cwd (``terminal_tool.tool_session_cwd``) translated into the
     selected backend namespace."""
     # health: allow PLC0415 -- the facade imports this module at its top; its config and cwd store are read per call
-    from tools.terminal_tool import _get_env_config, _resolve_task_host_cwd, get_task_session_cwd
+    from tools.terminal_tool import _get_env_config, _resolve_task_host_cwd, tool_session_cwd
 
-    recorded = get_task_session_cwd(task_id)
+    recorded = tool_session_cwd(task_id)
     config = _get_env_config()
     env_type = str(config.get("env_type") or "local").strip().lower()
     if not _is_container_backend(env_type):

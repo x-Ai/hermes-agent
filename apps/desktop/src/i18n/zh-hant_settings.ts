@@ -3,8 +3,10 @@ import { defineFieldCopy } from '@/app/settings/field-copy'
 
 import type { TranslationOverrides } from './define-locale'
 import { zhHantBackupTransfer } from './zh-hant_backup_transfer'
+import { zhHantCloudSignIn } from './zh-hant_cloud_sign_in'
 import { zhHantMemoryLayers } from './zh-hant_memory_layers'
 import { zhHantModelSettings } from './zh-hant_model_settings'
+import { zhHantPersonalities } from './zh-hant_personalities'
 import { zhHantProviderDescriptions, zhHantProviderEnvKeys, zhHantProviderLabels } from './zh-hant_provider_catalog'
 import { zhHantSettingsPlugins } from './zh-hant_settings_plugins'
 import { zhHantTerminalBackend } from './zh-hant_terminal_backend'
@@ -31,6 +33,7 @@ export const zhHantSettings = {
     noResults: '找不到語言'
   },
   settings: {
+    personalities: zhHantPersonalities,
     subpages: {
       appearanceTheme: '主題',
       appearanceTypography: '字體與縮放',
@@ -82,7 +85,6 @@ export const zhHantSettings = {
       billingOverview: '概覽',
       billingPlans: '方案'
     },
-
     closeSettings: '關閉設定',
     exportConfig: '匯出設定',
     importConfig: '匯入設定',
@@ -109,9 +111,12 @@ export const zhHantSettings = {
       keybinds: '鍵盤快捷鍵',
       keysTools: '工具',
       keysSettings: '設定',
+      keysCustom: '自訂',
       mcp: 'MCP',
-      archivedChats: '已封存聊天',
+      archivedChats: '已封存對話',
       sessions: '工作階段',
+      usage: '用量',
+      system: '系統',
       backup: '備份與移轉',
       backupOnly: '備份',
       about: '關於',
@@ -120,7 +125,10 @@ export const zhHantSettings = {
       vault: '密碼與登入',
       plugins: '外掛程式'
     },
-    plugins: zhHantSettingsPlugins,
+    plugins: {
+      ...zhHantSettingsPlugins,
+      installModal: { ...zhHantSettingsPlugins.installModal, runInBackground: '在背景執行' }
+    },
     vault: {
       title: '密碼與登入',
       blurb:
@@ -172,6 +180,14 @@ export const zhHantSettings = {
       optional: '（選填）',
       createdOn: date => `新增於 ${date}`,
       deleteAction: '移除已儲存項目',
+      editAction: '編輯已儲存項目',
+      editTitle: '編輯已儲存項目',
+      editDescription: '已儲存的密鑰不會再次顯示。將密鑰欄位留空即可保留已儲存的值。',
+      editConfirm: '儲存變更',
+      saving: '正在儲存…',
+      updated: '已更新儲存項目',
+      keepSecretPlaceholder: '留空則保持不變',
+      editUnsupported: '此版本的 Hermes 尚無法編輯已儲存項目。請更新 Hermes，或刪除此項目後重新新增。',
       otpField: '驗證器金鑰',
       otpPlaceholder: 'Base32 金鑰或 otpauth:// 連結',
       otpHint: '啟用兩步驟驗證時網站顯示的「設定金鑰」。儲存後 Hermes 會自動產生驗證碼。',
@@ -324,11 +340,18 @@ export const zhHantSettings = {
         description: '降低眩光的工作區'
       },
       system: {
-        label: '跟隨系統',
+        label: '自動',
         description: '跟隨作業系統外觀'
       }
     },
     appearance: {
+      redesign: {
+        toolViewTitle: '工具呼叫',
+        toolViewDesc: '簡潔模式會隱藏原始工具資料；技術模式會顯示完整輸入/輸出。',
+        product: '簡潔',
+        introSplashTitle: '歡迎畫面',
+        embedsTitle: '連結預覽'
+      },
       chatTextScaleTitle: '聊天文字大小',
       chatTextScaleDesc: '相對於介面縮放調整對話文字和訊息輸入框的字級，側邊欄與控制項大小保持不變',
       title: '外觀',
@@ -823,6 +846,9 @@ export const zhHantSettings = {
       bundleSwapPendingAction: '重新啟動 Hermes',
       updates: '更新',
       channel: zhHantUpdateChannel,
+      prestageTitle: '在背景準備更新',
+      prestageDesc: '在 Hermes 執行時下載並準備應用程式更新，讓重新啟動只需幾秒鐘。',
+      prestageFailed: '無法儲存背景更新設定',
       checkNow: '立即檢查',
       checking: '檢查中…',
       seeWhatsNew: '查看新增內容',
@@ -950,6 +976,9 @@ export const zhHantSettings = {
       updateAllDone: '已派送更新',
       updateAllFailed: '批次更新失敗',
       updateSkippedCloud: '由 Hermes Cloud 管理',
+      updateAllConfirmTitle: '要在所有地方更新 Hermes 嗎？',
+      updateAllConfirmDesc: 'Hermes 會在以下每一項上更新並重新啟動。正在執行的回合會停止，直到它恢復。',
+      updateSkippedTargetChanged: '未更新：它現在指向的位址與你確認的不同',
       thisDevice: '此裝置',
       kindLocal: '本機',
       kindRemote: '遠端閘道',
@@ -957,7 +986,7 @@ export const zhHantSettings = {
       kindSsh: 'SSH',
       kindLocalDesc: '由此應用程式管理的 Hermes 執行環境。',
       kindRemoteDesc: '可透過 HTTP(S) 連線的 Hermes 閘道——區域網路、Tailscale 或網際網路。',
-      kindCloudDesc: '透過你的 Hermes Cloud 帳戶發現的託管執行個體。',
+      kindCloudDesc: 'Hermes Cloud 機器，登入後會自動儲存。',
       kindSshDesc: '透過 SSH 連線的 Hermes 安裝。',
       labelTitle: '名稱',
       labelDesc: '必填。凡是出現此執行個體的地方都會顯示此名稱，且不得重複（例如「家用伺服器」、「工作筆電」）。',
@@ -976,7 +1005,7 @@ export const zhHantSettings = {
       duplicateSsh: (label: string) => `已有連往此 SSH 主機的連線（「${label}」）。`,
       sameBackendHint: (label: string) => `與「${label}」為同一個後端`,
       localAddHint: '無法選擇「本機」：由應用程式管理的本機連線已存在（永遠只會有一個）。',
-      cloudAddHint: '提示：在上方的 Hermes Cloud 登入即可自動發現你的代理——此表單僅用於手動註冊已知的執行個體 URL。',
+      cloudAddHint: '提示：在上方的 Hermes Cloud 登入即可自動新增你的機器——此表單僅用於手動註冊已知的機器 URL。',
       save: '儲存連線',
       saving: '正在儲存…',
       cancel: '取消',
@@ -1001,6 +1030,7 @@ export const zhHantSettings = {
     },
     gateway: {
       loading: '正在載入閘道設定...',
+      ...zhHantCloudSignIn,
       unavailableTitle: '閘道設定不可用',
       unavailableDesc: '連線設定只能在執行 Hermes 的那台電腦上，透過 Hermes Desktop 應用程式變更。',
       title: '閘道連線',
@@ -1018,40 +1048,8 @@ export const zhHantSettings = {
       remoteAuthHint: '託管閘道使用 OAuth 或帳號密碼；自託管閘道也可能使用工作階段權杖。',
       cloudTitle: 'Hermes Cloud',
       cloudDesc: '只需登入 Hermes Cloud 一次，即可從你帳戶下的代理程式中選擇——無需貼上 URL。',
-      cloudSignInTitle: 'Hermes Cloud',
-      cloudSignIn: '登入 Hermes Cloud',
-      cloudSignedIn: '已登入 Hermes Cloud',
-      cloudNeedsSignIn: '登入 Hermes Cloud，以找出你帳戶下的代理程式。',
-      cloudSignedInDesc: '你已登入。請在下方選擇一個代理程式；工作階段會自動重新整理。',
-      cloudAgentsTitle: '你的代理程式',
-      cloudOrgPickerTitle: '選擇一個組織',
-      cloudOrgSelect: '選擇',
-      cloudOrgChange: '切換組織',
-      cloudOrgRole: role => `角色：${role}`,
-      cloudLoadingAgents: '正在載入你的代理程式…',
-      cloudNoAgents: {
-        before: '此帳戶下找不到代理程式。請在 ',
-        linkText: 'Nous Portal',
-        after: ' 中建立一個，然後重新整理。'
-      },
-      cloudRefresh: '重新整理',
-      cloudConnect: '連線',
-      cloudSavedTitle: '已儲存的雲端閘道',
-      cloudSavedDesc:
-        '使用已儲存的閘道，不會變更你的預設閘道。在下方登入即可新增執行個體。名稱與登入可在已儲存的連線清單中管理。',
-      cloudUseSaved: '使用閘道',
-      cloudActive: '此視窗使用中',
-      cloudConnecting: '正在連線…',
-      cloudDiscoverFailed: '無法載入你的 Hermes Cloud 代理程式',
       cloudConnectFailed: '無法連線到該代理程式',
       cloudSignInFailed: 'Hermes Cloud 登入失敗',
-      cloudSignedOutTitle: '已登出 Hermes Cloud',
-      cloudSignedOutMessage: '已清除 Hermes Cloud 工作階段。',
-      cloudConnectedTitle: '已連線',
-      cloudConnectedPill: '已連線',
-      cloudConnectedTo: name => `已連線到 ${name}。`,
-      cloudAgentProvisioning: '正在設定…',
-      cloudStatusLabel: status => `狀態：${status}`,
       remoteUrlTitle: '遠端 URL',
       remoteUrlDesc: '遠端儀表板後端的基礎 URL。支援路徑前綴，例如 /hermes。',
       probing: '正在檢查此閘道的驗證方式…',
@@ -1184,7 +1182,22 @@ export const zhHantSettings = {
         noLan: '這台電腦沒有其他裝置可以連到的網路位址。',
         modePublic: '我自己的網址',
         modePublicDetail: port =>
-          `你已有的 HTTPS 網址（例如 Tailscale Serve 或通道），並轉送到 http://127.0.0.1:${port}。`
+          `你已有的 HTTPS 網址（例如 Tailscale Serve 或通道），並轉送到 http://127.0.0.1:${port}。`,
+        multiAccount: providers =>
+          `透過 ${providers} 登入可能允許多個帳戶進入。每個登入的人都以你的身分操作，使用相同的聊天、記憶、代理和終端機。請為每個人提供獨立的設定檔或 Hermes 執行個體。`,
+        multiAccountDocs: '每個 Hermes 只有一個擁有者'
+      },
+      userDevice: {
+        section: '你的電腦',
+        title: '在此電腦上執行',
+        description:
+          '允許你其他機器上和 Hermes Cloud 中的代理在這台電腦上執行命令、讀取和編輯檔案以及使用應用程式。Hermes 的命令核准仍然適用。',
+        modes: { off: '關閉', ask: '每次詢問', always: '一律允許' },
+        status: (os, shell) => `${os} · ${shell}`,
+        noGitBash: '需要 Git for Windows 才能在此執行命令。請從 git-scm.com 安裝，然後重新啟動 Hermes。',
+        computerUseOn: '電腦操控可用。',
+        computerUseOff: '此電腦未安裝電腦操控。',
+        failed: '無法變更此設定'
       },
       webappHostDesc:
         'Webapp 一律在提供它的 Hermes 主機上執行。下方已儲存的連線是這台機器的清單，與 Hermes Desktop 應用程式共用；其他閘道透過此主機連線。',
@@ -1213,11 +1226,26 @@ export const zhHantSettings = {
     keys: {
       loading: '正在載入 API 金鑰和憑證...',
       failedLoad: 'API 金鑰載入失敗',
-      empty: '此類別尚未有任何設定。'
+      empty: '此類別尚未有任何設定。',
+      customTitle: '自訂金鑰',
+      customHint: '.env 中、Hermes 本身未定義的環境變數。可用於技能、指令碼、MCP 伺服器或你自己的工具。',
+      addCustomKey: '新增自訂金鑰',
+      customKeyName: '變數名稱',
+      customKeyNamePlaceholder: '例如 MY_SERVICE_API_KEY',
+      customKeyExists: '已存在同名的變數。',
+      invalidKeyName: '僅能使用字母、數字和底線（必須以字母或底線開頭）。',
+      add: '新增'
     },
     search: {
       placeholder: '搜尋所有設定...',
-      pill: '搜尋'
+      pill: '搜尋',
+      menuPlaceholder: '搜尋設定...',
+      menuLabel: '搜尋設定',
+      appearancePlaceholder: '搜尋外觀...',
+      advancedPlaceholder: '搜尋進階設定...',
+      noResults: query => `沒有符合「${query}」的設定。`,
+      searchAll: '搜尋所有設定',
+      agentPrefix: '代理程式'
     },
     profileScope: {
       appliesTo: '套用至',
@@ -1247,7 +1275,6 @@ export const zhHantSettings = {
       toggleFailed: (name, enabled) => `${enabled ? '啟用' : '停用'} ${name} 失敗`,
       tabServers: '伺服器',
       tabCatalog: '目錄',
-      catalogLoading: '正在載入 MCP 目錄...',
       catalogLoadFailed: 'MCP 目錄載入失敗',
       catalogEmpty: '目錄中沒有可用的項目。',
       catalogInstalled: '已安裝',
@@ -1256,10 +1283,7 @@ export const zhHantSettings = {
       catalogInstall: '安裝',
       catalogInstalling: '正在安裝...',
       catalogInstallStarted: name => `正在安裝 ${name}…完成後會套用到新的工作階段。`,
-      catalogInstallFailed: name => `無法安裝 ${name}`,
-      catalogInstallTimeout: name => `Hermes 已停止等待 ${name} 安裝完成，但安裝可能仍在進行中。`,
       catalogEnvPrompt: name => `${name} 需要憑證`,
-      catalogEnvRequired: '安裝前請先填寫必要的值。',
       capabilitySummary: (tools, prompts, resources) =>
         `已啟用 ${[`${tools} 個工具`, ...(prompts ? [`${prompts} 個提示`] : []), ...(resources ? [`${resources} 個資源`] : [])].join('、')}`,
       costTokens: tokens => `每次呼叫約 ${tokens} 個詞元`,
@@ -1298,7 +1322,7 @@ export const zhHantSettings = {
       enableTool: tool => `啟用 ${tool}`,
       disableTool: tool => `停用 ${tool}`
     },
-    model: zhHantModelSettings,
+    model: { ...zhHantModelSettings, moaNotConnected: '未連線', moaOpenProviders: '開啟「提供方」' },
     customEndpoints: {
       loadFailed: '無法載入自訂端點',
       saved: '自訂端點已儲存',
@@ -1644,12 +1668,14 @@ export const zhHantSettings = {
         invoices: '發票',
         plan: '方案',
         paymentAndCredits: '支付與額度',
-        usage: '用量'
+        usage: '方案限制'
       },
+      usage: { title: '方案限制' },
       buyCredits: {
         customAmount: '自訂儲值金額',
         title: '立即購買額度',
         buyButton: '購買',
+        portalAction: '購買額度',
         processing: '處理中…正在確認結算',
         added: amount => `已加入 ${amount}，正在重新整理餘額。`,
         retry: '重試',
@@ -1720,6 +1746,8 @@ export const zhHantSettings = {
           description: '管理用於儲值和訂閱續費的銀行卡。',
           addAction: '新增付款方式',
           updateAction: '更新',
+          manageAction: '管理',
+          managePaymentMethodAction: '管理付款方式',
           provenance: {
             autoRefill: '自動儲值卡',
             customerDefault: '帳戶預設卡',
@@ -2044,6 +2072,10 @@ export const zhHantSettings = {
         }
       },
       browserRealProfile: {
+        unavailable:
+          '無法使用：執行 Hermes 的機器沒有將 Chrome、Edge、Brave 或 Chromium 設為預設瀏覽器，因此沒有可複製的設定檔。雲端代理永遠不會有。',
+        unavailableNoProfile:
+          '尚無法使用：執行 Hermes 的機器上的預設瀏覽器從未開啟過，因此沒有可複製的設定檔。請先開啟一次以建立設定檔，再回來。',
         label: '使用我的真實瀏覽器設定檔',
         description:
           '將預設瀏覽器的登入資訊與 Cookie 複製到受管理的快照中，代理使用該快照進行瀏覽，應用程式內瀏覽器也會用它們登入。絕不會直接開啟你的真實設定檔。將套用於新工作階段。',

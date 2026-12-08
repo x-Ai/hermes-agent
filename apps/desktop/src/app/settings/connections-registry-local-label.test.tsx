@@ -1,15 +1,17 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { ConfirmHost } from '@/components/confirm-host'
 import type { DesktopConnectionsRegistry } from '@/global'
 import { I18nProvider } from '@/i18n'
 import { $notifications, clearNotifications } from '@/store/notifications'
+import { $shellChoice } from '@/store/shell-variant'
 
 import { ConnectionsRegistrySection } from './connections-registry'
 
 // Settings → Connections toasts, read in Chinese. The local entry's registry
 // label is English data ("This device"); every toast that names a connection
-// must name the local one in the UI language.
+// must name the local one in the UI language. Classic shell: its rows carry the Test button inline.
 
 const list = vi.fn()
 const test = vi.fn()
@@ -37,6 +39,7 @@ function mountInChinese() {
   return render(
     <I18nProvider configClient={null} initialLocale="zh">
       <ConnectionsRegistrySection />
+      <ConfirmHost />
     </I18nProvider>
   )
 }
@@ -49,6 +52,7 @@ function toastText(): string {
 }
 
 beforeEach(() => {
+  $shellChoice.set(false)
   list.mockResolvedValue(registry)
   Object.defineProperty(window, 'hermesDesktop', {
     configurable: true,
@@ -74,6 +78,11 @@ describe('ConnectionsRegistrySection toasts name This device in the UI language'
     mountInChinese()
 
     fireEvent.click(await screen.findByRole('button', { name: '更新所有实例' }))
+    // Update all asks first (HADESK-57); the dialog lists the local machine in the UI language too.
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('本设备')).toBeTruthy()
+    expect(within(dialog).queryByText('This device')).toBeNull()
+    fireEvent.click(within(dialog).getByRole('button', { name: '更新所有实例' }))
 
     await waitFor(() => expect($notifications.get()).toHaveLength(2))
     expect($notifications.get().map(toast => toast.title)).toEqual(expect.arrayContaining(['本设备', 'Homelab']))

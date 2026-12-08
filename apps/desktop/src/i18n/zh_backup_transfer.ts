@@ -7,6 +7,7 @@ export const zhBackupTransfer: BackupTransferTranslations = {
   transferCommand: '迁移到 Hermes Cloud',
   backupTitle: '备份此智能体',
   backupHelp: '一个文件包含全部内容：所有配置档案、设置、记忆、技能、计划任务、聊天记录和密钥，请妥善保管',
+  unavailableHere: '此智能体不可用：它的设置保存在远程配置中，而不是其机器上的设置文件，而备份和迁移需要复制该文件',
   backup: '备份',
   backupRunning: '正在备份…',
   backupSaved: '已保存',
@@ -45,6 +46,8 @@ export const zhBackupTransfer: BackupTransferTranslations = {
   doneTitle: '已迁移',
   doneHelp: agent => `${agent} 现在就是此智能体`,
   botsOff: (bots, agent) => `${bots} 迁移到 ${agent} 后处于关闭状态，准备好后请在消息平台页面切换：这里关闭，那里开启`,
+  routinesPaused: (count, agent) =>
+    `${count} 个定时任务迁移到 ${agent} 后处于暂停状态，因此每个仍只在这里运行，准备好后请在“定时任务”页面迁移：这里暂停，那里恢复`,
   gatewayDown: agent =>
     `文件已送达，但 ${agent} 没有重新启动，因此它的机器人和计划任务都没有运行，请在 Hermes Cloud 门户中重启它，或在它上面运行 \`hermes gateway start\``,
   undo: '撤销',

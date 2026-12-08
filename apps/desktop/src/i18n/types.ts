@@ -9,6 +9,8 @@
 import type { ErrorCodeKey } from '@/lib/error-surface'
 import type { TipId } from '@/lib/tips/catalog'
 
+import type { PortalComposerCopy } from './portal-composer-types'
+import type { SimplifiedAgentsCopy } from './simplified-agents'
 import type { AppTourTranslations } from './types_app_tour'
 import type { ApprovalCopy } from './types_approval'
 import type { BackupTransferTranslations } from './types_backup_transfer'
@@ -17,25 +19,32 @@ import type { BootTranslations } from './types_boot'
 import type { CatalogTranslations } from './types_catalog'
 import type { CatalogInstallTranslations } from './types_catalog_install'
 import type { ClarifyCopy } from './types_clarify'
+import type { CloudBrowserSignInCopy } from './types_cloud_sign_in'
 import type { ConnectorAccountsTranslations, ConnectorCardTranslations } from './types_connectors'
 import type { CronControlCopy } from './types_cron_control'
+import type { DataPolicyErrorCopy } from './types_data_policy'
 import type { SkillDeepLinkCopy } from './types_deep_links'
 import type { DropWarningCopy } from './types_drop_warning'
 import type { ExternalOpenFailedCopy } from './types_external_open'
 import type { FirstRunCopy } from './types_first_run'
 import type { FreeTierTranslations } from './types_free_tier'
+import type { GatewayAutostartCopy } from './types_gateway_autostart'
 import type { GatewayHostTranslations } from './types_gateway_host'
 import type { GatewayMenuTranslations } from './types_gateway_menu'
+import type { GithubPrLinkCopy } from './types_github_pr'
 import type { GoalStatusTranslations } from './types_goal_status'
 import type { InboxCopy } from './types_inbox'
+import type { LinearIssueLinkCopy } from './types_linear_issue'
 import type { MemoryLayersTranslations } from './types_memory_layers'
 import type { ModelMenuTranslations } from './types_model_menu'
 import type { ModelSettingsTranslations } from './types_model_settings'
 import type { NoticeTranslations } from './types_notices'
 import type { NotificationSettingsTranslations } from './types_notifications'
 import type { OnboardingTranslations } from './types_onboarding'
+import type { PersonalitiesTranslations } from './types_personalities'
 import type { PluginPreviewAccessTranslations } from './types_plugin_preview_access'
 import type { PluginUpdateAllTranslations, PluginUpdateTranslations } from './types_plugin_update'
+import type { PortalUiCopy } from './types_portal_ui'
 import type { SidebarProjectsTranslations } from './types_projects'
 import type { ProviderWaitThreadCopy } from './types_provider_wait'
 import type { RuntimeErrorsCopy, SharedProvidersCopy, TimelineEventsCopy } from './types_runtime'
@@ -45,6 +54,7 @@ import type { ThemePickerCopy } from './types_theme_picker'
 import type { ToolsetsTranslations } from './types_toolsets'
 import type { UninstallSectionTranslations } from './types_uninstall_section'
 import type { UpdateChannelCopy } from './types_update_channel'
+import type { UpdateWaitCopy } from './types_update_wait'
 
 /** The locales compiled into the app (`TRANSLATIONS`). */
 export type BundledLocale = 'en' | 'zh' | 'zh-hant' | 'ja' | 'ar' | 'ru' | 'fr' | 'de' | 'es'
@@ -122,15 +132,20 @@ interface IntroRevealSideAgentCopy {
   line1: string
   line2: string
 }
-export interface Translations extends NoticeTranslations, GoalStatusTranslations {
+export interface Translations extends NoticeTranslations, GoalStatusTranslations, BillingTranslations {
+  simplifiedAgents: SimplifiedAgentsCopy
   /** Shared-metrics consent: first-run dialog + Settings › Safety toggles. */
   sharedMetrics: SharedMetricsTranslations
   /** A profile a plugin runs in a sandbox: its planned start, restart and stop. */
   sandbox: SandboxCopy
+  /** This computer's gateway login service: onboarding checkbox + Settings row. */
+  gatewayAutostart: GatewayAutostartCopy
   appTour: AppTourTranslations
   inbox: InboxCopy
   firstRun: FirstRunCopy
   externalOpenFailed: ExternalOpenFailedCopy
+  githubPrLink: GithubPrLinkCopy
+  linearIssueLink: LinearIssueLinkCopy
   intro: {
     stock: Record<string, string[]>
     custom: (label: string) => string[]
@@ -188,6 +203,12 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     on: string
     off: string
     bots: string
+  }
+
+  /** The chat stage's floating agent identity chip (HADESK-397). */
+  chatAgentChip: {
+    hideAgentName: string
+    showAgentName: string
   }
   media: {
     displayLabel: (kind: 'audio' | 'file' | 'image' | 'video', name: string) => string
@@ -250,7 +271,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       reactionFailed: string
       runtimeNotReadyMessage: string
       runtimeNotReadyTitle: string
-      toolGatewayEnabledMessage: (labels: string[]) => string
+      toolGatewayEnabledMessage: (...labels: string[]) => string
       toolGatewayEnabledTitle: string
       toolGatewayTools: Record<'browser' | 'image_gen' | 'tts' | 'video_gen' | 'web', string>
       unknownError: string
@@ -266,6 +287,10 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       disable: string
       disabledMessage: (name: string) => string
       disableFailed: (name: string) => string
+    }
+    configIssues: {
+      title: string
+      message: (count: number) => string
     }
     errors: {
       agentInitUnknownProvider: (provider: string) => string
@@ -295,6 +320,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       invalidPreviewUrl: string
       methodNotAllowed: string
       microphonePermission: string
+      errorPage: (status: null | number) => string
       openaiRejectedApiKey: string
       openaiRejectedApiKeyWithStatus: (status: string) => string
       openaiTtsNeedsKey: string
@@ -555,6 +581,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
   timelineEvents: TimelineEventsCopy
   runtimeErrors: RuntimeErrorsCopy
   sharedProviders: SharedProvidersCopy
+  portalUi: PortalUiCopy
   quickEntry: {
     label: string
     askPlaceholder: string
@@ -742,6 +769,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       keybinds: string
       keysTools: string
       keysSettings: string
+      keysCustom: string
       mcp: string
       archivedChats: string
       about: string
@@ -749,6 +777,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       notifications: string
       vault: string
       sessions: string
+      usage: string
+      system: string
       backup: string
       backupOnly: string
       plugins: string
@@ -761,6 +791,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       failed: string
       kinds: { bundled: string; disk: string; runtime: string }
       installModal: {
+        runInBackground: string
         installFromGit: string
         reviewRepository: string
         repoPlaceholder: string
@@ -865,6 +896,14 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       optional: string
       createdOn: (date: string) => string
       deleteAction: string
+      editAction: string
+      editTitle: string
+      editDescription: string
+      editConfirm: string
+      saving: string
+      updated: string
+      keepSecretPlaceholder: string
+      editUnsupported: string
       otpField: string
       otpPlaceholder: string
       otpHint: string
@@ -898,6 +937,13 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     searchPlaceholder: Record<'about' | 'config' | 'gateway' | 'keys' | 'mcp' | 'sessions', string>
     modeOptions: Record<'light' | 'dark' | 'system', ModeOptionCopy>
     appearance: {
+      redesign: {
+        toolViewTitle: string
+        toolViewDesc: string
+        product: string
+        introSplashTitle: string
+        embedsTitle: string
+      }
       title: string
       intro: string
       colorMode: string
@@ -1068,6 +1114,9 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       bundleSwapPendingAction: string
       updates: string
       channel: UpdateChannelCopy
+      prestageTitle: string
+      prestageDesc: string
+      prestageFailed: string
       checkNow: string
       checking: string
       seeWhatsNew: string
@@ -1214,7 +1263,10 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       updateAllRunning: string
       updateAllDone: string
       updateAllFailed: string
+      updateAllConfirmTitle: string
+      updateAllConfirmDesc: string
       updateSkippedCloud: string
+      updateSkippedTargetChanged: string
       thisDevice: string
       kindLocal: string
       kindRemote: string
@@ -1263,164 +1315,153 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       scopesRestored: (profiles: string) => string
       scopeNotRestored: (profile: string, error: string) => string
     }
-    gateway: GatewayHostTranslations & {
-      loading: string
-      unavailableTitle: string
-      unavailableDesc: string
-      title: string
-      envOverride: string
-      intro: string
-      envOverrideTitle: string
-      envOverrideDesc: string
-      modeTitle: string
-      localTitle: string
-      localDesc: string
-      remoteTitle: string
-      remoteDesc: string
-      remoteAuthHint: string
-      cloudTitle: string
-      cloudDesc: string
-      cloudSignInTitle: string
-      cloudSignIn: string
-      cloudSignedIn: string
-      cloudNeedsSignIn: string
-      cloudSignedInDesc: string
-      cloudAgentsTitle: string
-      cloudOrgPickerTitle: string
-      cloudOrgSelect: string
-      cloudOrgChange: string
-      cloudOrgRole: (role: string) => string
-      cloudLoadingAgents: string
-      cloudNoAgents: { before: string; linkText: string; after: string }
-      cloudRefresh: string
-      cloudConnect: string
-      cloudSavedTitle: string
-      cloudSavedDesc: string
-      cloudUseSaved: string
-      cloudActive: string
-      cloudConnecting: string
-      cloudDiscoverFailed: string
-      cloudConnectFailed: string
-      cloudSignInFailed: string
-      cloudSignedOutTitle: string
-      cloudSignedOutMessage: string
-      cloudConnectedTitle: string
-      cloudConnectedPill: string
-      cloudConnectedTo: (name: string) => string
-      cloudAgentProvisioning: string
-      cloudStatusLabel: (status: string) => string
-      remoteUrlTitle: string
-      remoteUrlDesc: string
-      probing: string
-      probeError: string
-      signedIn: string
-      /** The `signedIn` toast's message. `provider` is the identity provider's name, or
-       *  boot.failure.identityProvider's phrase when the gateway names none. */
-      signedInMessage: (provider: string) => string
-      signIn: string
-      signOut: string
-      signInWith: (provider: string) => string
-      authTitle: string
-      authSignedInPassword: string
-      authSignedInOauth: string
-      authNeedsPassword: string
-      authNeedsOauth: (provider: string) => string
-      tokenTitle: string
-      tokenDesc: string
-      existingToken: (value: string) => string
-      savedToken: string
-      pasteSessionToken: string
-      plainTextConfirmTitle: string
-      plainTextConfirmDesc: string
-      plainTextConfirmAction: string
-      plainTextStoredTitle: string
-      plainTextStoredDesc: string
-      keychainEncryptionTitle: string
-      keychainEncryptionDesc: string
-      keychainEncryptionFailed: string
-      testRemote: string
-      saveForRestart: string
-      saveAndReconnect: string
-      diagnostics: string
-      diagnosticsDesc: string
-      openLogs: string
-      incompleteTitle: string
-      incompleteSignIn: string
-      incompleteToken: string
-      incompleteSignInTest: string
-      incompleteTokenTest: string
-      enterUrlFirst: string
-      restartingTitle: string
-      savedTitle: string
-      restartingMessage: string
-      savedMessage: string
-      connectedTo: (baseUrl: string, version?: string) => string
-      reachableTitle: string
-      signedOutTitle: string
-      signedOutMessage: string
-      failedLoad: string
-      signInFailed: string
-      signOutFailed: string
-      testFailed: string
-      applyFailed: string
-      saveFailed: string
-      sshTitle: string
-      sshDesc: string
-      sshTrustHint: string
-      sshHostTitle: string
-      sshHostDesc: string
-      sshHostPick: string
-      sshHostPickTitle: string
-      sshHostPickDesc: string
-      sshHostCustom: string
-      sshUserTitle: string
-      sshUserDesc: string
-      sshUserPlaceholder: string
-      sshPortTitle: string
-      sshPortDesc: string
-      sshKeyTitle: string
-      sshKeyDesc: string
-      sshHermesPathTitle: string
-      sshHermesPathDesc: string
-      sshHermesPathPlaceholder: string
-      sshTestConnection: string
-      sshConnect: string
-      sshButtonsHint: string
-      sshReachable: (host: string, platform: string) => string
-      sshIncompleteHost: string
-      sshErrUnreachable: string
-      sshErrAuth: string
-      sshErrHostKey: string
-      sshErrNotInstalled: string
-      sshErrPlatform: string
-      sshErrTimeout: string
-      sshErrUpdateRequired: string
-      sshErrInteractiveAuth: string
-      sshErrUnknown: string
-      /** What the Webapp says when a saved gateway it reaches through the serving host cannot do
-       *  what native Desktop does with it (Webapp bridge: lib/browser-*.ts). */
-      webappRelay: {
-        signInElsewhere: string
-        signOutHereOnly: string
-        testFromRow: string
-        nameBeforeSignIn: string
-        signInUnfinished: string
-        noSignInForAddress: string
-        listUnreadable: string
-        relayTicketMissing: string
-        sshUnreached: (label: string) => string
-        noAnswer: (label: string) => string
-        chatOpensInTab: string
+    gateway: CloudBrowserSignInCopy &
+      GatewayHostTranslations & {
+        loading: string
+        unavailableTitle: string
+        unavailableDesc: string
+        title: string
+        envOverride: string
+        intro: string
+        envOverrideTitle: string
+        envOverrideDesc: string
+        modeTitle: string
+        localTitle: string
+        localDesc: string
+        remoteTitle: string
+        remoteDesc: string
+        remoteAuthHint: string
+        cloudTitle: string
+        cloudDesc: string
+        cloudConnectFailed: string
+        cloudSignInFailed: string
+        remoteUrlTitle: string
+        remoteUrlDesc: string
+        probing: string
+        probeError: string
+        signedIn: string
+        /** The `signedIn` toast's message. `provider` is the identity provider's name, or
+         *  boot.failure.identityProvider's phrase when the gateway names none. */
+        signedInMessage: (provider: string) => string
+        signIn: string
+        signOut: string
+        signInWith: (provider: string) => string
+        authTitle: string
+        authSignedInPassword: string
+        authSignedInOauth: string
+        authNeedsPassword: string
+        authNeedsOauth: (provider: string) => string
+        tokenTitle: string
+        tokenDesc: string
+        existingToken: (value: string) => string
+        savedToken: string
+        pasteSessionToken: string
+        plainTextConfirmTitle: string
+        plainTextConfirmDesc: string
+        plainTextConfirmAction: string
+        plainTextStoredTitle: string
+        plainTextStoredDesc: string
+        keychainEncryptionTitle: string
+        keychainEncryptionDesc: string
+        keychainEncryptionFailed: string
+        testRemote: string
+        saveForRestart: string
+        saveAndReconnect: string
+        diagnostics: string
+        diagnosticsDesc: string
+        openLogs: string
+        incompleteTitle: string
+        incompleteSignIn: string
+        incompleteToken: string
+        incompleteSignInTest: string
+        incompleteTokenTest: string
+        enterUrlFirst: string
+        restartingTitle: string
+        savedTitle: string
+        restartingMessage: string
+        savedMessage: string
+        connectedTo: (baseUrl: string, version?: string) => string
+        reachableTitle: string
+        signedOutTitle: string
+        signedOutMessage: string
+        failedLoad: string
+        signInFailed: string
+        signOutFailed: string
+        testFailed: string
+        applyFailed: string
+        saveFailed: string
+        sshTitle: string
+        sshDesc: string
+        sshTrustHint: string
+        sshHostTitle: string
+        sshHostDesc: string
+        sshHostPick: string
+        sshHostPickTitle: string
+        sshHostPickDesc: string
+        sshHostCustom: string
+        sshUserTitle: string
+        sshUserDesc: string
+        sshUserPlaceholder: string
+        sshPortTitle: string
+        sshPortDesc: string
+        sshKeyTitle: string
+        sshKeyDesc: string
+        sshHermesPathTitle: string
+        sshHermesPathDesc: string
+        sshHermesPathPlaceholder: string
+        sshTestConnection: string
+        sshConnect: string
+        sshButtonsHint: string
+        sshReachable: (host: string, platform: string) => string
+        sshIncompleteHost: string
+        sshErrUnreachable: string
+        sshErrAuth: string
+        sshErrHostKey: string
+        sshErrNotInstalled: string
+        sshErrPlatform: string
+        sshErrTimeout: string
+        sshErrUpdateRequired: string
+        sshErrInteractiveAuth: string
+        sshErrUnknown: string
+        /** What the Webapp says when a saved gateway it reaches through the serving host cannot do
+         *  what native Desktop does with it (Webapp bridge: lib/browser-*.ts). */
+        webappRelay: {
+          signInElsewhere: string
+          signOutHereOnly: string
+          testFromRow: string
+          nameBeforeSignIn: string
+          signInUnfinished: string
+          noSignInForAddress: string
+          listUnreadable: string
+          relayTicketMissing: string
+          sshUnreached: (label: string) => string
+          noAnswer: (label: string) => string
+          chatOpensInTab: string
+        }
       }
-    }
     keys: {
       loading: string
       failedLoad: string
       empty: string
+      customTitle: string
+      customHint: string
+      addCustomKey: string
+      customKeyName: string
+      customKeyNamePlaceholder: string
+      customKeyExists: string
+      invalidKeyName: string
+      add: string
     }
     search: {
       placeholder: string
       pill: string
+      menuPlaceholder: string
+      menuLabel: string
+      appearancePlaceholder: string
+      advancedPlaceholder: string
+      noResults: (query: string) => string
+      searchAll: string
+      agentPrefix: string
     }
     profileScope: {
       appliesTo: string
@@ -1450,7 +1491,6 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       toggleFailed: (name: string, enabled: boolean) => string
       tabServers: string
       tabCatalog: string
-      catalogLoading: string
       catalogLoadFailed: string
       catalogEmpty: string
       catalogInstalled: string
@@ -1461,10 +1501,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       catalogInstall: string
       catalogInstalling: string
       catalogInstallStarted: (name: string) => string
-      catalogInstallFailed: (name: string) => string
-      catalogInstallTimeout: (name: string) => string
       catalogEnvPrompt: (name: string) => string
-      catalogEnvRequired: string
       capabilitySummary: (tools: number, prompts: number, resources: number) => string
       costTokens: (tokens: string) => string
       usage30d: (uses: string) => string
@@ -1689,10 +1726,14 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
         paymentAndCredits: string
         usage: string
       }
+      usage: {
+        title: string
+      }
       buyCredits: {
         customAmount: string
         title: string
         buyButton: string
+        portalAction: string
         processing: string
         added: (amount: string) => string
         retry: string
@@ -1756,6 +1797,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
           description: string
           addAction: string
           updateAction: string
+          manageAction: string
+          managePaymentMethodAction: string
           provenance: {
             autoRefill: string
             customerDefault: string
@@ -1930,6 +1973,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
 
     envKeys: Record<string, { description?: string; label?: string; prompt?: string }>
     memoryLayers: MemoryLayersTranslations
+    personalities: PersonalitiesTranslations
   }
   skillDeepLink: SkillDeepLinkCopy
   skills: {
@@ -1957,6 +2001,10 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
         emptyHint: string
         loadFailed: string
         toggleFailed: (name: string) => string
+        restartRequired: string
+        restartRequiredTip: string
+        restartRequiredToast: (name: string) => string
+        restartRequiredBanner: (count: number, names: string) => string
         toolsetOn: (name: string, profile: string) => string
         toolsetOff: (name: string, profile: string) => string
         toolsetToggleFailed: (name: string) => string
@@ -2054,6 +2102,13 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       viewScan: string
       openLog: string
     }
+    inventoryScopeHint: string
+    agentScopeHint: string
+    toolSecretsHint: string
+    openAgentSettings: string
+    openToolLibrary: string
+    remotePluginHint: string
+    showAllToolsets: (count: number) => string
     tabSkills: string
     tabToolsets: string
     configuringProfile: string
@@ -2213,6 +2268,15 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     commandCenter: string
     appearance: string
     settings: string
+    allAgents: string
+    agentLabel: string
+    portalBilling: string
+    status: string
+    troubleshooting: string
+    logs: string
+    thisDevice: string
+    activeChats: string
+    versionLabel: string
     changeTheme: string
     changeColorMode: string
     pets: {
@@ -2349,6 +2413,18 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     }
   }
   messaging: {
+    sections: { setUp: string; notSetUp: string }
+    manage: string
+    setUp: string
+    filter: string
+    filterShow: string
+    clearSearch: string
+    waitingChip: (count: number) => string
+    turnOn: (name: string) => string
+    noChanges: string
+    emptyTitle: string
+    emptyQuery: (query: string) => string
+    emptyBody: string
     catalog: {
       sectionTitle: string
       badges: { official: string; verified: string }
@@ -2422,6 +2498,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     replaceValue: string
     openDocs: string
     clearField: (key: string) => string
+    clearConfirmTitle: (key: string) => string
+    clearConfirmDesc: (platform: string) => string
     addListEntry: string
     removeListEntry: string
     listEntryPlaceholder: string
@@ -2471,6 +2549,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       linkedAccounts: string
       unlink: string
       unlinkFailed: string
+      unlinkConfirmTitle: string
+      unlinkConfirmDesc: (account: string, platform: string) => string
       stepOpen: (platform: string) => string
       stepSend: string
       open: (platform: string) => string
@@ -2570,6 +2650,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     showMoreIn: (count: number, label: string) => string
     loading: string
     loadMore: string
+    loadOlder: string
     loadCount: (step: number) => string
     messageCount: (count: number) => string
     toolCallCount: (count: number) => string
@@ -2582,6 +2663,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       copyId: string
       export: string
       branchFrom: string
+      branchTag: (branch: string) => string
       rename: string
       archive: string
       newWindow: string
@@ -2589,6 +2671,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       hideTabBar: string
       openInNewTab: string
       openInSplit: string
+      alreadyOpen: string
+      openInNewTabAlreadyOpen: string
       splitDirections: Record<'bottom' | 'left' | 'right' | 'top', string>
       copyIdFailed: string
       sessionActions: string
@@ -2598,6 +2682,26 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       finishedUnread: string
       backgroundRunning: string
       draftSession: string
+      statusWorking: string
+      statusNeedsYou: string
+      statusNeedsInput: string
+      statusDelegatingSimple: (count: number) => string
+      statusDelegatingAdvanced: (count: number) => string
+      statusBackgroundSimple: string
+      statusBackgroundAdvanced: string
+      popoverWorkingSimple: (count: number) => string
+      popoverWorkingAdvanced: (count: number) => string
+      popoverDelegatingSimple: (count: number) => string
+      popoverDelegatingAdvanced: (count: number) => string
+      taskStatusRunning: string
+      taskStatusDone: string
+      srDelegatingSimple: (count: number) => string
+      srDelegatingAdvanced: (count: number) => string
+      srAllTasksDoneSimple: string
+      srAllTasksDoneAdvanced: string
+      rollupNeedsYou: (count: number) => string
+      rollupWorking: (count: number) => string
+      rollupRunning: (count: number) => string
       handoffOrigin: (platform: string) => string
       ownedByProfile: (profile: string) => string
       renamed: string
@@ -2659,6 +2763,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     botSelectionRequired: string
     botChatUnsupported: string
     addContext: string
+    addFilesAsContext: string
+    addFoldersAsContext: string
     switchingProfile: (profile: string) => string
     switchingProfileSlow: string
     switchProfileFailed: (profile: string) => string
@@ -2689,6 +2795,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     stopDictation: string
     transcribingDictation: string
     voiceControls: string
+    sessionControls: string
     voiceEngine: string
     voiceEngineChained: string
     voiceEngineLive: string
@@ -2783,7 +2890,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     wakeWord: (phrase: string) => string
     restoredDraftNotice: string
     restoredDraftUndo: string
-  }
+  } & PortalComposerCopy
   updates: {
     stages: Record<string, string>
     checking: string
@@ -2794,6 +2901,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     connectionRetry: string
     latestBody: string
     latestBodyBackend: string
+    latestBodyBackendTrack: (track: string) => string
+    latestBodyBackendAhead: (track: string) => string
     allSetTitle: string
     availableTitle: string
     availableBody: string
@@ -2801,6 +2910,9 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     availableBodyBackend: string
     availableBodyNoChangelog: string
     updateNow: string
+    restartToUpdate: string
+    updateStagedReady: string
+    updatePreparingBackground: string
     maybeLater: string
     moreChanges: (count: number) => string
     copyFullLog: string
@@ -2814,6 +2926,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     changeLogOther: string
     changeLogFallbackLabel: string
     changeLogFallbackItem: string
+    wait: UpdateWaitCopy
     manualTitle: string
     manualUnavailableTitle: string
     manualBody: string
@@ -2938,181 +3051,195 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       openDiagram: string
       embedTitle: (label: string) => string
     }
-    thread: ProviderWaitThreadCopy & {
-      loadingSession: string
-      openSessionFailed: string
-      showEarlier: string
-      loadingResponse: string
-      steered: string
-      asyncDelegationFailure: (detail: string) => string
-      asyncDelegationPartialOutput: string
-      messagingAgent: (name: string) => string
-      messagedAgent: (name: string) => string
-      messageFrom: (name: string) => string
-      showMessage: string
-      repliedTo: (name: string) => string
-      showReply: string
-      processOutput: string
-      emojiSearch: string
-      emojiLoading: string
-      emojiEmpty: string
-      moreEmoji: string
-      removeReaction: (emoji: string) => string
-      reactedByHermes: string
-      conversationTimeline: string
-      reviewSummary: {
-        label: string
-        memoryUpdated: string
-        memoryCreated: string
-        userProfileUpdated: string
-        skillCreated: string
-        skillNamedCreated: (name: string, detail?: string) => string
-        skillNamedPatched: (name: string, detail?: string) => string
-        skillNamedRewritten: (name: string, detail?: string) => string
-        memoryLabel: string
-        userProfileLabel: string
+    thread: ProviderWaitThreadCopy &
+      DataPolicyErrorCopy & {
+        loadingSession: string
+        openSessionFailed: string
+        showEarlier: string
+        showNewer: string
+        loadingResponse: string
+        steered: string
+        asyncDelegationFailure: (detail: string) => string
+        asyncDelegationPartialOutput: string
+        messagingAgent: (name: string) => string
+        messagedAgent: (name: string) => string
+        messageFrom: (name: string) => string
+        showMessage: string
+        repliedTo: (name: string) => string
+        showReply: string
+        processOutput: string
+        emojiSearch: string
+        emojiLoading: string
+        emojiEmpty: string
+        moreEmoji: string
+        removeReaction: (emoji: string) => string
+        reactedByHermes: string
+        conversationTimeline: string
+        reviewSummary: {
+          label: string
+          memoryUpdated: string
+          memoryCreated: string
+          userProfileUpdated: string
+          skillCreated: string
+          skillNamedCreated: (name: string, detail?: string) => string
+          skillNamedPatched: (name: string, detail?: string) => string
+          skillNamedRewritten: (name: string, detail?: string) => string
+          memoryLabel: string
+          userProfileLabel: string
+        }
+        operationInterrupted: string
+        operationInterruptedDuringRetry: (reason: string, attempt: string, maxAttempts: string) => string
+        operationInterruptedHandlingApiError: (errorType: string, detail: string) => string
+        operationInterruptedRetryingApiCall: (retry: string, maxRetries: string) => string
+        operationInterruptedRetryingEmptyResponse: (retry: string, maxRetries: string) => string
+        operationInterruptedRetryReasons: {
+          fastResponseLikelyRateLimited: (durationSeconds: string) => string
+          rateLimited: string
+          responseTime: (durationSeconds: string) => string
+          slowResponseLikelyUpstreamTimeout: (durationSeconds: string) => string
+          upstreamError: (code: string, durationSeconds: string) => string
+          upstreamGatewayTimedOut: (durationSeconds: string) => string
+          upstreamProviderOverloaded: (code: string) => string
+          upstreamProviderTimedOut: (durationSeconds: string) => string
+          upstreamServerError: (code: string, durationSeconds: string) => string
+        }
+        operationInterruptedWaitingForModel: (elapsedSeconds: string) => string
+        summarizingThread: string
+        moaAggregating: string
+        moaReference: (label: string, index?: number, count?: number) => string
+        moaReferencesProgress: (done: number, total: number, label: string) => string
+        loadingLocalModel: (model: string) => string
+        processingPrompt: string
+        resumeWhenBackgroundDone: (count: number) => string
+        thinking: string
+        thought: string
+        thoughtBriefly: string
+        thoughtFor: (duration: string) => string
+        worked: string
+        workedFor: (duration: string) => string
+        activityWorking: string
+        activityWorked: string
+        activityWorkedFor: (duration: string) => string
+        turnDuration: (duration: string) => string
+        today: (time: string) => string
+        yesterday: (time: string) => string
+        copy: string
+        refresh: string
+        moreActions: string
+        branchNewChat: string
+        react: string
+        dismissError: string
+        /** A reply paused for an automatic continuation (store/paused-replies.ts). */
+        responseContinuing: string
+        responseStopped: string
+        /** Greyed notice on a safety-refused turn kept for display, used when the
+         *  backend sent none in display_metadata.content_refused.notice. */
+        contentRefusedNotice: string
+        /** The failed-turn notice, split so the locale's retry phrase can render
+         *  as an inline button without changing the sentence around it. */
+        failedTurnRetry: {
+          before: string
+          action: string
+          after: string
+        }
+        errorLayers: {
+          auth: string
+          billing: string
+          disk: string
+          endpoint: string
+          gateway: string
+          generic: string
+          provider: string
+          runtime: string
+          streaming: string
+        }
+        errorRetry: string
+        errorStartNewSession: string
+        errorSwitchProvider: string
+        errorSignInAgain: (provider: string) => string
+        errorOauthExpired: (provider: string) => string
+        errorOpenLogs: string
+        errorOpenLogsFailed: string
+        errorOpenDesktopLogs: string
+        errorCopyDiagnostics: string
+        errorSendDiagnostics: string
+        filesChanged: (count: number) => string
+        reviewChanges: string
+        readAloudFailed: string
+        preparingAudio: string
+        stopReading: string
+        readAloud: string
+        copyFullResponse: string
+        readAloudFullResponseHint: string
+        editMessage: string
+        expandMessage: string
+        pinPrompts: string
+        unpinPrompts: string
+        scrollToBottom: string
+        stop: string
+        restorePrevious: string
+        restoreCheckpoint: string
+        restoreFromHere: string
+        restoreFailed: string
+        restoreTitle: string
+        restoreBody: string
+        restoreConfirm: string
+        restoreNext: string
+        goForward: string
+        sendEdited: string
+        attachingFile: string
+        errorLayerBodies: {
+          auth: string
+          billing: string
+          disk: string
+          endpoint: string
+          gateway: string
+          generic: string
+          provider: string
+          runtime: string
+          streaming: string
+        }
+        errorCodes: Record<ErrorCodeKey, ErrorCardCopy>
+        errorAuthKinds: { api_key: ErrorCardCopy; oauth: Pick<ErrorCardCopy, 'title'> }
+        errorDetails: string
+        errorGenericProvider: string
+        errorToastTitle: string
+        errorLimitResets: (time: string) => string
+        errorRetryAtReset: (time: string) => string
+        errorRetryScheduled: (time: string, wait: string) => string
+        errorRetryScheduledCancel: string
+        errorChooseModel: string
+        /** usage_window: one click to the plan's recommended model; `note` is "free" / "included". */
+        errorSwitchToModel: (model: string, note: string) => string
+        errorSwitchModelFailed: string
+        /** usage_window: turn on Keep going on credits, then re-run the turn. */
+        errorUseCredits: string
+        errorUseCreditsFailed: string
+        /** usage_window with no balance: opens Settings → Billing to add credits. */
+        errorAddCredits: string
+        /** Error card button: opens Settings → Billing in-app (Keep going, buy credits). */
+        errorOpenBillingSettings: string
+        /** Error card body when a Nous account is out of credits (its button opens Settings → Billing). */
+        errorCompressConversation: string
+        errorCompressFailed: string
+        errorOpenHermesFolder: string
+        errorOpenHermesFolderFailed: string
+        errorUpdateApiKey: string
+        errorSignInFreeTier: string
+        errorConnectProvider: string
+        errorHideDetails: string
+        errorDetailsCopy: string
+        errorCopyRaw: string
+        errorContinue: string
+        errorOpenProviderSettings: (provider: string) => string
+        errorOpenSetupGuide: string
+        errorSetupGuideLink: string
+        errorOpenModelSettings: string
+        errorStartNewChatLink: string
+        errorChooseModelLink: string
+        errorRetryAtResetShort: (time: string) => string
+        errorRateLimitResetBody: (provider: string, time: string) => string
       }
-      operationInterrupted: string
-      operationInterruptedDuringRetry: (reason: string, attempt: string, maxAttempts: string) => string
-      operationInterruptedHandlingApiError: (errorType: string, detail: string) => string
-      operationInterruptedRetryingApiCall: (retry: string, maxRetries: string) => string
-      operationInterruptedRetryingEmptyResponse: (retry: string, maxRetries: string) => string
-      operationInterruptedRetryReasons: {
-        fastResponseLikelyRateLimited: (durationSeconds: string) => string
-        rateLimited: string
-        responseTime: (durationSeconds: string) => string
-        slowResponseLikelyUpstreamTimeout: (durationSeconds: string) => string
-        upstreamError: (code: string, durationSeconds: string) => string
-        upstreamGatewayTimedOut: (durationSeconds: string) => string
-        upstreamProviderOverloaded: (code: string) => string
-        upstreamProviderTimedOut: (durationSeconds: string) => string
-        upstreamServerError: (code: string, durationSeconds: string) => string
-      }
-      operationInterruptedWaitingForModel: (elapsedSeconds: string) => string
-      summarizingThread: string
-      moaAggregating: string
-      moaReference: (label: string, index?: number, count?: number) => string
-      moaReferencesProgress: (done: number, total: number, label: string) => string
-      loadingLocalModel: (model: string) => string
-      processingPrompt: string
-      resumeWhenBackgroundDone: (count: number) => string
-      thinking: string
-      thought: string
-      thoughtBriefly: string
-      thoughtFor: (duration: string) => string
-      activityWorking: string
-      activityWorked: string
-      activityWorkedFor: (duration: string) => string
-      turnDuration: (duration: string) => string
-      today: (time: string) => string
-      yesterday: (time: string) => string
-      copy: string
-      refresh: string
-      moreActions: string
-      branchNewChat: string
-      react: string
-      dismissError: string
-      /** A reply paused for an automatic continuation (store/paused-replies.ts). */
-      responseContinuing: string
-      responseStopped: string
-      /** Greyed notice on a safety-refused turn kept for display, used when the
-       *  backend sent none in display_metadata.content_refused.notice. */
-      contentRefusedNotice: string
-      errorLayers: {
-        auth: string
-        billing: string
-        disk: string
-        endpoint: string
-        gateway: string
-        generic: string
-        provider: string
-        runtime: string
-        streaming: string
-      }
-      errorRetry: string
-      errorStartNewSession: string
-      errorSwitchProvider: string
-      errorSignInAgain: (provider: string) => string
-      errorOauthExpired: (provider: string) => string
-      errorOpenLogs: string
-      errorOpenLogsFailed: string
-      errorOpenDesktopLogs: string
-      errorCopyDiagnostics: string
-      errorSendDiagnostics: string
-      filesChanged: (count: number) => string
-      reviewChanges: string
-      readAloudFailed: string
-      preparingAudio: string
-      stopReading: string
-      readAloud: string
-      copyFullResponse: string
-      readAloudFullResponseHint: string
-      editMessage: string
-      expandMessage: string
-      scrollToBottom: string
-      stop: string
-      restorePrevious: string
-      restoreCheckpoint: string
-      restoreFromHere: string
-      restoreFailed: string
-      restoreTitle: string
-      restoreBody: string
-      restoreConfirm: string
-      restoreNext: string
-      goForward: string
-      sendEdited: string
-      attachingFile: string
-      errorLayerBodies: {
-        auth: string
-        billing: string
-        disk: string
-        endpoint: string
-        gateway: string
-        generic: string
-        provider: string
-        runtime: string
-        streaming: string
-      }
-      errorCodes: Record<ErrorCodeKey, ErrorCardCopy>
-      errorAuthKinds: { api_key: ErrorCardCopy; oauth: Pick<ErrorCardCopy, 'title'> }
-      errorDetails: string
-      errorGenericProvider: string
-      errorToastTitle: string
-      errorLimitResets: (time: string) => string
-      errorRetryAtReset: (time: string) => string
-      errorRetryScheduled: (time: string, wait: string) => string
-      errorRetryScheduledCancel: string
-      errorChooseModel: string
-      /** usage_window: one click to the plan's recommended model; `note` is "free" / "included". */
-      errorSwitchToModel: (model: string, note: string) => string
-      errorSwitchModelFailed: string
-      /** usage_window: turn on Keep going on credits, then re-run the turn. */
-      errorUseCredits: string
-      errorUseCreditsFailed: string
-      /** usage_window with no balance: opens Settings → Billing to add credits. */
-      errorAddCredits: string
-      /** Error card button: opens Settings → Billing in-app (Keep going, buy credits). */
-      errorOpenBillingSettings: string
-      /** Error card body when a Nous account is out of credits (its button opens Settings → Billing). */
-      errorCompressConversation: string
-      errorCompressFailed: string
-      errorOpenHermesFolder: string
-      errorOpenHermesFolderFailed: string
-      errorUpdateApiKey: string
-      errorSignInFreeTier: string
-      errorHideDetails: string
-      errorDetailsCopy: string
-      errorCopyRaw: string
-      errorContinue: string
-      errorOpenProviderSettings: (provider: string) => string
-      errorOpenSetupGuide: string
-      errorSetupGuideLink: string
-      errorOpenModelSettings: string
-      errorStartNewChatLink: string
-      errorChooseModelLink: string
-      errorRetryAtResetShort: (time: string) => string
-      errorRateLimitResetBody: (provider: string, time: string) => string
-    }
     tool: {
       copyCode: string
       renderingImage: string
@@ -3138,6 +3265,12 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       statusRecovered: string
       statusDone: string
       memoryWriteNoted: string
+      previewSummary: (size: string) => string
+      previewSummaryUnknown: string
+      showAllOutput: string
+      loadingFullOutput: string
+      loadFullOutputFailed: string
+      retryLoadFullOutput: string
       failedToWriteFile: (detail: string) => string
       sensitiveSystemPathWriteRefused: (path: string) => string
       returnedError: string
@@ -3198,6 +3331,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       }
       titles: Record<ToolTitleKey, ToolTitleCopy>
       failedCalls: (count: number) => string
+      notRecordedCalls: (count: number) => string
       skillActivity: {
         loading: string
         loaded: string
@@ -3247,6 +3381,9 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     compressingContextFor: (topic: string) => string
     compressLockHeld: string
     sessionUnavailable: string
+    sessionOwnerConflictTitle: string
+    sessionOwnerConflictBody: string
+    sessionOpenFailed: string
     createSessionFailed: string
     promptFailed: string
     providerCredentialRequired: string
@@ -3254,6 +3391,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     emptySlashCommand: string
     slashCommandIgnoredTitle: string
     slashCommandIgnoredBody: string
+    steerAttachmentsIgnoredBody: string
     desktopCommands: string
     skillCommandsAvailable: (count: number) => string
     warningLine: (message: string) => string
@@ -3269,6 +3407,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     setProfileFailed: string
     sttDisabled: string
     stopFailed: string
+    stopRetry: string
     regenerateFailed: string
     editFailed: string
     editTurnUnavailable: string
@@ -3314,6 +3453,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     generatedImageAlt: string
     downloadImage: string
     savingImage: string
+    previousImage: string
+    nextImage: string
     zoomIn: string
     zoomOut: string
     resetZoom: string
@@ -3369,12 +3510,9 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     }
     card: {
       kindManaged: string
-      kindCatalog: string
       kindCustom: string
       kindPlugin: (plugin: string) => string
       inCatalog: string
-      hostedTwin: string
-      alsoLocal: string
       open: (name: string) => string
       turnServerOn: (name: string) => string
       turnServerOff: (name: string) => string
@@ -3403,7 +3541,6 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       verb: {
         authenticate: string
         connect: string
-        install: string
         openLogs: string
         reconnect: string
         stopWaiting: string
@@ -3480,11 +3617,6 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       removeServerTitle: (name: string) => string
       removeServerBody: string
       appSwitch: (name: string) => string
-      waysTitle: (name: string) => string
-      wayNotConnected: (name: string) => string
-      wayHosted: string
-      bothOn: (name: string) => string
-      turnOffLocal: string
       providedByPlugin: (plugin: string) => string
       openPlugins: string
       nousLine: string
@@ -3503,7 +3635,6 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     accounts: ConnectorAccountsTranslations
     tools: {
       title: string
-      notInstalledBody: string
       summaryTitle: (name: string) => string
       summaryPreviewTitle: (name: string) => string
       summaryCount: (count: number) => string
@@ -3624,8 +3755,6 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     revealUnavailable: string
   }
   boot: BootTranslations
-
-  billingBlock: BillingTranslations['billingBlock']
   sendDiagnostics: {
     title: string
     privacyNotice: string
@@ -3784,6 +3913,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     deliverOptions: Record<string, string>
   }
   profiles: {
+    /** Classic's tab title for this page. */
+    tabTitle: string
     close: string
     openFailed: (profile: string) => string
     switchFailed: (profile: string) => string
@@ -3945,6 +4076,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     declined: string
   }
   cron: {
+    /** Classic's tab title for this page. */
+    tabTitle: string
     close: string
     control: CronControlCopy
     title: string
@@ -4119,6 +4252,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     showStack: string
     agents: string
     background: (count: number) => string
+    backgroundTask: string
+    subagent: string
     goalActive: string
     goalBlocked: string
     goalDone: string
@@ -4128,6 +4263,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     todos: (done: number, total: number) => string
     previousTodos: (done: number, total: number) => string
     running: string
+    /** Simple layout: the one-line count of hidden background work (processes + subagents). */
+    tasksRunning: (count: number) => string
     stop: string
     dismiss: string
     exit: (code: number) => string
@@ -4264,6 +4401,10 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       branchOffFrom: (base: string) => string
       switchTo: (branch: string) => string
       switchFailed: (branch: string) => string
+      branchInFolder: (branch: string, folder: string) => string
+      sessionBranches: (count: number) => string
+      sessionBranchesTitle: string
+      mainLane: string
       worktrees: string
     }
   }
@@ -4429,6 +4570,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       fastFailed: string
       daybreak: string
       daybreakFailed: string
+      /** The large-context toggle; `size` is this account's budget for it, e.g. "872K". */
+      extendedContext: (size: string) => string
     }
     gatewayMenu: GatewayMenuTranslations
     approvalMode: {
@@ -4752,6 +4895,12 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     sessionNote: string
     simple: { label: string; description: string }
     advanced: { label: string; description: string }
+    actions: {
+      switchToAdvanced: string
+      switchToSimple: string
+      currentlySimple: string
+      currentlyAdvanced: string
+    }
   }
 
   zones: {
@@ -4761,6 +4910,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     hideStripTab: (title: string) => string
     zoneMenuLabel: (title: string) => string
     lastTabKeptTitle: string
+    resizePanes: string
     lastTabKeptBody: string
     toggleStripTab: (title: string) => string
     minimize: string
@@ -4873,6 +5023,17 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     items: Record<TipId, { title: string; text: string }> & {
       'local-runtime-update': { title: string; text: string; action: string }
     }
+  }
+
+  /** The one-line description under each page's H1 (HADESK-387). */
+  pageDescriptions: {
+    library: string
+    agent: string
+    providers: string
+    toolsKeys: string
+    mainModel: string
+    behavior: string
+    projectsDiscovery: string
   }
   errors: {
     genericFailure: string

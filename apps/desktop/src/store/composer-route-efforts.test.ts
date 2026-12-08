@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { $currentReasoningEfforts, setCurrentReasoningEfforts } from './composer-route-efforts'
 import {
-  $currentReasoningEfforts,
   $currentReasoningEffortWire,
   clearComposerSelectionOwner,
   markComposerSelectionManual,
@@ -11,7 +12,6 @@ import {
   setCurrentModelSource,
   setCurrentProvider,
   setCurrentProviderTransient,
-  setCurrentReasoningEfforts,
   setCurrentReasoningEffortWire
 } from './session'
 
