@@ -9,6 +9,7 @@ import { translateNow } from '@/i18n/runtime'
 import { type ChatMessage, type ChatMessagePart, chatMessageText, textPart } from '@/lib/chat-messages'
 import { foldPersonalityName } from '@/lib/personalities'
 import type { ComposerAttachment } from '@/store/composer'
+import { sessionTitleLabel } from '@/store/session-title-labels'
 import type { SessionInfo } from '@/types/hermes'
 
 export { BUILTIN_PERSONALITIES } from '@/lib/personalities'
@@ -64,8 +65,15 @@ export function markReasoningEffortPending(state: ClientSessionState): ClientSes
   return state.reasoningEffortPending === false ? state : { ...state, reasoningEffortPending: true }
 }
 
+/** What a session is called on screen. A title that is an owner's identity
+ *  (a Bot Mode room member's `Group: …`) shows the owner's label instead. */
 export function sessionTitle(session: SessionInfo): string {
-  return session.title?.trim() || session.preview?.trim() || translateNow('sidebar.row.untitledPlaceholder')
+  return (
+    sessionTitleLabel(session) ||
+    session.title?.trim() ||
+    session.preview?.trim() ||
+    translateNow('sidebar.row.untitledPlaceholder')
+  )
 }
 
 /** What a session is called before it has been sent — and before its composer

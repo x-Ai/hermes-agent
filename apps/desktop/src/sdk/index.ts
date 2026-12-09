@@ -102,6 +102,7 @@ import {
   focusWorkspaceOwnerSessionTile,
   sessionTileDelegate
 } from '@/store/session-states'
+import { setSessionTitleLabeler } from '@/store/session-title-labels'
 import { runGatewayRestart } from '@/store/system-actions'
 import { redialWindowMachineForUserOpen } from '@/store/window-machine-redial'
 import type { PaginatedSessions, UsageStats } from '@/types/hermes'
@@ -1143,6 +1144,11 @@ export const host = {
    *  chat's STORED title is an identity the backend resolves by name; this is
    *  the caption shown for it. Feature-detect on older desktops. */
   setWorkspaceOwnerLabel,
+
+  /** Name sessions whose stored title is an identity you resolve by name (a room member's
+   *  `Group: …`): `sessionTitle` shows the label, rename is withheld, the row keeps its title.
+   *  Republish (keyed by your plugin id) when the names change. Feature-detect on older desktops. */
+  setSessionTitleLabeler,
 
   /** Switch the visible main-pane workspace without unregistering retained panes. */
   setWorkspaceScope: (

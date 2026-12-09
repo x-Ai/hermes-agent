@@ -83,6 +83,7 @@ import { BOTS_LOCALES, botsText, resetBotsText } from './i18n'
 import { botGatewayLabel, displayName, setThisDeviceLabel } from './labels'
 import { BOTS_REDESIGN_WORDING } from './redesign-wording'
 import { startBotRelay, stopBotRelay } from './relay'
+import { startRoomSessionLabels } from './room-session-labels'
 import { $activityToasts } from './roster-actions'
 import {
   botChatOwnsWorkspace,
@@ -176,11 +177,20 @@ export default {
     const stopScreenAutoRaise = startScreenAutoRaise()
     // The statusbar context chip describes the group room in front (group-context-usage-contrib).
     const stopGroupContextUsage = startGroupContextUsage(ctx)
+    // A room member's hidden session opened as a tab reads "<room> · <bot>", not its `Group: <id>` title.
+    const stopRoomSessionLabels = startRoomSessionLabels()
 
     // Disabling the plugin (or a hot reload) must actually stop these —
     // before this, the rAF loop + 1Hz document scan ran until app restart.
     if (typeof ctx.onDispose === 'function') {
-      for (const stop of [disposeLocales, stopFaceClock, stopBotRelay, stopScreenAutoRaise, stopGroupContextUsage]) {
+      for (const stop of [
+        disposeLocales,
+        stopFaceClock,
+        stopBotRelay,
+        stopScreenAutoRaise,
+        stopGroupContextUsage,
+        stopRoomSessionLabels
+      ]) {
         ctx.onDispose(stop)
       }
     }

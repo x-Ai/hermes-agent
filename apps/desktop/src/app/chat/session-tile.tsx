@@ -77,6 +77,7 @@ import {
   type SessionTile,
   sessionTileDelegate
 } from '@/store/session-states'
+import { $sessionTitleLabelers, sessionTitleLabel } from '@/store/session-title-labels'
 import { $portalShell, usePortalShell } from '@/store/shell-variant'
 import type { SessionInfo } from '@/types/hermes'
 
@@ -807,6 +808,15 @@ function tileWorkspaceScope(storedSessionId: string): Parameters<typeof workspac
     : ($botChatScopes.get()[storedSessionId] ?? {})
 }
 
+/** May the tab offer Rename? Not for a canonical Bot Chat, nor for a title an owner labels (a room
+ *  member's `Group: …`): both are identities resolved by name, so a rename would orphan the session. */
+export function tileRenameable(storedSessionId: string): boolean {
+  return (
+    workspaceSessionRenameable(tileWorkspaceScope(storedSessionId)) &&
+    !sessionTitleLabel(tileStoredRow(storedSessionId))
+  )
+}
+
 /** The tab's CAPTION: a bot chat's owner name over the canonical stored title
  *  (#99152). The menu keeps `tileTitle` — rename/delete show the real row. */
 function tileCaption(storedSessionId: string): string {
@@ -916,11 +926,13 @@ function useTileMenuRow(storedSessionId: string): {
     const offSessions = $sessions.listen(onChange)
     const offTree = $projectTree.listen(onChange)
     const offTiles = $sessionTiles.listen(onChange)
+    const offLabels = $sessionTitleLabelers.listen(onChange)
 
     return () => {
       offSessions()
       offTree()
       offTiles()
+      offLabels()
     }
   }, [])
 
@@ -929,7 +941,7 @@ function useTileMenuRow(storedSessionId: string): {
     const pinId = stored ? sessionPinId(stored) : storedSessionId
     const title = tileTitle(storedSessionId)
     const profile = stored?.profile
-    const renameable = workspaceSessionRenameable(tileWorkspaceScope(storedSessionId))
+    const renameable = tileRenameable(storedSessionId)
     const key = `${pinId}\u0000${title}\u0000${profile ?? ''}\u0000${renameable}`
 
     if (cache.current?.key !== key) {
@@ -1120,7 +1132,8 @@ export const watchSessionTiles = paneMirror<SessionTile>({
     // presentation rule, so the strip re-registers its tab labels.
     $portalShell,
     $projectTree,
-    $workspaceOwnerLabels
+    $workspaceOwnerLabels,
+    $sessionTitleLabelers
   ],
   key: t => t.storedSessionId,
   prefix: 'session-tile',

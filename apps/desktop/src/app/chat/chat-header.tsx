@@ -7,6 +7,7 @@ import { $pinnedSessionIds } from '@/store/layout'
 import { $profiles } from '@/store/profile'
 import { $sessions, sessionMatchesStoredId, sessionPinId } from '@/store/session'
 import { $botChatScopes, type SessionTileWorkspaceScope } from '@/store/session-states'
+import { $sessionTitleLabelers, sessionTitleLabel } from '@/store/session-title-labels'
 import { isAuxiliaryWindow } from '@/store/windows'
 import type { SessionInfo } from '@/types/hermes'
 
@@ -65,6 +66,8 @@ export function ChatHeader({
   const botChatScopes = useStore($botChatScopes)
   const pinnedSessionIds = useStore($pinnedSessionIds)
   const profiles = useStore($profiles)
+  // The title reads the owners' labels; re-render when one is republished.
+  useStore($sessionTitleLabelers)
 
   const activeStoredSession =
     ((selectedSessionId || activeSessionId) &&
@@ -111,6 +114,7 @@ export function ChatHeader({
           onPin={selectedSessionId ? onToggleSelectedPin : undefined}
           pinned={selectedIsPinned}
           profile={activeStoredSession?.profile}
+          renameable={!sessionTitleLabel(activeStoredSession)}
           sessionId={selectedSessionId || activeSessionId || ''}
           sideOffset={8}
           surface="tab"
