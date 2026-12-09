@@ -8,6 +8,7 @@ update. Real processes: the respawn runs in a child that exits, as the update do
 
 from __future__ import annotations
 
+import json
 import os
 import signal
 import subprocess
@@ -25,7 +26,7 @@ _RESIDENT = "import os, sys, time\nopen(sys.argv[1], 'w').write(str(os.getpid())
 
 def _run_and_exit(code: str, *args: str) -> None:
     """Run *code* in a child of this test that exits, leaving what it started to launchd."""
-    subprocess.run([sys.executable, "-c", code, *args], cwd=_REPO, check=True, timeout=60, env=os.environ.copy())
+    subprocess.run([sys.executable, "-c", code, *args], cwd=_REPO, check=True, timeout=60)
 
 
 def _orphan(report: Path, *, via_update: bool) -> int:
@@ -36,7 +37,6 @@ def _orphan(report: Path, *, via_update: bool) -> int:
     else:  # a process some other program started detached
         code = ("import json, subprocess, sys\n"
                 "subprocess.Popen(json.loads(sys.argv[1]), start_new_session=True, stdin=subprocess.DEVNULL)\n")
-    import json
     _run_and_exit(code, json.dumps(resident))
     pid = wait_until(lambda: report.exists() and report.read_text().strip() and int(report.read_text()),
                      what="the resident to report")
