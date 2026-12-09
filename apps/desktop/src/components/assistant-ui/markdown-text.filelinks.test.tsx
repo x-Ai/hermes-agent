@@ -1,7 +1,25 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type * as LocalPreview from '@/lib/local-preview'
+import type * as PreviewStore from '@/store/preview'
 
 import { MarkdownTextContent } from './markdown-text'
+
+const { normalizeOrLocalPreviewTarget, openPreview } = vi.hoisted(() => ({
+  normalizeOrLocalPreviewTarget: vi.fn(),
+  openPreview: vi.fn()
+}))
+
+vi.mock('@/lib/local-preview', async importOriginal => ({
+  ...(await importOriginal<typeof LocalPreview>()),
+  normalizeOrLocalPreviewTarget
+}))
+
+vi.mock('@/store/preview', async importOriginal => ({
+  ...(await importOriginal<typeof PreviewStore>()),
+  openPreview
+}))
 
 // Regression for #82140: a plain filesystem href in assistant markdown
 // (`[report](/home/user/report.md)`) rendered as a bare dead anchor —
@@ -11,12 +29,13 @@ import { MarkdownTextContent } from './markdown-text'
 // resolves the path at VIEW time against the session's backend: local
 // connections read the file directly, remote connections fetch it over the
 // authenticated /api/fs bridge. Media-extension paths keep their inline
-// player instead.
+// player instead. A link that is its block's whole content is the file card;
+// one inside a sentence is an inline reference that opens the same way.
 describe('MarkdownLink filesystem hrefs', () => {
   afterEach(cleanup)
 
   it('routes an absolute file path link through the preview attachment', async () => {
-    render(<MarkdownTextContent isRunning={false} text="Wrote it: [report](/home/user/report.md)" />)
+    render(<MarkdownTextContent isRunning={false} text="[report](/home/user/report.md)" />)
 
     // PreviewAttachment paints the filename + an Open preview button —
     // that's the view-time door, not a dead <a>.
@@ -27,7 +46,7 @@ describe('MarkdownLink filesystem hrefs', () => {
 
   it('routes file:// and ~/ links the same way', async () => {
     render(
-      <MarkdownTextContent isRunning={false} text={'See [notes](file:///srv/data/notes.txt) and [todo](~/todo.md)'} />
+      <MarkdownTextContent isRunning={false} text={'- [notes](file:///srv/data/notes.txt)\n- [todo](~/todo.md)'} />
     )
 
     await screen.findByText('notes.txt')
@@ -39,7 +58,7 @@ describe('MarkdownLink filesystem hrefs', () => {
     // CommonMark requires `<...>` destinations for paths with spaces; the
     // old FILE_LINK_RE charset `[^\)\s]*` couldn't match them, so the link
     // fell through to harden and rendered as "label [blocked]".
-    render(<MarkdownTextContent isRunning={false} text={'See [notes](<~/My Notes/todo with spaces.md>)'} />)
+    render(<MarkdownTextContent isRunning={false} text={'[notes](<~/My Notes/todo with spaces.md>)'} />)
 
     await screen.findByText('todo with spaces.md')
     expect(screen.getByRole('button', { name: 'Open preview' })).toBeTruthy()
@@ -50,7 +69,7 @@ describe('MarkdownLink filesystem hrefs', () => {
     // Markdown renderers emit the href percent-encoded; the renderer keeps
     // the encoded form in the card label, and the electron side retries the
     // decoded on-disk path when the file is opened.
-    render(<MarkdownTextContent isRunning={false} text={'See [notes](~/My%20Notes/todo%20with%20spaces.md)'} />)
+    render(<MarkdownTextContent isRunning={false} text={'[notes](~/My%20Notes/todo%20with%20spaces.md)'} />)
 
     await screen.findByText('todo%20with%20spaces.md')
     expect(screen.getByRole('button', { name: 'Open preview' })).toBeTruthy()
@@ -76,5 +95,74 @@ describe('MarkdownLink filesystem hrefs', () => {
     // preview affordance.
     expect(screen.queryByRole('button', { name: 'Open preview' })).toBeNull()
     expect(document.querySelector('a[href="#section-2"]')).not.toBeNull()
+  })
+})
+
+// A coding agent cites files mid-sentence; a full-width card per citation cut every such sentence
+// (and list item, and table cell) into pieces and dropped the agent's own label and line number.
+describe('file links inside prose', () => {
+  const previousDesktop = window.hermesDesktop
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  afterEach(() => {
+    cleanup()
+    window.hermesDesktop = previousDesktop
+  })
+
+  it('stays one sentence: the agent’s words as an inline file reference, not a card', async () => {
+    render(
+      <MarkdownTextContent
+        isRunning={false}
+        text="[projector.go:1915](/repo/internal/projector.go) 中，冲突分支仍写入脏标题，同步更新 [report_test.go](/repo/report_test.go)。"
+      />
+    )
+
+    const link = await screen.findByText('projector.go:1915')
+    const sentence = link.closest('p')
+
+    expect(link.closest('[data-file-ref-link]')).not.toBeNull()
+    expect(sentence?.textContent).toContain('冲突分支仍写入脏标题')
+    expect(sentence?.textContent).toContain('report_test.go')
+    expect(screen.queryByRole('button', { name: 'Open preview' })).toBeNull()
+  })
+
+  it('opens the file through the preview pipeline on a click', async () => {
+    const preview = { kind: 'file', label: 'projector.go', source: 'file:///repo/internal/projector.go' }
+
+    window.hermesDesktop = {
+      normalizePreviewTarget: vi.fn(async () => ({
+        ...preview,
+        path: '/repo/internal/projector.go',
+        previewKind: 'text'
+      }))
+    } as never
+    normalizeOrLocalPreviewTarget.mockResolvedValue(preview)
+    render(
+      <MarkdownTextContent
+        isRunning={false}
+        text="See [projector.go:1915](/repo/internal/projector.go) for the branch."
+      />
+    )
+
+    fireEvent.click(await screen.findByText('projector.go:1915'))
+
+    await waitFor(() => expect(openPreview).toHaveBeenCalledWith(preview))
+    expect(normalizeOrLocalPreviewTarget.mock.calls[0][0]).toBe('/repo/internal/projector.go')
+  })
+
+  it('keeps the card for a table cell that is only the link, and inlines one beside prose', async () => {
+    render(
+      <MarkdownTextContent
+        isRunning={false}
+        text={'| file | why |\n| --- | --- |\n| [a.go](/repo/a.go) | see [b.go:12](/repo/b.go) for it |'}
+      />
+    )
+
+    await screen.findByText('a.go')
+    expect(screen.getAllByRole('button', { name: 'Open preview' })).toHaveLength(1)
+    expect((await screen.findByText('b.go:12')).closest('[data-file-ref-link]')).not.toBeNull()
   })
 })

@@ -30,7 +30,7 @@ import {
   OpenMediaFailedNote,
   useOpenMediaFile
 } from '@/components/chat/media-attachment'
-import { PreviewAttachment } from '@/components/chat/preview-attachment'
+import { FileRefLink, PreviewAttachment } from '@/components/chat/preview-attachment'
 import { chunkByLines, SyntaxHighlighter } from '@/components/chat/shiki-highlighter'
 import { ZoomableImage } from '@/components/chat/zoomable-image'
 import { ErrorBoundary } from '@/components/error-boundary'
@@ -273,7 +273,11 @@ function trackedLinkPreview({ children, className, props, target, text }: Tracke
   return null
 }
 
-function renderInternalMarkdownLink(href: string | undefined, children: ReactNode): ReactNode | null {
+function renderInternalMarkdownLink(
+  href: string | undefined,
+  children: ReactNode,
+  soleLink: boolean
+): ReactNode | null {
   const mediaImagePath = mediaImagePathFromMarkdownHref(href)
 
   if (mediaImagePath) {
@@ -307,8 +311,15 @@ function renderInternalMarkdownLink(href: string | undefined, children: ReactNod
 
   const previewTarget = previewTargetFromMarkdownHref(href)
 
+  // A file link (`routeFileLinksToPreview` wraps it in `#preview/…`) inside prose is an inline
+  // reference in the agent's own words, since a card would cut the sentence in two; one that is its
+  // block's whole content is a delivery and gets the card.
   if (previewTarget) {
-    return <PreviewAttachment target={previewTarget} />
+    return soleLink ? (
+      <PreviewAttachment target={previewTarget} />
+    ) : (
+      <FileRefLink target={previewTarget}>{children}</FileRefLink>
+    )
   }
 
   const sessionRef = sessionRefFromMarkdownHref(href)
@@ -316,8 +327,25 @@ function renderInternalMarkdownLink(href: string | undefined, children: ReactNod
   return sessionRef ? <SessionRefLink value={sessionRef} /> : null
 }
 
+/** Whether the link being drawn is its block's whole content (a paragraph, list item or table cell
+ *  holding one link and nothing else), as opposed to one item of the prose around it. */
+const SoleLinkContext = createContext(false)
+
+/** One link and only whitespace beside it, at any wrapper depth (`**[report](/out/report.md)**`). */
+function isSoleLink(children: ReactNode): boolean {
+  const parts = Children.toArray(children).filter(child => typeof child !== 'string' || child.trim() !== '')
+  const [only] = parts
+
+  if (parts.length !== 1 || !isValidElement<{ children?: ReactNode; href?: unknown }>(only)) {
+    return false
+  }
+
+  return typeof only.props.href === 'string' || isSoleLink(only.props.children)
+}
+
 function MarkdownLink({ children, className, href, ...props }: ComponentProps<'a'>) {
-  const internalLink = renderInternalMarkdownLink(href, children)
+  const soleLink = useContext(SoleLinkContext)
+  const internalLink = renderInternalMarkdownLink(href, children, soleLink)
 
   if (internalLink) {
     return internalLink
@@ -334,17 +362,20 @@ function MarkdownLink({ children, className, href, ...props }: ComponentProps<'a
     // VIEW time against the session's backend (local reads the file directly;
     // remote fetches it over the authenticated /api/fs bridge), so the same
     // transcript works from every machine that opens it. Media extensions
-    // keep their richer inline player.
+    // keep their richer inline player. Inside prose a file link is an inline
+    // reference, alone in its block it is the card (as for `#preview/…` above).
     const fileHref = href && !href.startsWith('#') && isFileMediaPath(href) ? href : null
 
     if (fileHref) {
+      const fileLink = soleLink ? (
+        <PreviewAttachment target={fileHref} />
+      ) : (
+        <FileRefLink target={fileHref}>{children}</FileRefLink>
+      )
+
       return (
         <ToolMediaSlot path={fileHref}>
-          {mediaKind(fileHref) === 'file' ? (
-            <PreviewAttachment target={fileHref} />
-          ) : (
-            <MediaAttachment path={fileHref} />
-          )}
+          {mediaKind(fileHref) === 'file' ? fileLink : <MediaAttachment path={fileHref} />}
         </ToolMediaSlot>
       )
     }
@@ -758,9 +789,11 @@ function MarkdownTextSurface({
           previewOnly ? (
             <p {...props}>{decorateText ? decorateText(children) : children}</p>
           ) : (
-            <MarkdownParagraph {...props} scratchpad={scratchpad}>
-              {decorateText ? decorateText(children) : children}
-            </MarkdownParagraph>
+            <SoleLinkContext value={isSoleLink(children)}>
+              <MarkdownParagraph {...props} scratchpad={scratchpad}>
+                {decorateText ? decorateText(children) : children}
+              </MarkdownParagraph>
+            </SoleLinkContext>
           ),
         a: previewOnly ? PreviewOnlyMarkdownLink : MarkdownLink,
         // Inline code must not vote when an ancestor resolves `dir="auto"`
@@ -809,7 +842,9 @@ function MarkdownTextSurface({
         ),
         li: ({ children, className, ...props }: ComponentProps<'li'>) => (
           <li className={cn('leading-(--dt-line-height)', className)} {...props}>
-            {decorateText ? decorateText(children) : children}
+            <SoleLinkContext value={isSoleLink(children)}>
+              {decorateText ? decorateText(children) : children}
+            </SoleLinkContext>
           </li>
         ),
         // Columns are drag-resizable; the widths live outside the transcript
@@ -828,7 +863,9 @@ function MarkdownTextSurface({
             )}
             {...props}
           >
-            {decorateText ? decorateText(children) : children}
+            <SoleLinkContext value={isSoleLink(children)}>
+              {decorateText ? decorateText(children) : children}
+            </SoleLinkContext>
           </td>
         ),
         img: previewOnly ? ({ alt }: ComponentProps<'img'>) => <span>{alt}</span> : MarkdownImage,

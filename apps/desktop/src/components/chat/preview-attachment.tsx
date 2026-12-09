@@ -1,7 +1,8 @@
 import { useStore } from '@nanostores/react'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { useSessionView } from '@/app/chat/session-view'
+import { DirectiveIcon, refAttrs } from '@/components/assistant-ui/directive-text'
 import { useI18n } from '@/i18n'
 import { isDesktopFsRemoteMode } from '@/lib/desktop-fs'
 import { Download, FolderOpen, MonitorPlay } from '@/lib/icons'
@@ -44,6 +45,73 @@ async function classifyLocalTarget(rawTarget: string, cwd?: string | null): Prom
   }
 
   return null
+}
+
+/** Opens `target` from one click, as the card's own actions would: a local directory in the file
+ *  manager, a path missing from this computer reported instead of a broken tab, anything else through
+ *  the view-time preview pipeline. Resolved against the session whose transcript holds the link. */
+export function useOpenFileTarget(): (target: string) => Promise<void> {
+  const { t } = useI18n()
+  const view = useSessionView()
+  const cwd = useStore(view.$cwd)
+  const storedId = useStore(view.$storedId)
+  const runtimeId = useStore(view.$runtimeId)
+  const sessionId = storedId || runtimeId || ''
+
+  return async target => {
+    try {
+      const local = await classifyLocalTarget(target, cwd)
+
+      if (local?.type === 'missing') {
+        throw new Error(`${target} — ${t.preview.missingTarget}`)
+      }
+
+      if (local?.type === 'directory') {
+        const result = await window.hermesDesktop?.openDir?.(local.path)
+
+        if (!result?.ok) {
+          throw new Error(result?.error || `Could not open directory: ${local.path}`)
+        }
+
+        return
+      }
+
+      const preview = await normalizeOrLocalPreviewTarget(target, cwd || undefined, { sessionId })
+
+      if (!preview) {
+        throw new Error(t.runtimeErrors.previewTargetUnavailable(target))
+      }
+
+      openPreview(preview)
+    } catch (error) {
+      notifyError(error, t.preview.unavailable)
+    }
+  }
+}
+
+/** A file the agent linked inside its prose (`… in [projector.go:1915](/repo/projector.go) …`): the
+ *  agent's own words, line number and all, as an inline file reference (`.ref`, text and a glyph,
+ *  never a card mid-sentence); a click opens the file as the card would. A link that is its block's
+ *  whole content keeps the card (`MarkdownLink`). */
+export function FileRefLink({ children, target }: { children: ReactNode; target: string }) {
+  const openFileTarget = useOpenFileTarget()
+
+  return (
+    <a
+      {...refAttrs('file', 'wrap-anywhere')}
+      data-file-ref-link=""
+      href="#"
+      onClick={event => {
+        event.preventDefault()
+        event.stopPropagation()
+        void openFileTarget(target)
+      }}
+      title={target}
+    >
+      <DirectiveIcon type="file" />
+      {children}
+    </a>
+  )
 }
 
 export function PreviewAttachment({ target }: { target: string }) {
