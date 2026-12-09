@@ -42,7 +42,7 @@ export const zhRedesign: RedesignOverlay = {
       useLocalGateway: '使用本地机器',
       gatewaySettings: '机器设置',
       remoteSignInHint: signInLabel =>
-        `先退出已保存的远程浏览器对话，然后打开${signInLabel}。也可以使用本地机器切换到随应用提供的后端。`,
+        `先退出已保存的远程浏览器对话，然后打开${signInLabel}。也可以使用本地机器切换到随应用提供的后端`,
       remoteFailureHint: '在“机器设置”中检查机器 URL 和登录，或切换到本地机器',
       cloudDownTitle: 'Nous Cloud 智能体已宕机',
       cloudDownDescription:
@@ -63,7 +63,7 @@ export const zhRedesign: RedesignOverlay = {
       liveEndedConnectionLost: '实时语音对话连接已断开',
       liveEndedClosed: '实时语音对话已被服务端关闭',
       liveDelegationFailed: '无法将请求交给智能体',
-      liveUnavailable: reason => `GPT-Live 语音对话不可用：${reason}。已改用语音转文字。`
+      liveUnavailable: reason => `GPT-Live 语音对话不可用：${reason}。已改用语音转文字`
     },
     native: {
       inputBody: '智能体正在等待你的回应',
@@ -89,8 +89,8 @@ export const zhRedesign: RedesignOverlay = {
     },
     sessionCommands: {
       busy: (command: string) =>
-        `对话忙碌中 — 智能体仍在回复。请先停止当前回复（Stop 按钮，或在终端中按 Ctrl+C），然后再运行 /${command}。`,
-      busyCompressing: (command: string) => `对话忙碌中 — 正在运行 /compress；完成后再运行 /${command}。`,
+        `对话忙碌中 — 智能体仍在回复。请先停止当前回复（Stop 按钮，或在终端中按 Ctrl+C），然后再运行 /${command}`,
+      busyCompressing: (command: string) => `对话忙碌中 — 正在运行 /compress；完成后再运行 /${command}`,
       titleSet: (title, queued) => `已设置对话标题：${title}${queued ? '（对话开始后生效）' : ''}`,
       titleCleared: '已清除对话标题'
     }
@@ -172,7 +172,7 @@ export const zhRedesign: RedesignOverlay = {
       installModal: {
         partialInstall: sha =>
           sha
-            ? `插件只安装了一部分：智能体部分已安装在提交 ${sha}，但由于仓库在你审阅后有变更，桌面部分未能随之安装。在“高级”中打开强制重装，可用显示的版本替换两部分；或取消，仅保留智能体部分。`
+            ? `插件只安装了一部分：智能体部分已安装在提交 ${sha}，但由于仓库在你审阅后有变更，桌面部分未能随之安装。在“高级”中打开强制重装，可用显示的版本替换两部分；或取消，仅保留智能体部分`
             : '插件只安装了一部分：智能体部分已安装，但由于仓库在你审阅后有变更，桌面部分未能随之安装。在“高级”中打开强制重装，可用显示的版本替换两部分；或取消，仅保留智能体部分',
         profileLabel: '安装到智能体',
         desktopTargetFromPackage: '从上方的包加载到本应用 — 所有智能体共用',
@@ -188,7 +188,7 @@ export const zhRedesign: RedesignOverlay = {
       sessions: '搜索已归档对话…'
     },
     appearance: {
-      themeProfileNote: profile => `已为智能体「${profile}」保存——每个智能体保留各自的主题。`,
+      themeProfileNote: profile => `已为智能体「${profile}」保存——每个智能体保留各自的主题`,
       chatTextScaleTitle: '对话文字大小',
       sessionDensityTitle: '对话列表密度',
       sessionDensityDesc: '选择侧边栏对话标题下方显示的信息量',
@@ -227,7 +227,7 @@ export const zhRedesign: RedesignOverlay = {
     about: {
       channel: {
         heldBody: (v: string) =>
-          `此版本比稳定版 ${v} 更新，且你的对话已在使用 ${v} 无法打开的 Hermes 运行时。在更新的稳定版发布前，Hermes 将保持当前版本。`
+          `此版本比稳定版 ${v} 更新，且你的对话已在使用 ${v} 无法打开的 Hermes 运行时。在更新的稳定版发布前，Hermes 将保持当前版本`
       }
     },
     connections: {
@@ -244,7 +244,7 @@ export const zhRedesign: RedesignOverlay = {
       headersTitle: '额外机器请求头',
       headersDesc:
         '随发往此机器的每个 HTTP 和 WebSocket 请求一起发送——用于 Cloudflare Access 等访问代理（CF-Access-Client-Id / CF-Access-Client-Secret）。值加密存储。由 Hermes 管理的请求头（Authorization、Cookie、Host 等）会被忽略',
-      duplicateUrl: (label: string) => `已存在指向此机器 URL 的连接（“${label}”）。`
+      duplicateUrl: (label: string) => `已存在指向此机器 URL 的连接（“${label}”）`
     },
     managedUpdates: {
       intro:
@@ -296,7 +296,7 @@ export const zhRedesign: RedesignOverlay = {
       authSignedInPassword: '此机器使用用户名和密码。你已登录，会话会自动刷新',
       authSignedInOauth: '此机器使用 OAuth。你已登录，会话会自动刷新',
       authNeedsPassword: '此机器使用用户名和密码。请登录以授权此桌面应用',
-      authNeedsOauth: provider => `此机器使用 OAuth。请使用 ${provider} 登录以授权此桌面应用。`,
+      authNeedsOauth: provider => `此机器使用 OAuth。请使用 ${provider} 登录以授权此桌面应用`,
       plainTextConfirmTitle: '以明文存储访问令牌？',
       keychainEncryptionDesc:
         '默认关闭。开启后，机器 token 和登录凭据将使用系统钥匙串（Keychain Access、GNOME Keyring 或 Windows DPAPI）加密——系统可能会请求授权或密码。关闭时，它们以仅当前用户可读的普通文件形式存储',
@@ -316,7 +316,7 @@ export const zhRedesign: RedesignOverlay = {
       incompleteTokenTest: '测试前，请输入远程 URL 和对话 token'
     },
     profileScope: {
-      editsProfile: profile => `此页面的更改将应用于智能体“${profile}”。`
+      editsProfile: profile => `此页面的更改将应用于智能体“${profile}”`
     },
     model: {
       tasks: {
@@ -346,7 +346,7 @@ export const zhRedesign: RedesignOverlay = {
           profileRoutesHint: '每个勾选的智能体都会使用自己的模型、技能、人设和密钥',
           profileEmpty: '还没有其他智能体。可在智能体栏中创建',
           profileMissing: name => `${name}（智能体已不存在）`,
-          inactiveProfiles: profile => `智能体路由决定使用哪个已有智能体。未指定时，子智能体以“${profile}”运行。`,
+          inactiveProfiles: profile => `智能体路由决定使用哪个已有智能体。未指定时，子智能体以“${profile}”运行`,
           inactiveProfilesNoDefault: '智能体路由决定使用哪个已有智能体。未指定时，子智能体使用主智能体的模型'
         }
       },
@@ -354,7 +354,7 @@ export const zhRedesign: RedesignOverlay = {
     },
     billing: {
       errors: {
-        remoteSpendingReconnect: who => `${who} 请从“设置 → 机器”重新连接以重新授权此设备。`,
+        remoteSpendingReconnect: who => `${who} 请从“设置 → 机器”重新连接以重新授权此设备`,
         sessionRevoked: {
           message: '你的会话已登出。请从“设置 → 机器”重新登录'
         },
@@ -373,10 +373,10 @@ export const zhRedesign: RedesignOverlay = {
         enabledMessage: '新对话将使用默认浏览器配置文件的快照进行浏览',
         disabledMessage: '配置文件快照将被删除，应用内浏览器也会退出这些登录；新对话使用干净的浏览器'
       },
-      modelSelectedMessage: model => `${model} 将应用于新对话。`,
+      modelSelectedMessage: model => `${model} 将应用于新对话`,
       terminalBackend: {
-        selectedMessage: backend => `终端命令现在通过 ${backend} 运行。将应用于新对话。`,
-        needsSetupConfirmDescription: detail => `${detail} 此更改生效后启动的对话在设置完成前将没有终端或文件工具。`,
+        selectedMessage: backend => `终端命令现在通过 ${backend} 运行。将应用于新对话`,
+        needsSetupConfirmDescription: detail => `${detail} 此更改生效后启动的对话在设置完成前将没有终端或文件工具`,
         needsSetupConfirmDescriptionGeneric:
           '此后端尚未完成设置。此更改生效后启动的对话在设置完成前将没有终端或文件工具'
       }
@@ -401,17 +401,17 @@ export const zhRedesign: RedesignOverlay = {
       'stt.echoTranscripts': '将语音消息的原始 🎙️ 转写文本发回对话'
     },
     memoryLayers: {
-      selectedDesc: current => `尚未生效：在保存此选择之前，对话仍使用 ${current}。`,
+      selectedDesc: current => `尚未生效：在保存此选择之前，对话仍使用 ${current}`,
       noProviderDesc: '智能体仅使用下方的内置层。如需添加，请在 设置 › 记忆与上下文 中选择外部提供方',
-      providerDesc: name => `${name} 会在内置层之外，为每个对话添加自己的回忆。`,
+      providerDesc: name => `${name} 会在内置层之外，为每个对话添加自己的回忆`,
       builtinDesc:
         'MEMORY.md 和 USER.md 是 Hermes 自己的记忆，独立于任何外部提供方。两者默认都会载入对话；可在 设置 › 记忆与上下文 中用记忆和用户档案开关分别关闭。提供方是对这一层的补充，绝不会取代它'
     },
     localModels: {
       quickstartDetail: (model, size) =>
-        `一键完成所有设置：本地引擎、${model}（需下载 ${size}），并设为新对话的默认模型。数据不会离开这台电脑。`,
-      quickstartDetailReady: model => `一键将 ${model} 设为新对话的默认模型。所有内容都在本机运行。`,
-      quickstartDoneToast: model => `${model} 已就绪——新对话将在本机运行。`
+        `一键完成所有设置：本地引擎、${model}（需下载 ${size}），并设为新对话的默认模型。数据不会离开这台电脑`,
+      quickstartDetailReady: model => `一键将 ${model} 设为新对话的默认模型。所有内容都在本机运行`,
+      quickstartDoneToast: model => `${model} 已就绪——新对话将在本机运行`
     },
     sessions: {
       loading: '正在加载已归档对话…',
@@ -430,24 +430,23 @@ export const zhRedesign: RedesignOverlay = {
       halfDesktopHint: '本应用，所有智能体共用',
       halfAgentIn: (profile: string) => `智能体 ${profile}`,
       installAgentHereTip: (profile: string) =>
-        `桌面部分已加载到本应用，但智能体部分尚未安装到 ${profile}。在那里安装它。`,
+        `桌面部分已加载到本应用，但智能体部分尚未安装到 ${profile}。在那里安装它`,
       installAgentHereNoOrigin:
         '此智能体尚未安装该插件的智能体部分，且该包是手动复制的（无目录条目或 git 远程），无法从此处安装。请将其文件夹复制到该智能体的目录或从 Git 重新安装',
       empty: '尚未为此智能体安装插件',
       loadFailed: '无法加载智能体插件',
-      alreadyInstalled: (name: string) => `${name} 已安装到此智能体。`,
-      updated: (name: string) => `${name} 已更新到当前目录固定提交。重启 Hermes 后生效。`,
-      autoUpdateTip: (hours: number) =>
-        `Hermes 检查时（每 ${hours} 小时）自动应用插件更新。更新后的代码在新对话中加载。`,
+      alreadyInstalled: (name: string) => `${name} 已安装到此智能体`,
+      updated: (name: string) => `${name} 已更新到当前目录固定提交。重启 Hermes 后生效`,
+      autoUpdateTip: (hours: number) => `Hermes 检查时（每 ${hours} 小时）自动应用插件更新。更新后的代码在新对话中加载`,
       uninstallConfirmBody: (name: string, profile: string) =>
-        `这将从智能体 ${profile} 中删除该插件的文件。它附带的桌面部分也会一并移除。之后可随时从目录或 Git 重新安装。`,
-      uninstalled: (name: string) => `${name} 已卸载。重启 Hermes 后完全卸载。`,
+        `这将从智能体 ${profile} 中删除该插件的文件。它附带的桌面部分也会一并移除。之后可随时从目录或 Git 重新安装`,
+      uninstalled: (name: string) => `${name} 已卸载。重启 Hermes 后完全卸载`,
       defaultProfile: '默认智能体'
     },
     remotePluginHint: '在此智能体所属的机器上打开它以管理插件。插件安装使用已连接的机器',
     openAgentSettings: '智能体设置',
-    appliesToNewSessions: name => `${name} 将应用于新对话。`,
-    bulkUpdated: count => `已为新对话更新 ${count} 项。`,
+    appliesToNewSessions: name => `${name} 将应用于新对话`,
+    bulkUpdated: count => `已为新对话更新 ${count} 项`,
     changesApplyNewSessions: '更改将应用于新对话',
     openToolLibrary: '浏览工具目录'
   },
@@ -520,7 +519,7 @@ export const zhRedesign: RedesignOverlay = {
     restartFailedManual: 'Hermes 重启失败 — 请手动重启并检查 Hermes 日志',
     relayLink: {
       managedNote: (platform: string) =>
-        `此实例的消息由 Team Gateway 承载，因此 Hermes 每次启动都会关闭 ${platform} 的直连。若要与中继同时使用，请在 Hermes 环境中设置 GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true（直连会使实例无法缩容到零，并可能重复投递消息）。`
+        `此实例的消息由 Team Gateway 承载，因此 Hermes 每次启动都会关闭 ${platform} 的直连。若要与中继同时使用，请在 Hermes 环境中设置 GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true（直连会使实例无法缩容到零，并可能重复投递消息）`
     },
     telegramQr: {
       savedRestarting: 'Telegram 已保存；Hermes 正在重启…',
@@ -570,13 +569,13 @@ export const zhRedesign: RedesignOverlay = {
     },
     remoteOverride: {
       description: '此智能体的对话将在你指定的远程 Hermes 上运行，而不是这台电脑',
-      collisionWarning: (label: string) => `设置中已存在名为“${label}”的机器。此智能体的连接是独立的，不会更改它。`,
+      collisionWarning: (label: string) => `设置中已存在名为“${label}”的机器。此智能体的连接是独立的，不会更改它`,
       confirmTitle: '将此智能体连接到远程机器？',
       savedTitle: '智能体已连接',
       menuItem: '连接到远程机器…',
       title: (profile: string) => `将 ${profile} 连接到远程机器`,
       confirmNote: (profile: string, host: string) =>
-        `${profile} 中的新对话将在 ${host} 上运行。命令和文件读取都发生在那台电脑上，而不是这台。请只连接你信任的机器。`,
+        `${profile} 中的新对话将在 ${host} 上运行。命令和文件读取都发生在那台电脑上，而不是这台。请只连接你信任的机器`,
       authFailedTitle: '远程机器拒绝了已保存的令牌'
     },
     defaultProfile: '默认智能体',
@@ -588,7 +587,7 @@ export const zhRedesign: RedesignOverlay = {
     refreshing: '正在刷新智能体',
     soulDesc: '此智能体的系统提示词与人格指令',
     soulMissing: '此智能体尚无 SOUL.md 文件。在下方输入指令并保存即可创建。config.yaml 中的人格预设需单独管理',
-    soulPlaceholder: mode => `此智能体的系统提示词 / 人格说明。\n留空则保留${mode}默认值。`,
+    soulPlaceholder: mode => `此智能体的系统提示词 / 人格说明。\n留空则保留${mode}默认值`,
     deleteTitle: '删除智能体？',
     createDesc: '每个智能体都有自己的指令、设置和对话，也可以使用不同的技能',
     cloneFromDesc: '从选中的智能体复制设置、技能和 SOUL.md',
@@ -689,7 +688,7 @@ export const zhRedesign: RedesignOverlay = {
     },
     searchAria: '搜索对话',
     searchPlaceholder: '搜索对话…',
-    noMatch: query => `没有对话匹配"${query}"。`,
+    noMatch: query => `没有对话匹配"${query}"`,
     sessions: '对话',
     groupAriaGrouped: '以单一列表显示对话',
     groupAriaUngrouped: '按工作区分组对话',
@@ -765,7 +764,7 @@ export const zhRedesign: RedesignOverlay = {
     remoteUrlDesc: '使用 Hermes 机器的基础 URL；远程地址请包含 https://',
     probing: '正在检测机器认证方式...',
     probeError: '无法连接到该 Hermes 机器',
-    authNeedsOauth: provider => `测试此机器前请先使用 ${provider} 登录。`,
+    authNeedsOauth: provider => `测试此机器前请先使用 ${provider} 登录`,
     enterUrlFirst: '请先输入机器 URL',
     tokenDesc: '粘贴远程机器 .env 文件中的会话令牌',
     incompleteSignInTest: '测试此受 OAuth 保护的机器前请先登录',
@@ -837,7 +836,7 @@ export const zhRedesign: RedesignOverlay = {
           title: '此对话过长'
         },
         format_error: {
-          body: provider => `${provider} 无法接受此对话的结构。请切换服务商；若问题持续，请新建对话。`
+          body: provider => `${provider} 无法接受此对话的结构。请切换服务商；若问题持续，请新建对话`
         },
         loop_error: {
           title: '智能体无法完成此步骤'
@@ -856,7 +855,7 @@ export const zhRedesign: RedesignOverlay = {
         },
         agent_init_failed: {
           title: '无法开始此对话',
-          body: provider => `Hermes 无法为此对话连接到 ${provider}。请重试；若持续失败，请在设置中检查该服务商。`
+          body: provider => `Hermes 无法为此对话连接到 ${provider}。请重试；若持续失败，请在设置中检查该服务商`
         },
         SESSION_NOT_OWNED: {
           title: '对话已在别处打开',
@@ -881,7 +880,7 @@ export const zhRedesign: RedesignOverlay = {
       },
       errorStartNewChatLink: '新建对话',
       errorStartNewSession: '开始新对话',
-      errorOauthExpired: provider => `你的 ${provider} 登录已过期或被撤销。请重新登录以继续对话。`
+      errorOauthExpired: provider => `你的 ${provider} 登录已过期或被撤销。请重新登录以继续对话`
     },
     approval: {
       access: {
@@ -893,7 +892,7 @@ export const zhRedesign: RedesignOverlay = {
       gatewayDisconnected: '机器未连接',
       allowSession: '允许本对话',
       alwaysDescription: pattern =>
-        `这会将“${pattern}”模式加入永久允许列表 (~/.hermes/config.yaml)。智能体对类似命令将不再询问，包括当前对话和未来对话。`
+        `这会将“${pattern}”模式加入永久允许列表 (~/.hermes/config.yaml)。智能体对类似命令将不再询问，包括当前对话和未来对话`
     },
     clarify: {
       gatewayDisconnected: '机器未连接',
@@ -931,16 +930,16 @@ export const zhRedesign: RedesignOverlay = {
       '智能体需要你的 sudo 密码，以在其所在机器上安装智能体屏幕软件包（TigerVNC + Xfce）。密码只会发送到那台机器',
     secretDesc: '智能体需要一个凭据才能继续',
     vaultSaveDesc: origin =>
-      `智能体到达了 ${origin} 的登录页，但没有为它保存的登录信息。在此输入一次；它将在本机加密保存并直接填入页面，模型永远看不到密码。`,
+      `智能体到达了 ${origin} 的登录页，但没有为它保存的登录信息。在此输入一次；它将在本机加密保存并直接填入页面，模型永远看不到密码`,
     vaultCodeDesc: site =>
-      `${site} 要求输入一次性验证码（短信、邮件或验证器应用）。在此输入，智能体会将其填入页面；模型永远看不到它。`,
+      `${site} 要求输入一次性验证码（短信、邮件或验证器应用）。在此输入，智能体会将其填入页面；模型永远看不到它`,
     vaultCodeFootnote: '提示：在“设置 → 密码与登录”中为该登录保存验证器密钥后，智能体会自动填写验证码'
   },
   desktop: {
-    profileStatus: current => `智能体：${current}。使用 /profile <name> 或“新建对话”选择器与其他智能体开始对话。`,
+    profileStatus: current => `智能体：${current}。使用 /profile <name> 或“新建对话”选择器与其他智能体开始对话`,
     unknownProfile: '未知智能体',
     noProfileNamed: (target, available) => `没有名为“${target}”的智能体。可用：${available}`,
-    newChatsProfile: name => `新对话将使用智能体 ${name}。`,
+    newChatsProfile: name => `新对话将使用智能体 ${name}`,
     setProfileFailed: '设置智能体失败',
     resumeStrandedBody: '与此对话的连接失败，自动重试已停止。请确认 Hermes 正在运行，然后重试',
     poolSlotTimeoutBody:
@@ -1007,7 +1006,7 @@ export const zhRedesign: RedesignOverlay = {
   connectors: {
     unavailable: '此对话暂时无法使用连接器',
     disclaimer: '连接为可选操作。请仅授权你希望智能体使用的应用',
-    namedAccount: (app, alias) => `智能体已将这个 ${app} 账户命名为 ${alias}。`
+    namedAccount: (app, alias) => `智能体已将这个 ${app} 账户命名为 ${alias}`
   },
   catalog: {
     installDescription: '此技能将在新对话中可用。请仅安装可信来源的内容',
