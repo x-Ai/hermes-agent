@@ -644,6 +644,14 @@ export const zhHantCommandCenter = {
         help: 'ha_list_entities 結果數量的選用上限（未設定則不限制；單次呼叫傳入的 max 會覆寫此值）。',
         placeholder: '留空則不限制'
       },
+      HERMES_MOBILE_PUSH_RELAY_URL: {
+        label: '中繼 URL',
+        help: '通知與裝置喚醒請求要傳送到的推播中繼的基礎 URL。'
+      },
+      HERMES_MOBILE_PUSH_INSTALL_KEY: {
+        label: '安裝金鑰',
+        help: '將這個 Hermes 安裝與你的裝置配對的安裝金鑰（由行動應用程式產生）。'
+      },
       EMAIL_ADDRESS: { label: '電子郵件位址', help: '電子郵件帳戶位址。' },
       EMAIL_PASSWORD: { label: '電子郵件密碼', help: '電子郵件帳戶密碼 / 應用程式專用密碼。' },
       EMAIL_IMAP_HOST: { label: 'IMAP 主機', help: '收件輪詢使用的 IMAP 主機。', placeholder: 'imap.gmail.com' },

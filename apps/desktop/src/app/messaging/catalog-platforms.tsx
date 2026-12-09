@@ -211,10 +211,10 @@ export function CatalogPlatformDetail({
                 </SheetTitle>
                 <CatalogInfoBadge badge={row.badge} />
               </div>
-              <p className="msg-sheet-desc">{row.summary}</p>
+              <p className="msg-sheet-desc">{localizeCatalogPlatformText(row.summary, c)}</p>
               {row.disclosure && (
                 <p className="msg-sheet-help">
-                  <span className="font-medium">{c.disclosure}</span> {row.disclosure}
+                  <span className="font-medium">{c.disclosure}</span> {localizeCatalogPlatformText(row.disclosure, c)}
                 </p>
               )}
             </div>

@@ -40,14 +40,17 @@ function manifestEnvKeys(manifest: string): string[] {
 // Home Assistant left this tree for hermes-official-plugins (plugin-catalog/homeassistant.yaml
 // pins the commit). Its installed manifest still declares these fields; the ones its card does
 // not claim render on Settings › Keys, which takes the same help text. Keep the list in step
-// with the pinned version.
+// with the pinned version. Hermes Mobile (plugin-catalog/hermes-mobile-app-connector.yaml, installed
+// by default) declares the push relay pair as optional_env; its `push` card lists both.
 const CATALOG_PLATFORM_KEYS = [
   'HASS_TOKEN',
   'HASS_URL',
   'HASS_HOME_CHANNEL',
   'HASS_ENTITY_DENYLIST',
   'HASS_ENTITY_ALLOWLIST',
-  'HASS_MAX_ENTITIES'
+  'HASS_MAX_ENTITIES',
+  'HERMES_MOBILE_PUSH_RELAY_URL',
+  'HERMES_MOBILE_PUSH_INSTALL_KEY'
 ]
 
 const manifestKeys = [

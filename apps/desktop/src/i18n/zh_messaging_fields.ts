@@ -229,6 +229,14 @@ export const zhMessagingFieldCopy: Translations['messaging']['fieldCopy'] = {
     help: 'ha_list_entities 结果数量的可选上限（未设置则不限制，单次调用传入的 max 会覆盖此值）',
     placeholder: '留空则不限制'
   },
+  HERMES_MOBILE_PUSH_RELAY_URL: {
+    label: '中继 URL',
+    help: '通知和设备唤醒请求要发送到的推送中继的基础 URL'
+  },
+  HERMES_MOBILE_PUSH_INSTALL_KEY: {
+    label: '安装密钥',
+    help: '将这个 Hermes 安装与你的设备配对的安装密钥（由移动应用生成）'
+  },
   EMAIL_ADDRESS: { label: '邮箱地址', help: '邮箱账户地址' },
   EMAIL_PASSWORD: { label: '邮箱密码', help: '邮箱账户密码 / 应用专用密码' },
   EMAIL_IMAP_HOST: { label: 'IMAP 主机', help: '收件轮询使用的 IMAP 主机', placeholder: 'imap.gmail.com' },

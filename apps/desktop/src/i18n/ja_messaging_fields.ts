@@ -560,6 +560,14 @@ export const jaMessagingFieldCopy: Translations['messaging']['fieldCopy'] = {
     help: 'ha_list_entities の結果件数の上限（任意。未設定なら上限なし。呼び出しごとの max が優先されます）。',
     placeholder: '空欄で上限なし'
   },
+  HERMES_MOBILE_PUSH_RELAY_URL: {
+    label: 'リレー URL',
+    help: '通知とデバイスのウェイクリクエストの送信先となるプッシュリレーのベース URL。'
+  },
+  HERMES_MOBILE_PUSH_INSTALL_KEY: {
+    label: 'インストールキー',
+    help: 'この Hermes のインストールをお使いのデバイスとペアリングするインストールキー（モバイルアプリが生成します）。'
+  },
   EMAIL_ADDRESS: { label: 'メールアドレス', help: 'メールアカウントのアドレス。' },
   EMAIL_PASSWORD: { label: 'メールパスワード', help: 'メールアカウントのパスワード / アプリパスワード。' },
   EMAIL_IMAP_HOST: {

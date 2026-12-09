@@ -1,6 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react'
+import type * as React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { I18nProvider } from '@/i18n'
 import { zh } from '@/i18n/zh'
 
@@ -17,33 +19,52 @@ const DISCLOSURE =
 
 const handlers = { onInstallEnd: vi.fn(), onInstallStart: vi.fn(), onInstalled: vi.fn() }
 
+// The classic Messaging pane renders the detail inline; the Connections redesign opens it in a sheet.
+const SURFACES: [variant: 'classic' | 'sheet', wrap: (detail: React.ReactNode) => React.ReactNode][] = [
+  ['classic', detail => detail],
+  [
+    'sheet',
+    detail => (
+      <Sheet open>
+        <SheetContent>{detail}</SheetContent>
+      </Sheet>
+    )
+  ]
+]
+
 afterEach(cleanup)
 
 // Its own file: I18nProvider initialLocale="zh" leaves the runtime locale set for later tests.
 describe('CatalogPlatformDetail in Simplified Chinese', () => {
-  it('shows the translated summary and disclosure instead of the English the catalog sends', () => {
-    render(
-      <I18nProvider configClient={null} initialLocale="zh">
-        <CatalogPlatformDetail
-          {...handlers}
-          row={{
-            badge: 'official',
-            blocked: '',
-            blocked_reason: '',
-            disclosure: DISCLOSURE,
-            install_command: 'hermes plugins install weixin',
-            name: 'weixin',
-            summary: SUMMARY,
-            title: 'weixin'
-          }}
-          scopeProfile={undefined}
-        />
-      </I18nProvider>
-    )
+  it.each(SURFACES)(
+    '%s: shows the translated summary and disclosure instead of the English the catalog sends',
+    (variant, wrap) => {
+      render(
+        <I18nProvider configClient={null} initialLocale="zh">
+          {wrap(
+            <CatalogPlatformDetail
+              {...handlers}
+              row={{
+                badge: 'official',
+                blocked: '',
+                blocked_reason: '',
+                disclosure: DISCLOSURE,
+                install_command: 'hermes plugins install weixin',
+                name: 'weixin',
+                summary: SUMMARY,
+                title: 'weixin'
+              }}
+              scopeProfile={undefined}
+              variant={variant}
+            />
+          )}
+        </I18nProvider>
+      )
 
-    expect(screen.getByText(zh.messaging.catalog.catalogText[SUMMARY])).toBeTruthy()
-    expect(screen.getByText(zh.messaging.catalog.catalogText[DISCLOSURE], { exact: false })).toBeTruthy()
-    expect(screen.queryByText(SUMMARY)).toBeNull()
-    expect(screen.queryByText(DISCLOSURE, { exact: false })).toBeNull()
-  })
+      expect(screen.getByText(zh.messaging.catalog.catalogText[SUMMARY])).toBeTruthy()
+      expect(screen.getByText(zh.messaging.catalog.catalogText[DISCLOSURE], { exact: false })).toBeTruthy()
+      expect(screen.queryByText(SUMMARY)).toBeNull()
+      expect(screen.queryByText(DISCLOSURE, { exact: false })).toBeNull()
+    }
+  )
 })
