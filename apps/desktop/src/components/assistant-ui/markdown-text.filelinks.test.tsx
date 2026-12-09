@@ -153,16 +153,19 @@ describe('file links inside prose', () => {
     expect(normalizeOrLocalPreviewTarget.mock.calls[0][0]).toBe('/repo/internal/projector.go')
   })
 
-  it('keeps the card for a table cell that is only the link, and inlines one beside prose', async () => {
+  // A card squeezed into a column showed only its glyph and buttons: the file name and line were gone.
+  it('cites a file as an inline reference in a table cell, even when the link is the whole cell', async () => {
     render(
       <MarkdownTextContent
         isRunning={false}
-        text={'| file | why |\n| --- | --- |\n| [a.go](/repo/a.go) | see [b.go:12](/repo/b.go) for it |'}
+        text={
+          '| ID | where | why |\n| --- | --- | --- |\n| S1-2 | [scheduler.go:300](/repo/scheduler.go) | see [b.go:12](/repo/b.go) for it |'
+        }
       />
     )
 
-    await screen.findByText('a.go')
-    expect(screen.getAllByRole('button', { name: 'Open preview' })).toHaveLength(1)
+    expect((await screen.findByText('scheduler.go:300')).closest('[data-file-ref-link]')).not.toBeNull()
     expect((await screen.findByText('b.go:12')).closest('[data-file-ref-link]')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: 'Open preview' })).toBeNull()
   })
 })

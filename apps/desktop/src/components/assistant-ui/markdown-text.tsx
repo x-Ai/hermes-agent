@@ -313,7 +313,7 @@ function renderInternalMarkdownLink(
 
   // A file link (`routeFileLinksToPreview` wraps it in `#preview/…`) inside prose is an inline
   // reference in the agent's own words, since a card would cut the sentence in two; one that is its
-  // block's whole content is a delivery and gets the card.
+  // paragraph's or list item's whole content is a delivery and gets the card.
   if (previewTarget) {
     return soleLink ? (
       <PreviewAttachment target={previewTarget} />
@@ -327,8 +327,10 @@ function renderInternalMarkdownLink(
   return sessionRef ? <SessionRefLink value={sessionRef} /> : null
 }
 
-/** Whether the link being drawn is its block's whole content (a paragraph, list item or table cell
- *  holding one link and nothing else), as opposed to one item of the prose around it. */
+/** Whether the link being drawn is its block's whole content (a paragraph or list item holding one
+ *  link and nothing else), as opposed to one item of the prose around it. A table cell is never a
+ *  block of its own: its link is a citation in a row (`| S1-2 | [scheduler.go:300](…) | … |`), and a
+ *  card squeezed into a column loses its file name to its buttons. */
 const SoleLinkContext = createContext(false)
 
 /** One link and only whitespace beside it, at any wrapper depth (`**[report](/out/report.md)**`). */
@@ -341,6 +343,39 @@ function isSoleLink(children: ReactNode): boolean {
   }
 
   return typeof only.props.href === 'string' || isSoleLink(only.props.children)
+}
+
+/** The plain text a cell's children spell, inline code included; `null` once it holds a link, which
+ *  manages its own wrapping. */
+function cellText(children: ReactNode): null | string {
+  let text = ''
+
+  for (const child of Children.toArray(children)) {
+    if (typeof child === 'string' || typeof child === 'number') {
+      text += String(child)
+    } else if (isValidElement<{ children?: ReactNode; href?: unknown }>(child)) {
+      const inner = child.props.href === undefined ? cellText(child.props.children) : null
+
+      if (inner === null) {
+        return null
+      }
+
+      text += inner
+    }
+  }
+
+  return text
+}
+
+/** Longest one-word cell held on one line: an ID, a date, a version or a status, not a sentence. */
+const SHORT_CELL_CHARS = 16
+
+/** A plain-text cell that is one short word (`S1-2`, `2026-12-08`, `v0.23.6`). A hyphen is a
+ *  line-break opportunity, so a narrow column would split it (`S1-` over `2`). */
+function isShortWordCell(children: ReactNode): boolean {
+  const text = cellText(children)?.trim() ?? ''
+
+  return text !== '' && text.length <= SHORT_CELL_CHARS && !/\s/.test(text)
 }
 
 function MarkdownLink({ children, className, href, ...props }: ComponentProps<'a'>) {
@@ -859,13 +894,12 @@ function MarkdownTextSurface({
           <td
             className={cn(
               'px-2.5 py-1.5 align-top text-[length:var(--conversation-text-font-size)] leading-snug',
+              isShortWordCell(children) && 'whitespace-nowrap',
               className
             )}
             {...props}
           >
-            <SoleLinkContext value={isSoleLink(children)}>
-              {decorateText ? decorateText(children) : children}
-            </SoleLinkContext>
+            <SoleLinkContext value={false}>{decorateText ? decorateText(children) : children}</SoleLinkContext>
           </td>
         ),
         img: previewOnly ? ({ alt }: ComponentProps<'img'>) => <span>{alt}</span> : MarkdownImage,

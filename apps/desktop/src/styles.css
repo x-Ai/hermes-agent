@@ -2489,22 +2489,25 @@ body.guest-pointer-lock :is(webview, iframe) {
   padding: 0 !important;
 }
 
-[data-slot='aui_assistant-message-content'] .aui-md .aui-md-table {
+/* Every Markdown table, in a chat reply or a Bot Mode room (which shares the renderer but not the
+   reply's `data-slot`), sits flush in its bordered box: prose's own table margins would draw an
+   empty band above the header and under the last row. */
+.aui-md .aui-md-table {
   border-spacing: 0;
 }
 
-[data-slot='aui_assistant-message-content'] .aui-md .aui-md-table > table,
-[data-slot='aui_assistant-message-content'] .aui-md .aui-md-table thead,
-[data-slot='aui_assistant-message-content'] .aui-md .aui-md-table tbody,
-[data-slot='aui_assistant-message-content'] .aui-md .aui-md-table tr,
-[data-slot='aui_assistant-message-content'] .aui-md .aui-md-table th,
-[data-slot='aui_assistant-message-content'] .aui-md .aui-md-table td {
+.aui-md .aui-md-table > table,
+.aui-md .aui-md-table thead,
+.aui-md .aui-md-table tbody,
+.aui-md .aui-md-table tr,
+.aui-md .aui-md-table th,
+.aui-md .aui-md-table td {
   margin: 0 !important;
   margin-block-start: 0 !important;
   margin-block-end: 0 !important;
 }
 
-[data-slot='aui_assistant-message-content'] .aui-md .aui-md-table thead {
+.aui-md .aui-md-table thead {
   border-bottom-color: var(--ui-stroke-tertiary) !important;
 }
 

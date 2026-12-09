@@ -91,14 +91,15 @@ export function useOpenFileTarget(): (target: string) => Promise<void> {
 
 /** A file the agent linked inside its prose (`… in [projector.go:1915](/repo/projector.go) …`): the
  *  agent's own words, line number and all, as an inline file reference (`.ref`, text and a glyph,
- *  never a card mid-sentence); a click opens the file as the card would. A link that is its block's
- *  whole content keeps the card (`MarkdownLink`). */
+ *  never a card mid-sentence); a click opens the file as the card would. A link that is its
+ *  paragraph's or list item's whole content keeps the card; one in a table cell never does
+ *  (`MarkdownLink`). */
 export function FileRefLink({ children, target }: { children: ReactNode; target: string }) {
   const openFileTarget = useOpenFileTarget()
 
   return (
     <a
-      {...refAttrs('file', 'wrap-anywhere')}
+      {...refAttrs('file', 'wrap-anywhere whitespace-nowrap')}
       data-file-ref-link=""
       href="#"
       onClick={event => {
@@ -109,7 +110,10 @@ export function FileRefLink({ children, target }: { children: ReactNode; target:
       title={target}
     >
       <DirectiveIcon type="file" />
-      {children}
+      {/* The glyph is a line-break opportunity, so a narrow table column left it alone on its line. A
+          break between two pieces follows the `white-space` of their nearest common ancestor: the
+          anchor's `nowrap` holds the glyph to the label, and the label itself wraps as prose. */}
+      <span className="whitespace-normal">{children}</span>
     </a>
   )
 }

@@ -158,7 +158,11 @@ export function ResizableMarkdownTable({ children, className, ...props }: Compon
       <table
         className={cn(
           'm-0 w-full min-w-[18rem] border-collapse text-[length:var(--conversation-text-font-size)] [&_tr]:border-b [&_tr]:border-(--ui-stroke-tertiary) last:[&_tr]:border-0',
-          widths && 'table-fixed [&_td]:wrap-anywhere',
+          // A reply's prose wraps anywhere, but in auto layout that would also let every column
+          // shrink to one character, starving a short column (`S1-2` drawn as `S1-` over `2`) to
+          // feed the long ones. Cells break only overlong words; a table wider than the reply
+          // scrolls in its box. Fixed widths cannot reflow, so a resized table wraps anywhere.
+          widths ? 'table-fixed [&_td]:wrap-anywhere' : '[&_td]:wrap-break-word',
           className
         )}
         onDoubleClick={onDoubleClick}
