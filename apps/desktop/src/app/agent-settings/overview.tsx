@@ -17,7 +17,7 @@ import {
 import { RowButton } from '@/components/ui/row-button'
 import { OverflowTip } from '@/components/ui/tooltip'
 import type { CronJob, MessagingPlatformsResponse } from '@/hermes'
-import { useI18n } from '@/i18n'
+import { type Translations, useI18n } from '@/i18n'
 import { displayConnectionLabel } from '@/lib/connection-display'
 import { isDesktopToolsetVisible } from '@/lib/desktop-toolsets'
 import { platformStatusTone } from '@/lib/platform-status'
@@ -138,7 +138,7 @@ export function AgentOverview({ onClose, onOpenChat, owner, profile }: AgentOver
   const open = (choice: AgentChoiceSheet) =>
     navigate(agentPageHref(owner, { kind: 'overview', choice }))
 
-  const setupReason = needsSetupReason(tools.data, copy)
+  const setupReason = needsSetupReason(tools.data, copy, t)
 
   const refetchAllRows = () => {
     void config.refetch()
@@ -719,12 +719,16 @@ function useAgentMachineLabel(owner: AgentRouteOwner) {
 
 /** Actions this agent has switched on but cannot use until they are set up, as the Actions row's
  *  reason line: "google-workspace needs setup", or the first and how many more. */
-function needsSetupReason(tools: ToolsetInfo[] | undefined, copy: AgentOverviewCopy): string | undefined {
+function needsSetupReason(
+  tools: ToolsetInfo[] | undefined,
+  copy: AgentOverviewCopy,
+  t: Translations
+): string | undefined {
   const waiting = (tools ?? []).filter(
     toolset => toolset.enabled && !toolset.configured && isDesktopToolsetVisible(toolset.name)
   )
 
-  return waiting.length ? copy.needsSetupSummary(toolsetDisplayLabel(waiting[0]), waiting.length - 1) : undefined
+  return waiting.length ? copy.needsSetupSummary(toolsetDisplayLabel(waiting[0], t), waiting.length - 1) : undefined
 }
 
 /** Whether the agent's machine is offline: this window's own machine by its gateway, another by

@@ -8,6 +8,8 @@ export interface SimplifiedAgentsCopy {
   agents: string
   settings: string
   library: string
+  /** The plugins-and-skills marketplace: its rail button, page title and breadcrumb. */
+  market: string
   /** The open Chats rail destination toggles the chat sidebar (Figma 1057:8047 / 1057:8049). */
   hideChats: string
   showChats: string
@@ -45,6 +47,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     agents: 'Agents',
     settings: 'Agent settings',
     library: 'Library',
+    market: 'Hermes Market',
     hideChats: 'Hide chats',
     showChats: 'Show chats',
     hidePanel: 'Hide panel',
@@ -76,6 +79,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     agents: 'Agents',
     settings: 'Paramètres de l’agent',
     library: 'Bibliothèque',
+    market: 'Hermes Market',
     hideChats: 'Masquer les discussions',
     showChats: 'Afficher les discussions',
     hidePanel: 'Masquer le panneau',
@@ -107,6 +111,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     agents: 'Agenten',
     settings: 'Agenteneinstellungen',
     library: 'Bibliothek',
+    market: 'Hermes Market',
     hideChats: 'Chats ausblenden',
     showChats: 'Chats einblenden',
     hidePanel: 'Seitenleiste ausblenden',
@@ -138,6 +143,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     agents: 'Agentes',
     settings: 'Ajustes del agente',
     library: 'Biblioteca',
+    market: 'Hermes Market',
     hideChats: 'Ocultar chats',
     showChats: 'Mostrar chats',
     hidePanel: 'Ocultar panel',
@@ -169,6 +175,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     agents: 'エージェント',
     settings: 'エージェント設定',
     library: 'ライブラリ',
+    market: 'Hermes Market',
     hideChats: 'チャットを隠す',
     showChats: 'チャットを表示',
     hidePanel: 'パネルを隠す',
@@ -194,11 +201,12 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
   },
   zh: {
     title: '全新界面',
-    description: '使用全新的导航、侧边栏和对话布局。关闭后恢复经典界面。',
+    description: '使用全新的导航、侧边栏和对话布局，关闭后恢复经典界面',
     chats: '对话',
     agents: '智能体',
     settings: '智能体设置',
     library: '资源库',
+    market: '市场',
     hideChats: '隐藏对话',
     showChats: '显示对话',
     hidePanel: '隐藏面板',
@@ -212,7 +220,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     showFewerChats: '收起',
     feedbackTitle: '为什么切换回来？（可选）',
     feedbackPlaceholder: '选择原因',
-    feedbackThanks: '感谢你的反馈。',
+    feedbackThanks: '感谢你的反馈',
     feedbackReasons: {
       missing_chats: '找不到我的对话',
       hard_to_navigate: '导航更难用了',
@@ -229,6 +237,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     agents: '智慧體',
     settings: '智慧體設定',
     library: '資源庫',
+    market: '市集',
     hideChats: '隱藏對話',
     showChats: '顯示對話',
     hidePanel: '隱藏面板',
@@ -259,6 +268,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     agents: 'Агенты',
     settings: 'Настройки агента',
     library: 'Библиотека',
+    market: 'Hermes Market',
     hideChats: 'Скрыть чаты',
     showChats: 'Показать чаты',
     hidePanel: 'Скрыть панель',
@@ -289,6 +299,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     agents: 'الوكلاء',
     settings: 'إعدادات الوكيل',
     library: 'المكتبة',
+    market: 'Hermes Market',
     hideChats: 'إخفاء المحادثات',
     showChats: 'إظهار المحادثات',
     hidePanel: 'إخفاء اللوحة',

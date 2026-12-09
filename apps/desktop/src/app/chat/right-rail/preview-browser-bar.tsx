@@ -581,7 +581,7 @@ function BrowserMoreMenu({
         {advanced ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel data-slot="preview-browser-developer">Developer</DropdownMenuLabel>
+            <DropdownMenuLabel data-slot="preview-browser-developer">{copy.developer}</DropdownMenuLabel>
             <DropdownMenuItem onSelect={onToggleConsole}>
               <Codicon name="terminal" size="0.8125rem" />
               <span>{consoleOpen ? copy.hideConsole : copy.showConsole}</span>

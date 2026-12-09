@@ -181,7 +181,7 @@ const copy = {
     approvalMode: '审批模式',
     recent: '最近活动',
     openAgent: '打开智能体',
-    openAgentDescription: '打开此智能体以查看概览并更改其设置。',
+    openAgentDescription: '打开此智能体以查看概览并更改其设置',
     unavailable: '不可用',
     retry: '重试',
     configured: '已配置',

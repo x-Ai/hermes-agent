@@ -9,6 +9,7 @@ import { useTheme } from '@/themes/context'
 import { $widthClass } from '../breakpoints'
 
 import type { DesignSystemCopy } from './design-system-copy'
+import { useSourceText } from './source-text'
 
 /** Non-language samples: a type specimen is letterforms, not copy. */
 const LETTERS = 'Ag'
@@ -147,6 +148,7 @@ interface TokensSectionProps {
 
 export function TokensSection({ copy, families }: TokensSectionProps) {
   const revision = useTokenRevision()
+  const source = useSourceText()
 
   return (
     <>
@@ -161,7 +163,7 @@ export function TokensSection({ copy, families }: TokensSectionProps) {
             <h3 id={`${tokenFamilyId(family.file)}-title`}>{familyName(copy, family.file)}</h3>
             <span className="ds-meta">{copy.tokenCount(family.tokens.length)}</span>
             <code className="ds-source">src/app/redesign/tokens/{family.file}.css</code>
-            {family.about && <p className="ds-about">{family.about}</p>}
+            {family.about && <p className="ds-about">{source(family.about)}</p>}
           </header>
           <div className="ds-token-list">
             {family.tokens.map(token => (

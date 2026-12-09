@@ -51,12 +51,12 @@ const copy = {
   },
   zh: {
     disconnectedTitle: '{name} 已断开连接',
-    disconnectedHelp: '重新连接前，在那里发送的消息不会送达此智能体。',
+    disconnectedHelp: '重新连接前，在那里发送的消息不会送达此智能体',
     duplicate: '复制智能体',
     setDefault: '设为默认智能体',
     openInNewWindow: '在新窗口中打开智能体',
     copyPath: '复制智能体文件夹路径',
-    defaultUnavailable: '此应用无法为此机器设置默认智能体。'
+    defaultUnavailable: '此应用无法为此机器设置默认智能体'
   },
   'zh-hant': {
     disconnectedTitle: '{name} 已中斷連線',

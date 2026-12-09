@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import type { DelegationProfileRoutes, ProfileScope } from '@/hermes'
 import { useI18n } from '@/i18n'
+import { displayEntityName } from '@/lib/display-name'
 import { Users } from '@/lib/icons'
 import { isSubmitEnter } from '@/lib/ime'
 
@@ -49,7 +50,9 @@ export function ProfileRoutesEditor({ scope, routes, profiles }: ProfileRoutesEd
                 description={entry?.description ?? ''}
                 isDefault={routes.default === name}
                 key={name}
-                label={missing.includes(name) ? r.profileMissing(name) : name}
+                label={
+                  missing.includes(name) ? r.profileMissing(displayEntityName(name, t)) : displayEntityName(name, t)
+                }
                 name={name}
                 onDescribe={text => save(describeProfileRoute(routes, name, text))}
                 onMakeDefault={() => save(setDefaultProfileRoute(routes, name))}

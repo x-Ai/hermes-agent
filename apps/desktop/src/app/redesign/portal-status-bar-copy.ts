@@ -50,7 +50,7 @@ const copy = {
     collapse: '收起状态栏',
     open: '打开状态栏',
     resetOrder: '重置顺序',
-    reorderInstructions: '按空格键或回车键移动此项。使用方向键移动，按空格键或回车键放下，按 Esc 取消。'
+    reorderInstructions: '按空格键或回车键移动此项，使用方向键移动，按空格键或回车键放下，按 Esc 取消'
   },
   'zh-hant': {
     collapse: '收合狀態列',

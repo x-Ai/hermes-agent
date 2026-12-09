@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 
+import { enPortalUi } from '@/i18n/en_portal_ui'
+
 /** The seven things the Overview status line can say about the current chat's agent (Figma M6). */
 export type OverviewStatus =
   | 'background'
@@ -10,16 +12,9 @@ export type OverviewStatus =
   | 'thinking'
   | 'working'
 
-/** Sentence-case labels, in the order the design names the states. */
-export const OVERVIEW_STATUS_LABELS: Record<OverviewStatus, string> = {
-  background: 'Running in background',
-  'needs-you': 'Needs you',
-  offline: 'Offline',
-  ready: 'Ready',
-  'still-working': 'Still working',
-  thinking: 'Thinking',
-  working: 'Working'
-}
+/** Sentence-case English labels, in the order the design names the states, for plugins (the SDK
+ *  exports them); the app shows `portalUi.overview.status` in the UI language. */
+export const OVERVIEW_STATUS_LABELS: Record<OverviewStatus, string> = enPortalUi.overview.status
 
 /** The strict precedence from M6: the first state whose condition holds wins. */
 export const OVERVIEW_STATUS_PRIORITY: readonly OverviewStatus[] = [

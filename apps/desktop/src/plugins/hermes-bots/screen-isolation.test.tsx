@@ -3,12 +3,16 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import type { RosterRow } from './types'
 
+// The words the palette detail borrows from the app (`common.defaultName`) and Bot Mode (`bot.thisDevice`).
+const copy = vi.hoisted(() => ({ defaultName: 'default', thisDevice: 'This device' }))
+
 vi.mock('@hermes/plugin-sdk', async () => {
   const { useStore } = await import('@nanostores/react')
   const { onGatewayEvent } = await import('../../contrib/events')
 
   return {
     Codicon: () => null,
+    translateNow: (key: string) => (key === 'common.defaultName' ? copy.defaultName : key),
     useValue: useStore,
     resolveSiblingWsUrl: vi.fn(),
     host: { onEvent: vi.fn(onGatewayEvent), requestProfile: vi.fn(), profileRoutes: vi.fn(async () => []) }
@@ -24,7 +28,7 @@ vi.mock('./data', async () => {
   }
 })
 vi.mock('./i18n', () => ({
-  botsText: () => ({ screen: { menu: 'Open Screen' } }),
+  botsText: () => ({ bot: { thisDevice: copy.thisDevice }, screen: { menu: 'Open Screen' } }),
   useBots: () => ({
     screen: {
       portalTitle: 'Screen',
@@ -139,6 +143,27 @@ it("the classic sidebar group opens its own profile's Screen, never an alias ser
   fireEvent.click(view.getByRole('button'))
   expect(openBotScreen).toHaveBeenCalledWith(botB, null)
   view.unmount()
+})
+
+it("names the palette entry's owner in the UI language: the default profile and this device", () => {
+  Object.assign(copy, { defaultName: '默认', thisDevice: '本设备' })
+  // The local registry entry's label is backend identity, never the user's own name for it.
+  $lastRoster.set([
+    {
+      name: 'default',
+      sourceScoped: true,
+      connectionId: 'local',
+      connectionKind: 'local',
+      connectionLabel: 'This device'
+    }
+  ])
+
+  try {
+    expect(profileScreenCommand({ connectionId: 'local', profile: 'default' }).detail?.()).toBe('默认 · 本设备')
+    expect(profileScreenCommand({ connectionId: 'host-b', profile: 'default-2' }).detail?.()).toBe('默认-2 · host-b')
+  } finally {
+    Object.assign(copy, { defaultName: 'default', thisDevice: 'This device' })
+  }
 })
 
 it('opens Screen from the tool palette on its captured owner, including a roster alias', async () => {

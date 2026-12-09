@@ -140,6 +140,7 @@ export const zhHantArtifacts = {
       restartFailed: '伺服器重新啟動失敗',
       hideConsole: '隱藏預覽主控台',
       showConsole: '顯示預覽主控台',
+      developer: '開發者',
       hideDevTools: '隱藏預覽 DevTools',
       openDevTools: '開啟預覽 DevTools',
       goBack: '上一頁',

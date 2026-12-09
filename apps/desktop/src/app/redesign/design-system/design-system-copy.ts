@@ -4,7 +4,8 @@ import type { BundledLocale } from '@/i18n/types'
 import type { GalleryGroup } from './registry/types'
 
 /** The design system page's chrome. What it documents (token names, values, the source comments, the
- *  primitives' one-line uses, DESIGN.md's table) is the code's own text and stays as written. */
+ *  primitives' one-line uses, DESIGN.md's table) is the code's own text; `source-text.ts` translates
+ *  the prose parts of it by their exact English. */
 export interface DesignSystemCopy {
   title: string
   description: string
@@ -232,17 +233,17 @@ const es: DesignSystemCopy = {
 const ja: DesignSystemCopy = {
   title: 'デザインシステム',
   description:
-    'リデザインを構成するトークンとプリミティブを、それを出荷するコードから描画しています。Figma は方向性を示し、このページ・トークン・DESIGN.md が基準です。',
+    'リデザインを構成するトークンとプリミティブを、それを出荷するコードから描画しています。Figma は方向性を示し、このページ・トークン・DESIGN.md が基準です',
   contents: '目次',
   preview: 'プレビュー',
-  previewNote: 'ここでの選択は外観の設定を変更します。',
+  previewNote: 'ここでの選択は外観の設定を変更します',
   mode: 'モード',
   light: 'ライト',
   dark: 'ダーク',
   accent: 'アクセント',
   tokens: 'トークン',
   tokensIntro:
-    'src/app/redesign/tokens のすべてのトークンを CSS から読み込んでいます。値は現在のテーマで解決されます。名前を選ぶとコピーされます。',
+    'src/app/redesign/tokens のすべてのトークンを CSS から読み込んでいます。値は現在のテーマで解決されます。名前を選ぶとコピーされます',
   tokenCount: count => `${count} 件のトークン`,
   families: {
     raw: 'プリミティブ',
@@ -258,7 +259,7 @@ const ja: DesignSystemCopy = {
   },
   copyName: name => `${name} をコピー`,
   components: 'コンポーネント',
-  componentsIntro: 'src/components/ui のプリミティブとページフレームを、バリアントと状態ごとにライブで描画しています。',
+  componentsIntro: 'src/components/ui のプリミティブとページフレームを、バリアントと状態ごとにライブで描画しています',
   groups: {
     actions: 'アクション',
     inputs: '入力',
@@ -269,27 +270,27 @@ const ja: DesignSystemCopy = {
     icons: 'アイコン'
   },
   notShown: '表示していないもの',
-  notShownIntro: 'このページで描画していない src/components/ui のファイルとその理由。',
+  notShownIntro: 'このページで描画していない src/components/ui のファイルとその理由',
   contentSystem: 'コンテンツシステム',
   contentSystemIntro:
-    'セクション、行、通知、使用量の行が同じテキストの端、1つの書体、2つのサイズを共有する仕組み。',
+    'セクション、行、通知、使用量の行が同じテキストの端、1つの書体、2つのサイズを共有する仕組み',
   stillToUnify: '統一が残っている箇所',
-  stillToUnifyIntro: '実装がまだ言語と異なる箇所です。一覧は DESIGN.md が管理しています。'
+  stillToUnifyIntro: '実装がまだ言語と異なる箇所です。一覧は DESIGN.md が管理しています'
 }
 
 const zh: DesignSystemCopy = {
   title: '设计系统',
   description:
-    '重新设计所用的令牌和基础组件，直接取自发布它们的代码。Figma 指明方向；本页、令牌和 DESIGN.md 是参考标准。',
+    '重新设计所用的设计令牌与基础元素均源自实际交付的代码，Figma 只负责定方向，本页面、令牌及 DESIGN.md 才是参考标准',
   contents: '目录',
   preview: '预览',
-  previewNote: '这些选项会更改你的外观设置。',
+  previewNote: '这些选项会更改你的外观设置',
   mode: '模式',
   light: '浅色',
   dark: '深色',
   accent: '强调色',
   tokens: '令牌',
-  tokensIntro: 'src/app/redesign/tokens 中的全部令牌，从 CSS 读取。数值按当前主题解析；选择名称即可复制。',
+  tokensIntro: 'src/app/redesign/tokens 中直接来自 CSS 的每一个令牌，所有值均在当前主题下完成解析，点选任意名称即可复制',
   tokenCount: count => `${count} 个令牌`,
   families: {
     raw: '原始值',
@@ -305,7 +306,7 @@ const zh: DesignSystemCopy = {
   },
   copyName: name => `复制 ${name}`,
   components: '组件',
-  componentsIntro: 'src/components/ui 中的基础组件和页面框架，按变体和状态实时渲染。',
+  componentsIntro: 'src/components/ui 中的基础组件和页面框架，按变体和状态实时渲染',
   groups: {
     actions: '操作',
     inputs: '输入',
@@ -316,26 +317,26 @@ const zh: DesignSystemCopy = {
     icons: '图标'
   },
   notShown: '未展示',
-  notShownIntro: '本页未渲染的 src/components/ui 文件及原因。',
+  notShownIntro: '本页未渲染的 src/components/ui 文件及原因',
   contentSystem: '内容系统',
-  contentSystemIntro: '分区、行、通知与用量行如何共享同一条文本边缘、一种字体和两种字号。',
+  contentSystemIntro: '分区、行、通知与用量行如何共享同一条文本边缘、一种字体和两种字号',
   stillToUnify: '待统一',
-  stillToUnifyIntro: '实现与设计语言仍有差异之处，清单由 DESIGN.md 维护。'
+  stillToUnifyIntro: '实现与设计语言仍有差异之处，清单由 DESIGN.md 维护'
 }
 
 const zhHant: DesignSystemCopy = {
   title: '設計系統',
   description:
-    '重新設計所用的權杖與基礎元件，直接取自發佈它們的程式碼。Figma 指出方向；本頁、權杖與 DESIGN.md 是參考標準。',
+    '重新設計所用的權杖與基礎元件，直接取自發佈它們的程式碼。Figma 指出方向；本頁、權杖與 DESIGN.md 是參考標準',
   contents: '目錄',
   preview: '預覽',
-  previewNote: '這些選項會變更你的外觀設定。',
+  previewNote: '這些選項會變更你的外觀設定',
   mode: '模式',
   light: '淺色',
   dark: '深色',
   accent: '強調色',
   tokens: '權杖',
-  tokensIntro: 'src/app/redesign/tokens 中的全部權杖，從 CSS 讀取。數值依目前主題解析；選取名稱即可複製。',
+  tokensIntro: 'src/app/redesign/tokens 中的全部權杖，從 CSS 讀取。數值依目前主題解析；選取名稱即可複製',
   tokenCount: count => `${count} 個權杖`,
   families: {
     raw: '原始值',
@@ -351,7 +352,7 @@ const zhHant: DesignSystemCopy = {
   },
   copyName: name => `複製 ${name}`,
   components: '元件',
-  componentsIntro: 'src/components/ui 中的基礎元件與頁面框架，依變體與狀態即時呈現。',
+  componentsIntro: 'src/components/ui 中的基礎元件與頁面框架，依變體與狀態即時呈現',
   groups: {
     actions: '動作',
     inputs: '輸入',
@@ -362,11 +363,11 @@ const zhHant: DesignSystemCopy = {
     icons: '圖示'
   },
   notShown: '未展示',
-  notShownIntro: '本頁未呈現的 src/components/ui 檔案及原因。',
+  notShownIntro: '本頁未呈現的 src/components/ui 檔案及原因',
   contentSystem: '內容系統',
-  contentSystemIntro: '分區、列、通知與用量列如何共用同一條文字邊緣、一種字型與兩種字級。',
+  contentSystemIntro: '分區、列、通知與用量列如何共用同一條文字邊緣、一種字型與兩種字級',
   stillToUnify: '待統一',
-  stillToUnifyIntro: '實作與設計語言仍有差異之處，清單由 DESIGN.md 維護。'
+  stillToUnifyIntro: '實作與設計語言仍有差異之處，清單由 DESIGN.md 維護'
 }
 
 const ru: DesignSystemCopy = {

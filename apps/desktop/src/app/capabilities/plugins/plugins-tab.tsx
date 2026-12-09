@@ -80,6 +80,7 @@ import { type CatalogEntry, parseCatalog } from '../catalog/catalog-data'
 import { CatalogSwitch } from '../catalog/catalog-switch'
 
 import { useDesktopPluginToggle } from './desktop-toggle'
+import { curatedAgentPluginDescription, curatedAgentPluginName, type CuratedPluginCopy } from './plugin-copy'
 import { PluginFolderAccess } from './plugin-folder-access'
 import { mergePluginPackages, type PackageKind, type PluginPackage } from './plugin-packages'
 import { PluginPageAccess } from './plugin-page-access'
@@ -267,30 +268,14 @@ function Dash() {
 // Curated titles cover first-party plugins: bundled ones and catalog installs,
 // which the backend labels `git`. A plugin dropped into the plugins directory
 // by hand keeps its identifier even when it reuses one of those keys.
-const CURATED_TITLE_SOURCES = new Set(['bundled', 'git'])
-
-function curatedPluginName(
-  agent: AgentPluginRow | null,
-  key: string,
-  names: Record<string, string>
-): string | undefined {
-  return agent && CURATED_TITLE_SOURCES.has(agent.source) ? names[key] : undefined
-}
-
 /** The name and blurb a package reads as, on its row and as a catalog entry: the
  *  desktop half's localized copy, else the curated bundled/catalog copy, else
  *  the backend's own. */
-function packageCopy(
-  pkg: PluginPackage,
-  locale: string,
-  p: { bundledDescriptions: Record<string, string>; bundledNames: Record<string, string> }
-) {
-  const agent = pkg.agent
-  const agentKey = agent?.key ?? agent?.name ?? ''
-
+function packageCopy(pkg: PluginPackage, locale: string, p: CuratedPluginCopy) {
   return {
-    name: pkg.desktop?.localizedName?.[locale] ?? curatedPluginName(agent, agentKey, p.bundledNames) ?? pkg.name,
-    description: pkg.desktop?.localizedDescription?.[locale] ?? p.bundledDescriptions[agentKey] ?? pkg.description
+    name: pkg.desktop?.localizedName?.[locale] ?? curatedAgentPluginName(pkg.agent, p) ?? pkg.name,
+    description:
+      pkg.desktop?.localizedDescription?.[locale] ?? curatedAgentPluginDescription(pkg.agent, p) ?? pkg.description
   }
 }
 

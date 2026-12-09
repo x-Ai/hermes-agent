@@ -166,7 +166,7 @@ const ja: UsageStatsCopy = {
 const zh: UsageStatsCopy = {
   card: {
     title: '分享使用统计？',
-    body: '分享 Hermes 的使用情况，帮助改进你的体验。',
+    body: '分享 Hermes 的使用情况，帮助改进你的体验',
     details: '详情',
     share: '分享给 Nous',
     decline: '不用了',
@@ -174,15 +174,15 @@ const zh: UsageStatsCopy = {
   },
   dialog: {
     title: '帮助改进 Hermes',
-    intro: '分享使用统计，帮助我们发现问题、了解哪些功能有效。你的对话和文件绝不会被分享。',
-    sending: '每天发送一次，使用随机 ID。可随时在设置中关闭。',
+    intro: '分享使用统计，帮助我们发现问题、了解哪些功能有效，你的对话和文件绝不会被分享',
+    sending: '每天发送一次，使用随机 ID，可随时在设置中关闭',
     seeShared: '查看分享的内容',
     share: '分享统计',
     notNow: '暂不'
   },
   tray: {
     title: '分享使用统计？',
-    description: '帮助改进 Hermes。你的对话和文件绝不会被分享。',
+    description: '帮助改进 Hermes，你的对话和文件绝不会被分享',
     action: '查看',
     clear: '清除'
   }

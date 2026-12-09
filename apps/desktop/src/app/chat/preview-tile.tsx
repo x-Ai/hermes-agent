@@ -33,7 +33,7 @@ import { holdTabOpeners } from '@/components/pane-shell/tree/tab-opener'
 import { type MenuKit, renderActionItem } from '@/components/ui/actions-menu'
 import { FileTypeIcon } from '@/components/ui/file-type-icon'
 import { ToolIcon } from '@/components/ui/tool-icon'
-import { translateNow } from '@/i18n'
+import { translateNow, useI18n } from '@/i18n'
 import { openExternalLink } from '@/lib/external-link'
 import { $rightRailActiveTabId, type RightRailTabId, selectRightRailTab } from '@/store/layout'
 import { openOverviewPane, OVERVIEW_PANE_ID } from '@/store/overview-pane'
@@ -158,7 +158,7 @@ function previewTitle(tabId: string): string {
   }
 
   if (target.kind === 'url') {
-    return 'Browser'
+    return translateNow('portalUi.tabs.browser')
   }
 
   if (target.kind === 'artifact') {
@@ -180,7 +180,11 @@ function previewTitle(tabId: string): string {
  * worse label than the host it came from, so an address-shaped title falls
  * through.
  */
-export function browserTabLabel(target: PreviewTarget, page?: BrowserPage): string {
+export function browserTabLabel(
+  target: PreviewTarget,
+  page?: BrowserPage,
+  surface = translateNow('portalUi.tabs.browser')
+): string {
   const url = page?.url || target.url
   const title = page?.title.trim()
 
@@ -189,10 +193,10 @@ export function browserTabLabel(target: PreviewTarget, page?: BrowserPage): stri
   }
 
   try {
-    return new URL(url).hostname.replace(/^www\./, '') || 'Browser'
+    return new URL(url).hostname.replace(/^www\./, '') || surface
   } catch {
     // `about:blank` and half-typed addresses have no host to fall back to.
-    return 'Browser'
+    return surface
   }
 }
 
@@ -201,6 +205,7 @@ export function browserTabLabel(target: PreviewTarget, page?: BrowserPage): stri
  *  panel is a per-page tab strip, so every shell names the page (title → host →
  *  surface) instead of collapsing them all into "Browser". */
 function BrowserTabLabel({ tabId }: { tabId: string }) {
+  const { t } = useI18n()
   const pages = useStore($browserPages)
   const target = targetFor(tabId)
 
@@ -208,7 +213,7 @@ function BrowserTabLabel({ tabId }: { tabId: string }) {
     return null
   }
 
-  return browserTabLabel(target, pages[tabId])
+  return browserTabLabel(target, pages[tabId], t.portalUi.tabs.browser)
 }
 
 /** The tab's lead glyph — the same file/tool icon family the file tree and code

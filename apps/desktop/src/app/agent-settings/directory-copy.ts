@@ -82,7 +82,7 @@ const COPY: Record<BundledLocale, AgentDirectoryCopy> = {
       title: '添加分区',
       name: '分区名称',
       create: '创建分区',
-      helper: '在“客户”这样的标题下整理智能体。创建后，使用智能体的菜单将其移到这里。'
+      helper: '在“客户”这样的标题下整理智能体，创建后，使用智能体的菜单将其移到这里'
     }
   },
   'zh-hant': {

@@ -9,13 +9,14 @@
  * it once on mount so a bot the user never opened still shows real state.
  */
 
-import { Codicon, host, useValue } from '@hermes/plugin-sdk'
+import { Codicon, host, translateNow, useValue } from '@hermes/plugin-sdk'
 import type { RpcEvent } from '@hermes/plugin-sdk'
 import type { PaletteContribution, ProfileGroupRoute } from '@hermes/plugin-sdk'
 import { useEffect, useMemo } from 'react'
 
 import { $lastRoster, botSelectionKey } from './data'
 import { type BotsText, botsText, useBots } from './i18n'
+import { gatewayDisplayLabel } from './labels'
 import { resolveBotConnectionRoute } from './routing'
 import {
   botScreenRoute,
@@ -660,9 +661,14 @@ export function profileScreenCommand(route: ProfileGroupRoute): Omit<PaletteCont
       const bot = screenBotOwnFirst(route, $lastRoster.get())
       const connectionId = route.connectionId ?? 'local'
       // A cold roster has no label for another machine; its id is then the only name there is.
-      const machine = bot.connectionLabel || (connectionId === 'local' ? botsText().bot.thisDevice : connectionId)
+      const machine = gatewayDisplayLabel(
+        { connectionId: bot.connectionId ?? connectionId, kind: bot.connectionKind, label: bot.connectionLabel },
+        botsText().bot.thisDevice,
+        connectionId
+      )
+      const profile = route.profile.replace(/^default(?=$|[-_\s])/i, translateNow('common.defaultName'))
 
-      return `${route.profile} · ${machine}`
+      return `${profile} · ${machine}`
     },
     run: async () => {
       const bot = screenBotOwnFirst(route, $lastRoster.get())

@@ -4841,6 +4841,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       restartFailed: string
       hideConsole: string
       showConsole: string
+      /** The `···` menu's heading over the console and DevTools toggles. */
+      developer: string
       hideDevTools: string
       openDevTools: string
       goBack: string

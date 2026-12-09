@@ -30,11 +30,21 @@ export const jaPortalUi: PortalUiCopy = {
   overview: {
     label: '概要',
     review: '確認',
-    filesEmpty: 'このチャットのファイルがここに表示されます'
+    filesEmpty: 'このチャットのファイルがここに表示されます',
+    status: {
+      background: 'バックグラウンドで実行中',
+      'needs-you': '対応が必要です',
+      offline: 'オフライン',
+      ready: '準備完了',
+      'still-working': 'まだ作業中',
+      thinking: '考え中',
+      working: '作業中'
+    }
   },
   tabs: {
     moreTabs: count => `ほか ${count} 個のタブ`,
     openInThisPanel: 'このパネルで開く',
+    browser: 'ブラウザ',
     morePanelActions: 'パネルのその他の操作',
     closeToolTabs: 'ツールタブを閉じる',
     scrollLeft: 'タブを左にスクロール',

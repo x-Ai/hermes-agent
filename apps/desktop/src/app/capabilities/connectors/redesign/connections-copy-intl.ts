@@ -274,55 +274,55 @@ export const zh: ConnectionsCopy = {
   categories: {
     'customers-growth': {
       name: '客户与增长',
-      subtitle: '营销、销售和支持。'
+      subtitle: '营销、销售和支持'
     },
     'data-analytics': {
       name: '数据与分析',
-      subtitle: '了解你的产品和数据。'
+      subtitle: '了解你的产品和数据'
     },
     'design-content': {
       name: '设计与内容',
-      subtitle: '创作、设计并发布。'
+      subtitle: '创作、设计并发布'
     },
     engineering: {
       name: '工程',
-      subtitle: '构建、托管和监控。'
+      subtitle: '构建、托管和监控'
     },
     money: {
       name: '财务',
-      subtitle: '支付、银行和投资。'
+      subtitle: '支付、银行和投资'
     },
     reference: {
       name: '参考',
-      subtitle: '无需离开对话即可查阅。'
+      subtitle: '无需离开对话即可查阅'
     },
     'travel-fitness': {
       name: '旅行与健身',
-      subtitle: '规划行程、记录训练。'
+      subtitle: '规划行程、记录训练'
     },
     'work-productivity': {
       name: '工作与效率',
-      subtitle: '文档、项目、会议，以及团队日常使用的应用。'
+      subtitle: '文档、项目、会议，以及团队日常使用的应用'
     }
   },
   disconnect: {
-    body: name => `在你重新连接之前，${name} 将无法在对话中使用。`,
+    body: name => `在你重新连接之前，${name} 将无法在对话中使用`,
     cancel: '取消',
     confirm: '断开连接',
     title: name => `断开 ${name}？`
   },
   errors: {
-    connectBody: '请确认已完成登录，然后重试。',
+    connectBody: '请确认已完成登录，然后重试',
     connectTitle: name => `无法连接 ${name}`,
     dismiss: '关闭',
-    loadBody: '无法检查你的应用。之前加载的内容仍会保留。',
+    loadBody: '无法检查你的应用，之前加载的内容仍会保留',
     loadTitle: '无法加载连接',
     tryAgain: '重试'
   },
   facetTooltips: {
-    destructive: '破坏性：可以删除数据或撤销操作。',
-    read: '读取：可以查看你的数据，但不能更改。',
-    write: '写入：可以创建和更改数据。'
+    destructive: '破坏性：可以删除数据或撤销操作',
+    read: '读取：可以查看你的数据，但不能更改',
+    write: '写入：可以创建和更改数据'
   },
   filters: {
     activeFilters: count => `${count} 个筛选条件`,
@@ -338,8 +338,8 @@ export const zh: ConnectionsCopy = {
     clear: '清除全部',
     close: '关闭',
     findCategory: '查找类别',
-    noResultsBody: '没有符合这些筛选条件的内容。清除筛选即可查看所有应用。',
-    noResultsQuery: query => `没有与“${query}”匹配的内容。请尝试其他搜索，或清除筛选条件。`,
+    noResultsBody: '没有符合这些筛选条件的内容，清除筛选即可查看所有应用',
+    noResultsQuery: query => `没有与“${query}”匹配的内容，请尝试其他搜索，或清除筛选条件`,
     noResultsTitle: '没有匹配的连接',
     resultCount: count => `${count} 个连接`,
     searchCategory: name => `搜索 ${name}`,
@@ -354,11 +354,11 @@ export const zh: ConnectionsCopy = {
   },
   page: {
     appsTab: '应用',
-    subtitle: 'Hermes 可以为你使用的应用和工具。',
+    subtitle: 'Hermes 可以为你使用的应用和工具',
     title: '连接'
   },
   removeAccount: {
-    body: name => `${name} 将从此连接中移除。应用会继续通过你的其他账户保持连接。`,
+    body: name => `${name} 将从此连接中移除，应用会继续通过你的其他账户保持连接`,
     cancel: '取消',
     confirm: '移除',
     title: '移除此账户？'
@@ -376,36 +376,36 @@ export const zh: ConnectionsCopy = {
     accounts: '账户',
     addAnAccount: '+ 添加账户',
     addAnotherAccount: '+ 添加其他账户',
-    availableLocalSubtitle: '关闭后：当前智能体的工具列表里不再出现该服务器；它仍保持安装与配置。',
+    availableLocalSubtitle: '关闭后：当前智能体的工具列表里不再出现该服务器；它仍保持安装与配置',
     availableLocalTitle: '对当前智能体启用',
-    availableSubtitle: '关闭后：登录此账号的智能体不再看到该应用的工具；账号与授权保持连接。',
+    availableSubtitle: '关闭后：登录此账号的智能体不再看到该应用的工具；账号与授权保持连接',
     availableToAgents: '可供所有智能体使用',
     cancelConnection: '取消连接',
-    changeAfterConnect: '连接后可以更改这些设置。',
+    changeAfterConnect: '连接后可以更改这些设置',
     close: '关闭',
     connected: '已连接',
     connectedOn: date => `连接于 ${date}`,
-    disconnectFailed: app => `无法断开 ${app}。请检查连接并 `,
+    disconnectFailed: app => `无法断开 ${app}，请检查连接并 `,
     facetDescriptions: {
       destructive: '永久删除',
       read: '仅查看',
       write: '创建和编辑'
     },
     finishSignIn: '完成登录',
-    finishSignInBody: app => `在浏览器中的 ${app} 页面批准访问，然后回到这里。`,
+    finishSignInBody: app => `在浏览器中的 ${app} 页面批准访问，然后回到这里`,
     notConnected: '未连接',
     permissionsTooltip: app =>
-      `${app} 决定每个工具是读取、写入还是破坏性。你选择开启哪些。`,
+      `${app} 决定每个工具是读取、写入还是破坏性，你选择开启哪些`,
     previewAll: count => `预览全部 ${count} 个`,
-    removeAccountBody: app => `智能体将无法再使用此 ${app} 账户。其他账户仍保持连接。`,
+    removeAccountBody: app => `智能体将无法再使用此 ${app} 账户，其他账户仍保持连接`,
     removeAccountTitle: alias => `移除“${alias}”？`,
-    removeFailed: alias => `无法移除“${alias}”。请检查连接并 `,
+    removeFailed: alias => `无法移除“${alias}”，请检查连接并 `,
     removedSuccess: alias => `“${alias}”已成功移除`,
     renamePlaceholder: '账户名称',
     reopenSignIn: '重新打开登录页面',
     reviewAll: count => `查看全部 ${count} 个`,
     reviewTools: '查看所有工具',
-    signInBody: app => `在浏览器中打开 ${app}。Hermes 永远不会看到你的密码。`,
+    signInBody: app => `在浏览器中打开 ${app}，Hermes 永远不会看到你的密码`,
     signInWith: app => `使用 ${app} 登录`,
     startsOff: '默认关闭',
     startsOn: '默认开启',
@@ -440,12 +440,12 @@ export const zh: ConnectionsCopy = {
     'websites-assets': '网站与素材'
   },
   toast: {
-    connected: name => `${name} 已连接。`,
-    disconnected: name => `${name} 已断开连接。`,
-    removed: name => `已移除 ${name}。`,
-    renamed: name => `已重命名为 ${name}。`,
-    toolsOff: count => `${count} 个工具已关闭。`,
-    toolsOn: count => `${count} 个工具已开启。`
+    connected: name => `${name} 已连接`,
+    disconnected: name => `${name} 已断开连接`,
+    removed: name => `已移除 ${name}`,
+    renamed: name => `已重命名为 ${name}`,
+    toolsOff: count => `${count} 个工具已关闭`,
+    toolsOn: count => `${count} 个工具已开启`
   },
   toolFilters: {
     all: '全部',
@@ -461,31 +461,31 @@ export const zh: ConnectionsCopy = {
   tools: {
     allAreas: '所有领域',
     areaChipLabel: '领域',
-    emptyBody: '此应用尚未提供任何工具。',
+    emptyBody: '此应用尚未提供任何工具',
     emptyTitle: '还没有工具',
-    errorBody: '无法读取工具列表。请重试。',
+    errorBody: '无法读取工具列表，请重试',
     errorTitle: '无法加载工具',
     filter: '筛选',
     findArea: '查找领域',
     loading: '正在加载工具',
     lockedByOrg: '已被你的组织关闭',
-    noResultsBody: '没有符合此搜索或筛选条件的内容。',
+    noResultsBody: '没有符合此搜索或筛选条件的内容',
     noResultsTitle: '没有匹配的工具',
     off: '已关闭',
     on: '已开启',
     pageSummary: (on, total, app) =>
-      `${total} 个工具中有 ${on} 个已开启。更改会应用于每个使用 ${app} 的智能体。`,
+      `${total} 个工具中有 ${on} 个已开启，更改会应用于每个使用 ${app} 的智能体`,
     pageTitle: app => `${app} 工具`,
     permissionChipLabel: '权限',
     searchAppTools: app => `搜索 ${app} 工具`,
     searchPlaceholder: '搜索工具',
     showTools: count => `显示 ${count} 个工具`,
-    subtitle: name => `选择 ${name} 可以做什么。`,
+    subtitle: name => `选择 ${name} 可以做什么`,
     summary: (on, total) => `${total} 个中有 ${on} 个已开启`,
     title: '所有工具',
     toolNamePrefix: '工具名称：',
     whatItDoes: '功能',
-    whatItDoesHint: '选择一个或多个。“全部”会清除其他选择。'
+    whatItDoesHint: '选择一个或多个，“全部”会清除其他选择'
   }
 }
 

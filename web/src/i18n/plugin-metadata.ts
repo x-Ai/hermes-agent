@@ -20,7 +20,7 @@ const ZH_PLUGIN_DESCRIPTIONS: Record<string, string> = {
   spotify:
     '原生 Spotify 集成——7 个工具（播放、设备、队列、搜索、歌单、专辑、曲库），使用 Spotify Web API + PKCE OAuth，通过 `hermes auth spotify` 登录，工具在 ~/.hermes/auth.json 存在 `providers.spotify` 时启用',
   homeassistant:
-    'Hermes Agent 的 Home Assistant 集成：一个网关平台适配器外加四个智能家居工具，适配器订阅 HA 的 WebSocket 事件总线，把状态变更事件（支持按实体冷却以及按域/实体过滤）转发给智能体，回复以 HA 持久通知送达，定时任务的 deliver=homeassistant 则经由 notify.notify 服务投递，homeassistant 工具集（ha_list_entities、ha_get_state、ha_list_services、ha_call_service）通过 REST API 查询并控制设备，原先内置于 Hermes 核心'
+    'Hermes Agent 的 Home Assistant 集成：一个网关平台适配器加四个智能家居工具，适配器订阅 HA 的 WebSocket 事件总线，把状态变更事件（可按实体冷却、按域/实体过滤）转给智能体，回复以 HA 持久通知送达，定时任务的 deliver=homeassistant 经 notify.notify 服务投递，homeassistant 工具集（ha_list_entities、ha_get_state、ha_list_services、ha_call_service）通过 REST API 查询和控制设备，原先内置于 Hermes 核心'
 }
 
 export function localizePluginLabel(name: string, fallback: string, locale: Locale): string {

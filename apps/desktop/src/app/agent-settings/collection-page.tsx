@@ -34,6 +34,7 @@ import { defaultAgentDisplayName } from '@/store/profile'
 import type { SkillInfo, ToolsetInfo } from '@/types/hermes'
 
 import { useDesktopPluginToggle } from '../capabilities/plugins/desktop-toggle'
+import { agentPluginCopy, desktopPluginCopy } from '../capabilities/plugins/plugin-copy'
 import { agentPackageName, desktopPackageName } from '../capabilities/plugins/plugin-packages'
 import {
   removableAgentPlugin,
@@ -49,7 +50,7 @@ import { toolsetsQueryKey, useToolsetsQuery } from '../capabilities/toolsets/too
 import { PageCard, PageSection } from '../redesign/page-section'
 import { BrowserRealProfilePanel } from '../settings/browser-real-profile-panel'
 import { ConfigSettings } from '../settings/config-settings'
-import { toolsetDisplayLabel } from '../settings/helpers'
+import { toolsetDescription, toolsetDisplayLabel } from '../settings/helpers'
 import { SettingsCard, SettingsDisclosure } from '../settings/settings-card'
 import { useSettingsGatewayRequest } from '../settings/settings-owner-request'
 import { VaultSettings } from '../settings/vault-settings'
@@ -547,10 +548,10 @@ export function ActionsCollection({ owner }: { owner: AgentRouteOwner }) {
   }
 
   const items: CollectionItem[] = (tools.data ?? []).map(toolset => ({
-    description: toolset.description || undefined,
+    description: toolsetDescription(toolset, t) || undefined,
     enabled: toolset.enabled,
     id: toolset.name,
-    name: toolsetDisplayLabel(toolset),
+    name: toolsetDisplayLabel(toolset, t),
     needsSetup: toolset.configured ? undefined : copy.needsKey
   }))
 
@@ -620,7 +621,7 @@ export function ActionsCollection({ owner }: { owner: AgentRouteOwner }) {
               <SheetCloseButton aria-label={t.common.close} asDialogClose className="agent-sheet-close" srLabel={t.common.close} />
             </div>
             <header className="agent-sheet-header">
-              <SheetTitle className="agent-sheet-title">{toolsetDisplayLabel(setup)}</SheetTitle>
+              <SheetTitle className="agent-sheet-title">{toolsetDisplayLabel(setup, t)}</SheetTitle>
               {!setup.configured && <p className="agent-sheet-description">{copy.needsKey}</p>}
             </header>
             <div className="agent-sheet-body">
@@ -640,7 +641,7 @@ export function ActionsCollection({ owner }: { owner: AgentRouteOwner }) {
 
 export function PluginsCollection({ owner }: { owner: AgentRouteOwner }) {
   const copy = useAgentOverviewCopy()
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
   const navigate = useNavigate()
   const request = useSettingsGatewayRequest()
   const rows = useStore($agentPlugins)
@@ -662,10 +663,9 @@ export function PluginsCollection({ owner }: { owner: AgentRouteOwner }) {
   const installed = rows.filter(row => isDesktopRelevantPlugin(row))
   const rowFor = (item: CollectionItem) => installed.find(candidate => (candidate.key ?? candidate.name) === item.id)
   const items: CollectionItem[] = installed.map(row => ({
-    description: row.description,
+    ...agentPluginCopy(row, p),
     enabled: row.status === 'enabled',
     id: row.key ?? row.name,
-    name: row.name,
     removable: removableAgentPlugin(row),
     settings: Boolean(row.settings_schema?.length),
     // Catalog installs record the reviewed SHA as `pinned_sha`, so every catalog row carries one.
@@ -674,10 +674,9 @@ export function PluginsCollection({ owner }: { owner: AgentRouteOwner }) {
   }))
   const desktopPlugins = new Map(Object.values(desktopRecords).map(record => [`desktop:${record.id}`, record]))
   const appWideItems: CollectionItem[] = [...desktopPlugins].map(([id, record]) => ({
-    description: record.description,
+    ...desktopPluginCopy(record, locale),
     enabled: record.status !== 'disabled',
     id,
-    name: record.name,
     removable: record.kind === 'disk' && !record.packageName,
     settings: false
   }))

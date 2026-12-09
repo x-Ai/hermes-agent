@@ -303,47 +303,47 @@ const COPY: Record<BundledLocale, AgentCapabilityCopy> = {
     moreTools: count => `+${count} 个`,
     less: '收起',
     notAdded: '未添加到此智能体',
-    notAddedDesc: '在目录中，但尚未添加到此智能体。',
+    notAddedDesc: '在目录中，但尚未添加到此智能体',
     tools: {
-      summary: (toolsets, tools) => `已开启 ${toolsets} 个工具集 · ${tools} 个工具。关闭此智能体不该使用的工具。`,
+      summary: (toolsets, tools) => `已开启 ${toolsets} 个工具集 · ${tools} 个工具，关闭此智能体不该使用的工具`,
       bannerTitle: '目录中还有更多工具集',
-      bannerBody: '搜索、媒体、桌面控制等，全部内置。',
-      onDesc: '工具集会一起开启或关闭其中的所有工具。',
+      bannerBody: '搜索、媒体、桌面控制等，全部内置',
+      onDesc: '工具集会一起开启或关闭其中的所有工具',
       offDesc: (shown, total) =>
         shown < total
-          ? `显示 ${total} 个中的 ${shown} 个。开启一个即可让此智能体使用其工具。`
-          : '开启一个即可让此智能体使用其工具。',
+          ? `显示 ${total} 个中的 ${shown} 个，开启一个即可让此智能体使用其工具`
+          : '开启一个即可让此智能体使用其工具',
       otherKeys: '其他'
     },
     skills: {
-      summary: count => `此智能体已开启 ${count} 个技能。关闭它不该使用的技能。`,
+      summary: count => `此智能体已开启 ${count} 个技能，关闭它不该使用的技能`,
       bannerTitle: '为此智能体增添新专长',
-      bannerBody: count => `${count} 个现成技能，一键添加。`,
+      bannerBody: count => `${count} 个现成技能，一键添加`,
       browse: '浏览技能目录',
       builtIn: '内置',
       builtInDesc: (shown, total) =>
-        shown < total ? `每个智能体都自带。显示 ${total} 个中的 ${shown} 个。` : '每个智能体都自带。',
+        shown < total ? `每个智能体都自带，显示 ${total} 个中的 ${shown} 个` : '每个智能体都自带',
       added: '从目录添加',
-      addedDesc: '仅为此智能体安装。移除不会影响其他智能体。'
+      addedDesc: '仅为此智能体安装，移除不会影响其他智能体'
     },
     connectors: {
       bannerTitle: '把你的应用带进对话',
-      bannerBody: '登录一次，所有智能体都能使用。',
+      bannerBody: '登录一次，所有智能体都能使用',
       browse: '连接应用并添加 MCP 服务器',
       connected: '已连接的应用',
-      connectedDesc: '登录由所有智能体共享。关闭此智能体不该使用的应用。',
+      connectedDesc: '登录由所有智能体共享，关闭此智能体不该使用的应用',
       servers: 'MCP 服务器',
-      serversDesc: '仅为此智能体安装，使用自己的服务器地址和参数。',
+      serversDesc: '仅为此智能体安装，使用自己的服务器地址和参数',
       addServer: '添加 MCP 服务器'
     },
     plugins: {
       bannerTitle: '用插件扩展 Hermes',
-      bannerBody: count => `来自 Nous 和社区的 ${count} 个插件。`,
+      bannerBody: count => `来自 Nous 和社区的 ${count} 个插件`,
       browse: '浏览插件目录',
       onAgent: '此智能体上的插件',
-      onAgentDesc: '每个插件在此智能体上的副本。在这里移除不会影响其他智能体。',
+      onAgentDesc: '每个插件在此智能体上的副本，在这里移除不会影响其他智能体',
       inApp: '在应用中运行',
-      inAppDesc: '桌面插件同时作用于所有智能体。在此切换或移除会直接影响全部智能体。'
+      inAppDesc: '桌面插件同时作用于所有智能体，在此切换或移除会直接影响全部智能体'
     }
   },
   'zh-hant': {

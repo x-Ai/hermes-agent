@@ -161,6 +161,7 @@ export const arArtifacts = {
       restartFailed: 'تعذّرت إعادة تشغيل الخادم',
       hideConsole: 'إخفاء وحدة تحكم المعاينة',
       showConsole: 'إظهار وحدة تحكم المعاينة',
+      developer: 'المطوّر',
       hideDevTools: 'إخفاء أدوات التطوير للمعاينة',
       openDevTools: 'فتح أدوات التطوير للمعاينة',
       goBack: 'رجوع',

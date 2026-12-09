@@ -5108,6 +5108,21 @@ export const esOverrides = {
     terminalDropUnquotable: (shell, paths) =>
       `Estos nombres no se pueden escribir de forma segura en ${shell}: ${paths}`
   },
+  // Only the keys added after this overlay's portalUi gaps were baselined (overlay-gaps.json).
+  portalUi: {
+    overview: {
+      status: {
+        background: 'En segundo plano',
+        'needs-you': 'Te necesita',
+        offline: 'Sin conexión',
+        ready: 'Listo',
+        'still-working': 'Sigue trabajando',
+        thinking: 'Pensando',
+        working: 'Trabajando'
+      }
+    },
+    tabs: { browser: 'Navegador' }
+  },
   preview: {
     tab: 'Vista previa',
     pin: 'Fijar al espacio de trabajo',
@@ -5184,6 +5199,7 @@ export const esOverrides = {
       restartFailed: 'Falló el reinicio del servidor',
       hideConsole: 'Ocultar consola de vista previa',
       showConsole: 'Mostrar consola de vista previa',
+      developer: 'Desarrollador',
       hideDevTools: 'Ocultar DevTools de vista previa',
       openDevTools: 'Abrir DevTools de vista previa',
       goBack: 'Atrás',

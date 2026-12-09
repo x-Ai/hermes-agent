@@ -911,7 +911,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
     },
     {
       id: 'capabilities',
-      label: 'Hermes Market',
+      label: t.simplifiedAgents.market,
       icon: 'plug',
       area: 'capabilities',
       route: CAPABILITIES_ROUTE,

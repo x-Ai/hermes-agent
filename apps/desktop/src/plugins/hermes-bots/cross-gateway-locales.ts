@@ -87,27 +87,27 @@ export const CROSS_GATEWAY_GROUP_LOCALES = {
   },
   zh: {
     gatewayPeer: (owner, local = false) =>
-      `${local ? '在此设备上运行' : `在 ${owner} 上运行`}，即使此桌面端已关闭。其他电脑上的机器人仅接收文本。`,
-    pickBots: max => `选择 2–${max} 个机器人。`,
-    desktopMembership: '本地成员关系通过各机器人的配置文件同步；跨电脑成员仅属于此群聊。',
-    gatewayMembership: '成员关系随此群聊保存在运行它的电脑上。',
+      `${local ? '在此设备上运行' : `在 ${owner} 上运行`}，即使此桌面端已关闭，其他电脑上的机器人仅接收文本`,
+    pickBots: max => `选择 2–${max} 个机器人`,
+    desktopMembership: '本地成员关系通过各机器人的配置文件同步；跨电脑成员仅属于此群聊',
+    gatewayMembership: '成员关系随此群聊保存在运行它的电脑上',
     checkingPeers: '正在检查此群聊中的每台电脑是否已就绪…',
     peerCheckFailed: (connection, local = false) =>
-      `${local ? '无法检查此设备' : `无法检查 ${connection}`}。请确认那里的 Hermes 正在运行，然后重试。`,
-    ownerUpdateRequired: place => `${place} 上的 Hermes 版本太旧，无法运行群聊。请在那里更新 Hermes，然后重试。`,
+      `${local ? '无法检查此设备' : `无法检查 ${connection}`}，请确认那里的 Hermes 正在运行，然后重试`,
+    ownerUpdateRequired: place => `${place} 上的 Hermes 版本太旧，无法运行群聊，请在那里更新 Hermes，然后重试`,
     ownerCannotSeatPeers: place =>
-      `${place} 上的 Hermes 暂时无法让其他电脑上的机器人加入。请在那里更新 Hermes 并运行其网关（hermes gateway run），然后重试。`,
-    peerRouteMissing: '所选机器人的电脑未连接。请重新连接，然后重试。',
-    peerGatewayChanged: place => `${place} 现在运行的 Hermes 安装与此机器人来源的不同。请重新连接，然后重试。`,
-    desktopDriven: '仅在此桌面端打开时运行：其他机器上的机器人通过各自的网关回复，由此桌面端在它们之间传递消息。',
-    groupsOffline: (connection, bot) => `${connection} 已离线——重新连接后才能更改 ${bot} 的群组。`,
-    memberOffline: (connection, bot) => `${connection} 已离线——重新连接后才能移除 ${bot}。`,
+      `${place} 上的 Hermes 暂时无法让其他电脑上的机器人加入，请在那里更新 Hermes 并运行其网关（hermes gateway run），然后重试`,
+    peerRouteMissing: '所选机器人的电脑未连接，请重新连接，然后重试',
+    peerGatewayChanged: place => `${place} 现在运行的 Hermes 安装与此机器人来源的不同，请重新连接，然后重试`,
+    desktopDriven: '仅在此桌面端打开时运行：其他机器上的机器人通过各自的网关回复，由此桌面端在它们之间传递消息',
+    groupsOffline: (connection, bot) => `${connection} 已离线——重新连接后才能更改 ${bot} 的群组`,
+    memberOffline: (connection, bot) => `${connection} 已离线——重新连接后才能移除 ${bot}`,
     memberSaveFailed: (connection, bot) =>
-      `成员未保存：${connection} 未接受 ${bot} 的更改。未做任何更改；请在可连接后重试。`,
+      `成员未保存：${connection} 未接受 ${bot} 的更改，未做任何更改；请在可连接后重试`,
     memberRollbackFailed: (connection, bot) =>
-      `成员未保存，且已对 ${connection} 上的 ${bot} 做出的更改无法撤销：${connection} 可能仍保留该更改。群聊显示的是 ${connection} 最后报告的状态；请重新连接并检查成员。`,
+      `成员未保存，且已对 ${connection} 上的 ${bot} 做出的更改无法撤销：${connection} 可能仍保留该更改，群聊显示的是 ${connection} 最后报告的状态；请重新连接并检查成员`,
     selectionElsewhere: connection =>
-      `这些机器人都在 ${connection} 上。请添加一个此连接上的机器人，或切换到 ${connection} 来创建只包含其机器人的群组。`
+      `这些机器人都在 ${connection} 上，请添加一个此连接上的机器人，或切换到 ${connection} 来创建只包含其机器人的群组`
   },
   'zh-hant': {
     gatewayPeer: (owner, local = false) =>

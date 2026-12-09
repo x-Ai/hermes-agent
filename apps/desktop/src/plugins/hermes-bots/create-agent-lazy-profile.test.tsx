@@ -229,6 +229,22 @@ describe('materializing the draft profile', () => {
     )
   })
 
+  it('names a default clone source by its localized name in the skills catalog hint', async () => {
+    const base = mocks.request.getMockImplementation()!
+    mocks.request.mockImplementation(async (method: string, params?: unknown) =>
+      method === 'profiles.describe'
+        ? { mcp_servers: [], skills: [{ enabled: true, name: 'arxiv' }], toolsets: [] }
+        : base(method, params)
+    )
+    await renderDialog(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Skills' }))
+
+    const hint = translateBots('editor.catalogHint', translateBots('bot.defaultProfileName'))
+
+    expect(await screen.findByText(hint)).toBeTruthy()
+    expect(screen.queryByText(translateBots('editor.catalogHint', 'default'))).toBeNull()
+  })
+
   it('lists the clone source servers on the staged MCP tab without minting a draft or reading a catalog', async () => {
     // Older builds keep the staged MCP tab: it shows what the clone source has configured, nothing to install.
     await renderDialog(false)

@@ -88,10 +88,10 @@ describe("BackendMigrationCard in Chinese", () => {
     await render(planWith({}));
     const card = container.querySelector('[data-testid="backend-migration-card"]')!;
     expect(card.textContent).toContain(copy.title);
-    expect(card.textContent).toContain("端口 9119 上正在运行一个旧版 Hermes 服务器。使用它的手机和浏览器连接的是另一个 Hermes 副本");
+    expect(card.textContent).toContain("端口 9119 上正在运行一个旧版 Hermes 服务器，使用它的手机和浏览器连接的是另一个 Hermes 副本");
     const lines = [...card.querySelectorAll("li")].map((li) => li.textContent ?? "");
-    expect(lines).toContain("原来的用户名和密码继续有效。之后所有人都需要再登录一次");
-    expect(lines.at(-1)).toBe(`如果想在此地址保留此管理面板，请不要迁移。迁移完成后，在这台电脑上运行 ${RESTORE} 即可恢复`);
+    expect(lines).toContain("原来的用户名和密码继续有效，之后所有人都需要再登录一次");
+    expect(lines.at(-1)).toBe(`如果想在此地址保留此管理面板，请不要迁移，迁移完成后，在这台电脑上运行 ${RESTORE} 即可恢复`);
     for (const line of lines) expect(englishPhrase(line, [RESTORE]), line).toBeUndefined();
     const pages = lines.find((line) => line.includes("此管理面板的页面"))!;
     for (const key of ["sessions", "analytics", "logs", "cron", "skills", "plugins", "mcp", "channels", "pairing", "config",
@@ -112,7 +112,7 @@ describe("BackendMigrationCard in Chinese", () => {
     await act(async () => button(copy.move)!.click());
     const dialog = document.querySelector('[role="alertdialog"]')!;
     expect(dialog.textContent).toContain(copy.confirmTitle);
-    expect(dialog.textContent).toContain(`${copy.forced}。中断旧版后端上正在写入的 1 条回复。${copy.putBackDuringMove}`);
+    expect(dialog.textContent).toContain(`${copy.forced}，中断旧版后端上正在写入的 1 条回复，${copy.putBackDuringMove}`);
     expect(dialog.textContent).toContain(`如需撤销已完成的迁移，请在这台电脑上运行 ${RESTORE}`);
     expect(englishPhrase(dialog.textContent ?? "", [RESTORE])).toBeUndefined();
     expect(button(copy.moveNow)).toBeDefined();
@@ -121,13 +121,13 @@ describe("BackendMigrationCard in Chinese", () => {
 
   it("reports how a move ended in Chinese, with the command to undo it as code", async () => {
     await render(planWith({ nothing_to_do: true }, lateTurnStatus.running as unknown as BackendMigrationStatus));
-    expect(slot("rolled-back")).toBe(`迁移未成功，一切已恢复原状。原因：旧版后端上有 1 个回合正在运行。请等待它们结束后重试。旧版后端尚未停止${copy.tryAgain}`);
+    expect(slot("rolled-back")).toBe(`迁移未成功，一切已恢复原状，原因：旧版后端上有 1 个回合正在运行，请等待它们结束后重试，旧版后端尚未停止${copy.tryAgain}`);
     await act(async () => root.unmount());
     container.remove();
 
     await render(planWith({ nothing_to_do: true }, { ...none, state: "done", started_at: 100, new_address: "0.0.0.0:9119" }));
     expect(slot("done")).toBe(
-      `已完成。Hermes 现在在 0.0.0.0:9119 上提供 Hermes 网页应用，而不是此管理面板。请在同一地址重新登录。如需撤销，请在这台电脑上运行 ${RESTORE}`,
+      `已完成，Hermes 现在在 0.0.0.0:9119 上提供 Hermes 网页应用，而不是此管理面板，请在同一地址重新登录，如需撤销，请在这台电脑上运行 ${RESTORE}`,
     );
     expect(container.querySelector('[data-slot="backend-migration-done"] code')?.textContent).toBe(RESTORE);
     await act(async () => root.unmount());
@@ -135,6 +135,6 @@ describe("BackendMigrationCard in Chinese", () => {
 
     // A translated step keeps its own capitals mid-sentence.
     await render(planWith({ nothing_to_do: true }, { ...none, state: "running", step: "start_gateway", started_at: 100, alive: false }));
-    expect(slot("stalled")).toBe(`迁移在中途停止了（正在同一地址上启动 Hermes）。请在这台电脑上运行 ${RESTORE} 恢复原状`);
+    expect(slot("stalled")).toBe(`迁移在中途停止了（正在同一地址上启动 Hermes），请在这台电脑上运行 ${RESTORE} 恢复原状`);
   });
 });

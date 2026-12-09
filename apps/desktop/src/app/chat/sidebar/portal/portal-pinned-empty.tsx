@@ -8,7 +8,7 @@ const copy = {
   es: ['Fija tus chats habituales.', 'Arrastra un chat aquí para fijarlo.'],
   fr: ['Épinglez vos conversations favorites.', 'Glissez une conversation ici pour l’épingler.'],
   ja: ['よく使うチャットをピン留め。', 'チャットをここにドロップしてピン留め。'],
-  zh: ['置顶常用聊天。', '将聊天拖到此处即可置顶。'],
+  zh: ['置顶常用聊天', '将聊天拖到此处即可置顶'],
   'zh-hant': ['釘選常用聊天。', '將聊天拖到此處即可釘選。'],
   ru: ['Закрепите нужные чаты.', 'Перетащите чат сюда, чтобы закрепить.'],
   ar: ['ثبّت محادثاتك المفضلة.', 'أسقط محادثة هنا لتثبيتها.']

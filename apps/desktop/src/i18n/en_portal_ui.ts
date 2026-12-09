@@ -30,11 +30,21 @@ export const enPortalUi: PortalUiCopy = {
   overview: {
     label: 'Overview',
     review: 'Review',
-    filesEmpty: 'Files from this chat show up here'
+    filesEmpty: 'Files from this chat show up here',
+    status: {
+      background: 'Running in background',
+      'needs-you': 'Needs you',
+      offline: 'Offline',
+      ready: 'Ready',
+      'still-working': 'Still working',
+      thinking: 'Thinking',
+      working: 'Working'
+    }
   },
   tabs: {
     moreTabs: count => `${count} more tabs`,
     openInThisPanel: 'Open in this panel',
+    browser: 'Browser',
     morePanelActions: 'More panel actions',
     closeToolTabs: 'Close tool tabs',
     scrollLeft: 'Scroll tabs left',

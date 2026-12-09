@@ -5373,6 +5373,7 @@ export const ruOverrides = {
       restartFailed: 'Не удалось перезапустить сервер',
       hideConsole: 'Скрыть консоль предпросмотра',
       showConsole: 'Показать консоль предпросмотра',
+      developer: 'Разработчик',
       hideDevTools: 'Скрыть DevTools предпросмотра',
       openDevTools: 'Открыть DevTools предпросмотра',
       goBack: 'Назад',

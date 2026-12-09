@@ -1,6 +1,7 @@
 import type { DesignSystemCopy } from './design-system-copy'
 import { GALLERY, GALLERY_GROUPS, type GalleryEntry, type GalleryGroup, NOT_SHOWN } from './registry'
 import type { GalleryExample } from './registry/types'
+import { useSourceText } from './source-text'
 
 export const componentGroupId = (group: GalleryGroup) => `ds-components-${group}`
 
@@ -21,12 +22,14 @@ function Example({ example }: { example: GalleryExample }) {
 }
 
 function EntryCard({ entry }: { entry: GalleryEntry }) {
+  const source = useSourceText()
+
   return (
     <article aria-label={entry.title} className="ds-entry" data-entry={entry.source}>
       <header className="ds-entry-head">
         <h4>{entry.title}</h4>
         <code className="ds-source">src/{entry.source}</code>
-        <p className="ds-about">{entry.use}</p>
+        <p className="ds-about">{source(entry.use)}</p>
       </header>
       <div className="ds-examples" data-dense={entry.dense ? '' : undefined}>
         {entry.examples.map(example => (
@@ -38,6 +41,8 @@ function EntryCard({ entry }: { entry: GalleryEntry }) {
 }
 
 export function ComponentsSection({ copy }: { copy: DesignSystemCopy }) {
+  const source = useSourceText()
+
   return (
     <>
       {GALLERY_GROUPS.map(group => (
@@ -66,7 +71,7 @@ export function ComponentsSection({ copy }: { copy: DesignSystemCopy }) {
               <dt>
                 <code>{file}</code>
               </dt>
-              <dd>{reason}</dd>
+              <dd>{source(reason)}</dd>
             </div>
           ))}
         </dl>

@@ -31,7 +31,16 @@ export const arPortalUi: PortalUiCopy = {
   overview: {
     label: 'نظرة عامة',
     review: 'مراجعة',
-    filesEmpty: 'تظهر ملفات هذه المحادثة هنا'
+    filesEmpty: 'تظهر ملفات هذه المحادثة هنا',
+    status: {
+      background: 'يعمل في الخلفية',
+      'needs-you': 'بحاجة إليك',
+      offline: 'غير متصل',
+      ready: 'جاهز',
+      'still-working': 'لا يزال يعمل',
+      thinking: 'يفكر',
+      working: 'يعمل'
+    }
   },
   tabs: {
     moreTabs: count =>
@@ -42,6 +51,7 @@ export const arPortalUi: PortalUiCopy = {
         many: `${count} علامة تبويب أخرى`
       }),
     openInThisPanel: 'فتح في هذه اللوحة',
+    browser: 'المتصفح',
     morePanelActions: 'المزيد من إجراءات اللوحة',
     closeToolTabs: 'إغلاق علامات تبويب الأدوات',
     scrollLeft: 'تمرير علامات التبويب لليسار',

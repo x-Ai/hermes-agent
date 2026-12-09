@@ -10,7 +10,7 @@ import { invalidateSlashCompletions } from '@/lib/slash-completion-cache'
 import { notifyError } from '@/store/notifications'
 import type { ToolsetInfo } from '@/types/hermes'
 
-import { asText, toolNames, toolsetDisplayLabel } from '../../settings/helpers'
+import { toolNames, toolsetDescription, toolsetDisplayLabel } from '../../settings/helpers'
 import {
   AgentCapabilityMore,
   AgentCapabilityRow,
@@ -79,7 +79,7 @@ export function AgentToolsets({ profile, toolsets, query, onQueryChange }: Agent
       queryClient.setQueryData<ToolsetInfo[]>(key, current =>
         current?.map(row => (row.name === toolset.name ? { ...row, enabled: toolset.enabled } : row))
       )
-      notifyError(error, t.skills.failedToUpdate(toolsetDisplayLabel(toolset)))
+      notifyError(error, t.skills.failedToUpdate(toolsetDisplayLabel(toolset, t)))
     } finally {
       writing.current = false
       setBusy(false)
@@ -147,7 +147,7 @@ function AgentToolsetRow({ profile, toolset, busy, onToggle, onConfiguredChange 
   const copy = useAgentCapabilityCopy()
   const [open, setOpen] = useState(false)
   const detailId = useId()
-  const label = toolsetDisplayLabel(toolset)
+  const label = toolsetDisplayLabel(toolset, t)
   const tools = toolNames(toolset)
   const expander = open ? copy.less : t.catalog.toolsets.toolCount(tools.length)
 
@@ -194,7 +194,7 @@ function AgentToolsetRow({ profile, toolset, busy, onToggle, onConfiguredChange 
           />
         </>
       }
-      description={asText(toolset.description)}
+      description={toolsetDescription(toolset, t)}
       expanded={open}
       name={label}
     />

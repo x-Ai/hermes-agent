@@ -7,6 +7,7 @@
 import { Checkbox, GlyphSpinner, Input } from '@hermes/plugin-sdk'
 
 import { useBots } from './i18n'
+import { localizedProfileName } from './labels'
 import type { CapabilityEntry, ProfileConfigurePayload } from './profile-config'
 import { CheckList } from './profile-config'
 
@@ -164,7 +165,9 @@ export function StagedCapabilities({
             onToggle={(name, enabled) => onToggle('skills', name, enabled)}
           />
         </div>
-        <div className="text-[0.65rem] leading-4 text-(--ui-text-quaternary)">{b.editor.catalogHint(caps.source)}</div>
+        <div className="text-[0.65rem] leading-4 text-(--ui-text-quaternary)">
+          {b.editor.catalogHint(localizedProfileName(caps.source, b.bot.defaultProfileName))}
+        </div>
       </div>
     )
   ) : kind === 'toolsets' ? (

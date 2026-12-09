@@ -1,10 +1,10 @@
 import type { ApprovalCopy } from './types_approval'
 
 export const zhApproval: Partial<ApprovalCopy> = {
-  gatewayDisconnected: 'Hermes 目前离线。该命令仍在等待你的回答（直到审批超时），重新连接后再发送一次',
+  gatewayDisconnected: 'Hermes 目前离线，该命令仍在等待你的回答（直到审批超时），重新连接后再发送一次',
   sendFailed: '无法发送你的回答',
   reconnect: '重新连接',
-  timedOutSystemLine: '审批超时 — 命令未运行。请让 Hermes 重试，或在“设置 → 安全 → 审批超时”中提高时限',
+  timedOutSystemLine: '审批超时 — 命令未运行，请让 Hermes 重试，或在“设置 → 安全 → 审批超时”中提高时限',
   openSafetySettings: '打开安全设置',
   run: '运行',
   command: '命令',
@@ -16,7 +16,7 @@ export const zhApproval: Partial<ApprovalCopy> = {
   reject: '拒绝',
   alwaysTitle: '始终允许此命令？',
   alwaysDescription: pattern =>
-    `这会将“${pattern}”模式加入永久允许列表 (~/.hermes/config.yaml)。Hermes 对类似命令将不再询问，包括当前会话和未来会话`,
+    `这会将“${pattern}”模式加入永久允许列表 (~/.hermes/config.yaml)，Hermes 对类似命令将不再询问，包括当前会话和未来会话`,
   alwaysAllow: '始终允许',
   deny: '拒绝',
   allow: '允许',
@@ -27,15 +27,15 @@ export const zhApproval: Partial<ApprovalCopy> = {
     title: '文件夹访问',
     readOnly: '只读',
     readWrite: '读写',
-    timedOut: folder => `请求已超时 — 未授予对文件夹 ${folder} 的访问权限。请让 Hermes 重试`,
+    timedOut: folder => `请求已超时 — 未授予对文件夹 ${folder} 的访问权限，请让 Hermes 重试`,
     alwaysTitle: '始终允许此文件夹？',
-    alwaysDescription: '该文件夹将加入此档案的沙盒。Hermes 在任何对话中都不会再询问'
+    alwaysDescription: '该文件夹将加入此档案的沙盒，Hermes 在任何对话中都不会再询问'
   },
   network: {
     title: '网站访问',
-    timedOut: site => `请求已超时 — 未授予对 ${site} 的访问权限。请让 Hermes 重试`,
+    timedOut: site => `请求已超时 — 未授予对 ${site} 的访问权限，请让 Hermes 重试`,
     alwaysTitle: '始终允许此网站？',
-    alwaysDescription: '该网站将加入此档案的允许网站。Hermes 在任何对话中都不会再询问'
+    alwaysDescription: '该网站将加入此档案的允许网站，Hermes 在任何对话中都不会再询问'
   },
   device: {
     title: '在你的电脑上运行？',

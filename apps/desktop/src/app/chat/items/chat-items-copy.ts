@@ -120,13 +120,13 @@ const zh: ChatItemsCopy = {
   tabsLabel: '对话项目',
   seeAll: section => `查看全部${section}`,
   seeAllShort: '查看全部',
-  artifactsIntro: '此对话中生成的页面、图形和长代码。同一内容的新版本会保留在同一张卡片中。',
+  artifactsIntro: '此对话中生成的页面、图形和长代码，同一内容的新版本会保留在同一张卡片中',
   madeForYou: '为你制作',
   allItems: '全部项目',
   itemsButton: count => `${count} 项`,
   emptyTitle: '这里还没有内容',
-  emptyDescription: '智能体在此对话中创建或找到的页面、文件和链接会显示在这里。',
-  noChat: '打开一个对话即可查看它生成的内容。',
+  emptyDescription: '智能体在此对话中创建或找到的页面、文件和链接会显示在这里',
+  noChat: '打开一个对话即可查看它生成的内容',
   version: version => `v${version}`,
   close: '关闭'
 }

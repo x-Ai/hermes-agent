@@ -31,11 +31,21 @@ export const ruPortalUi: PortalUiCopy = {
   overview: {
     label: 'Обзор',
     review: 'Проверить',
-    filesEmpty: 'Здесь появятся файлы из этого чата'
+    filesEmpty: 'Здесь появятся файлы из этого чата',
+    status: {
+      background: 'Работает в фоне',
+      'needs-you': 'Нужно ваше участие',
+      offline: 'Не в сети',
+      ready: 'Готов',
+      'still-working': 'Всё ещё работает',
+      thinking: 'Думает',
+      working: 'Работает'
+    }
   },
   tabs: {
     moreTabs: count => `Ещё ${count} ${RU_PLURAL(count, 'вкладка', 'вкладки', 'вкладок')}`,
     openInThisPanel: 'Открыть в этой панели',
+    browser: 'Браузер',
     morePanelActions: 'Другие действия панели',
     closeToolTabs: 'Закрыть вкладки инструментов',
     scrollLeft: 'Прокрутить вкладки влево',

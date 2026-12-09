@@ -30,7 +30,7 @@ const copy = {
   zh: {
     newSessionIn: '新建对话位于',
     blank: '开始空白对话',
-    blankHint: '使用此机器的默认智能体。'
+    blankHint: '使用此机器的默认智能体'
   },
   'zh-hant': {
     newSessionIn: '新對話使用',

@@ -171,7 +171,7 @@ export const dashboardChannelsZh: WidenStrings<typeof dashboardChannelsEn> = {
     rePairQr: '重新扫码配对',
     rePairTitle: '替换已保存的 WhatsApp 链接？',
     rePairBody:
-      '如果 WhatsApp 已退出登录或移除了这台已链接的设备，请使用此项。请先禁用 WhatsApp 并重启网关，旧会话会保留在私有备份中。在手机的"已链接的设备"中扫描新二维码，然后保存并重启以重新启用 WhatsApp',
+      'WhatsApp 已退出登录或移除了这台已链接设备时使用：先禁用 WhatsApp 并重启网关，旧会话会保留在私有备份中，在手机的"已链接的设备"中扫描新二维码，然后保存并重启以重新启用 WhatsApp',
     rePairConfirm: '备份并重新配对',
     createQr: '使用二维码创建',
     starting: '启动中…',

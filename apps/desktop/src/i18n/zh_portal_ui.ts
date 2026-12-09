@@ -30,11 +30,21 @@ export const zhPortalUi: PortalUiCopy = {
   overview: {
     label: '概览',
     review: '查看',
-    filesEmpty: '此对话中的文件会显示在这里'
+    filesEmpty: '此对话中的文件会显示在这里',
+    status: {
+      background: '后台运行中',
+      'needs-you': '需要你处理',
+      offline: '离线',
+      ready: '就绪',
+      'still-working': '仍在处理',
+      thinking: '思考中',
+      working: '处理中'
+    }
   },
   tabs: {
     moreTabs: count => `还有 ${count} 个标签页`,
     openInThisPanel: '在此面板中打开',
+    browser: '浏览器',
     morePanelActions: '更多面板操作',
     closeToolTabs: '关闭工具标签页',
     scrollLeft: '向左滚动标签页',

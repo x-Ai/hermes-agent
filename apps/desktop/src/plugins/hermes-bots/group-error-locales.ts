@@ -37,7 +37,7 @@ export const GROUP_CHAT_ERRORS = {
     savedMessagesUnreadable: "无法读取已保存的群聊消息",
     savedMessageUnreadable: "无法读取一条已保存的群聊消息",
     sendNeedsUpdate: "群聊发送需要新版 Desktop，请重启 Hermes Desktop",
-    attachmentTooLarge: name => `${name}：文件过大（最大 15MB）。`,
+    attachmentTooLarge: name => `${name}：文件过大（最大 15MB）`,
     attachmentFallback: "附件",
     pastedImage: "粘贴的图片",
     runsOnGateway: "此群聊在其网关上运行"

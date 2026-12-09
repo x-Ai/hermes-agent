@@ -297,7 +297,7 @@ export function PortalPanelAddToolMenu({ groupId, shownPanes }: { groupId: strin
     {
       icon: 'globe',
       id: 'browser',
-      label: 'Browser',
+      label: t.portalUi.tabs.browser,
       open: browserOpen,
       // With a Browser already a tab in this panel, in front or behind
       // Overview, this is the panel's way to a SECOND page (fronting the one

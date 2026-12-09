@@ -5136,6 +5136,21 @@ export const frOverrides = {
     addToChat: 'Ajouter à la conversation',
     terminalDropUnquotable: (shell, paths) => `Impossible de saisir ces noms en toute sécurité dans ${shell} : ${paths}`
   },
+  // Only the keys added after this overlay's portalUi gaps were baselined (overlay-gaps.json).
+  portalUi: {
+    overview: {
+      status: {
+        background: 'Exécution en arrière-plan',
+        'needs-you': 'Vous attend',
+        offline: 'Hors ligne',
+        ready: 'Prêt',
+        'still-working': 'Toujours en cours',
+        thinking: 'Réflexion',
+        working: 'En cours'
+      }
+    },
+    tabs: { browser: 'Navigateur' }
+  },
   preview: {
     tab: 'Aperçu',
     pin: "Épingler à l'espace de travail",
@@ -5210,6 +5225,7 @@ export const frOverrides = {
       restartFailed: 'Échec du redémarrage du serveur',
       hideConsole: "Masquer la console d'aperçu",
       showConsole: "Afficher la console d'aperçu",
+      developer: 'Développeur',
       hideDevTools: "Masquer les outils de développement d'aperçu",
       openDevTools: "Ouvrir les outils de développement d'aperçu",
       goBack: 'Retour',

@@ -112,7 +112,7 @@ const zh: TeammateWaitMessages = {
   unknownOutcome: '结果未知',
   open: '打开',
   dismiss: '忽略',
-  neverResent: '这里的请求永远不会自动重发。结果未知表示队友可能已经执行——再次请求前请先打开它的聊天查看',
+  neverResent: '这里的请求永远不会自动重发，结果未知表示队友可能已经执行——再次请求前请先打开它的聊天查看',
   stale: '无法刷新——显示的是上次已知的状态'
 }
 

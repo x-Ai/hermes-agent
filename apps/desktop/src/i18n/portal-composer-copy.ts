@@ -248,7 +248,7 @@ export const portalComposerCopy: Record<
       voiceOptions: '语音选项',
       voiceSettings: '语音设置',
       wakeWordLabel: '唤醒词',
-      wakeWordHint: phrase => `说“${phrase}”即可开始`,
+      wakeWordHint: phrase => `说"${phrase}"即可开始`,
       addFilesOrLinks: '添加文件或链接',
       filesAndPhotos: '文件和照片',
       link: '链接',

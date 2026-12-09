@@ -48,7 +48,7 @@ import { $focusedStoredSessionId } from '@/store/session-focus'
 import { $sessionStates } from '@/store/session-states'
 import { $toolProgress } from '@/store/tool-progress'
 
-import { OVERVIEW_STATUS_LABELS, useDebouncedOverviewStatus } from './overview-status'
+import { useDebouncedOverviewStatus } from './overview-status'
 
 export const OVERVIEW_PANE_ID = 'portal-overview'
 
@@ -428,7 +428,7 @@ function OverviewPaneContent() {
           <p aria-live="polite" className="portal-overview-status">
             <span aria-hidden className="portal-overview-status-dot" data-status={status} />
             <span className="portal-overview-status-word" data-status={status}>
-              {OVERVIEW_STATUS_LABELS[status]}
+              {t.portalUi.overview.status[status]}
             </span>
           </p>
         </header>

@@ -431,12 +431,12 @@ const COPY: Record<BundledLocale, SettingsPagesCopy> = {
     version: 'バージョン',
     hostIntro: {
       notifications: {
-        browser: 'タブがバックグラウンドのときに Hermes が呼びかける、このブラウザーの通知です。',
-        device: 'アプリがバックグラウンドのときに Hermes が呼びかける、このコンピューターの通知です。'
+        browser: 'タブがバックグラウンドのときに Hermes が呼びかける、このブラウザーの通知です',
+        device: 'アプリがバックグラウンドのときに Hermes が呼びかける、このコンピューターの通知です'
       },
       keybinds: {
-        browser: 'このブラウザーのキー割り当てです。ショートカットをクリックして変更します。',
-        device: 'このコンピューターのキー割り当てです。ショートカットをクリックして変更します。'
+        browser: 'このブラウザーのキー割り当てです。ショートカットをクリックして変更します',
+        device: 'このコンピューターのキー割り当てです。ショートカットをクリックして変更します'
       }
     },
     savedHere: { browser: 'このブラウザーに保存', device: 'このコンピューターに保存' },
@@ -445,22 +445,22 @@ const COPY: Record<BundledLocale, SettingsPagesCopy> = {
       off: 'しない',
       afterDays: days => `${days}日後`,
       archived: 'アーカイブ済みのチャット',
-      archivedDesc: 'チャットをアーカイブから戻すか、完全に削除します。',
+      archivedDesc: 'チャットをアーカイブから戻すか、完全に削除します',
       view: 'アーカイブを表示',
       hide: 'アーカイブを隠す'
     },
     intro: {
-      account: 'Nous アカウント：プラン、クレジット、支払い。サインインしたどのデバイスでも同じです。',
+      account: 'Nous アカウント：プラン、クレジット、支払い。サインインしたどのデバイスでも同じです',
       gateways:
-        'エージェントが動く場所と、Hermes が接続できるマシン。エージェントは接続したマシンから検出されます。',
-      sessions: 'すべてのエージェントのチャット履歴と、新しいチャットの開始場所。',
-      about: 'このアプリとマシンのバージョン情報。'
+        'エージェントが動く場所と、Hermes が接続できるマシン。エージェントは接続したマシンから検出されます',
+      sessions: 'すべてのエージェントのチャット履歴と、新しいチャットの開始場所',
+      about: 'このアプリとマシンのバージョン情報'
     },
     gateway: {
       connectionMode: '接続方法',
       thisHost: 'このマシン',
       saved: '保存済みの接続',
-      savedDesc: 'このアプリが接続できる、Hermes が動作しているすべてのマシン。',
+      savedDesc: 'このアプリが接続できる、Hermes が動作しているすべてのマシン',
       manage: '管理',
       advancedDesc: 'リモート更新、起動、診断',
       agents: count => `${count} エージェント`
@@ -476,33 +476,33 @@ const COPY: Record<BundledLocale, SettingsPagesCopy> = {
     keybinds: {
       bindings: 'キー割り当て',
       all: 'すべてのショートカット',
-      allDesc: '編集できるキー割り当ての一覧。',
+      allDesc: '編集できるキー割り当ての一覧',
       reset: 'ショートカットを既定に戻す'
     },
     notifications: { advancedDesc: 'あまり使わない通知', browserAlerts: 'ブラウザー通知', completionSound: '完了音' },
     account: { planCredits: 'プランとクレジット' },
-    schedules: { scheduled: 'スケジュール済み', scheduledDesc: '実行ごとに新しく始まり、選んだ場所に投稿します。' },
-    model: { fallbacks: 'フォールバック', fallbacksDesc: 'メインモデルが失敗したときに順番に試します。' },
+    schedules: { scheduled: 'スケジュール済み', scheduledDesc: '実行ごとに新しく始まり、選んだ場所に投稿します' },
+    model: { fallbacks: 'フォールバック', fallbacksDesc: 'メインモデルが失敗したときに順番に試します' },
     providers: { addKey: 'キーを追加' },
     messaging: {
       channels: 'チャネル',
-      channelsDesc: 'ここに送ったメッセージはこのエージェントに届きます。',
+      channelsDesc: 'ここに送ったメッセージはこのエージェントに届きます',
       addChannel: 'チャネルを追加',
       manage: '管理',
       reconnect: '再接続'
     },
     vault: {
       credentials: '保存済みの認証情報',
-      credentialsDesc: 'ログイン、カード、住所を暗号化して保存します。モデルがパスワードを見ることはありません。',
+      credentialsDesc: 'ログイン、カード、住所を暗号化して保存します。モデルがパスワードを見ることはありません',
       managers: 'パスワードマネージャー',
-      managersDesc: 'セッションごとに一度ロックを解除すると、エージェントが利用できます。',
-      offline: 'Hermes はオフラインです。再接続すると保存済みの認証情報が表示されます。'
+      managersDesc: 'セッションごとに一度ロックを解除すると、エージェントが利用できます',
+      offline: 'Hermes はオフラインです。再接続すると保存済みの認証情報が表示されます'
     },
     configuration: {
       title: '構成',
-      exportDesc: 'このエージェントの設定を JSON ファイルとしてダウンロードします。',
-      importDesc: 'エクスポートした JSON ファイルで設定を置き換えます。',
-      resetDesc: 'すべての設定を Hermes の既定値に戻します。元に戻せません。',
+      exportDesc: 'このエージェントの設定を JSON ファイルとしてダウンロードします',
+      importDesc: 'エクスポートした JSON ファイルで設定を置き換えます',
+      resetDesc: 'すべての設定を Hermes の既定値に戻します。元に戻せません',
       export: 'エクスポート',
       import: 'インポート',
       reset: 'リセット…'
@@ -514,12 +514,12 @@ const COPY: Record<BundledLocale, SettingsPagesCopy> = {
     version: '版本',
     hostIntro: {
       notifications: {
-        browser: '标签页在后台、Hermes 需要你时，由此浏览器发出的提醒。',
-        device: '应用在后台、Hermes 需要你时，由此电脑发出的提醒。'
+        browser: '标签页在后台、Hermes 需要你时，由此浏览器发出的提醒',
+        device: '应用在后台、Hermes 需要你时，由此电脑发出的提醒'
       },
       keybinds: {
-        browser: '此浏览器的快捷键。点击快捷键即可修改。',
-        device: '此电脑的快捷键。点击快捷键即可修改。'
+        browser: '此浏览器的快捷键，点击快捷键即可修改',
+        device: '此电脑的快捷键，点击快捷键即可修改'
       }
     },
     savedHere: { browser: '保存在此浏览器', device: '保存在此电脑' },
@@ -528,21 +528,21 @@ const COPY: Record<BundledLocale, SettingsPagesCopy> = {
       off: '从不',
       afterDays: days => `${days} 天后`,
       archived: '已归档的对话',
-      archivedDesc: '取消归档对话，或将其永久删除。',
+      archivedDesc: '取消归档对话，或将其永久删除',
       view: '查看归档',
       hide: '隐藏归档'
     },
     intro: {
-      account: '你的 Nous 账户：套餐、额度和付款。在你登录的每台设备上都一样。',
-      gateways: '你的智能体在哪里运行，以及 Hermes 能连接的机器。智能体从你连接的机器中发现。',
-      sessions: '所有智能体的对话记录，以及新对话的起始位置。',
-      about: '此应用和你的机器的版本信息。'
+      account: '你的 Nous 账户：套餐、额度和付款',
+      gateways: '你的智能体在哪里运行，以及 Hermes 能连接的机器，智能体从你连接的机器中发现',
+      sessions: '所有智能体的对话记录，以及新对话的起始位置',
+      about: '此应用和你的机器的版本信息'
     },
     gateway: {
       connectionMode: '连接方式',
       thisHost: '此机器',
       saved: '已保存的连接',
-      savedDesc: '此应用能连接的每台运行 Hermes 的机器。',
+      savedDesc: '此应用能连接的每台运行 Hermes 的机器',
       manage: '管理',
       advancedDesc: '远程更新、启动和诊断',
       agents: count => `${count} 个代理`
@@ -558,33 +558,33 @@ const COPY: Record<BundledLocale, SettingsPagesCopy> = {
     keybinds: {
       bindings: '按键绑定',
       all: '全部快捷键',
-      allDesc: '完整且可编辑的按键绑定列表。',
+      allDesc: '完整且可编辑的按键绑定列表',
       reset: '恢复默认快捷键'
     },
     notifications: { advancedDesc: '不常用的提醒', browserAlerts: '浏览器通知', completionSound: '完成提示音' },
     account: { planCredits: '套餐与额度' },
-    schedules: { scheduled: '已计划', scheduledDesc: '每次运行都会重新开始，并发布到你选择的位置。' },
-    model: { fallbacks: '备用模型', fallbacksDesc: '主模型失败时按顺序尝试。' },
+    schedules: { scheduled: '已计划', scheduledDesc: '每次运行都会重新开始，并发布到你选择的位置' },
+    model: { fallbacks: '备用模型', fallbacksDesc: '主模型失败时按顺序尝试' },
     providers: { addKey: '添加密钥' },
     messaging: {
       channels: '渠道',
-      channelsDesc: '发送到这里的消息会到达此智能体。',
+      channelsDesc: '发送到这里的消息会到达此智能体',
       addChannel: '添加渠道',
       manage: '管理',
       reconnect: '重新连接'
     },
     vault: {
       credentials: '已保存的凭据',
-      credentialsDesc: '登录信息、卡片和地址，加密存储。模型永远看不到密码。',
+      credentialsDesc: '登录信息、卡片和地址，加密存储，模型永远看不到密码',
       managers: '密码管理器',
-      managersDesc: '每个会话解锁一次，智能体即可使用。',
-      offline: 'Hermes 当前离线。重新连接后将显示已保存的凭据。'
+      managersDesc: '每个会话解锁一次，智能体即可使用',
+      offline: 'Hermes 当前离线，重新连接后将显示已保存的凭据'
     },
     configuration: {
       title: '配置',
-      exportDesc: '将此智能体的设置下载为 JSON 文件。',
-      importDesc: '用之前导出的 JSON 文件替换设置。',
-      resetDesc: '将所有设置恢复为 Hermes 默认值。此操作无法撤销。',
+      exportDesc: '将此智能体的设置下载为 JSON 文件',
+      importDesc: '用之前导出的 JSON 文件替换设置',
+      resetDesc: '将所有设置恢复为 Hermes 默认值，此操作无法撤销',
       export: '导出',
       import: '导入',
       reset: '重置…'
@@ -596,12 +596,12 @@ const COPY: Record<BundledLocale, SettingsPagesCopy> = {
     version: '版本',
     hostIntro: {
       notifications: {
-        browser: '分頁在背景、Hermes 需要你時，由此瀏覽器發出的提醒。',
-        device: '應用程式在背景、Hermes 需要你時，由此電腦發出的提醒。'
+        browser: '分頁在背景、Hermes 需要你時，由此瀏覽器發出的提醒',
+        device: '應用程式在背景、Hermes 需要你時，由此電腦發出的提醒'
       },
       keybinds: {
-        browser: '此瀏覽器的快捷鍵。點選快捷鍵即可修改。',
-        device: '此電腦的快捷鍵。點選快捷鍵即可修改。'
+        browser: '此瀏覽器的快捷鍵。點選快捷鍵即可修改',
+        device: '此電腦的快捷鍵。點選快捷鍵即可修改'
       }
     },
     savedHere: { browser: '儲存在此瀏覽器', device: '儲存在此電腦' },
@@ -610,21 +610,21 @@ const COPY: Record<BundledLocale, SettingsPagesCopy> = {
       off: '永不',
       afterDays: days => `${days} 天後`,
       archived: '已封存的對話',
-      archivedDesc: '取消封存對話，或將其永久刪除。',
+      archivedDesc: '取消封存對話，或將其永久刪除',
       view: '檢視封存',
       hide: '隱藏封存'
     },
     intro: {
-      account: '你的 Nous 帳戶：方案、點數和付款。在你登入的每部裝置上都相同。',
-      gateways: '你的智慧體在哪裡執行，以及 Hermes 能連線的機器。智慧體會從你連線的機器中找到。',
-      sessions: '所有智慧體的對話紀錄，以及新對話的起始位置。',
-      about: '此 App 與你的機器的版本資訊。'
+      account: '你的 Nous 帳戶：方案、點數和付款。在你登入的每部裝置上都相同',
+      gateways: '你的智慧體在哪裡執行，以及 Hermes 能連線的機器。智慧體會從你連線的機器中找到',
+      sessions: '所有智慧體的對話紀錄，以及新對話的起始位置',
+      about: '此 App 與你的機器的版本資訊'
     },
     gateway: {
       connectionMode: '連線方式',
       thisHost: '此機器',
       saved: '已儲存的連線',
-      savedDesc: '此 App 能連線的每台執行 Hermes 的機器。',
+      savedDesc: '此 App 能連線的每台執行 Hermes 的機器',
       manage: '管理',
       advancedDesc: '遠端更新、啟動與診斷',
       agents: count => `${count} 個代理`
@@ -640,33 +640,33 @@ const COPY: Record<BundledLocale, SettingsPagesCopy> = {
     keybinds: {
       bindings: '按鍵綁定',
       all: '所有快速鍵',
-      allDesc: '完整且可編輯的按鍵綁定清單。',
+      allDesc: '完整且可編輯的按鍵綁定清單',
       reset: '還原預設快速鍵'
     },
     notifications: { advancedDesc: '較少用的提醒', browserAlerts: '瀏覽器通知', completionSound: '完成提示音' },
     account: { planCredits: '方案與點數' },
-    schedules: { scheduled: '已排程', scheduledDesc: '每次執行都會重新開始，並發布到你選擇的位置。' },
-    model: { fallbacks: '備用模型', fallbacksDesc: '主要模型失敗時依序嘗試。' },
+    schedules: { scheduled: '已排程', scheduledDesc: '每次執行都會重新開始，並發布到你選擇的位置' },
+    model: { fallbacks: '備用模型', fallbacksDesc: '主要模型失敗時依序嘗試' },
     providers: { addKey: '新增金鑰' },
     messaging: {
       channels: '頻道',
-      channelsDesc: '傳送到這裡的訊息會送達此智慧體。',
+      channelsDesc: '傳送到這裡的訊息會送達此智慧體',
       addChannel: '新增頻道',
       manage: '管理',
       reconnect: '重新連線'
     },
     vault: {
       credentials: '已儲存的憑證',
-      credentialsDesc: '登入資訊、卡片和地址，加密儲存。模型永遠看不到密碼。',
+      credentialsDesc: '登入資訊、卡片和地址，加密儲存。模型永遠看不到密碼',
       managers: '密碼管理工具',
-      managersDesc: '每個工作階段解鎖一次，智慧體即可使用。',
-      offline: 'Hermes 目前離線。重新連線後將顯示已儲存的憑證。'
+      managersDesc: '每個工作階段解鎖一次，智慧體即可使用',
+      offline: 'Hermes 目前離線。重新連線後將顯示已儲存的憑證'
     },
     configuration: {
       title: '設定',
-      exportDesc: '將此智慧體的設定下載為 JSON 檔案。',
-      importDesc: '以先前匯出的 JSON 檔案取代設定。',
-      resetDesc: '將所有設定還原為 Hermes 預設值。此操作無法復原。',
+      exportDesc: '將此智慧體的設定下載為 JSON 檔案',
+      importDesc: '以先前匯出的 JSON 檔案取代設定',
+      resetDesc: '將所有設定還原為 Hermes 預設值。此操作無法復原',
       export: '匯出',
       import: '匯入',
       reset: '重設…'

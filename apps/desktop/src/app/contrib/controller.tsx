@@ -271,7 +271,8 @@ const toolPanes = (portal: boolean) => [
   {
     id: OVERVIEW_PANE_ID,
     area: 'panes',
-    title: 'Overview',
+    // Register-time sample; the tab renders `tabTitle` (see sessions).
+    title: translateNow('portalUi.overview.label'),
     // Pinned leftmost tab of the consolidated right side panel (Figma M0–M6): uncloseable,
     // non-draggable, and hidden in classic shell.
     data: {
@@ -283,8 +284,8 @@ const toolPanes = (portal: boolean) => [
         ? developerToolSizing('17.5rem')
         : { width: FILE_BROWSER_DEFAULT_WIDTH, minWidth: FILE_BROWSER_MIN_WIDTH, maxWidth: FILE_BROWSER_MAX_WIDTH }),
       tabLead: portal ? () => <Codicon name="dashboard" size="0.8125rem" /> : undefined,
-      tabTitle: () => 'Overview',
-      tabTitleText: () => 'Overview'
+      tabTitle: () => <LocalizedTabTitle select={t => t.portalUi.overview.label} />,
+      tabTitleText: () => translateNow('portalUi.overview.label')
     },
     render: renderOverviewPane
   },

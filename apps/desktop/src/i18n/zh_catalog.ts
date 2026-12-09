@@ -33,7 +33,7 @@ export const zhCatalog = {
   installed: '已安装',
   searchSkills: '搜索技能',
   searchCategories: '搜索分类',
-  noCategoryMatches: (query: string) => `没有与“${query}”匹配的分类。`,
+  noCategoryMatches: (query: string) => `没有与“${query}”匹配的分类`,
   clearSearch: '清除搜索',
   showAllCategories: (count: number) => `显示全部 ${count}`,
   searchPlugins: '搜索插件',

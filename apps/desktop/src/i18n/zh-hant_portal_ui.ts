@@ -30,11 +30,21 @@ export const zhHantPortalUi: PortalUiCopy = {
   overview: {
     label: '概覽',
     review: '檢視',
-    filesEmpty: '此對話中的檔案會顯示在這裡'
+    filesEmpty: '此對話中的檔案會顯示在這裡',
+    status: {
+      background: '在背景執行中',
+      'needs-you': '需要你處理',
+      offline: '離線',
+      ready: '就緒',
+      'still-working': '仍在處理',
+      thinking: '思考中',
+      working: '處理中'
+    }
   },
   tabs: {
     moreTabs: count => `還有 ${count} 個分頁`,
     openInThisPanel: '在此面板中開啟',
+    browser: '瀏覽器',
     morePanelActions: '更多面板動作',
     closeToolTabs: '關閉工具分頁',
     scrollLeft: '向左捲動分頁',

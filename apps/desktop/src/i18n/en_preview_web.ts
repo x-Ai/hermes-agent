@@ -18,6 +18,7 @@ export const enPreviewWeb: Translations['preview']['web'] = {
   restartFailed: 'Server restart failed',
   hideConsole: 'Hide preview console',
   showConsole: 'Show preview console',
+  developer: 'Developer',
   hideDevTools: 'Hide preview DevTools',
   openDevTools: 'Open preview DevTools',
   goBack: 'Back',

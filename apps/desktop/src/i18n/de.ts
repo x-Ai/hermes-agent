@@ -5127,6 +5127,21 @@ export const deOverrides = {
     addToChat: 'Zum Chat hinzufügen',
     terminalDropUnquotable: (shell, paths) => `Diese Namen lassen sich in ${shell} nicht sicher eintippen: ${paths}`
   },
+  // Only the keys added after this overlay's portalUi gaps were baselined (overlay-gaps.json).
+  portalUi: {
+    overview: {
+      status: {
+        background: 'Läuft im Hintergrund',
+        'needs-you': 'Wartet auf Sie',
+        offline: 'Offline',
+        ready: 'Bereit',
+        'still-working': 'Arbeitet noch',
+        thinking: 'Denkt nach',
+        working: 'Arbeitet'
+      }
+    },
+    tabs: { browser: 'Browser' }
+  },
   preview: {
     tab: 'Vorschau',
     pin: 'An Arbeitsbereich anheften',
@@ -5202,6 +5217,7 @@ export const deOverrides = {
       restartFailed: 'Server-Neustart fehlgeschlagen',
       hideConsole: 'Vorschau-Konsole ausblenden',
       showConsole: 'Vorschau-Konsole anzeigen',
+      developer: 'Entwickler',
       hideDevTools: 'Vorschau-DevTools ausblenden',
       openDevTools: 'Vorschau-DevTools öffnen',
       goBack: 'Zurück',

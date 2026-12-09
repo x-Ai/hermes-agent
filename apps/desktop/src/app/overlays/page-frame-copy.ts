@@ -53,10 +53,10 @@ const COPY: Record<BundledLocale, PageFrameCopy> = {
     webhooksTitle: 'Webhook'
   },
   zh: {
-    agentsDescription: '此设备和已连接机器上的所有智能体。打开一个即可查看和修改其设置。',
-    libraryDescription: '你的智能体生成或保存的图片、文件和链接，都集中在这里。',
-    messagingDescription: '通过你常用的聊天应用联系智能体，并选择谁可以与它们对话。',
-    schedulesDescription: '智能体按计划自动执行的任务。在智能体的设置中更改例行任务的内容。',
+    agentsDescription: '此设备和已连接机器上的所有智能体，打开一个即可查看和修改其设置',
+    libraryDescription: '你的智能体生成或保存的图片、文件和链接，都集中在这里',
+    messagingDescription: '通过你常用的聊天应用联系智能体，并选择谁可以与它们对话',
+    schedulesDescription: '智能体按计划自动执行的任务，在智能体的设置中更改例行任务的内容',
     webhooksTitle: 'Webhook'
   },
   'zh-hant': {

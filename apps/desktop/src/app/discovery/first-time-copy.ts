@@ -141,7 +141,7 @@ const en: FirstTimeCopy = {
     lines: {
       chats: {
         line: 'Don’t just ask, assign.',
-        example: 'e.g. “research my 5 biggest competitors, compare their pricing, cite sources”'
+        example: 'e.g. "research my 5 biggest competitors, compare their pricing, cite sources"'
       },
       agents: {
         line: 'A team of experts. Each one gets smarter over time.',
@@ -153,7 +153,7 @@ const en: FirstTimeCopy = {
       },
       connections: {
         line: 'Connect your everyday apps.',
-        example: 'e.g. “check my gmail, add the meeting to my calendar, post the notes in slack and create tasks in Linear”'
+        example: 'e.g. "check my gmail, add the meeting to my calendar, post the notes in slack and create tasks in Linear"'
       }
     },
     style: {
@@ -467,7 +467,7 @@ const de: FirstTimeCopy = {
     lines: {
       chats: {
         line: 'Nicht nur fragen, beauftragen.',
-        example: 'z. B. „recherchiere meine 5 größten Wettbewerber, vergleiche ihre Preise, nenne Quellen“'
+        example: 'z. B. „recherchiere meine 5 größten Wettbewerber, vergleiche ihre Preise, nenne Quellen"'
       },
       agents: {
         line: 'Ein Team aus Profis. Jeder wird mit der Zeit klüger.',
@@ -479,7 +479,7 @@ const de: FirstTimeCopy = {
       },
       connections: {
         line: 'Verbinde deine Alltags-Apps.',
-        example: 'z. B. „prüf meine Gmail, trag den Termin in meinen Kalender ein, poste die Notizen in Slack und leg Aufgaben in Linear an“'
+        example: 'z. B. „prüf meine Gmail, trag den Termin in meinen Kalender ein, poste die Notizen in Slack und leg Aufgaben in Linear an"'
       }
     },
     style: {
@@ -788,36 +788,36 @@ const ja: FirstTimeCopy = {
   splash: {
     eyebrow: 'Hermes Agent',
     title: 'Hermes へようこそ',
-    subtitle: 'タスクを任せてください。あなたの働き方を学び、留守の間も進め続けます。',
+    subtitle: 'タスクを任せてください。あなたの働き方を学び、留守の間も進め続けます',
     listLabel: 'Hermes にできること',
     placeNames: { connections: '接続' },
     lines: {
       chats: {
-        line: '質問するだけでなく、任せる。',
+        line: '質問するだけでなく、任せる',
         example: '例：「大手競合 5 社を調べて、価格を比較し、出典を示して」'
       },
       agents: {
-        line: '専門家のチーム。それぞれが使うほど賢くなります。',
+        line: '専門家のチーム。それぞれが使うほど賢くなります',
         example: '例：業界を知っているリサーチエージェント'
       },
       routines: {
-        line: '一度設定すれば、Hermes が確認し続けます。',
+        line: '一度設定すれば、Hermes が確認し続けます',
         example: '例：2 名の席が空いたとき、売り切れ商品が再入荷したとき'
       },
       connections: {
-        line: 'いつものアプリをつなぎます。',
+        line: 'いつものアプリをつなぎます',
         example: '例：「Gmail を確認して、予定をカレンダーに入れて、メモを Slack に投稿して、Linear にタスクを作って」'
       }
     },
     style: {
       title: 'スタイルを選ぶ',
-      line: 'テーマと Hermes のアートワークを選びます。',
+      line: 'テーマと Hermes のアートワークを選びます',
       action: '自分好みに'
     },
     theme: {
       eyebrow: 'あなたの Hermes',
       title: '自分好みに',
-      subtitle: 'タスクを任せてください。あなたの働き方を学び、留守の間も進め続けます。',
+      subtitle: 'タスクを任せてください。あなたの働き方を学び、留守の間も進め続けます',
       back: '戻る',
       color: 'カラー',
       colors: {
@@ -848,13 +848,13 @@ const ja: FirstTimeCopy = {
       }
     },
     ready: 'さっそく始めますか？',
-    footnote: 'ナビゲーションのどこかをクリックすると閉じます。通知からもう一度開けます。',
+    footnote: 'ナビゲーションのどこかをクリックすると閉じます。通知からもう一度開けます',
     signUp: '登録',
     lookAround: '見てまわる',
     start: 'さっそく始める',
     webApp: {
       title: 'Hermes はブラウザでも使えます',
-      body: 'クラウドマシンのエージェントを、スマートフォンを含むどのブラウザからでも開けます。',
+      body: 'クラウドマシンのエージェントを、スマートフォンを含むどのブラウザからでも開けます',
       open: 'ブラウザで開く',
       dismiss: '閉じる'
     }
@@ -862,17 +862,17 @@ const ja: FirstTimeCopy = {
   tray: {
     signUp: {
       title: 'さっそく始めますか？',
-      description: 'あなた専用の Hermes を、1 分ほどで準備します。',
+      description: 'あなた専用の Hermes を、1 分ほどで準備します',
       action: '登録して始める'
     },
     meet: {
       title: 'Hermes について',
-      description: 'エージェントにできることを見てみましょう。',
+      description: 'エージェントにできることを見てみましょう',
       action: '開く'
     },
     checkIn: {
       title: 'Hermes の使い心地はいかがですか？',
-      description: 'うまくいっていることを続けるか、新しいことを試しましょう。',
+      description: 'うまくいっていることを続けるか、新しいことを試しましょう',
       action: '開く'
     }
   },
@@ -882,28 +882,28 @@ const ja: FirstTimeCopy = {
     signUp: '登録して始める',
     placeholderIdeas: 'Hermes にタスクを任せる',
     placeholderRetired: 'エージェントにタスクを任せる',
-    back: 'おかえりなさい。',
+    back: 'おかえりなさい',
     subtitleRetired: 'エージェントに何を任せますか？',
-    awayTitle: 'またお会いできてうれしいです。',
-    awayLine: 'チャットとライブラリはいつでもここにあります。',
+    awayTitle: 'またお会いできてうれしいです',
+    awayLine: 'チャットとライブラリはいつでもここにあります',
   },
   account: {
     title: 'アカウントを作成',
-    body: '200 以上の最先端モデルと組み込みツールを利用できます。'
+    body: '200 以上の最先端モデルと組み込みツールを利用できます'
   },
   held: {
     you: 'あなた',
     hermes: 'Hermes',
     justNow: 'たった今',
     title: 'お任せください',
-    body: '登録すれば、すぐに取りかかります。あなた専用のエージェントは 1 分ほどで準備できます。',
+    body: '登録すれば、すぐに取りかかります。あなた専用のエージェントは 1 分ほどで準備できます',
     signUp: '登録して始める'
   },
   recovery: {
     eyebrow: 'サインイン / 復旧',
     title: 'もう一度サインインしましょう',
-    subtitleHeld: '完了する前にサインイン画面が閉じました。リクエストは保存されたままです。',
-    subtitle: '完了する前にサインイン画面が閉じました。',
+    subtitleHeld: '完了する前にサインイン画面が閉じました。リクエストは保存されたままです',
+    subtitle: '完了する前にサインイン画面が閉じました',
     listLabel: 'サインインの状況',
     account: 'アカウント',
     accountLine: 'Hermes と Nous で共通のアカウント',
@@ -916,12 +916,12 @@ const ja: FirstTimeCopy = {
     tryAgain: 'もう一度試す',
     otherEmail: '別のメールアドレスを使う',
     expired: 'メールのリンクの期限が切れましたか？',
-    requestNew: '新しいリンクを請求する。'
+    requestNew: '新しいリンクを請求する'
   },
   checkIn: {
     eyebrow: '再訪 / チェックイン',
     title: 'Hermes の使い心地はいかがですか？',
-    subtitle: 'うまくいっていることを続けるか、新しいことを試しましょう。',
+    subtitle: 'うまくいっていることを続けるか、新しいことを試しましょう',
     listLabel: '試してみること',
     video: '動画をページにまとめる',
     videoLine: '学んだことを残す便利な方法',
@@ -938,12 +938,12 @@ const ja: FirstTimeCopy = {
   developerView: {
     eyebrow: '提案 / コードを検出',
     title: '開発者ビューを使いますか？',
-    body: 'エージェントの作業を見られます：使っているターミナル、ファイル、差分を会話の横に。',
+    body: 'エージェントの作業を見られます：使っているターミナル、ファイル、差分を会話の横に',
     preview: '作業の様子をそのまま見る',
     previewLine: '会話の横にターミナル、ファイル、差分',
     turnOn: '開発者ビューをオンにする',
     notNow: '今はしない',
-    settingsNote: '設定からいつでも変更できます。'
+    settingsNote: '設定からいつでも変更できます'
   }
 }
 
@@ -951,36 +951,36 @@ const zh: FirstTimeCopy = {
   splash: {
     eyebrow: 'Hermes Agent',
     title: '欢迎使用 Hermes',
-    subtitle: '交给它一个任务。它会了解你的工作方式，并在你离开时继续推进。',
+    subtitle: '交给它一个任务，它会了解你的工作方式，并在你离开时继续推进',
     listLabel: 'Hermes 能做什么',
     placeNames: { connections: '连接' },
     lines: {
       chats: {
-        line: '不只是提问，而是委派。',
-        example: '例如：“调研我的 5 个最大竞争对手，比较他们的价格，并注明来源”'
+        line: '不只是提问，而是委派',
+        example: '例如："调研我的 5 个最大竞争对手，比较他们的价格，并注明来源"'
       },
       agents: {
-        line: '一支专家团队，每位都会越用越聪明。',
+        line: '一支专家团队，每位都会越用越聪明',
         example: '例如：了解你所在行业的研究智能体'
       },
       routines: {
-        line: '设置一次，Hermes 会持续检查。',
+        line: '设置一次，Hermes 会持续检查',
         example: '例如：有 2 人桌空出来时、售罄商品重新到货时'
       },
       connections: {
-        line: '连接你常用的应用。',
-        example: '例如：“查看我的 Gmail，把会议加到我的日历，把笔记发到 Slack，再在 Linear 里创建任务”'
+        line: '连接你常用的应用',
+        example: '例如："查看我的 Gmail，把会议加到我的日历，把笔记发到 Slack，再在 Linear 里创建任务"'
       }
     },
     style: {
       title: '选择你的风格',
-      line: '选择主题和你的 Hermes 插画。',
+      line: '选择主题和你的 Hermes 插画',
       action: '打造你的风格'
     },
     theme: {
       eyebrow: '你的 Hermes',
       title: '打造你的风格',
-      subtitle: '交给它一个任务。它会了解你的工作方式，并在你离开时继续推进。',
+      subtitle: '交给它一个任务，它会了解你的工作方式，并在你离开时继续推进',
       back: '返回',
       color: '颜色',
       colors: {
@@ -1011,13 +1011,13 @@ const zh: FirstTimeCopy = {
       }
     },
     ready: '准备好开始了吗？',
-    footnote: '点击导航中的任意位置即可关闭。可在通知中再次找到此页。',
+    footnote: '点击导航中的任意位置即可关闭，可在通知中再次找到此页',
     signUp: '注册',
     lookAround: '先看看',
     start: '开始工作',
     webApp: {
       title: 'Hermes 也能在浏览器中使用',
-      body: '在任意浏览器中打开你云端机器上的智能体，手机也可以。',
+      body: '在任意浏览器中打开你云端机器上的智能体，手机也可以',
       open: '在浏览器中打开',
       dismiss: '关闭'
     }
@@ -1025,17 +1025,17 @@ const zh: FirstTimeCopy = {
   tray: {
     signUp: {
       title: '准备好开始了吗？',
-      description: '你自己的 Hermes，大约一分钟即可设置好。',
+      description: '你自己的 Hermes，大约一分钟即可设置好',
       action: '注册并开始'
     },
     meet: {
       title: '认识 Hermes',
-      description: '看看你的智能体能做什么。',
+      description: '看看你的智能体能做什么',
       action: '打开'
     },
     checkIn: {
       title: 'Hermes 用得怎么样？',
-      description: '继续用顺手的，或者试试新东西。',
+      description: '继续用顺手的，或者试试新东西',
       action: '打开'
     }
   },
@@ -1045,28 +1045,28 @@ const zh: FirstTimeCopy = {
     signUp: '注册并开始',
     placeholderIdeas: '给 Hermes 布置任务',
     placeholderRetired: '给你的智能体布置任务',
-    back: '欢迎回来。',
+    back: '欢迎回来',
     subtitleRetired: '你想让智能体做些什么？',
-    awayTitle: '很高兴再次见到你。',
-    awayLine: '你的聊天和资料库随时都在这里。',
+    awayTitle: '很高兴再次见到你',
+    awayLine: '你的聊天和资料库随时都在这里',
   },
   account: {
     title: '创建账户',
-    body: '使用 200 多个前沿模型和内置工具。'
+    body: '使用 200 多个前沿模型和内置工具'
   },
   held: {
     you: '你',
     hermes: 'Hermes',
     justNow: '刚刚',
     title: '这个我能做',
-    body: '注册后我会立刻开始。你自己的智能体大约一分钟就能准备好。',
+    body: '注册后我会立刻开始，你自己的智能体大约一分钟就能准备好',
     signUp: '注册并开始'
   },
   recovery: {
     eyebrow: '登录 / 恢复',
     title: '我们再试一次登录',
-    subtitleHeld: '登录窗口在完成前关闭了。你的请求仍已保存。',
-    subtitle: '登录窗口在完成前关闭了。',
+    subtitleHeld: '登录窗口在完成前关闭了，你的请求仍已保存',
+    subtitle: '登录窗口在完成前关闭了',
     listLabel: '登录进度',
     account: '你的账户',
     accountLine: 'Hermes 与 Nous 共用一个账户',
@@ -1079,12 +1079,12 @@ const zh: FirstTimeCopy = {
     tryAgain: '重试',
     otherEmail: '使用其他邮箱',
     expired: '邮件链接已过期？',
-    requestNew: '重新获取一个。'
+    requestNew: '重新获取一个'
   },
   checkIn: {
     eyebrow: '回访 / 问候',
     title: 'Hermes 用得怎么样？',
-    subtitle: '继续用顺手的，或者试试新东西。',
+    subtitle: '继续用顺手的，或者试试新东西',
     listLabel: '可以试试',
     video: '把视频变成一页',
     videoLine: '保存所学的好方法',
@@ -1101,12 +1101,12 @@ const zh: FirstTimeCopy = {
   developerView: {
     eyebrow: '推荐 / 检测到代码',
     title: '想要开发者视图吗？',
-    body: '看着智能体工作：它使用的终端、文件和差异就在对话旁边。',
+    body: '看着智能体工作：它使用的终端、文件和差异就在对话旁边',
     preview: '实时查看工作过程',
     previewLine: '对话旁边的终端、文件和差异',
     turnOn: '打开开发者视图',
     notNow: '暂不',
-    settingsNote: '随时可在设置中更改。'
+    settingsNote: '随时可在设置中更改'
   }
 }
 
@@ -1114,36 +1114,36 @@ const zhHant: FirstTimeCopy = {
   splash: {
     eyebrow: 'Hermes Agent',
     title: '歡迎使用 Hermes',
-    subtitle: '交給它一項任務。它會了解你的工作方式，並在你離開時繼續進行。',
+    subtitle: '交給它一項任務。它會了解你的工作方式，並在你離開時繼續進行',
     listLabel: 'Hermes 能做什麼',
     placeNames: { connections: '連線' },
     lines: {
       chats: {
-        line: '不只是提問，而是交辦。',
+        line: '不只是提問，而是交辦',
         example: '例如：「研究我的 5 個最大競爭對手，比較他們的價格，並註明來源」'
       },
       agents: {
-        line: '一支專家團隊，每位都會越用越聰明。',
+        line: '一支專家團隊，每位都會越用越聰明',
         example: '例如：了解你所在產業的研究代理'
       },
       routines: {
-        line: '設定一次，Hermes 會持續檢查。',
+        line: '設定一次，Hermes 會持續檢查',
         example: '例如：有 2 人桌空出來時、售完的商品重新到貨時'
       },
       connections: {
-        line: '連接你常用的應用程式。',
+        line: '連接你常用的應用程式',
         example: '例如：「查看我的 Gmail，把會議加到我的行事曆，把筆記發到 Slack，再到 Linear 建立任務」'
       }
     },
     style: {
       title: '選擇你的風格',
-      line: '選擇主題和你的 Hermes 插畫。',
+      line: '選擇主題和你的 Hermes 插畫',
       action: '打造你的風格'
     },
     theme: {
       eyebrow: '你的 Hermes',
       title: '打造你的風格',
-      subtitle: '交給它一項任務。它會了解你的工作方式，並在你離開時繼續進行。',
+      subtitle: '交給它一項任務。它會了解你的工作方式，並在你離開時繼續進行',
       back: '返回',
       color: '顏色',
       colors: {
@@ -1174,13 +1174,13 @@ const zhHant: FirstTimeCopy = {
       }
     },
     ready: '準備好開始了嗎？',
-    footnote: '點按導覽中的任何位置即可關閉。可在通知中再次找到此頁。',
+    footnote: '點按導覽中的任何位置即可關閉。可在通知中再次找到此頁',
     signUp: '註冊',
     lookAround: '先看看',
     start: '開始工作',
     webApp: {
       title: 'Hermes 也能在瀏覽器中使用',
-      body: '在任何瀏覽器中開啟你雲端機器上的代理，手機也可以。',
+      body: '在任何瀏覽器中開啟你雲端機器上的代理，手機也可以',
       open: '在瀏覽器中開啟',
       dismiss: '關閉'
     }
@@ -1188,17 +1188,17 @@ const zhHant: FirstTimeCopy = {
   tray: {
     signUp: {
       title: '準備好開始了嗎？',
-      description: '你自己的 Hermes，大約一分鐘即可設定好。',
+      description: '你自己的 Hermes，大約一分鐘即可設定好',
       action: '註冊並開始'
     },
     meet: {
       title: '認識 Hermes',
-      description: '看看你的代理能做什麼。',
+      description: '看看你的代理能做什麼',
       action: '開啟'
     },
     checkIn: {
       title: 'Hermes 用得怎麼樣？',
-      description: '繼續用順手的，或者試試新東西。',
+      description: '繼續用順手的，或者試試新東西',
       action: '開啟'
     }
   },
@@ -1208,28 +1208,28 @@ const zhHant: FirstTimeCopy = {
     signUp: '註冊並開始',
     placeholderIdeas: '交辦任務給 Hermes',
     placeholderRetired: '交辦任務給你的代理',
-    back: '歡迎回來。',
+    back: '歡迎回來',
     subtitleRetired: '你想讓代理做些什麼？',
-    awayTitle: '很高興再次見到你。',
-    awayLine: '你的聊天和資料庫隨時都在這裡。',
+    awayTitle: '很高興再次見到你',
+    awayLine: '你的聊天和資料庫隨時都在這裡',
   },
   account: {
     title: '建立帳戶',
-    body: '使用 200 多個前沿模型和內建工具。'
+    body: '使用 200 多個前沿模型和內建工具'
   },
   held: {
     you: '你',
     hermes: 'Hermes',
     justNow: '剛剛',
     title: '這個我能做',
-    body: '註冊後我會馬上開始。你自己的代理大約一分鐘就能準備好。',
+    body: '註冊後我會馬上開始。你自己的代理大約一分鐘就能準備好',
     signUp: '註冊並開始'
   },
   recovery: {
     eyebrow: '登入 / 復原',
     title: '我們再試一次登入',
-    subtitleHeld: '登入視窗在完成前關閉了。你的請求仍然保存著。',
-    subtitle: '登入視窗在完成前關閉了。',
+    subtitleHeld: '登入視窗在完成前關閉了。你的請求仍然保存著',
+    subtitle: '登入視窗在完成前關閉了',
     listLabel: '登入進度',
     account: '你的帳戶',
     accountLine: 'Hermes 與 Nous 共用一個帳戶',
@@ -1242,12 +1242,12 @@ const zhHant: FirstTimeCopy = {
     tryAgain: '再試一次',
     otherEmail: '使用其他電子郵件',
     expired: '郵件連結已過期？',
-    requestNew: '重新索取一個。'
+    requestNew: '重新索取一個'
   },
   checkIn: {
     eyebrow: '回訪 / 問候',
     title: 'Hermes 用得怎麼樣？',
-    subtitle: '繼續用順手的，或者試試新東西。',
+    subtitle: '繼續用順手的，或者試試新東西',
     listLabel: '可以試試',
     video: '把影片變成一頁',
     videoLine: '保存所學的好方法',
@@ -1264,12 +1264,12 @@ const zhHant: FirstTimeCopy = {
   developerView: {
     eyebrow: '推薦 / 偵測到程式碼',
     title: '想要開發者檢視嗎？',
-    body: '看著代理工作：它使用的終端機、檔案和差異就在對話旁邊。',
+    body: '看著代理工作：它使用的終端機、檔案和差異就在對話旁邊',
     preview: '即時查看工作過程',
     previewLine: '對話旁邊的終端機、檔案和差異',
     turnOn: '開啟開發者檢視',
     notNow: '暫不',
-    settingsNote: '隨時可在設定中變更。'
+    settingsNote: '隨時可在設定中變更'
   }
 }
 

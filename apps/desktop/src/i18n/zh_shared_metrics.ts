@@ -13,7 +13,7 @@ export const zhSharedMetrics = {
   collectedUsage: '代理质量：未成功的编辑、出错的工具调用、卡住的循环、每个任务的成本',
   collectedMachine: '机器：操作系统、内存范围、GPU 类型、Hermes 版本、本地模型使用情况',
   sending:
-    '如果你选择分享，Hermes 每天向 Nous 发送一次统计数据，并附带此配置文件的随机 ID，除了一条 Hermes 已安装的一次性记录之外，你同意之前的统计数据永远不会被发送，你可以随时在设置中更改',
+    '选择分享后，Hermes 每天向 Nous 发送一次统计数据并附带此配置文件的随机 ID，在你同意前，除一次性的 Hermes 安装记录外不会发送任何统计数据，可随时在设置中更改',
   readDocs: '查看完整说明',
   share: '分享给 Nous',
   off: '不用了',

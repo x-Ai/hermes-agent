@@ -286,11 +286,11 @@ const ja: DiscoveryCopy = {
     title: '通知',
     heading: '通知とアップデート',
     unseen: '新着あり',
-    empty: '今は新しいお知らせはありません。',
+    empty: '今は新しいお知らせはありません',
     newBadge: '新着',
     markAllRead: 'すべて既読にする',
     dismiss: '閉じる',
-    footnote: 'アップデートは消去するまでここに残ります。',
+    footnote: 'アップデートは消去するまでここに残ります',
     openIntroduction: '紹介を開く'
   },
   renameItem: {
@@ -303,15 +303,15 @@ const ja: DiscoveryCopy = {
   newVersion: {
     eyebrow: 'アップデート準備完了',
     title: 'Hermes の新しいバージョンの準備ができました',
-    description: '新しいチャットを始めたときに読み込まれます。作業中の内容は失われません。',
-    notice: 'Hermes の新しいバージョンの準備ができました。新しいチャットを始めると読み込まれます。',
+    description: '新しいチャットを始めたときに読み込まれます。作業中の内容は失われません',
+    notice: 'Hermes の新しいバージョンの準備ができました。新しいチャットを始めると読み込まれます',
     refresh: '今すぐ更新',
     later: 'あとで'
   },
   renameSplash: {
     eyebrow: 'おかえりなさい / 変わったところ',
     title: 'Hermes が新しくなりました',
-    subtitle: '名前は新しく、考え方はそのまま。行を選ぶと新しい場所がわかります。',
+    subtitle: '名前は新しく、考え方はそのまま。行を選ぶと新しい場所がわかります',
     listLabel: '名前が変わったもの',
     renamed: (classic, current) => `${classic} は ${current} になりました`,
     lines: {
@@ -322,7 +322,7 @@ const ja: DiscoveryCopy = {
       machines: 'エージェントが動く場所'
     },
     atLeast: count => `${count}+`,
-    footnote: 'ナビゲーションをクリックするか Esc キーで閉じます。通知からもう一度開けます。',
+    footnote: 'ナビゲーションをクリックするか Esc キーで閉じます。通知からもう一度開けます',
     done: 'さっそく始める'
   },
   formerlyLine: classic => `旧: ${classic}`
@@ -340,11 +340,11 @@ const zh: DiscoveryCopy = {
     title: '通知',
     heading: '通知与更新',
     unseen: '有新内容',
-    empty: '暂时没有新内容。',
+    empty: '暂时没有新内容',
     newBadge: '新',
     markAllRead: '全部标为已读',
     dismiss: '忽略',
-    footnote: '更新会一直留在这里，直到你清除。',
+    footnote: '更新会一直留在这里，直到你清除',
     openIntroduction: '打开介绍'
   },
   renameItem: {
@@ -357,15 +357,15 @@ const zh: DiscoveryCopy = {
   newVersion: {
     eyebrow: '更新已就绪',
     title: 'Hermes 新版本已就绪',
-    description: '开始新对话时就会加载。你正在做的事不会丢失。',
-    notice: 'Hermes 新版本已就绪。开始新对话时就会加载。',
+    description: '开始新对话时就会加载，你正在做的事不会丢失',
+    notice: 'Hermes 新版本已就绪，开始新对话时就会加载',
     refresh: '立即刷新',
     later: '稍后'
   },
   renameSplash: {
     eyebrow: '欢迎回来 / 有哪些变化',
     title: 'Hermes 换了新面貌',
-    subtitle: '名字是新的，概念还是熟悉的。选择一行，看看它的新位置。',
+    subtitle: '名字是新的，概念还是熟悉的，选择一行，看看它的新位置',
     listLabel: '改名的内容',
     renamed: (classic, current) => `${classic}，现在叫 ${current}`,
     lines: {
@@ -376,7 +376,7 @@ const zh: DiscoveryCopy = {
       machines: '智能体运行的地方'
     },
     atLeast: count => `${count}+`,
-    footnote: '点击导航中的项目或按 Esc 关闭。可从通知中再次打开。',
+    footnote: '点击导航中的项目或按 Esc 关闭，可从通知中再次打开',
     done: '开始工作'
   },
   formerlyLine: classic => `原 ${classic}`
@@ -394,11 +394,11 @@ const zhHant: DiscoveryCopy = {
     title: '通知',
     heading: '通知與更新',
     unseen: '有新內容',
-    empty: '目前沒有新內容。',
+    empty: '目前沒有新內容',
     newBadge: '新',
     markAllRead: '全部標為已讀',
     dismiss: '忽略',
-    footnote: '更新會一直留在這裡，直到你清除。',
+    footnote: '更新會一直留在這裡，直到你清除',
     openIntroduction: '開啟介紹'
   },
   renameItem: {
@@ -411,15 +411,15 @@ const zhHant: DiscoveryCopy = {
   newVersion: {
     eyebrow: '更新已就緒',
     title: 'Hermes 新版本已就緒',
-    description: '開始新對話時就會載入。你正在做的事不會遺失。',
-    notice: 'Hermes 新版本已就緒。開始新對話時就會載入。',
+    description: '開始新對話時就會載入。你正在做的事不會遺失',
+    notice: 'Hermes 新版本已就緒。開始新對話時就會載入',
     refresh: '立即重新整理',
     later: '稍後'
   },
   renameSplash: {
     eyebrow: '歡迎回來 / 有哪些變化',
     title: 'Hermes 換了新面貌',
-    subtitle: '名稱是新的，概念還是熟悉的。選一列，看看它的新位置。',
+    subtitle: '名稱是新的，概念還是熟悉的。選一列，看看它的新位置',
     listLabel: '改名的內容',
     renamed: (classic, current) => `${classic}，現在叫 ${current}`,
     lines: {
@@ -430,7 +430,7 @@ const zhHant: DiscoveryCopy = {
       machines: '智慧體執行的地方'
     },
     atLeast: count => `${count}+`,
-    footnote: '點一下導覽列的項目或按 Esc 關閉。可從通知再次開啟。',
+    footnote: '點一下導覽列的項目或按 Esc 關閉。可從通知再次開啟',
     done: '開始工作'
   },
   formerlyLine: classic => `原 ${classic}`

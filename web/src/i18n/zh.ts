@@ -610,7 +610,7 @@ export const zh: Translations = {
     connect: '连接',
     sessionExpires: '会话将在 {time} 后过期',
     sessionExpiredNoError:
-      '登录已过期，且未能连接到提供方，这通常意味着登录页面在打开的标签页中卡住了（服务端问题）——请在该标签页完成登录，然后点击重试，如果仍然失败，请改用 API 密钥或 CLI',
+      '登录已过期且无法连接提供方，通常是登录页在已打开的标签页中卡住了（服务端问题），请在该标签页完成登录后点击重试，仍然失败则改用 API 密钥或 CLI',
     initiatingLogin: '正在启动登录流程…',
     exchangingCode: '正在交换令牌…',
     connectedClosing: '已连接！正在关闭…',

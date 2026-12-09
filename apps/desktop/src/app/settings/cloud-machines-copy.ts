@@ -566,20 +566,20 @@ const ja: CloudMachinesCopy = {
 
 const zh: CloudMachinesCopy = {
   title: 'Hermes Cloud',
-  desc: '你的 Nous 账户在 Hermes Cloud 上运行的机器。每台机器准备就绪后，会连同其智能体自动保存在这里。',
-  editorSignedIn: '你的 Hermes Cloud 机器会自动保存，并列在本页的 Hermes Cloud 下。',
+  desc: '你的 Nous 账户在 Hermes Cloud 上运行的机器，每台机器准备就绪后，会连同其智能体自动保存在这里',
+  editorSignedIn: '你的 Hermes Cloud 机器会自动保存，并列在本页的 Hermes Cloud 下',
   accountProvider: '此 Hermes 自己的 Nous 登录',
   accountMenu: team => `账户选项：${team}`,
   refresh: '刷新',
   refreshFailed: '无法刷新 Hermes Cloud 机器',
-  providerSignOutHint: 'Hermes 用这个账户调用模型。请在模型设置中退出登录。',
+  providerSignOutHint: 'Hermes 用这个账户调用模型，请在模型设置中退出登录',
   loading: '正在加载 Hermes Cloud 机器',
-  loadFailed: '无法读取你的 Hermes Cloud 账户。',
-  tooOld: '此 Hermes 版本过旧，无法列出你的 Cloud 机器。更新后即可在这里看到它们。',
-  noGateway: 'Hermes Cloud 需要这台电脑上正在运行的 Hermes，但它没有响应。',
+  loadFailed: '无法读取你的 Hermes Cloud 账户',
+  tooOld: '此 Hermes 版本过旧，无法列出你的 Cloud 机器，更新后即可在这里看到它们',
+  noGateway: 'Hermes Cloud 需要这台电脑上正在运行的 Hermes，但它没有响应',
   retry: '重试',
-  noMachines: '这个团队还没有机器。',
-  listStale: error => `无法刷新（${error}）。正在显示上次的列表。`,
+  noMachines: '这个团队还没有机器',
+  listStale: error => `无法刷新（${error}），正在显示上次的列表`,
   status: { running: '运行中', sleeping: '休眠中', starting: '启动中', stopped: '已停止', error: '错误' },
   health: { degraded: '性能下降', unhealthy: '异常' },
   saved: '已保存',
@@ -592,60 +592,60 @@ const zh: CloudMachinesCopy = {
   disconnectConfirmTitle: '断开机器连接',
   disconnectConfirmDesc: (label, active) =>
     active
-      ? `“${label}”将从此应用断开连接，此窗口将切换回此设备。Hermes 不会自动重新添加它，你可以随时在此重新连接。你的 Nous 账户仍保持登录状态。`
-      : `“${label}”将从此应用断开连接。Hermes 不会自动重新添加它，你可以随时在此重新连接。你的 Nous 账户仍保持登录状态。`,
+      ? `“${label}”将从此应用断开连接，此窗口将切换回此设备，Hermes 不会自动重新添加它，你可以随时在此重新连接，你的 Nous 账户仍保持登录状态`
+      : `“${label}”将从此应用断开连接，Hermes 不会自动重新添加它，你可以随时在此重新连接，你的 Nous 账户仍保持登录状态`,
   disconnectHandSavedDesc: (label, active) =>
     active
-      ? `“${label}”将从此应用中移除，此窗口将切换回此设备。你的 Nous 账户仍保持登录状态。`
-      : `“${label}”将从此应用中移除。你的 Nous 账户仍保持登录状态。`,
+      ? `“${label}”将从此应用中移除，此窗口将切换回此设备，你的 Nous 账户仍保持登录状态`
+      : `“${label}”将从此应用中移除，你的 Nous 账户仍保持登录状态`,
   reconnect: '重新连接',
   reconnectFailed: '无法重新连接机器',
   signInAgain: '重新登录',
   scopeRequiredHint:
-    '此登录早于 Hermes Cloud 访问权限。请重新登录 Nous（在提供商设置中，或运行 `hermes auth add nous`），以便用此账户打开机器。',
+    '此登录早于 Hermes Cloud 访问权限，请重新登录 Nous（在提供商设置中，或运行 `hermes auth add nous`），以便用此账户打开机器',
   signInNous: '登录 Nous',
-  waking: label => `正在唤醒 ${label}… 最多可能需要一分钟。`,
+  waking: label => `正在唤醒 ${label}… 最多可能需要一分钟`,
   rowTeam: team => `Hermes Cloud · ${team}`,
   removeAutoDesc: (label, team) =>
-    `“${label}”将从此应用断开连接，Hermes 在列出 ${team} 的机器时不会自动重新添加它。你可以随时在 Hermes Cloud 中重新连接。`,
-  removeAutoLegacyDesc: (label, team) => `“${label}”会从此应用中移除，但 Hermes 下次列出 ${team} 的机器时会再次添加它。`,
+    `“${label}”将从此应用断开连接，Hermes 在列出 ${team} 的机器时不会自动重新添加它，你可以随时在 Hermes Cloud 中重新连接`,
+  removeAutoLegacyDesc: (label, team) => `“${label}”会从此应用中移除，但 Hermes 下次列出 ${team} 的机器时会再次添加它`,
   page: {
     savedTitle: '已保存的 Cloud 机器',
-    savedDesc: '你手动保存的机器。使用其中一台不会更改默认设置。',
+    savedDesc: '你手动保存的机器，使用其中一台不会更改默认设置',
     useMachine: '使用机器',
     active: '在此窗口中使用',
     thisDevice: '此设备',
-    thisDeviceDesc: '你当前正在使用的机器。它不会保存为连接。',
+    thisDeviceDesc: '你当前正在使用的机器，它不会保存为连接',
     signInDesc:
-      '让 Hermes 登录 Nous（在提供商设置中，或运行 `hermes auth add nous`），该账户的所有机器都会显示在这里。'
+      '让 Hermes 登录 Nous（在提供商设置中，或运行 `hermes auth add nous`），该账户的所有机器都会显示在这里'
   },
   errors: {
-    account_deletion_pending: '你的 Nous 账户已安排删除。请在 Nous Portal 恢复账户后再启动机器。',
-    agent_manage_forbidden: '你能看到这台机器，但无权启动它。请联系它的所有者或团队管理员。',
-    agent_not_found: '这台机器已不在此团队中。请刷新列表。',
-    busy: '这台机器正在进行另一项更改。请几秒后重试。',
-    forbidden: '你的账户无权管理此团队的 Hermes Cloud 机器。请向团队管理员申请权限。',
+    account_deletion_pending: '你的 Nous 账户已安排删除，请在 Nous Portal 恢复账户后再启动机器',
+    agent_manage_forbidden: '你能看到这台机器，但无权启动它，请联系它的所有者或团队管理员',
+    agent_not_found: '这台机器已不在此团队中，请刷新列表',
+    busy: '这台机器正在进行另一项更改，请几秒后重试',
+    forbidden: '你的账户无权管理此团队的 Hermes Cloud 机器，请向团队管理员申请权限',
     insufficient_balance: min =>
       min === null
-        ? '你的余额不足，无法启动机器。请在 Nous Portal 充值后重试。'
-        : `启动机器需要至少 ${usd('zh', min)} 的余额。请在 Nous Portal 充值后重试。`,
-    insufficient_scope: '此登录无法启动机器。请重新登录 Nous（“提供商”设置，或 `hermes auth add nous`）后重试。',
-    internal_error: 'Hermes Cloud 出错了。请重试。',
-    invalid_agent_id: 'Hermes Cloud 无法识别这台机器。请刷新列表。',
-    migration_in_progress: '这台机器正在迁移。请几分钟后重试。',
-    not_connectable: '这台机器尚未准备好连接。待其启动完成后再刷新列表。',
-    not_startable: '这台机器在当前状态下无法启动。请刷新列表查看其状态。',
-    org_access_denied: '你已无权访问此团队。请用属于该团队的账户重新登录 Nous。',
-    org_not_found: '此团队在 Hermes Cloud 上已不存在。',
-    org_selection_required: '此登录未绑定到单个团队。请重新登录 Nous 并选择一个团队。',
-    owner_left_team: '这台机器的所有者已离开团队，因此无法启动。请联系团队管理员。',
-    portal_error: 'Nous Portal 启动这台机器时出错。请重试。',
-    portal_signin_required: '你的 Nous 登录已过期。请重新登录（“提供商”设置，或 `hermes auth add nous`）。',
-    portal_unreachable: '无法连接 Nous Portal。请检查网络连接后重试。',
-    rate_limited: '对 Hermes Cloud 的请求过多。请稍候再试。',
-    temporarily_unavailable: 'Hermes Cloud 暂时不可用。请稍后再试。',
-    unknown: '出了点问题。请重试。',
-    unknown_account: '这台机器属于 Hermes 已不再登录的 Nous 账户。请刷新列表。'
+        ? '你的余额不足，无法启动机器，请在 Nous Portal 充值后重试'
+        : `启动机器需要至少 ${usd('zh', min)} 的余额，请在 Nous Portal 充值后重试`,
+    insufficient_scope: '此登录无法启动机器，请重新登录 Nous（“提供商”设置，或 `hermes auth add nous`）后重试',
+    internal_error: 'Hermes Cloud 出错了，请重试',
+    invalid_agent_id: 'Hermes Cloud 无法识别这台机器，请刷新列表',
+    migration_in_progress: '这台机器正在迁移，请几分钟后重试',
+    not_connectable: '这台机器尚未准备好连接，待其启动完成后再刷新列表',
+    not_startable: '这台机器在当前状态下无法启动，请刷新列表查看其状态',
+    org_access_denied: '你已无权访问此团队，请用属于该团队的账户重新登录 Nous',
+    org_not_found: '此团队在 Hermes Cloud 上已不存在',
+    org_selection_required: '此登录未绑定到单个团队，请重新登录 Nous 并选择一个团队',
+    owner_left_team: '这台机器的所有者已离开团队，因此无法启动，请联系团队管理员',
+    portal_error: 'Nous Portal 启动这台机器时出错，请重试',
+    portal_signin_required: '你的 Nous 登录已过期，请重新登录（“提供商”设置，或 `hermes auth add nous`）',
+    portal_unreachable: '无法连接 Nous Portal，请检查网络连接后重试',
+    rate_limited: '对 Hermes Cloud 的请求过多，请稍候再试',
+    temporarily_unavailable: 'Hermes Cloud 暂时不可用，请稍后再试',
+    unknown: '出了点问题，请重试',
+    unknown_account: '这台机器属于 Hermes 已不再登录的 Nous 账户，请刷新列表'
   }
 }
 

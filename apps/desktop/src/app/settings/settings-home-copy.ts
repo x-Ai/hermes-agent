@@ -252,44 +252,44 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
   ja: {
     description: {
       firstVisit:
-        'すべてのエージェントに共通する Hermes の動作です。個々のエージェントの設定は、そのエージェントのページにあります。',
+        'すべてのエージェントに共通する Hermes の動作です。個々のエージェントの設定は、そのエージェントのページにあります',
       dismissed:
-        'これらの設定はすべてのエージェントに適用されます。各エージェントには、使用するモデルや接続するプロバイダーの個別設定があります。'
+        'これらの設定はすべてのエージェントに適用されます。各エージェントには、使用するモデルや接続するプロバイダーの個別設定があります'
     },
     agentSettingsLink: 'エージェント設定へ',
     banner: {
       title: 'これらの設定はすべてのエージェントに適用されます',
-      body: '各エージェントにも独自の設定があります。AI モデル、指示、ツール、確認を求めるタイミングなどです。エージェントのページで変更できます。',
+      body: '各エージェントにも独自の設定があります。AI モデル、指示、ツール、確認を求めるタイミングなどです。エージェントのページで変更できます',
       dismiss: '了解',
       agentSettings: 'エージェント設定へ'
     },
     sections: {
       account: {
         title: 'アカウントとデータ',
-        description: 'サインインしているユーザー、プラン、使用量、過去のチャット。'
+        description: 'サインインしているユーザー、プラン、使用量、過去のチャット'
       },
       models: {
         title: 'AI モデル',
-        description: 'このエージェントが AI モデルにアクセスするために使うアカウントとキー。'
+        description: 'このエージェントが AI モデルにアクセスするために使うアカウントとキー'
       },
       look: {
         title: '外観と通知',
-        description: 'Hermes の見た目と、注意を引く方法。'
+        description: 'Hermes の見た目と、注意を引く方法'
       },
       computers: {
         title: 'コンピューター',
-        description: 'エージェントが動作する場所と、そこで Hermes が正常に動いているか。'
+        description: 'エージェントが動作する場所と、そこで Hermes が正常に動いているか'
       },
       help: {
         title: 'ヘルプと詳細設定',
-        description: '更新、ガイド、パワーユーザー向けのオプション。ほとんどの人に詳細設定は不要です。'
+        description: '更新、ガイド、パワーユーザー向けのオプション。ほとんどの人に詳細設定は不要です'
       }
     },
     rows: {
       billing: 'Nous アカウント、プラン、請求',
       usage: 'モデル別・エージェント別の AI 使用量',
       sessions: '古いチャットのアーカイブと、新しいチャットの開始場所',
-      providers: 'アクティブなエージェントが AI モデルへのアクセスに使うアカウントと API キーを管理します。',
+      providers: 'アクティブなエージェントが AI モデルへのアクセスに使うアカウントと API キーを管理します',
       appearance: 'ライトまたはダーク、文字サイズ、言語、背景',
       notifications: 'Hermes があなたを必要とするときの通知とサウンド',
       keybinds: 'よく使う操作のキーと、その変更方法',
@@ -302,43 +302,43 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
   },
   zh: {
     description: {
-      firstVisit: 'Hermes 如何为你服务，适用于所有智能体。单个智能体的设置位于该智能体页面。',
-      dismissed: '这些设置适用于你的所有智能体。每个智能体都有自己的设置，用于其使用的模型和连接的提供商。'
+      firstVisit: 'Hermes 如何为你服务，适用于所有智能体，单个智能体的设置位于该智能体页面',
+      dismissed: '这些设置适用于你的所有智能体，每个智能体都有自己的设置，用于其使用的模型和连接的提供商'
     },
     agentSettingsLink: '前往智能体设置',
     banner: {
       title: '这些设置适用于所有智能体',
-      body: '每个智能体也有自己的设置：AI 模型、指令、工具，以及何时先询问你。请在该智能体页面中更改。',
+      body: '每个智能体也有自己的设置：AI 模型、指令、工具，以及何时先询问你，请在该智能体页面中更改',
       dismiss: '知道了',
       agentSettings: '前往智能体设置'
     },
     sections: {
       account: {
         title: '你的账户与数据',
-        description: '谁已登录、你的套餐、你的用量，以及过去的对话。'
+        description: '谁已登录、你的套餐、你的用量，以及过去的对话'
       },
       models: {
         title: 'AI 模型',
-        description: '此智能体用于访问 AI 模型的账户和密钥。'
+        description: '此智能体用于访问 AI 模型的账户和密钥'
       },
       look: {
         title: '外观与提醒',
-        description: 'Hermes 的外观，以及它如何引起你的注意。'
+        description: 'Hermes 的外观，以及它如何引起你的注意'
       },
       computers: {
         title: '你的计算机',
-        description: '你的智能体在哪里运行，以及 Hermes 在那里是否运行良好。'
+        description: '你的智能体在哪里运行，以及 Hermes 在那里是否运行良好'
       },
       help: {
         title: '帮助与高级选项',
-        description: '更新、指南和面向高级用户的选项。大多数人永远不需要高级选项。'
+        description: '更新、指南和面向高级用户的选项，大多数人永远不需要高级选项'
       }
     },
     rows: {
       billing: '你的 Nous 账户、套餐和账单',
       usage: '你已使用的 AI 用量，按模型和智能体划分',
       sessions: '归档旧对话，以及新对话的起始位置',
-      providers: '管理当前智能体用于访问 AI 模型的账户和 API 密钥。',
+      providers: '管理当前智能体用于访问 AI 模型的账户和 API 密钥',
       appearance: '浅色或深色、文字大小、语言和背景',
       notifications: 'Hermes 需要你时的提醒，以及提示音',
       keybinds: '常用操作的按键，以及如何更改它们',
@@ -351,43 +351,43 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
   },
   'zh-hant': {
     description: {
-      firstVisit: 'Hermes 如何為你服務，適用於所有智慧體。單一智慧體的設定位於該智慧體頁面。',
-      dismissed: '這些設定適用於你的所有智慧體。每個智慧體都有自己的設定，用於其使用的模型和連線的供應商。'
+      firstVisit: 'Hermes 如何為你服務，適用於所有智慧體。單一智慧體的設定位於該智慧體頁面',
+      dismissed: '這些設定適用於你的所有智慧體。每個智慧體都有自己的設定，用於其使用的模型和連線的供應商'
     },
     agentSettingsLink: '前往智慧體設定',
     banner: {
       title: '這些設定適用於所有智慧體',
-      body: '每個智慧體也有自己的設定：AI 模型、指示、工具，以及何時先詢問你。請在該智慧體頁面中變更。',
+      body: '每個智慧體也有自己的設定：AI 模型、指示、工具，以及何時先詢問你。請在該智慧體頁面中變更',
       dismiss: '知道了',
       agentSettings: '前往智慧體設定'
     },
     sections: {
       account: {
         title: '你的帳戶與資料',
-        description: '誰已登入、你的方案、你的用量，以及過去的對話。'
+        description: '誰已登入、你的方案、你的用量，以及過去的對話'
       },
       models: {
         title: 'AI 模型',
-        description: '此智慧體用於存取 AI 模型的帳戶和金鑰。'
+        description: '此智慧體用於存取 AI 模型的帳戶和金鑰'
       },
       look: {
         title: '外觀與提醒',
-        description: 'Hermes 的外觀，以及它如何引起你的注意。'
+        description: 'Hermes 的外觀，以及它如何引起你的注意'
       },
       computers: {
         title: '你的電腦',
-        description: '你的智慧體在哪裡執行，以及 Hermes 在那裡是否運作良好。'
+        description: '你的智慧體在哪裡執行，以及 Hermes 在那裡是否運作良好'
       },
       help: {
         title: '說明與進階選項',
-        description: '更新、指南和適用於進階使用者的選項。大多數人永遠不需要進階選項。'
+        description: '更新、指南和適用於進階使用者的選項。大多數人永遠不需要進階選項'
       }
     },
     rows: {
       billing: '你的 Nous 帳戶、方案和帳單',
       usage: '你已使用的 AI 用量，依模型和智慧體劃分',
       sessions: '封存舊對話，以及新對話的起始位置',
-      providers: '管理目前智慧體用於存取 AI 模型的帳戶和 API 金鑰。',
+      providers: '管理目前智慧體用於存取 AI 模型的帳戶和 API 金鑰',
       appearance: '淺色或深色、文字大小、語言和背景',
       notifications: 'Hermes 需要你時的提醒，以及提示音',
       keybinds: '常用操作的按鍵，以及如何變更它們',

@@ -20,10 +20,26 @@ export interface PortalUiCopy {
     releaseToCollapse: string
   }
   background: { none: string; scrollLeft: string; scrollRight: string }
-  overview: { label: string; review: string; filesEmpty: string }
+  overview: {
+    label: string
+    review: string
+    filesEmpty: string
+    /** The status line under the agent's name, one per `OverviewStatus` (Figma M6). */
+    status: {
+      background: string
+      'needs-you': string
+      offline: string
+      ready: string
+      'still-working': string
+      thinking: string
+      working: string
+    }
+  }
   tabs: {
     moreTabs: (count: number) => string
     openInThisPanel: string
+    /** The in-app browser as a panel tool, and a Browser tab with no page title or host yet. */
+    browser: string
     morePanelActions: string
     closeToolTabs: string
     scrollLeft: string

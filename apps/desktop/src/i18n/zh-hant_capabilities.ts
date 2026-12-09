@@ -307,6 +307,8 @@ export const zhHantCapabilities = {
       kanban:
         '看板多代理協同——僅當代理由看板調度器衍生（設定了 HERMES_KANBAN_TASK 環境變數）時啟用。調度器預設在閘道內執行；見 config.yaml 的 kanban.dispatch_in_gateway。讓工作代理以結構化交接完成任務、封鎖等待人工輸入、長操作期間傳送心跳、在討論串留言、附加檔案，（編排者還可）列出、解除封鎖和分發任務。',
       memory: '跨工作階段持久記憶（個人筆記 + 使用者輪廓）',
+      mobile_device:
+        'Hermes Agent 行動應用程式的推播通知（透過推播中繼傳送 APNs 與 FCM，支援加密預覽與即時動態快照），以及已配對行動裝置的功能（行事曆、提醒事項、健康、聯絡人、位置、鬧鐘與計時器）。',
       project: '桌面專案——建立/切換命名工作區（僅 GUI 工作階段）',
       safe: '不含終端機存取的安全工具箱',
       search: '僅網頁搜尋（不含內容擷取/抓取）',
@@ -350,7 +352,8 @@ export const zhHantCapabilities = {
       discord: 'Discord（閱讀/參與）',
       discord_admin: 'Discord 伺服器管理',
       yuanbao: '元寶',
-      computer_use: '電腦操控 (macOS/Windows/Linux)'
+      computer_use: '電腦操控 (macOS/Windows/Linux)',
+      mobile_device: '行動裝置'
     }
   },
   starmap: {

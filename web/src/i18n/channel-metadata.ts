@@ -261,22 +261,22 @@ const ZH_FIELD_TEXT: Record<string, string> = {
   "Name advertised on this agent's Agent Card (default: hostname-derived).":
     '在本代理的 Agent Card 中公布的名称（默认：由主机名派生）',
   'Shared bearer token for inbound A2A calls (identity falls back to caller IP). With no token of any kind => bind to 127.0.0.1 only (no remote access).':
-    '入站 A2A 调用共享的 bearer 令牌（身份回退为调用方 IP）。完全没有令牌时 => 仅绑定 127.0.0.1（禁止远程访问）',
+    '入站 A2A 调用共享的 bearer 令牌（身份回退为调用方 IP），完全没有令牌时 => 仅绑定 127.0.0.1（禁止远程访问）',
   'Inbound bind host. Defaults to 127.0.0.1; only widens to 0.0.0.0 when a bearer token is set AND you opt in here.':
-    '入站绑定主机。默认 127.0.0.1；仅当已设置 bearer 令牌且在此处明确选择时才会放宽到 0.0.0.0',
+    '入站绑定主机，默认 127.0.0.1；仅当已设置 bearer 令牌且在此处明确选择时才会放宽到 0.0.0.0',
   "Per-peer bearer tokens ('alice:tok1,bob:tok2'). Each remote agent gets its own credential; the matched name is the authenticated identity used for rate limiting, trust, and audit.":
-    "对端专属 bearer 令牌（'alice:tok1,bob:tok2'）。每个远程代理使用各自的凭据；匹配到的名称即用于限流、信任和审计的认证身份",
+    "对端专属 bearer 令牌（'alice:tok1,bob:tok2'），每个远程代理使用各自的凭据；匹配到的名称即用于限流、信任和审计的认证身份",
   'Inbound A2A server port (default 9900).': '入站 A2A 服务器端口（默认 9900）',
   'HMAC secret for signing push notifications (default: the shared bearer token).':
     '用于签名推送通知的 HMAC 密钥（默认：共享 bearer 令牌）',
   'Enable the OpenAI-compatible API server (true/false). Allows frontends like Open WebUI, LobeChat, etc. to connect.':
     '启用兼容 OpenAI 的 API 服务器（true/false），允许 Open WebUI、LobeChat 等前端接入',
   'Host/bind address for the API server (default: 127.0.0.1). API_SERVER_KEY is still required even on loopback binds.':
-    'API 服务器的主机/绑定地址（默认：127.0.0.1）。即使绑定到回环地址，仍必须提供 API_SERVER_KEY',
+    'API 服务器的主机/绑定地址（默认：127.0.0.1），即使绑定到回环地址，仍必须提供 API_SERVER_KEY',
   'Bearer token for API server authentication. Required whenever the API server is enabled; server refuses to start without it.':
-    '用于 API 服务器认证的 bearer 令牌。启用 API 服务器时必填，缺失则服务器拒绝启动',
+    '用于 API 服务器认证的 bearer 令牌，启用 API 服务器时必填，缺失则服务器拒绝启动',
   "Model name advertised on /v1/models. Defaults to the profile name (or 'hermes-agent' for the default profile). Useful for multi-user setups with OpenWebUI.":
-    "在 /v1/models 上公布的模型名称。默认为配置名（默认配置则为 'hermes-agent'）。适合与 OpenWebUI 配合的多用户场景",
+    "在 /v1/models 上公布的模型名称，默认为配置名（默认配置则为 'hermes-agent'），适合与 OpenWebUI 配合的多用户场景",
   'Port for the API server (default: 8642).': 'API 服务器端口（默认：8642）',
   'Comma-separated iMessage addresses (email or phone) allowed to use the bot':
     '允许使用机器人的 iMessage 地址（邮箱或电话），以逗号分隔',
@@ -333,14 +333,14 @@ const ZH_FIELD_TEXT: Record<string, string> = {
   'Feishu / Lark verification token': 'Feishu / Lark 验证令牌',
   'Comma-separated user emails allowed to interact with the bot.': '允许与机器人交互的用户邮箱，以逗号分隔',
   'Expected audience for Google-signed HTTP event bearer tokens. Defaults to GOOGLE_CHAT_HTTP_EVENTS_URL.':
-    'Google 签名的 HTTP 事件 bearer 令牌的预期受众。默认为 GOOGLE_CHAT_HTTP_EVENTS_URL',
+    'Google 签名的 HTTP 事件 bearer 令牌的预期受众，默认为 GOOGLE_CHAT_HTTP_EVENTS_URL',
   'Expected Google service account email for HTTP event bearer tokens.':
     'HTTP 事件 bearer 令牌预期的 Google 服务账号邮箱',
   'Authenticated HTTP endpoint for Chat message events.': '用于 Chat 消息事件的认证 HTTP 端点',
   'GCP project ID for optional Pub/Sub inbound mode. Falls back to GOOGLE_CLOUD_PROJECT.':
-    '可选 Pub/Sub 入站模式使用的 GCP 项目 ID。回退到 GOOGLE_CLOUD_PROJECT',
+    '可选 Pub/Sub 入站模式使用的 GCP 项目 ID，回退到 GOOGLE_CLOUD_PROJECT',
   'Path to Service Account JSON key (or inline JSON). Leave empty to use Application Default Credentials on Cloud Run / GCE. Falls back to GOOGLE_APPLICATION_CREDENTIALS.':
-    '服务账号 JSON 密钥的路径（或内联 JSON）。留空则在 Cloud Run / GCE 上使用应用默认凭据。回退到 GOOGLE_APPLICATION_CREDENTIALS',
+    '服务账号 JSON 密钥的路径（或内联 JSON），留空则在 Cloud Run / GCE 上使用应用默认凭据，回退到 GOOGLE_APPLICATION_CREDENTIALS',
   'Optional Pub/Sub subscription path for pull-mode inbound events.': '拉取模式入站事件的可选 Pub/Sub 订阅路径',
   'Comma-separated IRC nicks allowed to talk to the bot': '允许与机器人对话的 IRC 昵称，以逗号分隔',
   'IRC channel to join (e.g. #hermes)': '要加入的 IRC 频道（例如 #hermes）',
@@ -365,7 +365,7 @@ const ZH_FIELD_TEXT: Record<string, string> = {
     'Webhook 绑定主机（默认：未设置 → 双栈，监听所有接口 IPv4+IPv6）',
   'Webhook listen port (default: 8646)': 'Webhook 监听端口（默认：8646）',
   'Public HTTPS base URL for serving images/audio/video to LINE (e.g. https://my-tunnel.example.com). Required for media sending when the bind address is not directly reachable.':
-    '向 LINE 提供图片/音频/视频的公开 HTTPS 基础 URL（例如 https://my-tunnel.example.com）。当绑定地址无法直接访问时，发送媒体必须设置此项',
+    '向 LINE 提供图片/音频/视频的公开 HTTPS 基础 URL（例如 https://my-tunnel.example.com），当绑定地址无法直接访问时，发送媒体必须设置此项',
   'Seconds before the slow-LLM postback button fires (default: 45; set 0 to disable and always Push-fallback)':
     '慢响应回退按钮触发前的秒数（默认：45；设为 0 可禁用并始终走 Push 回退）',
   'Matrix access token (preferred over password login)': 'Matrix 访问令牌（优先于密码登录）',
@@ -437,19 +437,19 @@ const ZH_FIELD_TEXT: Record<string, string> = {
   'Comma-separated SimpleX contact IDs allowed to talk to the bot': '允许与机器人对话的 SimpleX 联系人 ID，以逗号分隔',
   'Auto-accept incoming contact requests (default: true)': '自动接受传入的联系人请求（默认：true）',
   "Comma-separated SimpleX group IDs the bot should participate in, or '*' to allow any group. Omit to ignore group messages entirely (safer default — a bot in a group otherwise processes every member's traffic).":
-    "机器人应参与的 SimpleX 群组 ID，以逗号分隔；'*' 表示允许任意群组。留空则完全忽略群消息（更安全的默认值——否则群内的机器人会处理每个成员的流量）",
+    "机器人应参与的 SimpleX 群组 ID，以逗号分隔；'*' 表示允许任意群组，留空则完全忽略群消息（更安全的默认值——否则群内的机器人会处理每个成员的流量）",
   'WebSocket URL of the simplex-chat daemon (e.g. ws://127.0.0.1:5225)':
     'simplex-chat 守护进程的 WebSocket URL（例如 ws://127.0.0.1:5225）',
   'Comma-separated Slack member IDs allowed to use Hermes, e.g. U01ABC2DEF3. Without this, Slack may connect but deny messages by default.':
-    '允许使用 Hermes 的 Slack 成员 ID，以逗号分隔，例如 U01ABC2DEF3。未设置时 Slack 可能已连接，但默认拒绝消息',
+    '允许使用 Hermes 的 Slack 成员 ID，以逗号分隔，例如 U01ABC2DEF3，未设置时 Slack 可能已连接，但默认拒绝消息',
   'In Slack, open your profile, choose More or the three-dot menu, then Copy member ID. Add multiple IDs comma-separated.':
-    '在 Slack 中打开你的个人资料，选择“更多”或三点菜单，然后点击“复制成员 ID”。多个 ID 以逗号分隔',
+    '在 Slack 中打开你的个人资料，选择“更多”或三点菜单，然后点击“复制成员 ID”，多个 ID 以逗号分隔',
   'Slack app-level token (xapp-) for Socket Mode. Get from Basic Information → App-Level Tokens. Also ensure Event Subscriptions include: message.im, message.channels, message.groups, message.mpim, app_mention':
-    '用于 Socket Mode 的 Slack 应用级令牌（xapp-）。在 Basic Information → App-Level Tokens 获取。另请确保 Event Subscriptions 包含：message.im, message.channels, message.groups, message.mpim, app_mention',
+    '用于 Socket Mode 的 Slack 应用级令牌（xapp-），在 Basic Information → App-Level Tokens 获取，另请确保 Event Subscriptions 包含：message.im, message.channels, message.groups, message.mpim, app_mention',
   'In your Slack app, enable Socket Mode, then create Basic Information > App-Level Tokens with the connections:write scope.':
     '在 Slack 应用中启用 Socket Mode，然后在 Basic Information > App-Level Tokens 创建带有 connections:write 范围的令牌',
   'Slack bot token (xoxb-). Get from OAuth & Permissions after installing your app. Required scopes: chat:write, app_mentions:read, channels:history, groups:history, im:history, im:read, im:write, mpim:history, mpim:read, users:read, files:read, files:write':
-    'Slack 机器人令牌（xoxb-）。安装应用后在 OAuth & Permissions 获取。必需权限范围：chat:write, app_mentions:read, channels:history, groups:history, im:history, im:read, im:write, mpim:history, mpim:read, users:read, files:read, files:write',
+    'Slack 机器人令牌（xoxb-），安装应用后在 OAuth & Permissions 获取，必需权限范围：chat:write, app_mentions:read, channels:history, groups:history, im:history, im:read, im:write, mpim:history, mpim:read, users:read, files:read, files:write',
   'In your Slack app, add the required bot scopes, install the app to the workspace, then copy OAuth & Permissions > Bot User OAuth Token.':
     '在 Slack 应用中添加所需的机器人权限范围，将应用安装到工作区，然后复制 OAuth & Permissions > Bot User OAuth Token',
   'Comma-separated phone numbers allowed to talk to the bot': '允许与机器人对话的电话号码，以逗号分隔',

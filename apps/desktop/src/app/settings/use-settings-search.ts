@@ -2,6 +2,7 @@ import { useStore } from '@nanostores/react'
 import { useQuery } from '@tanstack/react-query'
 import { useCallback } from 'react'
 
+import { agentPluginCopy, desktopPluginCopy } from '@/app/capabilities/plugins/plugin-copy'
 import { useGatewayRequest } from '@/app/gateway/hooks/use-gateway-request'
 import { $pluginRecords } from '@/contrib/plugins-store'
 import { getEnvVars, getHermesConfigSchema } from '@/hermes'
@@ -91,24 +92,33 @@ export function useSettingsSearchCatalog(enabled: boolean) {
   // Installed plugin rows (both halves) — they live on Capabilities → Plugins,
   // so each entry carries the `?plugin=` row selector for that page.
   const pluginEntries: PluginSearchEntry[] = [
-    ...Object.values(desktopPluginRecords).map(record => ({
-      context: t.settings.plugins.title,
-      description: record.description,
-      icon: Monitor,
-      id: `plugin:desktop:${record.id}`,
-      keywords: ['plugin', 'extension', 'desktop', record.id],
-      label: record.name,
-      plugin: record.id
-    })),
-    ...agentPlugins.filter(isDesktopRelevantPlugin).map(row => ({
-      context: t.skills.plugins.agentTitle,
-      description: row.description || undefined,
-      icon: Package,
-      id: `plugin:agent:${row.key ?? row.name}`,
-      keywords: ['plugin', 'extension', 'agent', ...(row.key ? [row.key] : [])],
-      label: row.name,
-      plugin: row.key ?? row.name
-    }))
+    ...Object.values(desktopPluginRecords).map(record => {
+      const shown = desktopPluginCopy(record, locale)
+
+      return {
+        context: t.settings.plugins.title,
+        description: shown.description,
+        icon: Monitor,
+        id: `plugin:desktop:${record.id}`,
+        // The English name stays searchable under a localized label.
+        keywords: ['plugin', 'extension', 'desktop', record.id, record.name],
+        label: shown.name,
+        plugin: record.id
+      }
+    }),
+    ...agentPlugins.filter(isDesktopRelevantPlugin).map(row => {
+      const shown = agentPluginCopy(row, t.skills.plugins)
+
+      return {
+        context: t.skills.plugins.agentTitle,
+        description: shown.description || undefined,
+        icon: Package,
+        id: `plugin:agent:${row.key ?? row.name}`,
+        keywords: ['plugin', 'extension', 'agent', row.name, ...(row.key ? [row.key] : [])],
+        label: shown.name,
+        plugin: row.key ?? row.name
+      }
+    })
   ]
 
   // Never expose stale profile-scoped targets while a catalog is refreshing.

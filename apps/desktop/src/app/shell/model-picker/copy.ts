@@ -307,7 +307,7 @@ const copy: Record<ModelPickerLocale, ModelPickerCopy> = {
     taskFilterFavoritesAndSort: '任务筛选：仅收藏，按{sort}排序',
     taskFilterNone: '任务筛选：无',
     taskFilterSort: '任务筛选：按{sort}排序',
-    taskRankingsBody: '按基准分数排序。结果可能因任务而异。',
+    taskRankingsBody: '按基准分数排序，结果可能因任务而异',
     viewBench: '查看 Hermes Bench'
   },
   'zh-TW': {

@@ -46,50 +46,50 @@ function strayChats(chats = ""): string {
 
 const MOVE_ANYWAY = "然后仍然迁移（正在写入的回复会被中断）";
 const SHOW_STEPS_ANYWAY = "然后仍然显示步骤（按这些步骤操作会中断正在写入的回复）";
-const UNREADABLE = "无法读取旧版后端正在运行的回合，因此无法确认其中没有正在写入的回复。请先确认它处于空闲状态，";
+const UNREADABLE = "无法读取旧版后端正在运行的回合，因此无法确认其中没有正在写入的回复，请先确认它处于空闲状态，";
 
 const ZH_SENTENCES: [RegExp, (s: Slots) => string][] = [
   // blockerAdvice: a movable plan, then a by-hand one.
   [
     /^(?<count>\d+) turn\(s\) are running on the old backend\. Wait for them to finish\. Or move anyway \(those replies are cut off\)\.$/,
-    (s) => `旧版后端上有 ${s.count} 个回合正在运行。请等待它们结束，或者仍然迁移（这些回复会被中断）`,
+    (s) => `旧版后端上有 ${s.count} 个回合正在运行，请等待它们结束，或者仍然迁移（这些回复会被中断）`,
   ],
   [
     /^(?<count>\d+) turn\(s\) are running on the old backend\. Wait for them to finish\. Or show the steps anyway \(following them cuts those replies off\)\.$/,
-    (s) => `旧版后端上有 ${s.count} 个回合正在运行。请等待它们结束，或者仍然显示步骤（按这些步骤操作会中断这些回复）`,
+    (s) => `旧版后端上有 ${s.count} 个回合正在运行，请等待它们结束，或者仍然显示步骤（按这些步骤操作会中断这些回复）`,
   ],
   [
     /^Cannot tell whether turns are running on the old backend: (?<cause>[\s\S]+)\. To move it, confirm it is idle, then move anyway \(any reply being written is cut off\)\.$/,
-    (s) => `无法判断旧版后端上是否有回合正在运行：${turnsUnknownCause(s.cause)}。如需迁移，请先确认它处于空闲状态，${MOVE_ANYWAY}`,
+    (s) => `无法判断旧版后端上是否有回合正在运行：${turnsUnknownCause(s.cause)}，如需迁移，请先确认它处于空闲状态，${MOVE_ANYWAY}`,
   ],
   [
     /^Cannot tell whether turns are running on the old backend: (?<cause>[\s\S]+)\. To move it, confirm it is idle, then show the steps anyway \(following them cuts off any reply being written\)\.$/,
-    (s) => `无法判断旧版后端上是否有回合正在运行：${turnsUnknownCause(s.cause)}。如需迁移，请先确认它处于空闲状态，${SHOW_STEPS_ANYWAY}`,
+    (s) => `无法判断旧版后端上是否有回合正在运行：${turnsUnknownCause(s.cause)}，如需迁移，请先确认它处于空闲状态，${SHOW_STEPS_ANYWAY}`,
   ],
   [
     /^The old backend's running turns cannot be read, so this command cannot prove no reply is being written in it\. Confirm it is idle, then move anyway \(any reply being written is cut off\)\. Nothing changed\.$/,
-    () => `${UNREADABLE}${MOVE_ANYWAY}。未做任何更改`,
+    () => `${UNREADABLE}${MOVE_ANYWAY}，未做任何更改`,
   ],
   [
     /^The old backend's running turns cannot be read, so this command cannot prove no reply is being written in it\. Confirm it is idle, then show the steps anyway \(following them cuts off any reply being written\)\. Nothing changed\.$/,
-    () => `${UNREADABLE}${SHOW_STEPS_ANYWAY}。未做任何更改`,
+    () => `${UNREADABLE}${SHOW_STEPS_ANYWAY}，未做任何更改`,
   ],
   // rolledBackReason: a move the engine stopped before it stopped the old backend.
   [
     /^(?<count>\d+) turn\(s\) are running on the old backend\. Wait for them to finish, then try again\. The old backend has not been stopped\.$/,
-    (s) => `旧版后端上有 ${s.count} 个回合正在运行。请等待它们结束后重试。旧版后端尚未停止`,
+    (s) => `旧版后端上有 ${s.count} 个回合正在运行，请等待它们结束后重试，旧版后端尚未停止`,
   ],
   [
     /^Cannot tell whether turns are running on the old backend: (?<cause>[\s\S]+)\. To move it, confirm it is idle, then try again\. The old backend has not been stopped\.$/,
-    (s) => `无法判断旧版后端上是否有回合正在运行：${turnsUnknownCause(s.cause)}。如需迁移，请先确认它处于空闲状态，然后重试。旧版后端尚未停止`,
+    (s) => `无法判断旧版后端上是否有回合正在运行：${turnsUnknownCause(s.cause)}，如需迁移，请先确认它处于空闲状态，然后重试，旧版后端尚未停止`,
   ],
   [
     /^A gateway for this home started outside its service after the check \(pid (?<pid>\d+)\); try again\. The old backend has not been stopped\.$/,
-    (s) => `检查之后，此 Hermes 主目录的网关在其服务之外启动了（PID ${s.pid}），请重试。旧版后端尚未停止`,
+    (s) => `检查之后，此 Hermes 主目录的网关在其服务之外启动了（PID ${s.pid}），请重试，旧版后端尚未停止`,
   ],
   [
     /^the old backend changed since the check \((?<detail>[\s\S]+)\), so the stop would reach a process the checks never saw\. The old backend has not been stopped; try again\.$/,
-    (s) => `检查之后旧版后端发生了变化（${changedProcess(s.detail)}），停止操作会作用到检查时没有见过的进程。旧版后端尚未停止，请重试`,
+    (s) => `检查之后旧版后端发生了变化（${changedProcess(s.detail)}），停止操作会作用到检查时没有见过的进程，旧版后端尚未停止，请重试`,
   ],
   // takes_over: what the move also stops or replaces.
   [
@@ -111,7 +111,7 @@ const ZH_SENTENCES: [RegExp, (s: Slots) => string][] = [
   // The route's refusals.
   [
     /^What this server would move changed since it was shown\. Check the new details and confirm again\.$/,
-    () => "此服务器要迁移的内容在显示之后发生了变化。请查看新的详情并再次确认",
+    () => "此服务器要迁移的内容在显示之后发生了变化，请查看新的详情并再次确认",
   ],
   [/^This server cannot be moved automatically\.$/, () => "无法自动迁移此服务器"],
   [/^The move cannot start yet\.$/, () => "迁移暂时无法开始"],
@@ -119,7 +119,7 @@ const ZH_SENTENCES: [RegExp, (s: Slots) => string][] = [
   [/^No older Hermes server serves this home: nothing to move\.$/, () => "没有旧版 Hermes 服务器在为此 Hermes 主目录提供服务，无需迁移"],
   [
     /^An earlier move did not finish \(state (?<state>[^,()]*), step (?<step>[^()]*)\)\. Open a terminal on this machine and run: (?<command>[\s\S]+) \(it undoes the earlier run first\)\.$/,
-    (s) => `之前的一次迁移没有完成（状态 ${s.state}，步骤 ${s.step}）。请在这台机器上打开终端并运行：${s.command}（它会先撤销之前的那次运行）`,
+    (s) => `之前的一次迁移没有完成（状态 ${s.state}，步骤 ${s.step}），请在这台机器上打开终端并运行：${s.command}（它会先撤销之前的那次运行）`,
   ],
 ];
 

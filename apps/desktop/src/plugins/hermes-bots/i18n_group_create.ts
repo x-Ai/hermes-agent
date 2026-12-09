@@ -211,7 +211,7 @@ const zh: GroupCreateOwnCopy = {
   hostOnGateway: '交给网关托管…',
   hostOnGatewayTitle: '把这个群聊交给网关托管',
   hostOnGatewayDescription: (name, legacyName) =>
-    `将新建一个由网关托管、名为 "${name}" 的群聊，成员、图片、@ 标签、工作目录和停止指令检测设置保持不变，关闭 Desktop 后它仍会继续运行，连接到这个网关的每台 Desktop 都能看到它。当前群聊会以 "${legacyName}" 的名字连同历史记录保留在本机，并让出 @ 标签，不再需要这些记录时可以解散它`,
+    `将新建一个由网关托管、名为 "${name}" 的群聊，成员、图片、@ 标签、工作目录和停止指令检测设置保持不变，关闭 Desktop 后仍会运行，连接此网关的每台 Desktop 都能看到它，当前群聊会改名为 "${legacyName}" 并连同历史记录保留在本机，同时让出 @ 标签，不再需要时可以解散它`,
   hostOnGatewayAction: '创建托管群聊',
   hostOnGatewayBusy: '创建中…',
   hostedOnGateway: name => `"${name}" 现在由网关托管运行`,
