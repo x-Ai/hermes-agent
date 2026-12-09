@@ -14,7 +14,8 @@ import { setChatTextScale } from '@/store/chat-text-scale'
 // The redesigned (portal) transcript with the lines drawn at a fixed size that the chat text scale
 // must still move: a file edit's +/- counts and diff, a terminal tool's command and exit badge, a
 // /usage plan gauge, a single search's result count and duration, a live run's per-call rows, and a group
-// room's author, notice, paused and continued discussion and typing lines.
+// room's author, notice, paused and continued discussion and typing lines (the typing row with an avatar
+// and activity, for its layout).
 document.documentElement.dataset.shell = 'portal'
 document.documentElement.classList.add('dark')
 
@@ -117,7 +118,14 @@ function FixtureApp() {
             </RoomNoticeRow>
             <CanonicalGroupPausedRow event={PAUSED} paused={{ actionable: false, count: 12 }} />
             <CanonicalGroupContinuedRow />
-            <RoomTypingRow avatar={null} labels={LABELS} name="scout" status={{ kind: 'working', startedAt: Date.now() / 1000 }} />
+            <RoomTypingRow
+              avatar={<span className="block size-7 rounded-full" data-testid="room-typing-avatar" />}
+              labels={LABELS}
+              name="scout"
+              status={{ kind: 'working', startedAt: Date.now() / 1000 }}
+            >
+              <p data-testid="room-typing-activity">Read src/app.ts</p>
+            </RoomTypingRow>
           </div>
         </div>
       </div>

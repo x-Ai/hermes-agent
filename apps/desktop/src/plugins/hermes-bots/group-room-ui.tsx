@@ -242,6 +242,8 @@ export function MemberStatusChip({
 /** Avatar column width shared by message, typing and notice rows, so every body starts on one edge. */
 export const ROOM_AVATAR_SIZE = 28
 const AVATAR_COLUMN = 'w-7 shrink-0'
+// Where a row's body starts when it sits under its avatar line: the avatar column plus the rows' gap-3.
+const ROOM_BODY_INSET = 'pl-10'
 // The chat's gap between a turn's activity and its prose (`--turn-block-gap`), less the member body's mt-1.
 const ROOM_ACTIVITY_GAP = 'mt-0.5 mb-[calc(var(--turn-block-gap)-0.25rem)] min-w-0'
 
@@ -404,8 +406,10 @@ export function RoomActivityRow({
 }
 
 /** The in-progress message a working member gets at the end of the transcript: its avatar on
- *  the message rows' edge, then typing dots and the chip's own words (`scout · terminal · 7s`),
- *  and under them `children`, the member's activity so far. */
+ *  the message rows' edge with the bubble (typing dots and the chip's own words,
+ *  `scout · terminal · 7s`) centred beside it, and under them, on the body edge, `children`,
+ *  the member's activity so far. The bubble is the row's only surface (`data-room-typing-bubble`,
+ *  which the redesign styles); the activity stays outside it, as the chat draws it. */
 export function RoomTypingRow({
   avatar,
   children,
@@ -423,11 +427,14 @@ export function RoomTypingRow({
   const line = status.tool ? fill(labels.typingTool, { name, tool: status.tool }) : fill(labels.typing, { name })
 
   return (
-    <div className="flex items-start gap-3 py-2" data-room-typing={status.kind}>
-      <div className={cn(AVATAR_COLUMN, 'mt-0.5')}>{avatar}</div>
-      <div className="min-w-0 flex-1">
+    <div className="py-2" data-room-typing={status.kind}>
+      <div className="flex min-w-0 items-center gap-3">
+        <div className={AVATAR_COLUMN}>{avatar}</div>
         <Tip label={line}>
-          <div className="inline-flex max-w-full min-w-0 items-center gap-2 rounded-2xl bg-(--ui-bg-quaternary) px-3 py-1.5">
+          <div
+            className="inline-flex min-h-7 min-w-0 items-center gap-2 rounded-md bg-(--ui-bg-quaternary) px-3 py-1"
+            data-room-typing-bubble=""
+          >
             <span aria-hidden="true" className="inline-flex shrink-0 gap-1">
               {[0, 160, 320].map(delay => (
                 <span
@@ -447,8 +454,8 @@ export function RoomTypingRow({
             </span>
           </div>
         </Tip>
-        {children ? <div className="mt-2 min-w-0">{children}</div> : null}
       </div>
+      {children ? <div className={cn(ROOM_BODY_INSET, 'mt-2 min-w-0')}>{children}</div> : null}
     </div>
   )
 }

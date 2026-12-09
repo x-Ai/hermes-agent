@@ -137,4 +137,46 @@ test.describe('the redesigned transcript at every chat text size', () => {
     await expectScales('toolCommand')
     await expectScales('exitBadge')
   })
+
+  // The redesign once drew its typing surface around the whole column, so the bubble sat in the corner of
+  // one box with the member's activity inside it, off the avatar's line.
+  test("a group room's typing bubble centres on the avatar, its activity under it outside any surface", async () => {
+    for (const preset of [110, 175]) {
+      await fontSizeAt('roomTyping', preset)
+
+      const layout = await page.evaluate(() => {
+        const row = document.querySelector('[data-room-typing]')!
+        const words = [...row.querySelectorAll('span')].find(span => /^scout · working/.test(span.textContent ?? ''))!
+        const bubble = words.parentElement!.getBoundingClientRect()
+        const avatar = row.querySelector("[data-testid='room-typing-avatar']")!.getBoundingClientRect()
+        const activity = row.querySelector("[data-testid='room-typing-activity']")!
+        const framed = [] as string[]
+
+        for (
+          let element = activity.parentElement;
+          element && element !== row.parentElement;
+          element = element.parentElement
+        ) {
+          if (Number.parseFloat(getComputedStyle(element).borderTopWidth) > 0) {
+            framed.push(element.outerHTML.slice(0, 80))
+          }
+        }
+
+        return {
+          activityLeft: activity.getBoundingClientRect().left,
+          activityTop: activity.getBoundingClientRect().top,
+          avatarMiddle: avatar.top + avatar.height / 2,
+          bubbleBottom: bubble.bottom,
+          bubbleLeft: bubble.left,
+          bubbleMiddle: bubble.top + bubble.height / 2,
+          framed
+        }
+      })
+
+      expect(layout.framed, `at ${preset}%`).toEqual([])
+      expect(layout.bubbleMiddle, `at ${preset}%`).toBeCloseTo(layout.avatarMiddle, 0)
+      expect(layout.activityTop, `at ${preset}%`).toBeGreaterThan(layout.bubbleBottom)
+      expect(layout.activityLeft, `at ${preset}%`).toBeCloseTo(layout.bubbleLeft, 0)
+    }
+  })
 })

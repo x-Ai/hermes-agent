@@ -411,13 +411,14 @@
   padding-block: 0;
 }
 
-:root[data-shell='portal'] [data-room-transcript] [data-room-typing] > div:last-child {
+/* The typing bubble only: the member's live activity sits under it, outside any surface, as in chat. */
+:root[data-shell='portal'] [data-room-transcript] [data-room-typing-bubble] {
   border: 1px solid var(--portal-stroke-hairline);
   border-radius: var(--portal-radius-surface);
   background-color: var(--portal-conversation-fill);
 }
 
-:root[data-shell='portal'] [data-room-transcript] [data-room-typing] > div:last-child > span:first-child > span {
+:root[data-shell='portal'] [data-room-transcript] [data-room-typing-bubble] > span:first-child > span {
   background-color: var(--portal-text-brand);
 }
 
