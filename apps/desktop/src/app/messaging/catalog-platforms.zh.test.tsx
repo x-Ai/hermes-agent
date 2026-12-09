@@ -3,10 +3,12 @@ import type * as React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Sheet, SheetContent } from '@/components/ui/sheet'
+import type { MessagingCatalogPlatform } from '@/hermes'
 import { I18nProvider } from '@/i18n'
 import { zh } from '@/i18n/zh'
 
 import { CatalogPlatformDetail } from './catalog-platforms'
+import { MessagingList } from './portal-list'
 
 vi.mock('@/hermes', () => ({ installMessagingCatalogPlatform: vi.fn() }))
 
@@ -16,6 +18,17 @@ const SUMMARY =
 
 const DISCLOSURE =
   "messages and media travel between Tencent's iLink servers (ilinkai.weixin.qq.com, novac2c.cdn.weixin.qq.com) and your Hermes gateway using the bot token from your own QR login, which is saved in your profile's .env and weixin/accounts/."
+
+const ROW: MessagingCatalogPlatform = {
+  badge: 'official',
+  blocked: '',
+  blocked_reason: '',
+  disclosure: DISCLOSURE,
+  install_command: 'hermes plugins install weixin',
+  name: 'weixin',
+  summary: SUMMARY,
+  title: 'weixin'
+}
 
 const handlers = { onInstallEnd: vi.fn(), onInstallStart: vi.fn(), onInstalled: vi.fn() }
 
@@ -41,23 +54,7 @@ describe('CatalogPlatformDetail in Simplified Chinese', () => {
     (variant, wrap) => {
       render(
         <I18nProvider configClient={null} initialLocale="zh">
-          {wrap(
-            <CatalogPlatformDetail
-              {...handlers}
-              row={{
-                badge: 'official',
-                blocked: '',
-                blocked_reason: '',
-                disclosure: DISCLOSURE,
-                install_command: 'hermes plugins install weixin',
-                name: 'weixin',
-                summary: SUMMARY,
-                title: 'weixin'
-              }}
-              scopeProfile={undefined}
-              variant={variant}
-            />
-          )}
+          {wrap(<CatalogPlatformDetail {...handlers} row={ROW} scopeProfile={undefined} variant={variant} />)}
         </I18nProvider>
       )
 
@@ -67,4 +64,28 @@ describe('CatalogPlatformDetail in Simplified Chinese', () => {
       expect(screen.queryByText(DISCLOSURE, { exact: false })).toBeNull()
     }
   )
+})
+
+// The redesign's Available to install section lists each catalog row as a card under its summary.
+describe('MessagingList in Simplified Chinese', () => {
+  it('shows the translated summary on an Available to install card', () => {
+    render(
+      <I18nProvider configClient={null} initialLocale="zh">
+        <MessagingList
+          catalog={[ROW]}
+          filter="all"
+          onFilterChange={vi.fn()}
+          onOpenCatalog={vi.fn()}
+          onOpenPlatform={vi.fn()}
+          onQueryChange={vi.fn()}
+          pendingByPlatform={{}}
+          platforms={[]}
+          query=""
+        />
+      </I18nProvider>
+    )
+
+    expect(screen.getByText(zh.messaging.catalog.catalogText[SUMMARY])).toBeTruthy()
+    expect(screen.queryByText(SUMMARY)).toBeNull()
+  })
 })

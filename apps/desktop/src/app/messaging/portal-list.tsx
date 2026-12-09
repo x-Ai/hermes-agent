@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { PageStickyControls } from '../page-search-shell'
 import { PageCard, PageSection } from '../redesign/page-section'
 
+import { localizeCatalogPlatformText } from './catalog-platform-localization'
 import { PlatformAvatar } from './platform-icon'
 
 /** The Messaging page's status filter: every platform tone, or all of them. */
@@ -315,7 +316,9 @@ function CatalogRow({
             <span className="conn-app-name">{row.title}</span>
             <CatalogInfoBadge badge={row.badge} />
           </span>
-          <span className="conn-app-desc msg-app-desc">{row.summary}</span>
+          <span className="conn-app-desc msg-app-desc">
+            {localizeCatalogPlatformText(row.summary, t.messaging.catalog)}
+          </span>
         </span>
       </button>
       <button className="conn-cta-btn is-manage msg-row-action" onClick={onOpen} type="button">
