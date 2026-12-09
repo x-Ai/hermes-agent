@@ -273,7 +273,7 @@ def _exact_argv(pid: int) -> Optional[list[str]]:
 
 
 def _classify_running(pid: int, command: str, *, launchd_jobs, plists, ssh_pids, desktop_pids,
-                      seen_units: set[str]) -> BackendItem:
+                      seen_units: set[str], update_respawned: frozenset[int] = frozenset()) -> BackendItem:
     from hermes_cli._startup_fast import is_desktop_ssh_backend_argv
     from hermes_cli.dashboard_procs import _is_desktop_local_serve_cmdline, _process_ancestors, _process_ppid
     from hermes_cli.main_dashboard import (
@@ -327,7 +327,9 @@ def _classify_running(pid: int, command: str, *, launchd_jobs, plists, ssh_pids,
         ppid = _process_ppid(pid)
         # On macOS launchd is the parent of every job and every orphan: ppid 1 proves no supervisor.
         orphan = ppid is not None and ppid <= 1 and os_family() != "darwin"
-        item.supervisor = "detached" if orphan else ("manual" if ppid and ppid > 1 else "unknown")
+        # ``hermes update`` started it again and exited: its record names it (pid + start time).
+        hand = (ppid is not None and ppid > 1) or pid in update_respawned
+        item.supervisor = "detached" if orphan else ("manual" if hand else "unknown")
     with contextlib.suppress(Exception):
         from hermes_cli.dashboard_procs import _hermes_home_for_pid
         home = (_hermes_home_for_pid(pid, argv_reader=lambda _: exact_argv) if _windows_without_wmic() and exact_argv
@@ -357,6 +359,7 @@ def _finish(item: BackendItem, own_home: str) -> BackendItem:
 def collect_backends() -> list[BackendItem]:
     """Every serve/dashboard backend on this machine (running, or installed and enabled). Read-only."""
     from hermes_cli.dashboard_procs import _exclude_pids_from_env, _lock_owned_serve_pids
+    from hermes_cli.dashboard_respawn_record import respawned_pids
     from hermes_cli.main_dashboard import _loaded_launchd_backend_jobs
     from hermes_constants import get_hermes_home
     if os_family().startswith("linux"):
@@ -372,9 +375,10 @@ def collect_backends() -> list[BackendItem]:
     if _on_macos():
         launchd_jobs = launchd_jobs + _nix_launcher_jobs(plists)
     seen_units: set[str] = set()
+    update_respawned = frozenset(respawned_pids())
     items = [_classify_running(pid, cmd, launchd_jobs=launchd_jobs, plists=plists,
                                ssh_pids=_lock_owned_serve_pids(), desktop_pids=_exclude_pids_from_env(),
-                               seen_units=seen_units)
+                               seen_units=seen_units, update_respawned=update_respawned)
              for pid, cmd in _running_backends()]
     running_labels = {i.unit for i in items if i.supervisor in ("launchd", "nix-launchd")}
     for unit, scope, state in _installed_units():

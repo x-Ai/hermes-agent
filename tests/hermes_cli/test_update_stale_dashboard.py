@@ -505,6 +505,8 @@ class TestManualBackendRespawn:
         spawned: list[list[str]] = []
 
         class _FakePopen:
+            pid = os.getpid()  # a live process, as a spawned one is
+
             def __init__(self, cmd, **kwargs):
                 spawned.append(list(cmd))
 
@@ -541,6 +543,8 @@ class TestManualBackendRespawn:
         spawned: list[list[str]] = []
 
         class _FakePopen:
+            pid = os.getpid()  # a live process, as a spawned one is
+
             def __init__(self, cmd, **kwargs):
                 spawned.append(list(cmd))
 

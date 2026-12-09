@@ -544,13 +544,20 @@ def _respawn_dashboard_processes(commands: list[list[str]]) -> list[list[str]]:
     # ...) and must surface as a failure, not as ``✓ restarted`` (#124778).
     if spawned:
         time.sleep(_RESPAWN_LIVENESS_GRACE_SECONDS)
+    alive: list[int] = []
     for original, command, proc in spawned:
         if proc.poll() is None:
             respawned.append(command)
+            alive.append(proc.pid)
         else:
             failed.append((original, command, f"child exited during the first "
                                               f"{_RESPAWN_LIVENESS_GRACE_SECONDS:.0f}s (code {proc.returncode})"))
 
+    if alive:
+        # Detached and outliving this update, each has no supervisor to name (macOS: ppid 1, like a
+        # launchd job); the record lets ``gateway migrate --backends`` stop them as hand-started.
+        from hermes_cli.dashboard_respawn_record import record_respawned
+        record_respawned(alive)
     for command in respawned:
         print(f"    ✓ restarted: {shlex.join(command)}")
     for _, command, err_msg in failed:
