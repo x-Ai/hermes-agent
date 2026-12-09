@@ -2513,6 +2513,7 @@ cli:
     system_error: "プラグインシステムのエラー: {error}"
     foreign_checkout: "{path} は独立した git チェックアウトではありません（git は {resolved} として解決します）。プラグインを入手元から再インストールしてください。"
     foreign_checkout_no_repo: "{path} は独立した git チェックアウトではありません（git はどのリポジトリにも解決できません）。プラグインを入手元から再インストールしてください。"
+    update_busy: "プラグイン '{name}' は別の Hermes プロセスが更新中のため、何も変更していません。その更新が終わってから再試行してください。"
   default_plugins:
     profile: "プロファイル '{profile}'"
     installed: "✓ {home} にデフォルトプラグイン '{plugin}' をインストールしました"

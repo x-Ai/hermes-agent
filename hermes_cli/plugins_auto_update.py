@@ -13,6 +13,8 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
+from agent.i18n import t as _t
+
 logger = logging.getLogger(__name__)
 
 # A second updater of the same plugin is refused rather than queued: the first one's result already
@@ -46,9 +48,7 @@ def plugin_update_lock(target: Path) -> Iterator[None]:
     try:
         stack.enter_context(_file_lock(lock, _holder(str(lock)), _LOCK_WAIT_SECONDS, "plugin update busy"))
     except TimeoutError as exc:
-        raise _pc().PluginOperationError(
-            f"Plugin '{target.name}' is already being updated by another Hermes process; "
-            "nothing was changed. Try again when that update finishes.") from exc
+        raise _pc().PluginOperationError(_t("cli.plugins.update_busy", name=target.name)) from exc
     with stack:
         yield
 

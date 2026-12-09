@@ -2513,6 +2513,7 @@ cli:
     system_error: "外掛系統錯誤：{error}"
     foreign_checkout: "{path} 並非獨立的 git 檢出（git 將其解析為 {resolved}）；請從來源重新安裝該外掛。"
     foreign_checkout_no_repo: "{path} 並非獨立的 git 檢出（git 未將其解析為任何儲存庫）；請從來源重新安裝該外掛。"
+    update_busy: "外掛 '{name}' 正由另一個 Hermes 程序更新中，本次未做任何變更；請待該更新完成後再試。"
   default_plugins:
     profile: "設定檔「{profile}」"
     installed: "✓ 已為 {home} 安裝預設外掛「{plugin}」"

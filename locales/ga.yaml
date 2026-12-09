@@ -2515,6 +2515,7 @@ cli:
     system_error: "Earráid i gcóras na mbreiseán: {error}"
     foreign_checkout: "Ní cóip oibre git dá cuid féin í {path} (réitíonn git í chuig {resolved}); athshuiteáil an breiseán óna fhoinse."
     foreign_checkout_no_repo: "Ní cóip oibre git dá cuid féin í {path} (ní réitíonn git í chuig aon stór); athshuiteáil an breiseán óna fhoinse."
+    update_busy: "Tá an breiseán '{name}' á nuashonrú cheana féin ag próiseas Hermes eile; níor athraíodh aon rud. Bain triail eile as nuair a chríochnóidh an nuashonrú sin."
   default_plugins:
     profile: "na próifíle '{profile}'"
     installed: "✓ Suiteáladh an breiseán réamhshocraithe '{plugin}' le haghaidh {home}"

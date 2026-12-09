@@ -39,8 +39,8 @@ def test_auto_apply_moves_catalog_installs_too(home):
     assert applied == ["git-plug", "catalog-plug"]
 
 
-def test_second_updater_of_the_same_plugin_is_refused_without_touching_it(home):
-    """The gateway's auto-apply tick holds the plugin; a Desktop click on Update changes nothing."""
+def _update_while_another_holds_the_plugin(home):
+    """Click Update on ``busy-plug`` while another updater holds its lock; return the result and tree."""
     from hermes_cli.plugins_auto_update import plugin_update_lock
     from hermes_cli.plugins_cmd_update import dashboard_update_user_plugin
 
@@ -62,8 +62,28 @@ def test_second_updater_of_the_same_plugin_is_refused_without_touching_it(home):
     finally:
         release.set()
         thread.join(5)
+    return result, target
+
+
+def test_second_updater_of_the_same_plugin_is_refused_without_touching_it(home):
+    """The gateway's auto-apply tick holds the plugin; a Desktop click on Update changes nothing."""
+    result, target = _update_while_another_holds_the_plugin(home)
     assert result["ok"] is False and "already being updated" in result["error"]
     assert (target / "plugin.yaml").read_text(encoding="utf-8").startswith("name: busy-plug")
+
+
+def test_busy_refusal_speaks_the_clients_language(home):
+    """A Chinese Desktop window (its socket binds the client language) reads the refusal in Chinese,
+    naming the plugin, not the English sentence."""
+    from agent import i18n
+
+    token = i18n.bind_client_language("zh")
+    try:
+        result, _target = _update_while_another_holds_the_plugin(home)
+    finally:
+        i18n.reset_client_language(token)
+    assert result["error"] == i18n.t("cli.plugins.update_busy", lang="zh", name="busy-plug")
+    assert "busy-plug" in result["error"] and "already being updated" not in result["error"]
 
 
 def test_rpc_switch_and_update_all_round_trip(home, monkeypatch):

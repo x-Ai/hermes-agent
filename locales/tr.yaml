@@ -2514,6 +2514,7 @@ cli:
     system_error: "Eklenti sistemi hatası: {error}"
     foreign_checkout: "{path} kendi git çalışma kopyası değil (git onu {resolved} olarak çözümlüyor); eklentiyi kaynağından yeniden kurun."
     foreign_checkout_no_repo: "{path} kendi git çalışma kopyası değil (git onu hiçbir depoya çözümleyemiyor); eklentiyi kaynağından yeniden kurun."
+    update_busy: "'{name}' eklentisi zaten başka bir Hermes işlemi tarafından güncelleniyor; hiçbir şey değiştirilmedi. O güncelleme bittiğinde yeniden deneyin."
   default_plugins:
     profile: "'{profile}' profili"
     installed: "✓ Varsayılan eklenti '{plugin}', {home} için kuruldu"

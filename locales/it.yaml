@@ -2515,6 +2515,7 @@ cli:
     system_error: "Errore del sistema plugin: {error}"
     foreign_checkout: "{path} non è un checkout git autonomo (git lo risolve in {resolved}); reinstalla il plugin dalla sua origine."
     foreign_checkout_no_repo: "{path} non è un checkout git autonomo (git non lo risolve in alcun repository); reinstalla il plugin dalla sua origine."
+    update_busy: "Il plugin '{name}' è già in aggiornamento da parte di un altro processo Hermes; non è stato modificato nulla. Riprova al termine di quell'aggiornamento."
   default_plugins:
     profile: "il profilo '{profile}'"
     installed: "✓ Plugin predefinito '{plugin}' installato per {home}"

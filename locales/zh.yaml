@@ -2517,6 +2517,7 @@ cli:
     system_error: "插件系统错误：{error}"
     foreign_checkout: "{path} 不是独立的 git 检出（git 将其解析为 {resolved}），请从来源重新安装该插件"
     foreign_checkout_no_repo: "{path} 不是独立的 git 检出（git 未将其解析为任何仓库），请从来源重新安装该插件"
+    update_busy: "插件 '{name}' 正在由另一个 Hermes 进程更新，本次未做任何更改，请等该更新完成后再试"
   default_plugins:
     profile: "配置档 '{profile}'"
     installed: "✓ 已为 {home} 安装默认插件 '{plugin}'"

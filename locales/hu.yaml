@@ -2533,6 +2533,7 @@ cli:
     system_error: "Pluginrendszer-hiba: {error}"
     foreign_checkout: "{path} nem önálló git-munkapéldány (a git ehhez rendeli: {resolved}); telepítsd újra a plugint a forrásából."
     foreign_checkout_no_repo: "{path} nem önálló git-munkapéldány (a git egyetlen tárhelyhez sem rendeli); telepítsd újra a plugint a forrásából."
+    update_busy: "A(z) '{name}' plugint már egy másik Hermes-folyamat frissíti; semmi sem változott. Próbáld újra, ha az a frissítés befejeződött."
   default_plugins:
     profile: "a(z) '{profile}' profil"
     installed: "✓ A(z) '{plugin}' alapértelmezett plugin telepítve {home} számára"

@@ -2514,6 +2514,7 @@ cli:
     system_error: "خطأ في نظام الإضافات: {error}"
     foreign_checkout: "{path} ليس نسخة git مستقلة (يحلّه git إلى {resolved})؛ أعد تثبيت الإضافة من مصدرها."
     foreign_checkout_no_repo: "{path} ليس نسخة git مستقلة (لا يحلّه git إلى أي مستودع)؛ أعد تثبيت الإضافة من مصدرها."
+    update_busy: "الإضافة '{name}' قيد التحديث بالفعل بواسطة عملية Hermes أخرى؛ لم يتغيّر شيء. أعد المحاولة عند انتهاء ذلك التحديث."
   default_plugins:
     profile: "الملف التعريفي '{profile}'"
     installed: "✓ تم تثبيت الإضافة الافتراضية '{plugin}' في {home}"

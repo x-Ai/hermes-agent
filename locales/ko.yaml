@@ -2513,6 +2513,7 @@ cli:
     system_error: "플러그인 시스템 오류: {error}"
     foreign_checkout: "{path}은(는) 자체 git 체크아웃이 아니에요(git이 {resolved}(으)로 인식해요). 플러그인을 원래 소스에서 다시 설치하세요."
     foreign_checkout_no_repo: "{path}은(는) 자체 git 체크아웃이 아니에요(git이 어떤 저장소로도 인식하지 못해요). 플러그인을 원래 소스에서 다시 설치하세요."
+    update_busy: "플러그인 '{name}'은(는) 다른 Hermes 프로세스가 업데이트하는 중이라 아무것도 변경하지 않았습니다. 해당 업데이트가 끝난 뒤 다시 시도하세요."
   default_plugins:
     profile: "프로필 '{profile}'"
     installed: "✓ {home}에 기본 플러그인 '{plugin}'을(를) 설치했어요"
