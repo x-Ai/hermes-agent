@@ -78,6 +78,7 @@ import {
   setGroupChatHoldDetection,
   setGroupChatImage,
   setGroupChatLimits,
+  splitGroupChatCut,
   updateGroupChat
 } from './group-chat'
 import type { GroupChatRoom } from './group-chat'
@@ -687,6 +688,18 @@ function groupThreadBounds(log: GroupMessage[]) {
   return { ends, starts }
 }
 
+/** Under a message the room log cut to its excerpt (`splitGroupChatCut`), outside the markdown so the
+ *  renderer's repair of a cut tail cannot drop it. */
+function CutEntryNote({ cut }: { cut: boolean }) {
+  const b = useBots()
+
+  return cut ? (
+    <p className="mt-1 text-xs text-(--ui-text-tertiary)" data-slot="group-chat-message-cut">
+      {b.group.messageTruncated}
+    </p>
+  ) : null
+}
+
 /** A hosted room member's hidden room session (`groups.member_sessions`): the session its replies ran
  *  in, under which `canonical-room-delegations.ts` keeps its background delegations. None in a Desktop
  *  room, or for a member on another machine. */
@@ -1289,7 +1302,8 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
   // this renderer takes on no new branch.
   const renderEntry = (entry: GroupMessage, index: number, threadChip: ReactNode = null) => {
     const isUser = entry.from.kind === 'user'
-    const body = groupMemberBodyText(entry, { locale, t })
+    const { body: stored, cut } = splitGroupChatCut(entry.text)
+    const body = groupMemberBodyText({ from: entry.from, text: stored }, { locale, t })
     const meta = groupTranscriptSpeakerMeta(entry, members, allMeta, liveRoster)
 
     // Match this speaker back to its member descriptor so display
@@ -1393,6 +1407,7 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
             body
           )}
         </div>
+        <CutEntryNote cut={cut} />
         {/* What the members were shown: pictures and file chips (group-entry-attachments.tsx). */}
         <GroupEntryAttachments binding={room.canonical ?? null} entry={entry} entryKey={entryKey} />
       </RoomMessage>

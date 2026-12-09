@@ -226,6 +226,19 @@ export function compactGroupChatSyncText(text: string, limit = GROUP_CHAT_SYNC_T
   }
 }
 
+/** A stored body split from the mark `compactGroupChatSyncText` left, so the room view can draw the
+ *  cut outside the markdown: there, a cut inside a link destination or an open `<tag` is repaired
+ *  away by the renderer's incomplete-markdown pass together with the mark, and the message just
+ *  stopped. Only a body of exactly a cut length counts, so a reply that merely ends by quoting a
+ *  tool's "… [truncated]" keeps its text. */
+export function splitGroupChatCut(text: string) {
+  const cut =
+    text.endsWith(GROUP_CHAT_SYNC_TRUNCATION_MARK) &&
+    (text.length === GROUP_CHAT_HISTORY_LINE_CHARS || text.length === GROUP_CHAT_SYNC_TEXT_CHARS)
+
+  return { body: cut ? text.slice(0, -GROUP_CHAT_SYNC_TRUNCATION_MARK.length) : text, cut }
+}
+
 /** #114341: the ui_meta mirror is the only on-disk copy of a room, so a
  *  head-trimmed log must say how many earlier entries it does not carry —
  *  a bare slice reads as "the user never said it". */
