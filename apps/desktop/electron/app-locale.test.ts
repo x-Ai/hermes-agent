@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { createAppLocaleStore } from './app-locale'
+import { createAppLocaleStore, resolveMainCopyLocale } from './app-locale'
 
 const dirs: string[] = []
 
@@ -69,5 +69,19 @@ describe('app locale store', () => {
     expect(locale.announce('zh')).toBe(true)
     expect(locale.current()).toBe('zh')
     expect(log).toHaveBeenCalledWith('[menu] locale persist failed: disk full')
+  })
+})
+
+describe('main-process dialog locale', () => {
+  it('serves each renderer locale id from its table and everything else in English', () => {
+    expect(resolveMainCopyLocale('zh')).toBe('zh')
+    expect(resolveMainCopyLocale('zh-CN')).toBe('zh')
+    expect(resolveMainCopyLocale('zh-Hant')).toBe('zh-hant')
+    expect(resolveMainCopyLocale('zh-TW')).toBe('zh-hant')
+    expect(resolveMainCopyLocale('ja-JP')).toBe('ja')
+    expect(resolveMainCopyLocale('ru')).toBe('ru')
+    expect(resolveMainCopyLocale('ar')).toBe('ar')
+    expect(resolveMainCopyLocale('de')).toBe('en')
+    expect(resolveMainCopyLocale(undefined)).toBe('en')
   })
 })

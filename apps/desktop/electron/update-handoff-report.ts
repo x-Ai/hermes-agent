@@ -6,6 +6,7 @@ import type { Dialog, Shell } from 'electron'
 
 import { type HandoffResult, readAndConsumeHandoffResult, type ReleaseHolder } from './handoff-result'
 import { closableReleaseHolders } from './release-holder-consent'
+import { localizeUpdaterMessage, updateHandoffCopy } from './update-handoff-copy'
 import { explainUpdateStop, readStoppedRun } from './update-stop-remedy'
 
 export interface HandoffReportHost {
@@ -21,6 +22,8 @@ export interface HandoffReportHost {
   openUpdates: () => void
   /** The user consented to closing these programs: record it and run the update again. */
   closeHoldersAndRetry?: (holders: ReleaseHolder[]) => void
+  /** The renderer's locale id (app-locale.ts) the dialogs speak; absent reads English. */
+  locale?: string
 }
 
 /** The run identity a live marker carried when the boot gate saw it. */
@@ -63,15 +66,20 @@ export function reportHandoffResult(host: HandoffReportHost): void {
       log: host.log
     })
 
+    const copy = updateHandoffCopy(host.locale)
+
     if (result && result.ok && result.warnings.length && !result.manual) {
       // Committed, but follow-up work failed (C2/C3): the user IS on the new
       // version, so this is a non-blocking notice, never "previous version".
       host.log(`[updates] detached update finished with warnings: ${result.warnings.join(' | ')}`)
       void host.dialog.showMessageBox({
         type: 'info',
-        title: 'Hermes update',
-        message: 'Hermes updated, but some follow-up steps need another try',
-        detail: `${result.warnings.join('\n')}\n\nHermes retries them on the next launch or the next update.`
+        title: copy.title,
+        message: copy.warningsMessage,
+        detail: `${result.warnings.join('\n')}\n\n${copy.warningsRetry}`,
+        buttons: [copy.ok],
+        // A translated label is not one Windows recognizes as OK: without this it draws a command link.
+        noLink: true
       })
     } else if (result && result.ok && result.manual && result.releaseHolders.length && host.closeHoldersAndRetry) {
       reportReleaseHolders(host, result.releaseHolders, result.message)
@@ -82,9 +90,11 @@ export function reportHandoffResult(host: HandoffReportHost): void {
       host.log(`[updates] detached update finished with manual action (branch ${result.branch}): ${result.message}`)
       host.dialog.showMessageBox({
         type: 'warning',
-        title: 'Hermes update',
-        message: 'The update finished, but needs one more step',
-        detail: result.message
+        title: copy.title,
+        message: copy.manualMessage,
+        detail: localizeUpdaterMessage(result.message, host.locale),
+        buttons: [copy.ok],
+        noLink: true
       })
     } else if (result && result.ok) {
       host.log(`[updates] detached update finished OK (branch ${result.branch})`)
@@ -103,6 +113,8 @@ function reportFailedHandoff(host: HandoffReportHost, result: HandoffResult): vo
   // run's stop can never explain this one.
   const stop: ReturnType<typeof readStoppedRun> = readStoppedRun(host.hermesHome, result.runId)
   const explained: ReturnType<typeof explainUpdateStop> = explainUpdateStop(stop?.stopClass ?? null)
+  const copy = updateHandoffCopy(host.locale)
+  const said = stop === null || explained === null ? explained : (copy.stops[stop.stopClass] ?? explained)
   const handoffLogPath = path.join(host.hermesHome, 'logs', 'desktop-update-handoff.log')
 
   host.log(
@@ -116,16 +128,12 @@ function reportFailedHandoff(host: HandoffReportHost, result: HandoffResult): vo
   void host.dialog
     .showMessageBox({
       type: 'error',
-      title: 'Hermes update',
-      message: explained?.message ?? "Hermes couldn't finish updating",
-      detail:
-        explained === null
-          ? "You're still on the previous version and can keep using it. Try the update again, or open the update log to report the problem.\n\n" +
-            `Details: ${result.message}`
-          : `${explained.detail}\n\nDetails: ${result.message}`,
+      title: copy.title,
+      message: said?.message ?? copy.failedMessage,
+      detail: `${said?.detail ?? copy.failedDetail}\n\n${copy.details(result.message)}`,
       // A refusal is not retried: the same offer fails the same way. Its way
       // out is the channel the update settings own, so lead with that.
-      buttons: explained === null ? ['Try again', 'Open log', 'Close'] : ['Update settings', 'Open log', 'Close'],
+      buttons: [...(explained === null ? copy.retryButtons : copy.refusedButtons)],
       defaultId: 0,
       cancelId: 2,
       noLink: true
@@ -146,30 +154,25 @@ function reportFailedHandoff(host: HandoffReportHost, result: HandoffResult): vo
  * close, with no Close button that could never work.
  */
 function reportReleaseHolders(host: HandoffReportHost, holders: ReleaseHolder[], message: string): void {
+  const { holders: copy, ok, title } = updateHandoffCopy(host.locale)
   const names = holders.map(holder => holder.name).join(', ')
   const closable = closableReleaseHolders(holders)
   const closableNames = closable.map(holder => holder.name).join(', ')
 
   const listed = holders
-    .map(
-      holder => `• ${holder.name} (pid ${holder.pid})\n   ${holder.exe || 'Close this one yourself (Task Manager).'}`
-    )
+    .map(holder => `• ${holder.name} (pid ${holder.pid})\n   ${holder.exe || copy.closeYourself}`)
     .join('\n')
 
-  const action = closable.length
-    ? 'Hermes did not close it. Close it and retry the update now, or keep using the current app and update later.'
-    : 'Hermes cannot close it. Close it yourself (Task Manager), then run the update again.'
+  const action = closable.length ? copy.actionClosable : copy.actionManual
 
   host.log(`[updates] Desktop app swap blocked by programs outside Hermes: ${names}`)
   void host.dialog
     .showMessageBox({
       type: 'warning',
-      title: 'Hermes update',
-      message: `${names} is blocking the Desktop app update`,
-      detail:
-        `Hermes updated, but Windows would not replace the Desktop app because this program, which is not part of Hermes, is using its folder:\n\n${listed}\n\n` +
-        `${action}\n\nDetails: ${message}`,
-      buttons: closable.length ? [`Close ${closableNames} and retry`, 'Not now'] : ['OK'],
+      title,
+      message: copy.message(names),
+      detail: copy.detail(listed, action, localizeUpdaterMessage(message, host.locale)),
+      buttons: closable.length ? [copy.closeAndRetry(closableNames), copy.notNow] : [ok],
       defaultId: closable.length ? 1 : 0,
       cancelId: closable.length ? 1 : 0,
       noLink: true

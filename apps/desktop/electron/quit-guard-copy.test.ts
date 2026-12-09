@@ -1,21 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { QUIT_GUARD_COPY, quitGuardCopy, type QuitGuardLocale, resolveQuitGuardLocale } from './quit-guard-copy'
+import type { MainCopyLocale } from './app-locale'
+import { QUIT_GUARD_COPY, quitGuardCopy } from './quit-guard-copy'
 
-const LOCALES = Object.keys(QUIT_GUARD_COPY) as QuitGuardLocale[]
+const LOCALES = Object.keys(QUIT_GUARD_COPY) as MainCopyLocale[]
 const TRANSLATED = LOCALES.filter(locale => locale !== 'en')
 
 describe('quit confirmation copy', () => {
   it('serves each renderer locale id from its table and everything else in English', () => {
-    expect(resolveQuitGuardLocale('zh')).toBe('zh')
-    expect(resolveQuitGuardLocale('zh-CN')).toBe('zh')
-    expect(resolveQuitGuardLocale('zh-Hant')).toBe('zh-hant')
-    expect(resolveQuitGuardLocale('zh-TW')).toBe('zh-hant')
-    expect(resolveQuitGuardLocale('ja-JP')).toBe('ja')
-    expect(resolveQuitGuardLocale('ru')).toBe('ru')
-    expect(resolveQuitGuardLocale('ar')).toBe('ar')
-    expect(resolveQuitGuardLocale('de')).toBe('en')
-    expect(resolveQuitGuardLocale(undefined)).toBe('en')
+    expect(quitGuardCopy('zh-TW')).toBe(QUIT_GUARD_COPY['zh-hant'])
+    expect(quitGuardCopy('ja-JP')).toBe(QUIT_GUARD_COPY.ja)
     expect(quitGuardCopy('fr')).toBe(QUIT_GUARD_COPY.en)
   })
 

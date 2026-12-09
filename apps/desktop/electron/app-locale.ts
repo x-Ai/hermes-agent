@@ -1,15 +1,35 @@
 /**
  * The language the renderer renders, as it announces it over `hermes:app-locale`. The main process
  * draws its own copy (the native menus in app-menu-copy.ts, the quit confirmation in
- * quit-guard-copy.ts) and each resolves this id to the table it has. Persisted so the first menu of
- * the next launch already matches the window about to appear; before any announcement, the OS
- * locale decides.
+ * quit-guard-copy.ts, the update hand-off report in update-handoff-copy.ts) and each resolves this id
+ * to the table it has. Persisted so the first menu of the next launch already matches the window
+ * about to appear; before any announcement, the OS locale decides.
  */
 import fs from 'node:fs'
 import path from 'node:path'
 
+import { resolveAppMenuLocale } from './app-menu-copy'
+
 // A BCP 47-shaped id (`ja`, `zh-Hant`, `pt-BR`): the renderer is not trusted to send one.
 const LOCALE_ID = /^[a-z]{2,3}(?:-[a-z0-9]{1,8})*$/i
+
+/** The languages the main process's own dialogs carry (quit-guard-copy.ts, update-handoff-copy.ts). */
+export type MainCopyLocale = 'ar' | 'en' | 'ja' | 'ru' | 'zh' | 'zh-hant'
+
+const MAIN_COPY_LANGUAGES: ReadonlySet<string> = new Set<MainCopyLocale>(['ar', 'en', 'ja', 'ru'])
+
+/** The renderer's locale id (`zh-Hant`, `ja`, `ru-RU`, …) → the dialog table that serves it; anything else reads English. */
+export function resolveMainCopyLocale(id: unknown): MainCopyLocale {
+  const tag = typeof id === 'string' ? id.trim().toLowerCase() : ''
+
+  if (tag.startsWith('zh')) {
+    return resolveAppMenuLocale(tag)
+  }
+
+  const language = tag.split('-')[0]
+
+  return MAIN_COPY_LANGUAGES.has(language) ? (language as MainCopyLocale) : 'en'
+}
 
 export interface AppLocaleStore {
   current: () => string

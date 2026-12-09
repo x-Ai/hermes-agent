@@ -53,7 +53,7 @@ import { formatApiRequestFailure } from './api-request-failure'
 import { destroyKeepaliveAgents, htmlResponseError, httpStatusError, jsonAgentFor, withRetry } from './api-transport'
 import { appIconCandidates, resolveAppIcon, shouldOverrideDockIcon } from './app-icon'
 import { createAppLocaleStore } from './app-locale'
-import { appMenuCopy, resolveAppMenuLocale } from './app-menu-copy'
+import { appMenuCopy } from './app-menu-copy'
 import { createAppRelauncher, relaunchApp } from './app-relaunch'
 import {
   appVersionInfo,
@@ -2816,6 +2816,7 @@ async function waitForUpdateToFinish() {
     dialog,
     shell,
     openUpdates: sendOpenUpdatesRequested,
+    locale: appLocale.current(),
     closeHoldersAndRetry: releaseHolderRetry({
       isWindows: IS_WINDOWS,
       resolveUpdateRoot,
@@ -3363,15 +3364,13 @@ function writeZoomState(zoomLevel) {
   }
 }
 
-// The language the renderer renders (app-locale.ts), for the native menus and the quit confirmation.
+// The renderer's language (app-locale.ts), for the native menus, the quit confirmation and the update report.
 const appLocale = createAppLocaleStore({
   file: path.join(app.getPath('userData'), 'app-locale.json'),
   log: rememberLog,
   osLocale: () => app.getLocale(),
   write: writeFileAtomic
 })
-
-const currentAppMenuLocale = () => resolveAppMenuLocale(appLocale.current())
 
 let applicationMenuInstalled = false
 
@@ -6232,7 +6231,7 @@ function buildApplicationMenu() {
     applicationMenuTemplate({
       appName: APP_NAME,
       isMac: IS_MAC,
-      copy: appMenuCopy(currentAppMenuLocale()),
+      copy: appMenuCopy(appLocale.current()),
       showAbout: () => showAboutPanelFresh(),
       openUpdates: () => sendOpenUpdatesRequested(),
       newWindow: () => createInstanceWindow(),
@@ -11478,7 +11477,7 @@ const minimizeToTray = createMinimizeToTray({
   preferencesPath: path.join(app.getPath('userData'), 'minimize-to-tray.json'),
   getIconPath: getAppIconPath,
   getLabels: () => {
-    const m = appMenuCopy(currentAppMenuLocale())
+    const m = appMenuCopy(appLocale.current())
 
     return { show: m.trayShow(APP_NAME), quit: m.trayQuit(APP_NAME) }
   },

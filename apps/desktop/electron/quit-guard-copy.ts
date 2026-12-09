@@ -5,9 +5,7 @@
  * the former literals. Each table words "chat", "agent" and "gateway" the way its renderer overlay
  * does (对话 / 聊天 / チャット / чат / المحادثة), and Quit the way that language's macOS menus do.
  */
-import { resolveAppMenuLocale } from './app-menu-copy'
-
-export type QuitGuardLocale = 'ar' | 'en' | 'ja' | 'ru' | 'zh' | 'zh-hant'
+import { type MainCopyLocale, resolveMainCopyLocale } from './app-locale'
 
 export interface QuitGuardCopy {
   /** The headline for `count` running chats. */
@@ -40,7 +38,7 @@ const AR_MORE: Record<string, (count: number) => string> = {
   few: count => `و${count} محادثات أخرى`
 }
 
-export const QUIT_GUARD_COPY: Record<QuitGuardLocale, QuitGuardCopy> = {
+export const QUIT_GUARD_COPY: Record<MainCopyLocale, QuitGuardCopy> = {
   en: {
     working: count =>
       count === 1 ? 'Hermes is still working on 1 chat.' : `Hermes is still working on ${count} chats.`,
@@ -96,19 +94,6 @@ export const QUIT_GUARD_COPY: Record<QuitGuardLocale, QuitGuardCopy> = {
   }
 }
 
-/** The renderer's locale id (`zh-Hant`, `ja`, `ru-RU`, …) → the table that serves it. */
-export function resolveQuitGuardLocale(id: unknown): QuitGuardLocale {
-  const tag = typeof id === 'string' ? id.trim().toLowerCase() : ''
-
-  if (tag.startsWith('zh')) {
-    return resolveAppMenuLocale(tag) === 'zh-hant' ? 'zh-hant' : 'zh'
-  }
-
-  const language = tag.split('-')[0]
-
-  return Object.hasOwn(QUIT_GUARD_COPY, language) ? (language as QuitGuardLocale) : 'en'
-}
-
 export function quitGuardCopy(id: unknown): QuitGuardCopy {
-  return QUIT_GUARD_COPY[resolveQuitGuardLocale(id)]
+  return QUIT_GUARD_COPY[resolveMainCopyLocale(id)]
 }

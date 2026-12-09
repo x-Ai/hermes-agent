@@ -191,6 +191,7 @@ export function resolveAppMenuLocale(id: unknown): AppMenuLocale {
   return /^zh(?:-hant|-tw|-hk|-mo)(?:$|-)/.test(tag) ? 'zh-hant' : 'zh'
 }
 
-export function appMenuCopy(locale: AppMenuLocale): AppMenuCopy {
-  return APP_MENU_COPY[locale]
+/** The menu table for the renderer's locale id. */
+export function appMenuCopy(id: unknown): AppMenuCopy {
+  return APP_MENU_COPY[resolveAppMenuLocale(id)]
 }
