@@ -3548,6 +3548,13 @@ display:
   verb_connector:
     search: " le haghaidh "
     default: " "
+  # Gateway tool-row titles (tools/tool_labels.py) for bridge calls and a nameless inner call.
+  bridge_label:
+    tool_search: "Uirlisí á gcuardach"
+    tool_describe: "Sonraí uirlisí á léamh"
+    tools_one: "{count} uirlis"
+    tools_other: "{count} uirlis"
+    unnamed_call: "Glao gan ainm"
   bridge_generating:
     tool_call: "glao uirlise"
     tool_search: "cuardach uirlisí"

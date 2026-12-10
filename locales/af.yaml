@@ -3548,6 +3548,13 @@ display:
   verb_connector:
     search: " na "
     default: " "
+  # Gateway tool-row titles (tools/tool_labels.py) for bridge calls and a nameless inner call.
+  bridge_label:
+    tool_search: "Soek gereedskap"
+    tool_describe: "Lees gereedskapbesonderhede"
+    tools_one: "{count} hulpmiddel"
+    tools_other: "{count} hulpmiddels"
+    unnamed_call: "Naamlose oproep"
   bridge_generating:
     tool_call: "'n gereedskapsoproep"
     tool_search: "'n gereedskapsoektog"

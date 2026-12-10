@@ -6230,6 +6230,11 @@ export const ruOverrides = {
           pending: 'Применяю патч к файлу',
           pendingAction: 'Применяю'
         },
+        process_manage: {
+          done: 'Процесс обработан',
+          pending: 'Управляю процессом',
+          pendingAction: 'Управляю'
+        },
         read_file: {
           done: 'Файл прочитан',
           pending: 'Читаю файл',

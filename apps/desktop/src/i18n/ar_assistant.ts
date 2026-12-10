@@ -827,6 +827,11 @@ export const arAssistant = {
           pending: 'جارٍ تعديل الملف',
           pendingAction: 'جارٍ تعديل'
         },
+        process_manage: {
+          done: 'تمت إدارة العملية',
+          pending: 'جارٍ إدارة العملية',
+          pendingAction: 'جارٍ إدارة'
+        },
         read_file: {
           done: 'تمت قراءة الملف',
           pending: 'جارٍ قراءة الملف',

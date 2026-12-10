@@ -3566,6 +3566,13 @@ display:
   verb_connector:
     search: " erre: "
     default: " "
+  # Gateway tool-row titles (tools/tool_labels.py) for bridge calls and a nameless inner call.
+  bridge_label:
+    tool_search: "Eszközök keresése"
+    tool_describe: "Eszközrészletek olvasása"
+    tools_one: "{count} eszköz"
+    tools_other: "{count} eszköz"
+    unnamed_call: "Névtelen hívás"
   bridge_generating:
     tool_call: "eszközhívás"
     tool_search: "eszközkeresés"

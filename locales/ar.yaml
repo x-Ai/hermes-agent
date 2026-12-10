@@ -3547,6 +3547,13 @@ display:
   verb_connector:
     search: " عن "
     default: " "
+  # Gateway tool-row titles (tools/tool_labels.py) for bridge calls and a nameless inner call.
+  bridge_label:
+    tool_search: "جارٍ البحث عن الأدوات"
+    tool_describe: "جارٍ قراءة تفاصيل الأدوات"
+    tools_one: "{count} أداة"
+    tools_other: "عدد الأدوات: {count}"
+    unnamed_call: "استدعاء بلا اسم"
   bridge_generating:
     tool_call: "استدعاء أداة"
     tool_search: "بحث عن أداة"

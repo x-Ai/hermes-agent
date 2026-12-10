@@ -5840,6 +5840,11 @@ export const frOverrides = {
           pending: 'Correction du fichier en cours',
           pendingAction: 'Correction en cours'
         },
+        process_manage: {
+          done: 'Processus géré',
+          pending: 'Gestion du processus',
+          pendingAction: 'Gestion'
+        },
         read_file: {
           done: 'Fichier lu',
           pending: 'Lecture du fichier en cours',

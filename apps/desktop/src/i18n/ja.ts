@@ -5966,6 +5966,11 @@ export const jaOverrides = {
           pending: 'ファイルにパッチ適用中',
           pendingAction: 'パッチ適用中'
         },
+        process_manage: {
+          done: 'プロセスを管理しました',
+          pending: 'プロセスを管理中',
+          pendingAction: '管理中'
+        },
         read_file: {
           done: 'ファイルを読み取りました',
           pending: 'ファイルを読み取り中',

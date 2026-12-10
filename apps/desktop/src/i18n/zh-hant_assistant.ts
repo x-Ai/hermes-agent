@@ -750,6 +750,11 @@ export const zhHantAssistant = {
           pending: '正在修補檔案',
           pendingAction: '正在修補'
         },
+        process_manage: {
+          done: '已管理處理程序',
+          pending: '正在管理處理程序',
+          pendingAction: '正在管理'
+        },
         read_file: {
           done: '已讀取檔案',
           pending: '正在讀取檔案',

@@ -3547,6 +3547,13 @@ display:
   verb_connector:
     search: " — "
     default: " "
+  # Gateway tool-row titles (tools/tool_labels.py) for bridge calls and a nameless inner call.
+  bridge_label:
+    tool_search: "Araçlar aranıyor"
+    tool_describe: "Araç ayrıntıları okunuyor"
+    tools_one: "{count} araç"
+    tools_other: "{count} araç"
+    unnamed_call: "Adsız çağrı"
   bridge_generating:
     tool_call: "bir araç çağrısı"
     tool_search: "bir araç araması"

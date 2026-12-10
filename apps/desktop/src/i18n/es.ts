@@ -5815,6 +5815,11 @@ export const esOverrides = {
           pending: 'Aplicar un parche al archivo',
           pendingAction: 'Aplicando un parche'
         },
+        process_manage: {
+          done: 'Proceso gestionado',
+          pending: 'Gestionando proceso',
+          pendingAction: 'Gestionando'
+        },
         read_file: {
           done: 'Archivo leído',
           pending: 'Leer archivo',

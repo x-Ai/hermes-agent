@@ -5832,6 +5832,11 @@ export const deOverrides = {
           pending: 'Patcht Datei',
           pendingAction: 'PATCHT'
         },
+        process_manage: {
+          done: 'Prozess verwaltet',
+          pending: 'Verwaltet Prozess',
+          pendingAction: 'Verwaltet'
+        },
         read_file: {
           done: 'Datei gelesen',
           pending: 'Liest Datei',

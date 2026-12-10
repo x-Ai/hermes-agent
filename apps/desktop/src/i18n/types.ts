@@ -94,6 +94,7 @@ export type ToolTitleKey =
   | 'list_files'
   | 'memory'
   | 'patch'
+  | 'process_manage'
   | 'read_file'
   | 'search_files'
   | 'session_search'

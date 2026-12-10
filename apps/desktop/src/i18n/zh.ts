@@ -6777,6 +6777,11 @@ export const zhOverrides = {
           pending: '正在修补文件',
           pendingAction: '正在修补'
         },
+        process_manage: {
+          done: '已管理进程',
+          pending: '正在管理进程',
+          pendingAction: '正在管理'
+        },
         read_file: {
           done: '已读取文件',
           pending: '正在读取文件',

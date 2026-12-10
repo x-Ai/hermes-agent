@@ -6203,6 +6203,11 @@ export const en: Translations = {
           pending: 'Patching file',
           pendingAction: 'Patching'
         },
+        process_manage: {
+          done: 'Managed process',
+          pending: 'Managing process',
+          pendingAction: 'Managing'
+        },
         read_file: {
           done: 'Read file',
           pending: 'Reading file',

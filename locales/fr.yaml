@@ -3856,6 +3856,13 @@ display:
   verb_connector:
     search: " : "
     default: " "
+  # Gateway tool-row titles (tools/tool_labels.py) for bridge calls and a nameless inner call.
+  bridge_label:
+    tool_search: "Recherche d'outils"
+    tool_describe: "Lecture des détails des outils"
+    tools_one: "{count} outil"
+    tools_other: "{count} outils"
+    unnamed_call: "Appel sans nom"
   bridge_generating:
     tool_call: "un appel d'outil"
     tool_search: "une recherche d'outil"

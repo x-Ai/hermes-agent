@@ -199,6 +199,7 @@ const TOOL_META: Record<ToolTitleKey, ToolMetaSpec> = {
     tone: 'agent'
   },
   patch: { icon: 'edit', tone: 'file' },
+  process_manage: { icon: 'terminal', tone: 'terminal' },
   read_file: { icon: 'file', tone: 'file' },
   search_files: {
     icon: 'search',
