@@ -18,6 +18,14 @@ export const enBilling: BillingTranslations = {
     titleNous: 'Out of Nous credits',
     titleProvider: provider => `Out of credits — ${provider}`,
     fallbackMessage: 'Your account is out of credits. Add credits to keep going.',
+    customProvider: 'Custom endpoint',
+    selectedModel: 'the selected model',
+    providerExhausted: (provider, model) =>
+      `${provider} reported that billing, credits, or account entitlement is exhausted for ${model}.`,
+    subscriptionExhausted: (provider, model) =>
+      `${provider} reported that your Claude subscription usage is exhausted for ${model} (included quota + extra-usage credits).`,
+    subscriptionMaybeExhausted: (provider, model) =>
+      `${provider} reported that your Claude subscription usage may be exhausted for ${model} (included quota + extra-usage credits) — but this specific error is not proof of a billing problem.`,
     openBilling: 'Open billing',
     addCredits: 'Add credits',
     dismiss: 'Dismiss'

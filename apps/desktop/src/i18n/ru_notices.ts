@@ -54,6 +54,14 @@ export const ruNotices = {
     titleNous: 'Кредиты Nous закончились',
     titleProvider: provider => `Кредиты закончились — ${provider}`,
     fallbackMessage: 'В вашем аккаунте закончились кредиты. Пополните баланс, чтобы продолжить.',
+    customProvider: 'Пользовательский эндпоинт',
+    selectedModel: 'выбранной модели',
+    providerExhausted: (provider, model) =>
+      `${provider} сообщает, что для ${model} исчерпаны средства, кредиты или права аккаунта.`,
+    subscriptionExhausted: (provider, model) =>
+      `${provider} сообщает, что лимит подписки Claude для ${model} исчерпан (включённая квота и кредиты дополнительного использования).`,
+    subscriptionMaybeExhausted: (provider, model) =>
+      `${provider} сообщает, что лимит подписки Claude для ${model}, возможно, исчерпан (включённая квота и кредиты дополнительного использования), но сама эта ошибка не доказывает проблему с оплатой.`,
     openBilling: 'Открыть биллинг',
     addCredits: 'Пополнить кредиты',
     dismiss: 'Скрыть'

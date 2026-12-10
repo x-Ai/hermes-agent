@@ -86,6 +86,13 @@ export const arCommon = {
     titleNous: 'نفد رصيد Nous',
     titleProvider: provider => `نفد الرصيد — ${provider}`,
     fallbackMessage: 'نفد رصيد حسابك. أضف رصيدًا للمتابعة.',
+    customProvider: 'نقطة نهاية مخصصة',
+    selectedModel: 'النموذج المحدد',
+    providerExhausted: (provider, model) => `أفاد ${provider} بنفاد الفوترة أو الرصيد أو استحقاق الحساب لـ ${model}.`,
+    subscriptionExhausted: (provider, model) =>
+      `أفاد ${provider} بنفاد استخدام اشتراك Claude لـ ${model} (الحصة المضمّنة ورصيد الاستخدام الإضافي).`,
+    subscriptionMaybeExhausted: (provider, model) =>
+      `أفاد ${provider} بأن استخدام اشتراك Claude لـ ${model} ربما نفد (الحصة المضمّنة ورصيد الاستخدام الإضافي)، لكن هذا الخطأ وحده لا يثبت وجود مشكلة في الفوترة.`,
     openBilling: 'فتح الفوترة',
     addCredits: 'إضافة رصيد',
     dismiss: 'إغلاق'

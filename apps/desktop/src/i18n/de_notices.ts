@@ -55,6 +55,14 @@ export const deNotices = {
     titleNous: 'Keine Nous-Credits mehr',
     titleProvider: provider => `Keine Credits mehr — ${provider}`,
     fallbackMessage: 'Auf Ihrem Konto sind keine Credits mehr übrig. Fügen Sie Credits hinzu, um fortzufahren.',
+    customProvider: 'Benutzerdefinierter Endpunkt',
+    selectedModel: 'das ausgewählte Modell',
+    providerExhausted: (provider, model) =>
+      `${provider} meldet, dass Abrechnung, Credits oder Kontoberechtigung für ${model} erschöpft sind.`,
+    subscriptionExhausted: (provider, model) =>
+      `${provider} meldet, dass das Kontingent Ihres Claude-Abos für ${model} aufgebraucht ist (enthaltenes Kontingent + Extra-Usage-Credits).`,
+    subscriptionMaybeExhausted: (provider, model) =>
+      `${provider} meldet, dass das Kontingent Ihres Claude-Abos für ${model} möglicherweise aufgebraucht ist (enthaltenes Kontingent + Extra-Usage-Credits) – dieser Fehler allein beweist aber kein Abrechnungsproblem.`,
     openBilling: 'Billing öffnen',
     addCredits: 'Credits hinzufügen',
     dismiss: 'Schließen'

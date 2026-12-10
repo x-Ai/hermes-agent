@@ -52,6 +52,13 @@ export const zhNotices = {
     titleNous: 'Nous 额度已用尽',
     titleProvider: provider => `额度已用尽 — ${provider}`,
     fallbackMessage: '您的账户额度已用尽，请充值以继续使用',
+    customProvider: '自定义端点',
+    selectedModel: '所选模型',
+    providerExhausted: (provider, model) => `${provider}：${model} 的账单、额度或账户权益已用尽`,
+    subscriptionExhausted: (provider, model) =>
+      `${provider}：你的 Claude 订阅在 ${model} 上的用量已用尽（含套餐额度和额外用量额度）`,
+    subscriptionMaybeExhausted: (provider, model) =>
+      `${provider}：你的 Claude 订阅在 ${model} 上的用量可能已用尽（含套餐额度和额外用量额度），但这个错误并不能证明是账单问题`,
     openBilling: '打开账单',
     addCredits: '添加额度',
     dismiss: '忽略'

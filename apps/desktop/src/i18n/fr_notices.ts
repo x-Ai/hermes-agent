@@ -54,6 +54,14 @@ export const frNotices = {
     titleNous: 'Plus de crédits Nous',
     titleProvider: provider => `Plus de crédits — ${provider}`,
     fallbackMessage: 'Votre compte est à court de crédits. Ajoutez-en pour continuer.',
+    customProvider: 'Point de terminaison personnalisé',
+    selectedModel: 'le modèle sélectionné',
+    providerExhausted: (provider, model) =>
+      `${provider} signale que la facturation, les crédits ou les droits du compte sont épuisés pour ${model}.`,
+    subscriptionExhausted: (provider, model) =>
+      `${provider} signale que l’utilisation de votre abonnement Claude est épuisée pour ${model} (quota inclus + crédits d’utilisation supplémentaire).`,
+    subscriptionMaybeExhausted: (provider, model) =>
+      `${provider} signale que l’utilisation de votre abonnement Claude est peut-être épuisée pour ${model} (quota inclus + crédits d’utilisation supplémentaire), mais cette erreur seule ne prouve pas un problème de facturation.`,
     openBilling: 'Ouvrir la facturation',
     addCredits: 'Ajouter des crédits',
     dismiss: 'Fermer'

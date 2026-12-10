@@ -69,6 +69,13 @@ export const zhHantCommon = {
     titleNous: 'Nous 額度已用盡',
     titleProvider: provider => `額度已用盡 — ${provider}`,
     fallbackMessage: '你的帳戶額度已用盡。請儲值以繼續使用。',
+    customProvider: '自訂端點',
+    selectedModel: '所選模型',
+    providerExhausted: (provider, model) => `${provider}：${model} 的帳單、額度或帳戶權益已用盡。`,
+    subscriptionExhausted: (provider, model) =>
+      `${provider}：你的 Claude 訂閱在 ${model} 上的用量已用盡（含方案額度與額外用量額度）。`,
+    subscriptionMaybeExhausted: (provider, model) =>
+      `${provider}：你的 Claude 訂閱在 ${model} 上的用量可能已用盡（含方案額度與額外用量額度），但這個錯誤並不能證明是帳單問題。`,
     openBilling: '開啟帳單',
     addCredits: '新增額度',
     dismiss: '忽略'

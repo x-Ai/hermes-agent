@@ -1,6 +1,7 @@
 import type { BillingBlock } from '@hermes/shared'
 import { atom } from 'nanostores'
 
+import type { Translations } from '@/i18n'
 import { openExternalLink } from '@/lib/external-link'
 
 /**
@@ -73,4 +74,54 @@ export function runBillingRecovery(block: BillingBlock): void {
 
 export function billingCtaLabel(block: BillingBlock, copy: { addCredits: string; openBilling: string }): string {
   return block.is_nous ? copy.openBilling : copy.addCredits
+}
+
+type BillingCopy = Translations['billingBlock']
+
+/** The provider as the wall names it. agent/billing_links.py title-cases an uncatalogued slug, so the bare
+ *  `custom` route arrives as "Custom" and a named endpoint as "Custom:Lab": the first is a localized label,
+ *  the second its endpoint name. */
+export function billingProviderLabel(block: BillingBlock, copy: BillingCopy): string {
+  const raw = block.provider.trim()
+  const slug = raw.toLowerCase()
+
+  if (slug === 'custom') {
+    return copy.customProvider
+  }
+
+  if (slug.startsWith('custom:')) {
+    return raw.slice('custom:'.length) || copy.customProvider
+  }
+
+  return block.provider_label.trim() || raw
+}
+
+export function billingTitle(block: BillingBlock, copy: BillingCopy): string {
+  return block.is_nous ? copy.titleNous : copy.titleProvider(billingProviderLabel(block, copy))
+}
+
+/** One line under the title. A third-party wall's `message` is agent/conversation_loop.py's English
+ *  guidance, whose first line only restates the block's own fields, so it is re-worded from them; Nous's
+ *  comes from the live portal account and passes through. */
+export function billingMessage(block: BillingBlock, copy: BillingCopy): string {
+  const firstLine = (block.message || '').split('\n')[0]?.trim() ?? ''
+
+  if (!firstLine) {
+    return copy.fallbackMessage
+  }
+
+  if (block.is_nous) {
+    return firstLine
+  }
+
+  const provider = billingProviderLabel(block, copy)
+  const model = block.model.trim() || copy.selectedModel
+
+  if (block.provider.trim().toLowerCase() === 'anthropic') {
+    return block.unverified
+      ? copy.subscriptionMaybeExhausted(provider, model)
+      : copy.subscriptionExhausted(provider, model)
+  }
+
+  return copy.providerExhausted(provider, model)
 }

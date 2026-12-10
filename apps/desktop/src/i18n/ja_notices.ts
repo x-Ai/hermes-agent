@@ -53,6 +53,14 @@ export const jaNotices = {
     titleNous: 'Nous クレジットが不足しています',
     titleProvider: provider => `クレジット不足 — ${provider}`,
     fallbackMessage: 'アカウントのクレジットが不足しています。続行するにはクレジットを追加してください。',
+    customProvider: 'カスタムエンドポイント',
+    selectedModel: '選択中のモデル',
+    providerExhausted: (provider, model) =>
+      `${provider}：${model} の請求、クレジット、またはアカウントの利用権が上限に達しました。`,
+    subscriptionExhausted: (provider, model) =>
+      `${provider}：${model} で Claude サブスクリプションの使用量（付属枠と追加使用量クレジット）が上限に達しました。`,
+    subscriptionMaybeExhausted: (provider, model) =>
+      `${provider}：${model} で Claude サブスクリプションの使用量（付属枠と追加使用量クレジット）が上限に達した可能性がありますが、このエラーだけでは請求の問題とは断定できません。`,
     openBilling: '請求を開く',
     addCredits: 'クレジットを追加',
     dismiss: '閉じる'

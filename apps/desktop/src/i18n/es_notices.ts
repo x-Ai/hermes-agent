@@ -54,6 +54,14 @@ export const esNotices = {
     titleNous: 'Sin créditos de Nous',
     titleProvider: provider => `Sin créditos — ${provider}`,
     fallbackMessage: 'Tu cuenta se quedó sin créditos. Añade créditos para continuar.',
+    customProvider: 'Endpoint personalizado',
+    selectedModel: 'el modelo seleccionado',
+    providerExhausted: (provider, model) =>
+      `${provider} informó que la facturación, los créditos o los derechos de la cuenta se agotaron para ${model}.`,
+    subscriptionExhausted: (provider, model) =>
+      `${provider} informó que el uso de tu suscripción de Claude se agotó para ${model} (cuota incluida + créditos de uso adicional).`,
+    subscriptionMaybeExhausted: (provider, model) =>
+      `${provider} informó que el uso de tu suscripción de Claude podría haberse agotado para ${model} (cuota incluida + créditos de uso adicional), pero este error por sí solo no demuestra un problema de facturación.`,
     openBilling: 'Abrir facturación',
     addCredits: 'Añadir créditos',
     dismiss: 'Descartar'

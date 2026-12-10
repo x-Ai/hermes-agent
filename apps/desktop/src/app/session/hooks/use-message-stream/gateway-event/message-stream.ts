@@ -2,14 +2,21 @@ import type { BillingBlock } from '@hermes/shared'
 
 import { noteTurnSettled } from '@/app/session/hooks/use-session-actions/settled-turns'
 import { burstVibeHearts } from '@/components/chat/vibe-hearts'
-import { translateNow } from '@/i18n'
+import { runtimeTranslations } from '@/i18n'
 import { type GatewayEventPayload, markQueuedPromptStarted } from '@/lib/chat-messages'
 import { coerceGatewayText, coerceThinkingText } from '@/lib/chat-runtime'
 import { playCompletionSound } from '@/lib/completion-sound'
 import { parseErrorSurface } from '@/lib/error-surface'
 import { triggerHaptic } from '@/lib/haptics'
 import { isProviderWaitNotice } from '@/lib/provider-wait-localization'
-import { billingCtaLabel, clearBillingBlock, runBillingRecovery, setBillingBlock } from '@/store/billing-block'
+import {
+  billingCtaLabel,
+  billingMessage,
+  billingTitle,
+  clearBillingBlock,
+  runBillingRecovery,
+  setBillingBlock
+} from '@/store/billing-block'
 import { clearSettledClarifyRequest } from '@/store/clarify'
 import { setSessionCompacting } from '@/store/compaction'
 import { refreshBackgroundProcesses } from '@/store/composer-status'
@@ -35,10 +42,6 @@ import { segmentStamp } from '../segment-identity'
 import { oweTurnEndReport } from './turn-end-report'
 import type { GatewayEventContext } from './types'
 import { applyTurnUsage } from './usage-snapshot'
-
-function firstBillingLine(text: string): string {
-  return (text || '').split('\n')[0]?.trim() ?? ''
-}
 
 /**
  * A turn failed on a billing wall (out of credits / payment required). The
@@ -66,23 +69,18 @@ function surfaceBillingBlock(sessionId: string, raw: unknown, toast: boolean): v
     return
   }
 
-  const ctaCopy = {
-    addCredits: translateNow('billingBlock.addCredits'),
-    openBilling: translateNow('billingBlock.openBilling')
-  }
+  const copy = runtimeTranslations().billingBlock
 
   notify({
     // Collapse repeat walls from the same provider into one toast.
     id: `billing-block:${block.provider}`,
     kind: 'warning',
     icon: 'credit-card',
-    title: block.is_nous
-      ? translateNow('billingBlock.titleNous')
-      : translateNow('billingBlock.titleProvider', block.provider_label),
-    message: firstBillingLine(block.message) || translateNow('billingBlock.fallbackMessage'),
+    title: billingTitle(block, copy),
+    message: billingMessage(block, copy),
     // Sticky: a credit wall blocks every turn until resolved.
     durationMs: 0,
-    action: { label: billingCtaLabel(block, ctaCopy), onClick: () => runBillingRecovery(block) }
+    action: { label: billingCtaLabel(block, copy), onClick: () => runBillingRecovery(block) }
   })
 }
 

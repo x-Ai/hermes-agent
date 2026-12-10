@@ -4,12 +4,15 @@ import { StatusRow } from '@/components/chat/status-row'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { useI18n } from '@/i18n'
-import { $billingBlock, billingCtaLabel, clearBillingBlock, runBillingRecovery } from '@/store/billing-block'
+import {
+  $billingBlock,
+  billingCtaLabel,
+  billingMessage,
+  billingTitle,
+  clearBillingBlock,
+  runBillingRecovery
+} from '@/store/billing-block'
 import { recordFriction } from '@/store/desktop-metrics'
-
-function firstLine(text: string): string {
-  return (text || '').split('\n')[0]?.trim() ?? ''
-}
 
 /**
  * Persistent, in-stack billing wall for THIS session. Rendered as a shared
@@ -31,8 +34,8 @@ export function BillingBanner({ sessionId }: { sessionId: null | string }) {
 
   const { block } = active
   const copy = t.billingBlock
-  const title = block.is_nous ? copy.titleNous : copy.titleProvider(block.provider_label)
-  const message = firstLine(block.message) || copy.fallbackMessage
+  const title = billingTitle(block, copy)
+  const message = billingMessage(block, copy)
 
   return (
     <StatusRow
