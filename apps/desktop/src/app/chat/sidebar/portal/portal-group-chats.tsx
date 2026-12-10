@@ -25,6 +25,7 @@ import { useI18n } from '@/i18n'
 import { MessageSquarePlus, MoreVertical, Plus } from '@/lib/icons'
 import { botOnConnection } from '@/plugins/hermes-bots/canonical-group-capabilities'
 import { useCanonicalGroupLabels } from '@/plugins/hermes-bots/canonical-group-labels'
+import type { CanonicalGroupMessages } from '@/plugins/hermes-bots/canonical-group-locales'
 import {
   $disbandedGatewayRooms,
   bindGatewayGroupRoom,
@@ -38,6 +39,7 @@ import { $botMeta, $lastRoster } from '@/plugins/hermes-bots/data'
 import { $groupChats, $groupChatWorkspace } from '@/plugins/hermes-bots/group-chat'
 import { disbandGroupChat, openGroupChat } from '@/plugins/hermes-bots/group-chat-view'
 import { groupChatMemberBots, groupChatNames } from '@/plugins/hermes-bots/group-membership'
+import { type GroupRoomRowStatus, useGroupRoomRowStatus } from '@/plugins/hermes-bots/group-room-row-status'
 import { useBots } from '@/plugins/hermes-bots/i18n'
 import type { RosterRow } from '@/plugins/hermes-bots/types'
 import { $portalGroupChatsSectionOpen } from '@/store/agent-sidebar-preferences'
@@ -45,7 +47,10 @@ import { confirm } from '@/store/confirm'
 import { $activeGatewayProfile } from '@/store/profile'
 import { $seenGroupRooms } from '@/store/seen-group-rooms'
 
+import { type PortalGlyphState, PortalStatusGlyph } from './portal-live-mark'
+import { useTitleRevealMask } from './portal-row-indicator'
 import { PortalSectionHeader } from './portal-section-header'
+import { PortalTypeLabel, type TypeLabelTone } from './portal-type-label'
 
 /** The group chats a search answers with: every one while nothing is typed. */
 export interface GroupChatMatches {
@@ -199,9 +204,27 @@ interface LegacyGroupChatRowProps {
   onOpen: () => void
 }
 
-/** A Desktop-driven group chat: the same row, hover menu and right-click menu as a gateway room. */
+/** How a room status reads on its row: the leading glyph that stands in for the group icon, the
+ *  label tone that stands in for the member count, and its copy. */
+const GROUP_ROW_STATUS: Record<
+  GroupRoomRowStatus,
+  { glyph: PortalGlyphState; text: (copy: CanonicalGroupMessages) => string; tone: TypeLabelTone }
+> = {
+  'needs-you': { glyph: 'needs-input', text: copy => copy.rowNeedsYou, tone: 'attention' },
+  paused: { glyph: 'paused', text: copy => copy.rowPaused, tone: 'primary' },
+  working: { glyph: 'working', text: copy => copy.rowInProgress, tone: 'brand' }
+}
+
+/** A Desktop-driven group chat: the same row, hover menu and right-click menu as a gateway room. Like a
+ *  chat row it says what is happening in place of its settled details, but from the room's own engine
+ *  (`group-room-row-status.ts`): its glyph replaces the group icon and its label the member count. */
 function LegacyGroupChatRow({ active, group, label, members, onDisband, onOpen }: LegacyGroupChatRowProps) {
   const b = useBots()
+  const status = useGroupRoomRowStatus(group, members)
+  const { onTransitionStart, revealing, titleRef, titleStyle } = useTitleRevealMask()
+  const memberCount = b.group.memberCount(members.length)
+  const shown = status ? GROUP_ROW_STATUS[status] : null
+  const statusText = shown?.text(b.canonical)
 
   return (
     <ContextMenu>
@@ -209,12 +232,33 @@ function LegacyGroupChatRow({ active, group, label, members, onDisband, onOpen }
         <div className="portal-session-item" data-actions="">
           <RowButton
             aria-current={active ? 'page' : undefined}
+            aria-label={[group, memberCount, statusText].filter(Boolean).join(', ')}
             className="portal-session-row"
+            data-room-status={status ?? undefined}
             onClick={onOpen}
           >
-            <Codicon className="portal-group-icon" name="organization" />
-            <span className="portal-session-title">{group}</span>
-            <span className="portal-session-meta">{b.group.memberCount(members.length)}</span>
+            <span aria-hidden="true" className="portal-group-lead" data-slot="group-status">
+              {shown ? (
+                <PortalStatusGlyph state={shown.glyph} />
+              ) : (
+                <Codicon className="portal-group-icon" name="organization" />
+              )}
+            </span>
+            <span
+              className={revealing ? 'portal-session-title portal-title-reveal' : 'portal-session-title'}
+              ref={titleRef}
+              style={titleStyle}
+            >
+              {group}
+            </span>
+            <span className="portal-session-meta" data-slot="group-meta">
+              <PortalTypeLabel
+                live={Boolean(shown)}
+                onTransitionStart={onTransitionStart}
+                segments={[{ text: statusText ?? memberCount, tone: shown?.tone ?? 'muted' }]}
+                slotKey={`group:${group}`}
+              />
+            </span>
           </RowButton>
           <GroupChatRowActions label={label} onDisband={onDisband} onOpen={onOpen} />
         </div>

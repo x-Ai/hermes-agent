@@ -748,10 +748,12 @@ button.portal-section-title:hover {
   flex: none;
 }
 
-/* Keep Group chat rows on the exact same title and age typography as Pinned & Agent chat rows. */
+/* Keep gateway Group chat rows on the exact same title and age typography as Pinned & Agent chat rows.
+   A Desktop group chat row is a `.portal-session-row`, so its title and meta take theirs from those
+   classes; these structural selectors would land inside its animated status label instead. */
 .portal-sidebar
   [data-slot='group-chats-section']
-  :is([data-slot='row-button'], [data-slot='canonical-group-row'])
+  [data-slot='canonical-group-row']
   > span:last-child
   > span:first-child
   > span:first-child {
@@ -761,7 +763,7 @@ button.portal-section-title:hover {
 
 .portal-sidebar
   [data-slot='group-chats-section']
-  :is([data-slot='row-button'], [data-slot='canonical-group-row'])
+  [data-slot='canonical-group-row']
   > span:last-child
   > span:first-child
   > span:last-child {
@@ -860,7 +862,7 @@ button.portal-section-title:hover {
 .portal-session-row[aria-current='page'] .portal-session-title,
 .portal-sidebar
   [data-slot='group-chats-section']
-  :is([data-slot='row-button'], [data-slot='canonical-group-row'])[aria-current='page']
+  [data-slot='canonical-group-row'][aria-current='page']
   > span:last-child
   > span:first-child
   > span:first-child {
@@ -968,6 +970,17 @@ button.portal-section-title:hover {
 .portal-group-icon {
   flex-shrink: 0;
   color: var(--ui-text-tertiary);
+}
+
+/* A group chat's leading slot: its icon while the room is settled, the room's status glyph while it
+   runs, waits on you or is paused. One icon-sized box either way, so the title never moves. */
+.portal-group-lead {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
 }
 
 /* The leading glyph slot: empty when settled (HADESK-443), SVG spinner/dotted ring or static dot when live. */

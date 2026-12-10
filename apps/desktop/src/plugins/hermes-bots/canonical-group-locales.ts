@@ -69,6 +69,10 @@ export interface CanonicalGroupMessages extends GroupReasonMessages {
   rowWorking: string
   rowFailed: string
   rowNeedsYou: string
+  /** A group chat's sidebar row while its room runs (`group-room-row-status.ts`). */
+  rowInProgress: string
+  /** A group chat's sidebar row while its room is paused: every member held, or a hosted discussion at its cap. */
+  rowPaused: string
   lead: string
   roomSettings: string
   purposeLabel: string
@@ -239,6 +243,8 @@ export const CANONICAL_GROUP_LOCALES = {
     rowWorking: 'Working',
     rowFailed: 'A member failed',
     rowNeedsYou: 'Needs you',
+    rowInProgress: 'In progress',
+    rowPaused: 'Paused',
     lead: 'Lead',
     roomSettings: 'Group chat settings',
     purposeLabel: 'Purpose',
@@ -435,6 +441,8 @@ export const CANONICAL_GROUP_LOCALES = {
     rowWorking: '作業中',
     rowFailed: 'メンバーが失敗しました',
     rowNeedsYou: '対応が必要',
+    rowInProgress: '進行中',
+    rowPaused: '一時停止中',
     lead: 'リード',
     roomSettings: 'グループチャット設定',
     purposeLabel: '目的',
@@ -633,6 +641,8 @@ export const CANONICAL_GROUP_LOCALES = {
     rowWorking: '工作中',
     rowFailed: '有成员失败',
     rowNeedsYou: '需要你处理',
+    rowInProgress: '进行中',
+    rowPaused: '已暂停',
     lead: '负责人',
     roomSettings: '群聊设置',
     purposeLabel: '用途',
@@ -815,6 +825,8 @@ export const CANONICAL_GROUP_LOCALES = {
     rowWorking: '工作中',
     rowFailed: '有成員失敗',
     rowNeedsYou: '需要你處理',
+    rowInProgress: '進行中',
+    rowPaused: '已暫停',
     lead: '負責人',
     roomSettings: '群組聊天設定',
     purposeLabel: '用途',
@@ -995,6 +1007,8 @@ export const CANONICAL_GROUP_LOCALES = {
     rowWorking: 'يعمل',
     rowFailed: 'فشل أحد الأعضاء',
     rowNeedsYou: 'بحاجة إليك',
+    rowInProgress: 'قيد التنفيذ',
+    rowPaused: 'متوقفة مؤقتًا',
     lead: 'القائد',
     roomSettings: 'إعدادات محادثة المجموعة',
     purposeLabel: 'الغرض',
@@ -1188,6 +1202,8 @@ export const CANONICAL_GROUP_LOCALES = {
     rowWorking: 'Работает',
     rowFailed: 'Ошибка участника',
     rowNeedsYou: 'Нужны вы',
+    rowInProgress: 'В процессе',
+    rowPaused: 'На паузе',
     lead: 'Ведущий',
     roomSettings: 'Настройки группового чата',
     purposeLabel: 'Назначение',
@@ -1391,6 +1407,8 @@ export const CANONICAL_GROUP_LOCALES = {
     rowWorking: 'Au travail',
     rowFailed: 'Un membre a échoué',
     rowNeedsYou: 'Vous êtes attendu',
+    rowInProgress: 'En cours',
+    rowPaused: 'En pause',
     lead: 'Responsable',
     roomSettings: 'Paramètres de la discussion de groupe',
     purposeLabel: 'Objectif',
@@ -1598,6 +1616,8 @@ export const CANONICAL_GROUP_LOCALES = {
     rowWorking: 'Arbeitet',
     rowFailed: 'Ein Mitglied ist fehlgeschlagen',
     rowNeedsYou: 'Braucht dich',
+    rowInProgress: 'Läuft',
+    rowPaused: 'Pausiert',
     lead: 'Leitung',
     roomSettings: 'Gruppenchat-Einstellungen',
     purposeLabel: 'Zweck',
@@ -1806,6 +1826,8 @@ export const CANONICAL_GROUP_LOCALES = {
     rowWorking: 'Trabajando',
     rowFailed: 'Un miembro falló',
     rowNeedsYou: 'Te necesita',
+    rowInProgress: 'En curso',
+    rowPaused: 'En pausa',
     lead: 'Responsable',
     roomSettings: 'Ajustes del chat de grupo',
     purposeLabel: 'Propósito',

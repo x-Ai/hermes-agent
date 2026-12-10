@@ -1,6 +1,6 @@
 import { Codicon } from '@hermes/plugin-sdk'
 
-import { groupMemberKey } from './group-membership'
+import { everyGroupMemberHeld, groupMemberKey } from './group-membership'
 import { useBots } from './i18n'
 import type { GroupHold, GroupMember } from './types'
 
@@ -29,10 +29,7 @@ export function GroupHoldStatus(props: GroupHoldStatusProps) {
 
   const heldLabels = [...heldMembers.map(props.memberLabel), ...unavailableHeldLabels]
 
-  const allHeld =
-    props.members.length > 0 &&
-    unavailableHeldLabels.length === 0 &&
-    props.members.every(member => held.has(groupMemberKey(member)))
+  const allHeld = unavailableHeldLabels.length === 0 && everyGroupMemberHeld(props.holds, props.members)
 
   const label = allHeld
     ? b.group.allHeldStatus(props.members.length)

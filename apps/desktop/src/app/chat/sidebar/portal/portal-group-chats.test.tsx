@@ -6,9 +6,11 @@ import { MessageSquarePlus, Plus } from '@/lib/icons'
 import type * as GroupRegistry from '@/plugins/hermes-bots/canonical-group-registry'
 import { useGatewayGroupRooms } from '@/plugins/hermes-bots/canonical-group-registry'
 import { $botMeta, $lastRoster } from '@/plugins/hermes-bots/data'
-import { $groupChats } from '@/plugins/hermes-bots/group-chat'
+import { $groupChats, $groupClarify, $groupNeedsYou } from '@/plugins/hermes-bots/group-chat'
 import { openGroupChat } from '@/plugins/hermes-bots/group-chat-view'
 import type * as BotsI18n from '@/plugins/hermes-bots/i18n'
+import { en } from '@/plugins/hermes-bots/i18n_locales'
+import type { GroupChat } from '@/plugins/hermes-bots/types'
 import { wipeSessionListsForGatewaySwitch } from '@/store/gateway-switch'
 import { $activeGatewayProfile } from '@/store/profile'
 import { $seenGroupRooms } from '@/store/seen-group-rooms'
@@ -277,4 +279,68 @@ it('marks canonical group timestamps in the hover-swapped meta slot beside the a
   expect(row).toBeTruthy()
   expect(meta?.textContent).toContain('29d')
   expect(action).toBeTruthy()
+})
+
+// A Desktop group chat's row says what its room is doing, from the room's own engine: in progress
+// while its drive runs, paused once a Stop holds every member. Each replaces the member count.
+describe('a Desktop group chat row', () => {
+  const seat = (name: string) => ({ name, connectionId: 'local', sourceScoped: true })
+  const room = (extra: Partial<GroupChat>): GroupChat => ({
+    log: [],
+    watermarks: {},
+    engine: 'desktop',
+    members: [seat('one'), seat('two')],
+    ...extra
+  })
+  const rowFor = (group: string) => screen.getByRole('button', { name: new RegExp(`^${group},`) })
+
+  afterEach(() => {
+    $groupNeedsYou.set({})
+    $groupClarify.set({})
+  })
+
+  it('reads in progress with the running glyph while its drive runs', () => {
+    $groupChats.set({ Busy: room({ roomId: 'busy', running: true }) })
+    render(
+      <RootTooltipProvider>
+        <GroupChats />
+      </RootTooltipProvider>
+    )
+    const row = rowFor('Busy')
+
+    expect(row.getAttribute('aria-label')).toBe(`Busy, ${en.group.memberCount(2)}, ${en.canonical.rowInProgress}`)
+    expect(row.querySelector('[data-slot="group-meta"]')?.textContent).toBe(en.canonical.rowInProgress)
+    expect(row.querySelector('[data-slot="group-status"] [data-glyph="spinner"]')).toBeTruthy()
+  })
+
+  it('reads paused once every member is held, and keeps its icon and member count when settled', () => {
+    $groupChats.set({
+      Held: room({ roomId: 'held', holds: { 'local::one': { at: 1 }, 'local::two': { at: 1 } } }),
+      Quiet: room({ roomId: 'quiet', holds: { 'local::one': { at: 1 } } })
+    })
+    render(
+      <RootTooltipProvider>
+        <GroupChats />
+      </RootTooltipProvider>
+    )
+
+    expect(rowFor('Held').querySelector('[data-slot="group-meta"]')?.textContent).toBe(en.canonical.rowPaused)
+    expect(rowFor('Held').querySelector('[data-glyph="pause"]')).toBeTruthy()
+    expect(rowFor('Quiet').getAttribute('aria-label')).toBe(`Quiet, ${en.group.memberCount(2)}`)
+    expect(rowFor('Quiet').querySelector('[data-slot="group-meta"]')?.textContent).toBe(en.group.memberCount(2))
+    expect(rowFor('Quiet').querySelector('[data-slot="group-status"] [data-glyph]')).toBeNull()
+  })
+
+  it('needs you when a member prompt waits, even while the drive runs', () => {
+    $groupChats.set({ Asking: room({ roomId: 'asking', running: true }) })
+    $groupClarify.set({ 'Asking::one': { group: 'Asking' } } as never)
+    render(
+      <RootTooltipProvider>
+        <GroupChats />
+      </RootTooltipProvider>
+    )
+
+    expect(rowFor('Asking').querySelector('[data-slot="group-meta"]')?.textContent).toBe(en.canonical.rowNeedsYou)
+    expect(rowFor('Asking').querySelector('[data-slot="group-status"] [data-glyph="dot"]')).toBeTruthy()
+  })
 })

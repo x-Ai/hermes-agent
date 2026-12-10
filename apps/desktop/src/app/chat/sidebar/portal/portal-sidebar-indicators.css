@@ -86,6 +86,11 @@
   color: var(--portal-status-error-ink);
 }
 
+/* A paused group chat: still and in the row's own ink, so it reads as waiting rather than working. */
+.portal-indicator-paused {
+  color: var(--portal-text-primary);
+}
+
 .portal-indicator-dot {
   display: block;
   width: var(--portal-sidebar-dot);

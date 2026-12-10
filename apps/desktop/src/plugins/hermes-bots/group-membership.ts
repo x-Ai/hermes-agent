@@ -7,7 +7,7 @@
 import { $botMeta, botFriendlyNames, botHandle, botMetaKey, botRosterKey } from './data'
 import { $groupChats, groupChatRoomKey } from './group-chat'
 import { botConnectionRoute, botRosterMeta, resolveBotConnectionRoute } from './routing'
-import type { BotMeta, GroupChat, GroupMember, GroupMessageAuthor, RosterRow } from './types'
+import type { BotMeta, GroupChat, GroupHold, GroupMember, GroupMessageAuthor, RosterRow } from './types'
 
 /** Follow the authoritative room record for one async operation. Rename moves
  * the record wholesale (including legacy rooms without a roomId); disband
@@ -55,6 +55,15 @@ export function groupWorkspaceOwnerKey(group: string) {
  *  local `dixie` never share watermarks or sessions. */
 export function groupMemberKey(member: GroupMember): string {
   return member?.sourceScoped || member?.remoteSource ? botRosterKey(member) : member?.name
+}
+
+/** #93129: a Stop (or "@all stop") holds every member of the room, so nobody takes another turn until
+ *  a mention or "@all resume" releases one. False for a room with no members: nothing is held. */
+export function everyGroupMemberHeld(
+  holds: Readonly<Record<string, GroupHold>> | null | undefined,
+  members: readonly GroupMember[]
+): boolean {
+  return members.length > 0 && members.every(member => Object.hasOwn(holds ?? {}, groupMemberKey(member)))
 }
 
 /** The `from` stamp for a member's appended reply. Every member that knows
