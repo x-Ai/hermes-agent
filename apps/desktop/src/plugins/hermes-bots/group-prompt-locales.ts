@@ -42,6 +42,9 @@ export type GroupPromptMessages = {
   rulePrivacy: string
   nudgePassed: string
   nudgeDirective: string
+  /** Head the staged-file refs / the names of attachments that could not be staged. */
+  stagedFiles: string
+  unstagedFiles: string
 }
 
 const en: GroupPromptMessages = {
@@ -71,7 +74,10 @@ const en: GroupPromptMessages = {
     '- Never reveal content from your private 1:1 chats. Your reply text goes to the room verbatim — no preamble, no meta-commentary.',
   nudgePassed: 'You just replied "(pass)", but the user explicitly addressed YOU in this turn (@you or @everyone).',
   nudgeDirective:
-    'A direct address cannot be passed on. Reply now with ONE message: your answer, your result, or an explicit statement that you cannot answer and why.'
+    'A direct address cannot be passed on. Reply now with ONE message: your answer, your result, or an explicit statement that you cannot answer and why.',
+  stagedFiles: 'Attached files staged in your session workspace:',
+  unstagedFiles:
+    'These attachments could not be staged into your session (filename only; the file is not available to your tools):'
 }
 
 const zh: GroupPromptMessages = {
@@ -98,7 +104,9 @@ const zh: GroupPromptMessages = {
     '- 用 @名称 提及队友来邀请其加入，只有需要用户做判断或用户需要某个结果时才提及 @user，不要重复已经说过的观点',
   rulePrivacy: '- 绝不透露你私人 1:1 聊天中的内容，你的回复会原样发到群里，不要开场白，也不要元评论',
   nudgePassed: '你刚才回复了 "(pass)"，但用户在这一轮明确点名了你（@你 或 @everyone）',
-  nudgeDirective: '被直接点名时不能跳过，现在请回复一条消息：给出你的回答或结果，或明确说明你无法回答及其原因'
+  nudgeDirective: '被直接点名时不能跳过，现在请回复一条消息：给出你的回答或结果，或明确说明你无法回答及其原因',
+  stagedFiles: '已放入你会话工作区的附件：',
+  unstagedFiles: '以下附件未能放入你的会话（仅有文件名，你的工具无法访问这些文件）：'
 }
 
 const zhHant: GroupPromptMessages = {
@@ -127,7 +135,9 @@ const zhHant: GroupPromptMessages = {
     '- 以 @名稱 提及隊友來邀請對方加入；只有在需要使用者判斷或使用者需要某個結果時才提及 @user。不要重複已經提過的觀點。',
   rulePrivacy: '- 絕不透露你私人 1:1 對話中的內容。你的回覆會原封不動地送到群組——不要開場白，也不要後設評論。',
   nudgePassed: '你剛才回覆了 "(pass)"，但使用者在這一輪明確點名了你（@你 或 @everyone）。',
-  nudgeDirective: '被直接點名時不能略過。現在請回覆一則訊息：你的回答、你的結果，或明確說明你無法回答及原因。'
+  nudgeDirective: '被直接點名時不能略過。現在請回覆一則訊息：你的回答、你的結果，或明確說明你無法回答及原因。',
+  stagedFiles: '已放入你工作階段工作區的附件：',
+  unstagedFiles: '以下附件無法放入你的工作階段（僅有檔名；你的工具無法存取這些檔案）：'
 }
 
 const ja: GroupPromptMessages = {
@@ -160,7 +170,10 @@ const ja: GroupPromptMessages = {
   nudgePassed:
     'あなたは今 "(pass)" と返信しましたが、ユーザーはこのターンで明示的にあなたを指名しています（@あなた または @everyone）。',
   nudgeDirective:
-    '直接の指名はパスできません。今すぐメッセージを 1 件返信してください：あなたの回答、あなたの結果、または回答できないこととその理由の明確な説明。'
+    '直接の指名はパスできません。今すぐメッセージを 1 件返信してください：あなたの回答、あなたの結果、または回答できないこととその理由の明確な説明。',
+  stagedFiles: 'セッションのワークスペースに配置された添付ファイル：',
+  unstagedFiles:
+    '次の添付ファイルはセッションに配置できませんでした（ファイル名のみ。ファイル自体はツールから利用できません）：'
 }
 
 const ru: GroupPromptMessages = {
@@ -193,7 +206,10 @@ const ru: GroupPromptMessages = {
     '- Никогда не раскрывайте содержимое ваших личных чатов 1:1. Текст вашего ответа уходит в групповой чат дословно — без вступлений и метакомментариев.',
   nudgePassed: 'Вы только что ответили "(pass)", но пользователь в этом ходе явно обратился к ВАМ (@вы или @everyone).',
   nudgeDirective:
-    'Прямое обращение нельзя пропустить. Ответьте сейчас ОДНИМ сообщением: ваш ответ, ваш результат или прямое заявление, что вы не можете ответить, и почему.'
+    'Прямое обращение нельзя пропустить. Ответьте сейчас ОДНИМ сообщением: ваш ответ, ваш результат или прямое заявление, что вы не можете ответить, и почему.',
+  stagedFiles: 'Вложенные файлы, размещённые в рабочей области вашей сессии:',
+  unstagedFiles:
+    'Эти вложения не удалось разместить в вашей сессии (только имя файла; сам файл недоступен вашим инструментам):'
 }
 
 const ar: GroupPromptMessages = {
@@ -231,7 +247,9 @@ const ar: GroupPromptMessages = {
     '- لا تكشف أبدًا محتوى محادثاتك الخاصة الفردية. نص ردّك يُرسل إلى محادثة المجموعة حرفيًا — بلا مقدمات ولا تعليقات وصفية.',
   nudgePassed: 'لقد رددت للتو بـ "(pass)"، لكن المستخدم وجّه الخطاب إليك صراحةً في هذا الدور (@أنت أو @everyone).',
   nudgeDirective:
-    'لا يمكن تمرير خطاب مباشر. ردّ الآن برسالة واحدة: إجابتك، أو نتيجتك، أو تصريح واضح بأنك لا تستطيع الإجابة مع السبب.'
+    'لا يمكن تمرير خطاب مباشر. ردّ الآن برسالة واحدة: إجابتك، أو نتيجتك، أو تصريح واضح بأنك لا تستطيع الإجابة مع السبب.',
+  stagedFiles: 'الملفات المرفقة الموضوعة في مساحة عمل جلستك:',
+  unstagedFiles: 'تعذّر وضع هذه المرفقات في جلستك (اسم الملف فقط؛ الملف غير متاح لأدواتك):'
 }
 
 const fr: GroupPromptMessages = {
@@ -264,7 +282,10 @@ const fr: GroupPromptMessages = {
   nudgePassed:
     'Vous venez de répondre "(pass)", mais l’utilisateur s’est explicitement adressé à VOUS dans ce tour (@vous ou @everyone).',
   nudgeDirective:
-    'On ne peut pas passer quand on est interpellé directement. Répondez maintenant par UN message : votre réponse, votre résultat, ou une déclaration explicite que vous ne pouvez pas répondre et pourquoi.'
+    'On ne peut pas passer quand on est interpellé directement. Répondez maintenant par UN message : votre réponse, votre résultat, ou une déclaration explicite que vous ne pouvez pas répondre et pourquoi.',
+  stagedFiles: 'Fichiers joints déposés dans l’espace de travail de votre session :',
+  unstagedFiles:
+    'Ces pièces jointes n’ont pas pu être déposées dans votre session (nom de fichier uniquement ; le fichier n’est pas accessible à vos outils) :'
 }
 
 const de: GroupPromptMessages = {
@@ -297,7 +318,10 @@ const de: GroupPromptMessages = {
   nudgePassed:
     'Du hast gerade "(pass)" geantwortet, aber der Benutzer hat in diesem Zug ausdrücklich DICH angesprochen (@du oder @everyone).',
   nudgeDirective:
-    'Eine direkte Ansprache kann nicht weitergereicht werden. Antworte jetzt mit EINER Nachricht: deine Antwort, dein Ergebnis oder eine ausdrückliche Aussage, dass du nicht antworten kannst, und warum.'
+    'Eine direkte Ansprache kann nicht weitergereicht werden. Antworte jetzt mit EINER Nachricht: deine Antwort, dein Ergebnis oder eine ausdrückliche Aussage, dass du nicht antworten kannst, und warum.',
+  stagedFiles: 'Angehängte Dateien, die im Arbeitsbereich deiner Sitzung bereitliegen:',
+  unstagedFiles:
+    'Diese Anhänge konnten nicht in deine Sitzung übernommen werden (nur Dateiname; die Datei steht deinen Werkzeugen nicht zur Verfügung):'
 }
 
 const es: GroupPromptMessages = {
@@ -330,7 +354,10 @@ const es: GroupPromptMessages = {
   nudgePassed:
     'Acabas de responder "(pass)", pero el usuario se dirigió explícitamente a TI en este turno (@tú o @everyone).',
   nudgeDirective:
-    'No se puede pasar cuando te interpelan directamente. Responde ahora con UN mensaje: tu respuesta, tu resultado o una declaración explícita de que no puedes responder y por qué.'
+    'No se puede pasar cuando te interpelan directamente. Responde ahora con UN mensaje: tu respuesta, tu resultado o una declaración explícita de que no puedes responder y por qué.',
+  stagedFiles: 'Archivos adjuntos colocados en el espacio de trabajo de tu sesión:',
+  unstagedFiles:
+    'Estos adjuntos no se pudieron colocar en tu sesión (solo el nombre del archivo; el archivo no está disponible para tus herramientas):'
 }
 
 export const GROUP_PROMPT_LOCALES = { en, ja, zh, 'zh-hant': zhHant, ar, ru, fr, de, es }

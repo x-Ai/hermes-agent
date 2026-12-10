@@ -940,13 +940,11 @@ function groupTurnAttachmentSuffix(fileRefs: string[], failed: string[]) {
   const extras: string[] = []
 
   if (fileRefs.length) {
-    extras.push(`Attached files staged in your session workspace:\n${fileRefs.join('\n')}`)
+    extras.push(`${botsText().prompt.stagedFiles}\n${fileRefs.join('\n')}`)
   }
 
   if (failed.length) {
-    extras.push(
-      `These attachments could not be staged into your session (filename only; the file is not available to your tools):\n${failed.join('\n')}`
-    )
+    extras.push(`${botsText().prompt.unstagedFiles}\n${failed.join('\n')}`)
   }
 
   return extras.join('\n\n')
