@@ -523,6 +523,10 @@ export function ConnectorExecution(props: ToolCallMessagePartProps) {
         // A batch that answered short says so on the rows it left out.
         const item = results[index] ?? (results.length > 0 ? MISSING_CALL_RESULT : props.result)
         const result = recordOf(item)
+        // A bridged built-in tool titles like a direct call (the UI language, done vs running);
+        // the gateway's phrase is in the profile's language and has no settled tense. Hosted and
+        // MCP rows keep the gateway's words: an app name and the tool's own action.
+        const builtIn = props.toolName === 'tool_call' && label.kind === 'tool' && label.name !== ''
 
         return (
           <ToolFallback
@@ -533,7 +537,7 @@ export function ConnectorExecution(props: ToolCallMessagePartProps) {
             key={`${props.toolCallId}:${index}`}
             result={item}
             toolCallId={`${props.toolCallId}:${index}`}
-            toolName={toolLabelTitle(label)}
+            toolName={builtIn ? label.name : toolLabelTitle(label)}
           />
         )
       })}
