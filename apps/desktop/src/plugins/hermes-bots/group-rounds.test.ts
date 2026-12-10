@@ -623,13 +623,15 @@ describe('per-member delta', () => {
   // characters) while the watermark advances past the whole tail, so the
   // head is never delivered later either. The cut must be visible to the
   // member and name EXACTLY how many entries it did not see; a delta that
-  // fits carries no marker.
+  // fits carries no marker. A window-filling turn still fits the gateway's
+  // 64k-char turn journal (tui_gateway/turn_marker.py), so an interrupted
+  // turn re-submits whole.
   it('names the exact omitted head of an over-budget delta and keeps the newest', async () => {
     const room = await loadRoom({ turn: () => '(pass)' })
     const members = [MEMBERS[0]]
     const thread = room.rounds.sendToGroupChat('Head', members, 'seen-0')!
     await settle(room, 'Head')
-    const total = 40
+    const total = 60
     const body = 'x'.repeat(1000)
 
     for (let i = 1; i <= total; i++) {
@@ -648,6 +650,7 @@ describe('per-member delta', () => {
     expect(prompt).toContain(`unseen-${total} `)
     expect(prompt).not.toContain('unseen-1 ')
     expect(prompt).not.toContain('[truncated]')
+    expect(prompt.length).toBeLessThan(64_000)
   })
 
   it('does not cut a 150-entry delta that fits the window', async () => {
@@ -690,6 +693,32 @@ describe('per-member delta', () => {
     expect(prompt).not.toContain('-END')
     expect(prompt).not.toMatch(/omitted/)
     expect(prompt.length).toBeLessThan(room.chat.GROUP_CHAT_HISTORY_LINE_CHARS + 2000)
+  })
+
+  // The rules tell a member delivering a result to give it at full length, and audit or design
+  // reports run 13-15k characters. Two of them, and the user's instruction that started the
+  // exchange, reach the next member's turn whole: under an 8k line cap each was cut mid-report and
+  // the peers judged from its first half.
+  it('delivers two full-length member results whole to the next turn', async () => {
+    const room = await loadRoom({ turn: () => '(pass)' })
+    const members = [MEMBERS[0]]
+    const thread = room.rounds.sendToGroupChat('Reports', members, 'seen-0')!
+    await settle(room, 'Reports')
+    const report = (tag: string) => `${tag}-START ${'审计结论与证据。'.repeat(1800)} ${tag}-END`
+
+    room.chat.appendGroupChatEntry('Reports', { kind: 'user', name: 'You' }, 'Phase 0: audit, then report back', thread)
+    room.chat.appendGroupChatEntry('Reports', { kind: 'member', name: 'analyst' }, report('A'), thread)
+    room.chat.appendGroupChatEntry('Reports', { kind: 'member', name: 'pathfinder' }, report('B'), thread)
+
+    await room.rounds.runGroupChatRounds('Reports', members, thread)
+    const prompt = room.gateway.calls.at(-1)?.prompt || ''
+
+    expect(report('A').length).toBeGreaterThan(14_000)
+    expect(prompt).toContain('Phase 0: audit, then report back')
+    expect(prompt).toContain(report('A'))
+    expect(prompt).toContain(report('B'))
+    expect(prompt).not.toContain('[truncated]')
+    expect(prompt).not.toMatch(/omitted/)
   })
 
   it('feeds a second send only the NEW messages', async () => {

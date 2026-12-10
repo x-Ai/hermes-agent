@@ -85,6 +85,9 @@ const GROUP_CHAT_SYNC_MAX_BYTES = 48000
 const GROUP_CHAT_SYNC_MESSAGES = 16
 const GROUP_CHAT_SYNC_TEXT_CHARS = 1200
 const GROUP_CHAT_SYNC_TRUNCATION_MARK = '… [truncated]'
+// The per-message cap before the turn window widened: room logs persisted then still hold excerpts
+// of exactly this length, and they are cuts all the same.
+const PRE_WIDENING_LINE_CHARS = 8000
 const GROUP_CHAT_SYNC_IMAGE_CHARS = 24000
 let groupChatSyncTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -234,7 +237,7 @@ export function compactGroupChatSyncText(text: string, limit = GROUP_CHAT_SYNC_T
 export function splitGroupChatCut(text: string) {
   const cut =
     text.endsWith(GROUP_CHAT_SYNC_TRUNCATION_MARK) &&
-    (text.length === GROUP_CHAT_HISTORY_LINE_CHARS || text.length === GROUP_CHAT_SYNC_TEXT_CHARS)
+    [GROUP_CHAT_HISTORY_LINE_CHARS, PRE_WIDENING_LINE_CHARS, GROUP_CHAT_SYNC_TEXT_CHARS].includes(text.length)
 
   return { body: cut ? text.slice(0, -GROUP_CHAT_SYNC_TRUNCATION_MARK.length) : text, cut }
 }
@@ -1470,17 +1473,22 @@ export function setGroupChatSyncDisposed(disposed: boolean) {
 export const GROUP_CHAT_MAX_CONTINUATIONS = 2
 // Per-turn room window (#114341 follow-up): a member sees every message since
 // its last turn, up to BOTH ceilings — oldest dropped first, the cut named
-// exactly. Room lines are short by construction (the rules ask for 1-3
-// sentences; user lines average ~100-300 chars), so ~200 entries and ~32k
-// characters (~8k tokens; budgets are String.length code units, not bytes)
-// bite at about the same place for ordinary traffic; the char budget is
-// what keeps a prompt bounded when the lines are long. One body is cut to
-// LINE_CHARS (mark: '… [truncated]') rather than evicting whole messages, so
-// a single giant paste costs a quarter of the window, not all of it, while a
-// multi-paragraph member result still lands intact.
+// exactly. Chatter is short (the rules ask for 1-3 sentences; user lines
+// average ~100-300 chars), but the same rules tell a member delivering a
+// result to give it at full length and never thin it out to fit the room, and
+// such results run long: audit and design reports of 13-15k characters are
+// routine. LINE_CHARS is sized so one such result lands whole, and the window
+// so a turn holds two of them plus the chatter around them; at 8k a result was
+// cut mid-report and the peers judged from its first half, then spent rounds
+// asking for the rest. One body over LINE_CHARS is cut (mark: '… [truncated]')
+// rather than evicting whole messages, so a single giant paste costs half the
+// window, not all of it. Budgets are String.length code units, not bytes. The
+// window plus the prompt's header and rules stays under the gateway's 64k-char
+// turn journal (tui_gateway/turn_marker.py), so an interrupted turn
+// re-submits whole.
 export const GROUP_CHAT_HISTORY_LIMIT = 200
-export const GROUP_CHAT_HISTORY_CHARS = 32_000
-export const GROUP_CHAT_HISTORY_LINE_CHARS = 8_000
+export const GROUP_CHAT_HISTORY_CHARS = 48_000
+export const GROUP_CHAT_HISTORY_LINE_CHARS = 24_000
 // Room log retained locally: twice the turn window so a member that skipped
 // a whole window still receives an exact omitted count, not a clamped
 // watermark and a silently shortened room.
@@ -1491,10 +1499,11 @@ export const GROUP_CHAT_LOG_RETAIN = GROUP_CHAT_HISTORY_LIMIT * 2
 // real persist path: 400 uncapped 8k bodies serialise to 3.25M chars, 400
 // 64k pastes to 25.6M. Stored bodies are therefore cut to the same
 // LINE_CHARS the turn prompt renders (nothing past it ever reaches a member)
-// and the log is head-trimmed to a character budget: 8x the turn window, so
-// ordinary traffic never hits it and a room of back-to-back pastes stays
-// well under a tenth of the quota.
-export const GROUP_CHAT_LOG_RETAIN_CHARS = GROUP_CHAT_HISTORY_CHARS * 8
+// and the log is head-trimmed to a fixed character budget, over 5x the turn
+// window, so ordinary traffic never hits it and a room of back-to-back pastes
+// stays well under a tenth of the quota. It is not derived from the window:
+// a wider window must not widen every room's share of the shared quota.
+export const GROUP_CHAT_LOG_RETAIN_CHARS = 256_000
 export const GROUP_CHAT_MAX_MEMBERS = 6
 
 /** Transcript form of a room speaker's identity. Friendly identity wins:

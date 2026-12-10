@@ -61,25 +61,31 @@ it('shows that a stored message was cut even when the cut lands inside a link', 
   const notice = translateBotsIn('zh')('group.messageTruncated')
 
   const link = '[runtime.go:405-442](file:///Users/me/Code/%E4%BB%A3%E7%A0%81/runtime.go#L405-L442)'
-  const reply = `${'审计结论。'.repeat(1591)}${link}，结论之后还有很长的测试结果`
+  // The cut keeps LINE_CHARS minus the mark; land it 32 characters into the link.
+  const lead = '审'.repeat(GROUP_CHAT_HISTORY_LINE_CHARS - '… [truncated]'.length - 32)
+  const reply = `${lead}${link}，结论之后还有很长的测试结果`
   const stored = compactGroupChatSyncText(reply, GROUP_CHAT_HISTORY_LINE_CHARS).text
   // Precondition: the cut falls inside the link destination, the case the repair drops.
   expect(stored).toMatch(/\]\(file:\/\/\/[^)]*$/)
 
   const quoting = 'The tool output ended in … [truncated]'
+  // A log persisted under the old 8,000-character line cap still reads as cut.
+  const legacy = compactGroupChatSyncText(reply, 8000).text
 
   const log = [
     { id: 'm1', thread: 'a', from: { kind: 'member' as const, name: 'analyst' }, text: stored, at: 1 },
-    { id: 'm2', thread: 'a', from: { kind: 'member' as const, name: 'analyst' }, text: quoting, at: 2 }
+    { id: 'm2', thread: 'a', from: { kind: 'member' as const, name: 'analyst' }, text: quoting, at: 2 },
+    { id: 'm3', thread: 'a', from: { kind: 'member' as const, name: 'analyst' }, text: legacy, at: 3 }
   ]
 
   $groupChats.set({ Room: { log, watermarks: {}, sessions: {} } })
   const { container } = render(<GroupChatWorkspace group="Room" members={[{ name: 'analyst' }] as never} />)
 
   const messages = [...container.querySelectorAll('[data-room-message="member"]')]
-  expect(messages).toHaveLength(2)
+  expect(messages).toHaveLength(3)
   expect(messages[0].textContent).toContain(notice)
   // A reply that only quotes the mark is not a cut: its words stay and no notice is drawn.
   expect(messages[1].textContent).toContain(quoting)
   expect(messages[1].textContent).not.toContain(notice)
+  expect(messages[2].textContent).toContain(notice)
 })
