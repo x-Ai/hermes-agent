@@ -6787,7 +6787,7 @@ export const zhOverrides = {
           pending: '正在搜索文件',
           pendingAction: '正在搜索'
         },
-        session_search_recall: {
+        session_search: {
           done: '已搜索会话历史',
           pending: '正在搜索会话历史',
           pendingAction: '正在搜索'

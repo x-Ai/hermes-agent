@@ -5850,7 +5850,7 @@ export const frOverrides = {
           pending: 'Recherche dans les fichiers en cours',
           pendingAction: 'Recherche en cours'
         },
-        session_search_recall: {
+        session_search: {
           done: 'Historique de session recherché',
           pending: "Recherche dans l'historique de session en cours",
           pendingAction: 'Recherche en cours'

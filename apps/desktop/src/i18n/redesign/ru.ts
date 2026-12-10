@@ -796,7 +796,7 @@ export const ruRedesign: RedesignOverlay = {
           pending: 'Настраиваю регулярную задачу',
           pendingAction: 'Настраиваю'
         },
-        session_search_recall: {
+        session_search: {
           done: 'История чатов найдена',
           pending: 'Ищу в истории чатов'
         }

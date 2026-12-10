@@ -5976,7 +5976,7 @@ export const jaOverrides = {
           pending: 'ファイルを検索中',
           pendingAction: '検索中'
         },
-        session_search_recall: {
+        session_search: {
           done: 'セッション履歴を検索しました',
           pending: 'セッション履歴を検索中',
           pendingAction: '検索中'

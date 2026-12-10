@@ -924,7 +924,7 @@ export const enRedesign: RedesignOverlay = {
           pending: 'Setting up routine',
           pendingAction: 'Setting up'
         },
-        session_search_recall: {
+        session_search: {
           done: 'Searched chat history',
           pending: 'Searching chat history'
         }

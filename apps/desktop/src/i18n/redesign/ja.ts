@@ -704,7 +704,7 @@ export const jaRedesign: RedesignOverlay = {
           pending: 'ルーティンを設定中',
           pendingAction: '設定中'
         },
-        session_search_recall: {
+        session_search: {
           done: 'チャット履歴を検索しました',
           pending: 'チャット履歴を検索中'
         }

@@ -655,7 +655,7 @@ export const arRedesign: RedesignOverlay = {
           pending: 'جار إعداد المهمة الروتينية',
           pendingAction: 'جار الإعداد'
         },
-        session_search_recall: {
+        session_search: {
           done: 'تم البحث في سجل المحادثات',
           pending: 'جار البحث في سجل المحادثات'
         }

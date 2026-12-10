@@ -868,7 +868,7 @@ export const zhHantRedesign: RedesignOverlay = {
           pending: '正在設定例行任務',
           pendingAction: '正在設定'
         },
-        session_search_recall: {
+        session_search: {
           done: '已搜尋對話歷史',
           pending: '正在搜尋對話歷史'
         }

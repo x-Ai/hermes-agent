@@ -204,7 +204,7 @@ const TOOL_META: Record<ToolTitleKey, ToolMetaSpec> = {
     icon: 'search',
     tone: 'file'
   },
-  session_search_recall: {
+  session_search: {
     icon: 'search',
     tone: 'agent'
   },
@@ -357,7 +357,7 @@ const DEFAULT_COUNT_NOUN_BY_TOOL: Record<string, string> = {
   browser_snapshot: 'item',
   list_files: 'file',
   search_files: 'result',
-  session_search_recall: 'result',
+  session_search: 'result',
   todo: 'todo',
   todo_list: 'todo',
   web_search: 'result'

@@ -912,7 +912,7 @@ export const zhRedesign: RedesignOverlay = {
           pending: '正在设置例行任务',
           pendingAction: '正在设置'
         },
-        session_search_recall: {
+        session_search: {
           done: '已搜索对话历史',
           pending: '正在搜索对话历史'
         }

@@ -945,7 +945,7 @@ export const frRedesign: RedesignOverlay = {
           pending: 'Création de la routine en cours',
           pendingAction: 'Configuration en cours'
         },
-        session_search_recall: {
+        session_search: {
           done: 'Historique des discussions recherché',
           pending: 'Recherche dans l’historique des discussions en cours'
         }

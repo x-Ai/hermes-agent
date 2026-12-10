@@ -760,7 +760,7 @@ export const zhHantAssistant = {
           pending: '正在搜尋檔案',
           pendingAction: '正在搜尋'
         },
-        session_search_recall: {
+        session_search: {
           done: '已搜尋工作階段歷史',
           pending: '正在搜尋工作階段歷史',
           pendingAction: '正在搜尋'

@@ -96,7 +96,7 @@ export type ToolTitleKey =
   | 'patch'
   | 'read_file'
   | 'search_files'
-  | 'session_search_recall'
+  | 'session_search'
   | 'skill_view'
   | 'terminal'
   | 'todo'

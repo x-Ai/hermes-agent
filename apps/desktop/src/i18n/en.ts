@@ -6213,7 +6213,7 @@ export const en: Translations = {
           pending: 'Searching files',
           pendingAction: 'Searching'
         },
-        session_search_recall: {
+        session_search: {
           done: 'Searched session history',
           pending: 'Searching session history',
           pendingAction: 'Searching'

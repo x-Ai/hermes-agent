@@ -893,7 +893,7 @@ export const deRedesign: RedesignOverlay = {
           pending: 'Erstellt Routine',
           pendingAction: 'Richtet ein'
         },
-        session_search_recall: {
+        session_search: {
           done: 'Chat-Verlauf durchsucht',
           pending: 'Durchsucht Chat-Verlauf'
         }

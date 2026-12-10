@@ -837,7 +837,7 @@ export const arAssistant = {
           pending: 'جارٍ البحث في الملفات',
           pendingAction: 'جارٍ البحث'
         },
-        session_search_recall: {
+        session_search: {
           done: 'تم البحث في سجل الجلسات',
           pending: 'جارٍ البحث في سجل الجلسات',
           pendingAction: 'جارٍ البحث'

@@ -850,7 +850,7 @@ export const esRedesign: RedesignOverlay = {
           pending: 'Configurando rutina',
           pendingAction: 'Configurando'
         },
-        session_search_recall: {
+        session_search: {
           done: 'Se buscó en el historial de chats',
           pending: 'Buscando en el historial de chats'
         }

@@ -5842,7 +5842,7 @@ export const deOverrides = {
           pending: 'Durchsucht Dateien',
           pendingAction: 'Durchsucht'
         },
-        session_search_recall: {
+        session_search: {
           done: 'Session-Verlauf durchsucht',
           pending: 'Durchsucht Session-Verlauf',
           pendingAction: 'Durchsucht'

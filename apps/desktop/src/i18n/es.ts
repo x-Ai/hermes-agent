@@ -5825,7 +5825,7 @@ export const esOverrides = {
           pending: 'Buscar archivos',
           pendingAction: 'Buscando'
         },
-        session_search_recall: {
+        session_search: {
           done: 'Se buscó en el historial de sesiones',
           pending: 'Buscar en el historial de sesiones',
           pendingAction: 'Buscando'

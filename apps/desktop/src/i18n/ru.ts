@@ -6240,7 +6240,7 @@ export const ruOverrides = {
           pending: 'Ищу по файлам',
           pendingAction: 'Ищу'
         },
-        session_search_recall: {
+        session_search: {
           done: 'Выполнен поиск по истории сеансов',
           pending: 'Ищу в истории сеансов',
           pendingAction: 'Ищу'

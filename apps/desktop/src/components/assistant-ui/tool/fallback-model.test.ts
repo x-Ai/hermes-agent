@@ -683,3 +683,13 @@ describe('toolCallFailed on delegate_task result shapes', () => {
     expect(toolCallFailed({ result: { results: [{ status: 'failed', error: 'boom' }] } })).toBe(false)
   })
 })
+
+describe('buildToolView session_search title', () => {
+  it('titles the real session_search tool from the locale catalog, not its humanized name', () => {
+    setRuntimeI18nLocale('zh')
+
+    const view = buildToolView(part({ result: { count: 5 }, toolName: 'session_search' }), '')
+
+    expect(view.title).toBe('已搜索会话历史')
+  })
+})
