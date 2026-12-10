@@ -7,7 +7,10 @@ export const zhRuntime = {
     personalityChanged: '人格已更改',
     backgroundAgentWorkFinished: '后台代理工作已完成',
     backgroundAgentsFinished: (count: number) => `${count} 个后台代理已完成`,
-    backgroundProcessFinished: '后台进程已完成'
+    backgroundProcessFinished: '后台进程已完成',
+    backgroundProcessTitle: (outcome, command, exitCode) =>
+      `后台进程${{ finished: '已完成', failed: '失败', terminated: '已终止', lost: '已丢失' }[outcome]}${exitCode ? `（退出码 ${exitCode}）` : ''}${command ? `：${command}` : ''}`,
+    backgroundProcessesFinished: (count: number) => `${count} 个后台进程已结束`
   },
   runtimeErrors: {
     previewTargetUnavailable: (target: string) => `无法打开预览目标：${target}`,

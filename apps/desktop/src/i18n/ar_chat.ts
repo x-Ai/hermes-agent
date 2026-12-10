@@ -24,7 +24,17 @@ export const arChat = {
         many: `انتهى ${count} وكيلًا في الخلفية`,
         other: `انتهى ${count} وكيل في الخلفية`
       }),
-    backgroundProcessFinished: 'انتهت العملية في الخلفية'
+    backgroundProcessFinished: 'انتهت العملية في الخلفية',
+    backgroundProcessTitle: (outcome, command, exitCode) =>
+      `${{ finished: 'انتهت العملية في الخلفية', failed: 'فشلت العملية في الخلفية', terminated: 'أُنهيت العملية في الخلفية', lost: 'فُقدت العملية في الخلفية' }[outcome]}${exitCode ? ` (رمز الخروج ${exitCode})` : ''}${command ? `: ${command}` : ''}`,
+    backgroundProcessesFinished: count =>
+      AR_PLURAL(count, {
+        one: 'انتهت عملية واحدة في الخلفية',
+        two: 'انتهت عمليتان في الخلفية',
+        few: `انتهت ${count} عمليات في الخلفية`,
+        many: `انتهت ${count} عملية في الخلفية`,
+        other: `انتهت ${count} عملية في الخلفية`
+      })
   },
   quickEntry: {
     label: 'إدخال سريع',

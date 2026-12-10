@@ -7,7 +7,10 @@ export const zhHantChat = {
     personalityChanged: '人格已變更',
     backgroundAgentWorkFinished: '背景代理工作已完成',
     backgroundAgentsFinished: count => `${count} 個背景代理已完成`,
-    backgroundProcessFinished: '背景程序已完成'
+    backgroundProcessFinished: '背景程序已完成',
+    backgroundProcessTitle: (outcome, command, exitCode) =>
+      `背景程序${{ finished: '已完成', failed: '失敗', terminated: '已終止', lost: '已遺失' }[outcome]}${exitCode ? `（結束代碼 ${exitCode}）` : ''}${command ? `：${command}` : ''}`,
+    backgroundProcessesFinished: count => `${count} 個背景程序已結束`
   },
   quickEntry: {
     label: '快速輸入',

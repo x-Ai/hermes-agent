@@ -7,7 +7,10 @@ export const jaRuntime = {
     personalityChanged: 'パーソナリティを変更',
     backgroundAgentWorkFinished: 'バックグラウンドエージェントの作業が完了',
     backgroundAgentsFinished: (count: number) => `${count} 件のバックグラウンドエージェントが完了`,
-    backgroundProcessFinished: 'バックグラウンドプロセスが完了'
+    backgroundProcessFinished: 'バックグラウンドプロセスが完了',
+    backgroundProcessTitle: (outcome, command, exitCode) =>
+      `バックグラウンドプロセスが${{ finished: '完了', failed: '失敗', terminated: '強制終了', lost: '消失' }[outcome]}${exitCode ? `（終了コード ${exitCode}）` : ''}${command ? `: ${command}` : ''}`,
+    backgroundProcessesFinished: (count: number) => `${count} 件のバックグラウンドプロセスが終了`
   },
   runtimeErrors: {
     previewTargetUnavailable: (target: string) => `プレビュー対象を開けませんでした: ${target}`,

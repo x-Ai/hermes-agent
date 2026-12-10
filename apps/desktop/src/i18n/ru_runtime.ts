@@ -7,7 +7,10 @@ export const ruRuntime = {
     personalityChanged: 'личность изменена',
     backgroundAgentWorkFinished: 'работа фонового агента завершена',
     backgroundAgentsFinished: (count: number) => `завершено фоновых агентов: ${count}`,
-    backgroundProcessFinished: 'фоновый процесс завершён'
+    backgroundProcessFinished: 'фоновый процесс завершён',
+    backgroundProcessTitle: (outcome, command, exitCode) =>
+      `Фоновый процесс ${{ finished: 'завершён', failed: 'завершился с ошибкой', terminated: 'остановлен', lost: 'потерян' }[outcome]}${exitCode ? ` (код выхода ${exitCode})` : ''}${command ? `: ${command}` : ''}`,
+    backgroundProcessesFinished: (count: number) => `Завершено фоновых процессов: ${count}`
   },
   runtimeErrors: {
     previewTargetUnavailable: (target: string) => `Не удалось открыть цель предпросмотра: ${target}`,

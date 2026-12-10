@@ -7011,6 +7011,8 @@
     "timelineEvents.backgroundAgentWorkFinished",
     "timelineEvents.backgroundAgentsFinished",
     "timelineEvents.backgroundProcessFinished",
+    "timelineEvents.backgroundProcessTitle",
+    "timelineEvents.backgroundProcessesFinished",
     "timelineEvents.modelChanged",
     "timelineEvents.personalityChanged",
     "timelineEvents.resumedInterruptedTurn",

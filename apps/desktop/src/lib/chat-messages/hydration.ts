@@ -19,6 +19,7 @@ import {
   textPart
 } from './parts'
 import { parsePluginCard } from './plugin-card'
+import { localizedProcessTitle } from './process-title'
 import {
   applyStoredToolResult,
   applyStoredToolResultToParts,
@@ -469,7 +470,9 @@ function timelineDisplayContent(message: SessionMessage, content: string): strin
   }
 
   if (message.display_kind === 'process_complete') {
-    return timelineDisplayText(message.display_metadata) ?? translateNow('timelineEvents.backgroundProcessFinished')
+    const title = timelineDisplayText(message.display_metadata)
+
+    return title ? localizedProcessTitle(title) : translateNow('timelineEvents.backgroundProcessFinished')
   }
 
   if (message.display_kind === 'plugin_card') {

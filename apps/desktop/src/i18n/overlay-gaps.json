@@ -1692,6 +1692,8 @@
   "timelineEvents.backgroundAgentWorkFinished": ["de", "es", "fr"],
   "timelineEvents.backgroundAgentsFinished": ["de", "es", "fr"],
   "timelineEvents.backgroundProcessFinished": ["de", "es", "fr"],
+  "timelineEvents.backgroundProcessTitle": ["de", "es", "fr"],
+  "timelineEvents.backgroundProcessesFinished": ["de", "es", "fr"],
   "timelineEvents.modelChanged": ["de", "es", "fr"],
   "timelineEvents.personalityChanged": ["de", "es", "fr"],
   "timelineEvents.resumedInterruptedTurn": ["de", "es", "fr"],

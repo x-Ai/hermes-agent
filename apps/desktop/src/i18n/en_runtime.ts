@@ -1,4 +1,12 @@
 import type { Translations } from './types'
+import type { BackgroundProcessOutcome } from './types_runtime'
+
+const EN_PROCESS_OUTCOMES: Record<BackgroundProcessOutcome, string> = {
+  finished: 'Finished',
+  failed: 'Failed',
+  terminated: 'Terminated',
+  lost: 'Lost'
+}
 
 // Timeline labels, the renderer's own runtime errors and the shared-provider rows. Split out of
 // en.ts: the monolith sits over the FILE_LINES ratchet, so new copy lands in topical siblings that
@@ -10,7 +18,10 @@ export const enRuntime = {
     personalityChanged: 'personality changed',
     backgroundAgentWorkFinished: 'background agent work finished',
     backgroundAgentsFinished: (count: number) => `${count} background agent${count === 1 ? '' : 's'} finished`,
-    backgroundProcessFinished: 'background process finished'
+    backgroundProcessFinished: 'background process finished',
+    backgroundProcessTitle: (outcome: BackgroundProcessOutcome, command: string, exitCode?: string) =>
+      `Background Process ${EN_PROCESS_OUTCOMES[outcome]}${exitCode ? ` (exit ${exitCode})` : ''}${command ? `: ${command}` : ''}`,
+    backgroundProcessesFinished: (count: number) => `${count} Background Processes Finished`
   },
   runtimeErrors: {
     previewTargetUnavailable: (target: string) => `Could not open preview target: ${target}`,

@@ -1,6 +1,9 @@
 // Split out of types.ts: the monolith sits over the FILE_LINES ratchet, so newer copy
 // surfaces get their own interface module and are referenced from `Translations`.
 
+/** How a background process ended, as the backend's process-completion title names it. */
+export type BackgroundProcessOutcome = 'failed' | 'finished' | 'lost' | 'terminated'
+
 /** Labels for the backend-authored timeline rows (`display_kind` notices). */
 export interface TimelineEventsCopy {
   modelChanged: string
@@ -9,6 +12,9 @@ export interface TimelineEventsCopy {
   backgroundAgentWorkFinished: string
   backgroundAgentsFinished: (count: number) => string
   backgroundProcessFinished: string
+  /** One completion's title; `command` may be empty, `exitCode` is set only for a nonzero exit. */
+  backgroundProcessTitle: (outcome: BackgroundProcessOutcome, command: string, exitCode?: string) => string
+  backgroundProcessesFinished: (count: number) => string
 }
 
 /** Messages the renderer throws from its own actions, plus backend details the toast summariser
