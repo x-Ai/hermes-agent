@@ -140,3 +140,41 @@ test('a default profile kept local with only remembered SSH settings still repai
   assert.deepEqual(reads, ['profiles'])
   assert.equal(connection.profile, 'default')
 })
+
+test('a sibling profile riding the shared local backend boots it as the primary, never as itself', async () => {
+  // Multiplex-only: one host gateway serves every local profile. A gateway
+  // restart cleared the primary's pin; the stored preference is 'default'.
+  const pin = new PrimaryProfilePin()
+  const primaryKey = () => pin.resolve(() => 'default')
+  const localRoute = (key: string) => resolveProfileBackendRoute(key, { primaryProfile: primaryKey() })
+  const boots: { inheritsPrimary: boolean; key: string }[] = []
+
+  for (const asked of ['analyst', 'default']) {
+    pin.clear()
+    const request = primaryBootRequest(asked, primaryKey())
+    const route = localRoute(request.key)
+
+    const joined = await joinPrimaryBoot(request, route, {
+      primaryKey,
+      resolveRoute: localRoute,
+      // startHermes(boot.key, boot.inheritsPrimary): it pins whatever it boots as.
+      start: async boot => {
+        boots.push(boot)
+        pin.pin(boot.key)
+
+        return { mode: 'local' }
+      }
+    })
+
+    // The window's primary — and every profile-less ticket minted from it —
+    // stays on 'default' whichever profile's request happened to start it.
+    assert.equal(pin.booted, 'default', asked)
+    assert.equal(joined.key, asked)
+    assert.equal(joined.descriptor.profile, asked)
+  }
+
+  assert.deepEqual(boots, [
+    { key: 'default', inheritsPrimary: true },
+    { key: 'default', inheritsPrimary: false }
+  ])
+})

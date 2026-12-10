@@ -25,6 +25,14 @@ export function primaryBootRequest(profile: unknown, primaryKey: string, inherit
  * that restored a served profile re-pinned it, and the route resolved before
  * the wait still names the profile that gateway does not serve. An explicit
  * caller keeps its own profile and route.
+ *
+ * Only the primary's own key boots the primary; a caller naming another
+ * profile merely rides it (the shared host backend, a global remote), so it
+ * starts the boot exactly as a profile-less caller would. Booting as the rider
+ * pinned the window's primary to it: after a gateway restart a sibling bot's
+ * request could win the re-boot, every profile-less ticket then bound the
+ * window's socket to that sibling's session authority, and the primary's own
+ * sessions answered not_found (model.options, session.resume).
  */
 export async function joinPrimaryBoot<Connection extends object, Route extends { descriptorProfile: null | string }>(
   request: PrimaryBootRequest,
@@ -35,7 +43,9 @@ export async function joinPrimaryBoot<Connection extends object, Route extends {
     start: (request: PrimaryBootRequest) => Promise<Connection>
   }
 ) {
-  const connection = await deps.start(request)
+  const primary = deps.primaryKey()
+  const rides = !request.inheritsPrimary && request.key !== primary
+  const connection = await deps.start(rides ? { key: primary, inheritsPrimary: true } : request)
   const key = request.inheritsPrimary ? deps.primaryKey() : request.key
   const settled = key === request.key ? route : deps.resolveRoute(key)
 
