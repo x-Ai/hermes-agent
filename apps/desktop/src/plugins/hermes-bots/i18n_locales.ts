@@ -3,6 +3,7 @@ import { type PluginLocaleBundles } from '@hermes/plugin-sdk'
 import { CANONICAL_GROUP_LOCALES } from './canonical-group-locales'
 import { CROSS_GATEWAY_GROUP_LOCALES } from './cross-gateway-locales'
 import { GROUP_CHAT_LOCALES } from './group-chat-locales'
+import { GROUP_PROMPT_LOCALES } from './group-prompt-locales'
 import { GROUP_SURFACE_DE } from './group-surface-de'
 import { GROUP_SURFACE_ES } from './group-surface-es'
 import { GROUP_SURFACE_FR } from './group-surface-fr'
@@ -18,6 +19,7 @@ export const en: BotsMessages = {
   canonical: CANONICAL_GROUP_LOCALES.en,
   crossGateway: CROSS_GATEWAY_GROUP_LOCALES.en,
   waiting: TEAMMATE_WAIT_LOCALES.en,
+  prompt: GROUP_PROMPT_LOCALES.en,
   editor: {
     fullConfigHint: 'Full configuration needs a newer gateway (restart it after updating Hermes).',
     liveCapabilities: 'Capabilities (applies immediately — skills, tools, MCP)',
@@ -606,6 +608,7 @@ const ja: BotsMessages = {
   canonical: CANONICAL_GROUP_LOCALES.ja,
   crossGateway: CROSS_GATEWAY_GROUP_LOCALES.ja,
   waiting: TEAMMATE_WAIT_LOCALES.ja,
+  prompt: GROUP_PROMPT_LOCALES.ja,
   editor: {
     fullConfigHint: 'すべての設定を使うには新しいゲートウェイが必要です（Hermes 更新後に再起動してください）',
     liveCapabilities: '機能（即時適用 — スキル、ツール、MCP）',
@@ -1207,6 +1210,7 @@ const ru = overlay({
   canonical: CANONICAL_GROUP_LOCALES.ru,
   crossGateway: CROSS_GATEWAY_GROUP_LOCALES.ru,
   waiting: TEAMMATE_WAIT_LOCALES.ru,
+  prompt: GROUP_PROMPT_LOCALES.ru,
   ...ruOverrides
 })
 
@@ -1214,6 +1218,7 @@ const ar = overlay({
   canonical: CANONICAL_GROUP_LOCALES.ar,
   crossGateway: CROSS_GATEWAY_GROUP_LOCALES.ar,
   waiting: TEAMMATE_WAIT_LOCALES.ar,
+  prompt: GROUP_PROMPT_LOCALES.ar,
   ...arOverrides
 })
 
@@ -1257,16 +1262,19 @@ export const BOTS_LOCALES: PluginLocaleBundles = {
   fr: {
     canonical: CANONICAL_GROUP_LOCALES.fr,
     crossGateway: CROSS_GATEWAY_GROUP_LOCALES.fr,
+    prompt: GROUP_PROMPT_LOCALES.fr,
     ...surface(GROUP_SURFACE_FR, ROSTER_CHROME.fr, groupLimitsCopy.fr)
   },
   de: {
     canonical: CANONICAL_GROUP_LOCALES.de,
     crossGateway: CROSS_GATEWAY_GROUP_LOCALES.de,
+    prompt: GROUP_PROMPT_LOCALES.de,
     ...surface(GROUP_SURFACE_DE, ROSTER_CHROME.de, groupLimitsCopy.de)
   },
   es: {
     canonical: CANONICAL_GROUP_LOCALES.es,
     crossGateway: CROSS_GATEWAY_GROUP_LOCALES.es,
+    prompt: GROUP_PROMPT_LOCALES.es,
     ...surface(GROUP_SURFACE_ES, ROSTER_CHROME.es, groupLimitsCopy.es)
   }
 }

@@ -90,8 +90,12 @@ function visibleStrings(value: unknown): string[] {
   return Object.values(value as Record<string, unknown>).flatMap(visibleStrings)
 }
 
+// English `prompt` is upstream's model-facing turn prompt, kept verbatim; its translations
+// still follow each locale's group chat term, since a member may echo them to the user.
 it.each(Object.entries(BOTS_LOCALES))('uses consistent group chat wording in %s', (locale, bundle) => {
-  for (const text of visibleStrings(bundle)) {
+  const { prompt, ...rest } = bundle as Record<string, unknown>
+
+  for (const text of visibleStrings(locale === 'en' ? rest : { prompt, ...rest })) {
     expect(text).not.toMatch(bannedTerms.en)
     expect(text).not.toMatch(bannedTerms[locale as keyof typeof bannedTerms])
   }

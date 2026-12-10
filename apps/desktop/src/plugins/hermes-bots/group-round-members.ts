@@ -15,7 +15,7 @@ import { groupMemberAuthor, groupMemberKey } from './group-membership'
 import {
   buildGroupChatTurnPrompt,
   formatGroupDeltaLines,
-  GROUP_ADDRESSED_NUDGE_SUFFIX,
+  groupAddressedNudgeSuffix,
   isGroupChatSelf
 } from './group-round-prompt'
 import type { GroupTurnTraceSink } from './group-trace'
@@ -255,7 +255,7 @@ export async function runGroupRoundMember(
       reply = await runVisibleMemberTurn(
         context,
         member,
-        `${prompt}${GROUP_ADDRESSED_NUDGE_SUFFIX}`,
+        `${prompt}${groupAddressedNudgeSuffix()}`,
         deltaImages,
         traceSink
       )

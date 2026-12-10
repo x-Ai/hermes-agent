@@ -5,6 +5,7 @@
 import { type CanonicalGroupMessages } from './canonical-group-locales'
 import { type CrossGatewayGroupMessages } from './cross-gateway-locales'
 import { type GroupChatMessages } from './group-chat-locales'
+import { type GroupPromptMessages } from './group-prompt-locales'
 import { type GroupCreateCopy } from './i18n_group_create'
 import type { RosterChromeMessages } from './roster-chrome-locales'
 import { type TeammateWaitMessages } from './teammate-wait-locales'
@@ -22,6 +23,8 @@ export type BotsMessages = {
   crossGateway: { [K in keyof CrossGatewayGroupMessages]: CrossGatewayGroupMessages[K] }
   /** The "Waiting on teammates" strip above a Bot Chat composer (`teammate-waits.tsx`). */
   waiting: TeammateWaitMessages
+  /** The room engine's model-facing turn prompt (`group-round-prompt.ts`). */
+  prompt: GroupPromptMessages
   /** Left rail: the bot + group-chat roster. */
   editor: {
     fullConfigHint: string

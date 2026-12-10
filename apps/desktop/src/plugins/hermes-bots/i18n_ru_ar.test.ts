@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { CANONICAL_GROUP_LOCALES } from './canonical-group-locales'
 import { CROSS_GATEWAY_GROUP_LOCALES } from './cross-gateway-locales'
+import { GROUP_PROMPT_LOCALES } from './group-prompt-locales'
 import { en } from './i18n_locales'
 import { arOverrides, ruOverrides } from './i18n_ru_ar'
 import { TEAMMATE_WAIT_LOCALES } from './teammate-wait-locales'
@@ -15,21 +16,33 @@ const OWN = {
     canonical: CANONICAL_GROUP_LOCALES.ru,
     crossGateway: CROSS_GATEWAY_GROUP_LOCALES.ru,
     waiting: TEAMMATE_WAIT_LOCALES.ru,
+    prompt: GROUP_PROMPT_LOCALES.ru,
     ...ruOverrides
   },
   ar: {
     canonical: CANONICAL_GROUP_LOCALES.ar,
     crossGateway: CROSS_GATEWAY_GROUP_LOCALES.ar,
     waiting: TEAMMATE_WAIT_LOCALES.ar,
+    prompt: GROUP_PROMPT_LOCALES.ar,
     ...arOverrides
   }
 }
 
 // Names every locale keeps in English, and words the user types as they are.
-const PRODUCT_TERMS = new Set(['hermes', 'desktop', 'cloud', 'soul', 'mcp', 'api', 'oauth', 'cron', 'petdex'])
+const PRODUCT_TERMS = new Set(['hermes', 'desktop', 'cloud', 'soul', 'mcp', 'api', 'oauth', 'cron', 'petdex', 'pdf'])
 // A lender's setup advice names the `approvals.mode` values to set (manual, smart) and the command
 // that runs its gateway on its own (hermes gateway run): typed as they are, in every locale.
-const TYPED_LITERALS = new Set(['hermes model', 'resume', 'every', 'everyone', 'manual', 'smart', 'hermes gateway run'])
+// A room member's turn prompt asks for the exact reply `(pass)`, which the engine reads back.
+const TYPED_LITERALS = new Set([
+  'hermes model',
+  'resume',
+  'every',
+  'everyone',
+  'manual',
+  'smart',
+  'hermes gateway run',
+  'pass'
+])
 // What Bot Screen needs on the gateway host, and the protocols that reach it.
 const HOST_TERMS = new Set(['linux', 'tigervnc', 'xfce', 'sudo', 'apt', 'dnf', 'pacman', 'https', 'ssh'])
 
