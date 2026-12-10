@@ -1855,11 +1855,13 @@ export function appendGroupChatEntry(
     return room
   })
 
-  // Needs-you: a member addressing @user badges the group header.
-  if (from.kind === 'member' && /@user\b/i.test(entry.text)) {
+  // Needs-you follows the room's LATEST member message: an @user that a later
+  // member reply already picked up (a passing aside, a "no need to wait")
+  // no longer leaves the room asking for the user.
+  if (from.kind === 'member') {
     $groupNeedsYou.set({
       ...$groupNeedsYou.get(),
-      [group]: true
+      [group]: /@user\b/i.test(entry.text)
     })
   }
 

@@ -578,6 +578,28 @@ describe('round lifecycle', () => {
     expect(room.chat.$groupNeedsYou.get().Escalate).toBe(false)
   })
 
+  it('drops needs-you once a later member reply picks up the @user question', async () => {
+    let asked = false
+
+    const room = await loadRoom({
+      turn: ({ profile, prompt }) => {
+        if (profile === 'research' && !asked) {
+          asked = true
+
+          return 'Blocked on billing access — @user which account?'
+        }
+
+        return profile === 'builder' && prompt.includes('which account') ? 'Policy says the ops account; using it.' : '(pass)'
+      }
+    })
+
+    room.rounds.sendToGroupChat('Escalate', MEMBERS.slice(0, 2), 'sort out the invoices')
+    await settle(room, 'Escalate')
+
+    expect(log(room, 'Escalate').at(-1)?.text).toBe('Policy says the ops account; using it.')
+    expect(room.chat.$groupNeedsYou.get().Escalate).toBe(false)
+  })
+
   it('converts an "(empty)" member reply like the gateway does, never appending it raw', async () => {
     const room = await loadRoom({ turn: ({ profile }) => (profile === 'research' ? '(empty)' : '(pass)') })
 
