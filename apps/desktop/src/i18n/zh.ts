@@ -5415,7 +5415,7 @@ export const zhOverrides = {
     coding: {
       title: '工作区',
       noBranch: '无分支',
-      detached: '分离头指针',
+      detached: '分离 HEAD',
       clean: '干净',
       changed: count => `${count} 处更改`,
       ahead: count => `领先 ${count}`,
