@@ -623,7 +623,21 @@ describe('buildToolView memory status', () => {
 
     expect(view.status).toBe('success')
     expect(view.countLabel).toBe('13 entries')
-    expect(view.subtitle).toBe('Applied 1 operation(s).')
+    expect(view.subtitle).toBe('Applied 1 operation')
+  })
+
+  it('renders the batch success line in the UI language and keeps other lines as sent', () => {
+    const applied = (count: number) => ({ result: { success: true, message: `Applied ${count} operation(s).` } })
+
+    setRuntimeI18nLocale('zh')
+    expect(memory(applied(3)).subtitle).toBe('已执行 3 项操作')
+    expect(memory(applied(3)).detail).toBe('已执行 3 项操作')
+    expect(memory({ result: { success: true, staged: true, message: 'Queued for approval.' } }).subtitle).toBe(
+      'Queued for approval.'
+    )
+
+    setRuntimeI18nLocale('en')
+    expect(memory(applied(2)).subtitle).toBe('Applied 2 operations')
   })
 
   it('renders the count label in the UI language, falling back to the English plural for an unknown noun', () => {

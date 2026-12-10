@@ -6024,6 +6024,7 @@ export const en: Translations = {
       statusRecovered: 'Recovered',
       statusDone: 'Done',
       memoryWriteNoted: 'Memory write noted',
+      memoryOperationsApplied: count => `Applied ${count} ${count === 1 ? 'operation' : 'operations'}`,
       previewSummary: size => `Showing preview (${size} total)`,
       previewSummaryUnknown: 'Showing preview',
       showAllOutput: 'Show all',

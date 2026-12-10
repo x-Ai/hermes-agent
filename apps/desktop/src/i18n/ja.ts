@@ -5787,6 +5787,7 @@ export const jaOverrides = {
       statusRecovered: '回復しました',
       statusDone: '完了',
       memoryWriteNoted: 'メモリへの書き込みを記録',
+      memoryOperationsApplied: count => `${count} 件の操作を適用`,
       failedToWriteFile: detail => `ファイルへの書き込みに失敗しました：${detail}`,
       sensitiveSystemPathWriteRefused: path =>
         `機密性の高いシステムパスへの書き込みを拒否しました：${path}\nシステムファイルを変更する必要がある場合は、ターミナルツールで sudo を使用してください。`,

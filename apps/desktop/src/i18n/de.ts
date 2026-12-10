@@ -5730,6 +5730,7 @@ export const deOverrides = {
       resultUnavailable: 'Ergebnis nicht verfügbar',
       resultInterrupted: 'Unterbrochen',
       memoryWriteNoted: 'Speicher-Schreiben notiert',
+      memoryOperationsApplied: count => `${count} ${count === 1 ? 'Operation' : 'Operationen'} angewendet`,
       previewSummary: size => `Vorschau (${size} gesamt)`,
       previewSummaryUnknown: 'Vorschau wird angezeigt',
       showAllOutput: 'Alles anzeigen',

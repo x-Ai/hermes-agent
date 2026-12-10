@@ -6599,6 +6599,7 @@ export const zhOverrides = {
       statusRecovered: '已恢复',
       statusDone: '完成',
       memoryWriteNoted: '已记下记忆写入',
+      memoryOperationsApplied: count => `已执行 ${count} 项操作`,
       failedToWriteFile: detail => `写入文件失败：${detail}`,
       sensitiveSystemPathWriteRefused: path =>
         `拒绝写入敏感系统路径：${path}\n如需修改系统文件，请使用终端工具并通过 sudo 执行`,

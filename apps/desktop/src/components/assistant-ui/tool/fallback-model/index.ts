@@ -943,6 +943,18 @@ function formatCronTime(iso: string): string {
   })
 }
 
+// The store's batch success line is English the model reads; every memory write
+// lands on it (operations[] is the tool's only advertised shape), so show it in
+// the UI language. Other lines (staged notes, errors) stay as sent.
+const MEMORY_BATCH_APPLIED = /^Applied (\d+) operation\(s\)\.$/
+
+function memoryResultLine(resultRecord: Record<string, unknown>): string {
+  const line = firstStringField(resultRecord, ['message', 'error'])
+  const applied = MEMORY_BATCH_APPLIED.exec(line)
+
+  return applied ? translateNow('assistant.tool.memoryOperationsApplied', Number(applied[1])) : line
+}
+
 function cronjobSubtitle(argsRecord: Record<string, unknown>, resultRecord: Record<string, unknown>): string {
   const jobs = Array.isArray(resultRecord.jobs) ? resultRecord.jobs : null
 
@@ -1112,7 +1124,7 @@ function toolSubtitle(
     // The raw payload is bookkeeping the user never needs: usage counters, a
     // note telling the model not to retry, and the full operations array. The
     // human-readable line is the only part worth showing.
-    return firstStringField(resultRecord, ['message', 'error'])
+    return memoryResultLine(resultRecord)
   }
 
   if (toolName === 'cronjob') {
@@ -1207,7 +1219,7 @@ function toolDetailText(
   if (part.toolName === 'memory') {
     // Same reasoning as toolSubtitle: without this the generic fallback dumps
     // the whole args + result payload into the expanded row.
-    return firstStringField(resultRecord, ['message', 'error'])
+    return memoryResultLine(resultRecord)
   }
 
   if (isFileEditTool(part.toolName)) {

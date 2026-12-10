@@ -3266,6 +3266,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       statusRecovered: string
       statusDone: string
       memoryWriteNoted: string
+      memoryOperationsApplied: (count: number) => string
       previewSummary: (size: string) => string
       previewSummaryUnknown: string
       showAllOutput: string

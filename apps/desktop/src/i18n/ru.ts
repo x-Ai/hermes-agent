@@ -6021,6 +6021,8 @@ export const ruOverrides = {
       statusRecovered: 'Восстановлено',
       statusDone: 'Готово',
       memoryWriteNoted: 'Запрос на запись в память учтён',
+      memoryOperationsApplied: count =>
+        `${RU_PLURAL(count, 'Применена', 'Применены', 'Применено')} ${count} ${RU_PLURAL(count, 'операция', 'операции', 'операций')}`,
       previewSummary: size => `Предпросмотр (всего ${size})`,
       previewSummaryUnknown: 'Показан предпросмотр',
       showAllOutput: 'Показать всё',

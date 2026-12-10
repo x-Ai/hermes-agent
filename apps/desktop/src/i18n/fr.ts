@@ -5738,6 +5738,7 @@ export const frOverrides = {
       resultUnavailable: 'Résultat indisponible',
       resultInterrupted: 'Interrompu',
       memoryWriteNoted: 'Écriture en mémoire enregistrée',
+      memoryOperationsApplied: count => `${count} ${count === 1 ? 'opération appliquée' : 'opérations appliquées'}`,
       previewSummary: size => `Aperçu (${size} au total)`,
       previewSummaryUnknown: 'Aperçu affiché',
       showAllOutput: 'Tout afficher',

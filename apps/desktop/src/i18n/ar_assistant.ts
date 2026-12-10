@@ -584,6 +584,13 @@ export const arAssistant = {
       statusRecovered: 'تم التعافي',
       statusDone: 'تم',
       memoryWriteNoted: 'سُجّلت محاولة الكتابة في الذاكرة',
+      memoryOperationsApplied: count =>
+        AR_PLURAL(count, {
+          one: 'نُفّذت عملية واحدة',
+          two: 'نُفّذت عمليتان',
+          few: `نُفّذت ${count} عمليات`,
+          many: `نُفّذت ${count} عملية`
+        }),
       previewSummary: size => `عرض المعاينة (${size} إجمالاً)`,
       previewSummaryUnknown: 'عرض المعاينة',
       showAllOutput: 'عرض الكل',

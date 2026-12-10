@@ -572,6 +572,7 @@ export const zhHantAssistant = {
       statusRecovered: '已復原',
       statusDone: '完成',
       memoryWriteNoted: '已記下記憶寫入',
+      memoryOperationsApplied: count => `已執行 ${count} 項操作`,
       failedToWriteFile: detail => `寫入檔案失敗：${detail}`,
       sensitiveSystemPathWriteRefused: path =>
         `拒絕寫入敏感系統路徑：${path}\n如需修改系統檔案，請使用終端機工具並透過 sudo 執行。`,

@@ -5713,6 +5713,7 @@ export const esOverrides = {
       resultUnavailable: 'Resultado no disponible',
       resultInterrupted: 'Interrumpido',
       memoryWriteNoted: 'Escritura de memoria anotada',
+      memoryOperationsApplied: count => `${count} ${count === 1 ? 'operación aplicada' : 'operaciones aplicadas'}`,
       previewSummary: size => `Mostrando vista previa (${size} en total)`,
       previewSummaryUnknown: 'Mostrando vista previa',
       showAllOutput: 'Mostrar todo',

@@ -549,6 +549,7 @@
     "assistant.tool.failedToWriteFile",
     "assistant.tool.loadFullOutputFailed",
     "assistant.tool.loadingFullOutput",
+    "assistant.tool.memoryOperationsApplied",
     "assistant.tool.memoryWriteNoted",
     "assistant.tool.notRecordedCalls",
     "assistant.tool.outputAlt",
