@@ -12,7 +12,7 @@ import re
 import threading
 from collections import Counter, OrderedDict
 from collections.abc import Mapping, MutableMapping
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 from uuid import uuid4
 
 from persistence.conversation.messages import CONTENT_JSON_PREFIX, CONTENT_REFUSED_DISPLAY_KIND
@@ -873,6 +873,27 @@ def user_originated_turn_view(message: Any) -> Optional[dict[str, Any]]:
     return split_user_originated_turn(message)[1]
 
 
+RetryRefusalReason = Literal["not_user_turn", "non_text", "media", "annotated", "text_missing", "empty"]
+
+_RETRY_REFUSAL_TEXT: dict[RetryRefusalReason, str] = {
+    "not_user_turn": "selected row is not a user-originated turn",
+    "non_text": "retry does not support non-text content",
+    "media": "retry does not support media or unknown content parts",
+    "annotated": "retry cannot losslessly flatten annotated text parts",
+    "text_missing": "retry text parts must contain text",
+    "empty": "retry found no text to send",
+}
+
+
+class RetryRefused(ValueError):
+    """A turn ``/retry`` or a rewind cannot resend losslessly. The message stays English (logs, error matching);
+    surfaces show ``agent.turn_failure_copy.turn_refusal_text``, the reason's copy in the user's language."""
+
+    def __init__(self, reason: RetryRefusalReason) -> None:
+        self.reason: RetryRefusalReason = reason
+        super().__init__(_RETRY_REFUSAL_TEXT[reason])
+
+
 def history_before_user_originated_turn(
     messages: list[dict[str, Any]], index: int,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -881,7 +902,7 @@ def history_before_user_originated_turn(
         raise IndexError("user turn index is outside the transcript")
     handoff, live_view = split_user_originated_turn(messages[index])
     if live_view is None:
-        raise ValueError("selected row is not a user-originated turn")
+        raise RetryRefused("not_user_turn")
     live_view["content"] = typed_prompt_content(live_view.get("content"), messages[index])  # never the placeholder
     return [message.copy() for message in messages[:index]] + ([handoff] if handoff is not None else []), live_view
 
@@ -889,24 +910,24 @@ def history_before_user_originated_turn(
 def retryable_user_text(content: Any) -> str:
     """Lossless retry text, or raise before destructive mutation (media/unknown parts fail closed: no replay protocol)."""
     if not isinstance(content, (str, list)):
-        raise ValueError("retry does not support non-text content")
+        raise RetryRefused("non_text")
     chunks: list[str] = []
     for part in [content] if isinstance(content, str) else content:
         if isinstance(part, str):
             chunks.append(part)
             continue
         if not isinstance(part, dict):
-            raise ValueError("retry does not support non-text content")
+            raise RetryRefused("non_text")
         if part.get("type") not in {"text", "input_text", "output_text"}:
-            raise ValueError("retry does not support media or unknown content parts")
+            raise RetryRefused("media")
         if set(part) - {"type", "text"}:
-            raise ValueError("retry cannot losslessly flatten annotated text parts")
+            raise RetryRefused("annotated")
         if not isinstance(part.get("text"), str):
-            raise ValueError("retry text parts must contain text")
+            raise RetryRefused("text_missing")
         chunks.append(part["text"])
     text = "".join(chunks)
     if not text.strip():
-        raise ValueError("retry found no text to send")
+        raise RetryRefused("empty")
     return text
 
 
@@ -1958,9 +1979,6 @@ _TRAILING_BLOCK_ENDS = (("[Skill config (", "\n]"), ("[Skill setup note: ", "]\n
 
 
 STALE_TOOL_CALL_MARKER_RE = re.compile(r"^\[[A-Za-z_][A-Za-z0-9_.-]*\]$")
-
-
-HISTORY_CHANGED = "session history changed before the rewind could be persisted"
 
 
 def user_indices(messages: list[dict[str, Any]]) -> list[int]:

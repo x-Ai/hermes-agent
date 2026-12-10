@@ -698,9 +698,11 @@ def _schedule_row_git_meta(session: dict, key: str, db, persistence) -> None:
 
 
 def _store_error_text(exc: BaseException) -> str:
-    """The text a user sees for a failed store call: the store's own message an interface error carries."""
+    """The text a user sees for a failed store call: the store's own message an interface error carries, a
+    retry or rewind refusal in the user's language."""
+    from agent.turn_failure_copy import turn_refusal_text
     from persistence.core.errors import PersistenceError
-    return str(exc.__cause__ if isinstance(exc, PersistenceError) and exc.__cause__ is not None else exc)
+    return turn_refusal_text(exc.__cause__ if isinstance(exc, PersistenceError) and exc.__cause__ is not None else exc)
 
 
 def _workdir_reraise_disk_full(exc: BaseException, log_msg: str) -> None:

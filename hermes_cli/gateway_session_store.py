@@ -288,9 +288,8 @@ class GatewaySessionStore:
         from session_rules.turns import (
             history_before_user_originated_turn, retryable_user_text, flatten_message_text,
         )
-        from session_rules.turns import (
-            _is_ephemeral_scaffolding, HISTORY_CHANGED, comparison_content, user_indices,
-        )
+        from session_rules.turns import _is_ephemeral_scaffolding, comparison_content, user_indices
+        from persistence import RewindRefused
         from persistence.conversation.messages import RewindTargetUnavailable, UserTurnRewind
         snapshot = self.call("session.resume", session_id=session_id)
         durable = [m for m in snapshot.get("messages") or [] if not m.get("archived")]  # the live rows
@@ -306,13 +305,13 @@ class GatewaySessionStore:
             warm = [m for m in warm_history if not _is_ephemeral_scaffolding(m)]
             warm_user = user_indices(warm)
             if len(warm_user) != len(durable_user):
-                raise RuntimeError(HISTORY_CHANGED)
+                raise RewindRefused(session_id, "history_changed")
             prefix, warm_live = history_before_user_originated_turn(warm, warm_user[user_ordinal])
             if comparison_content(live_view) != comparison_content(warm_live):
-                raise RuntimeError(HISTORY_CHANGED)
+                raise RewindRefused(session_id, "history_changed")
         live_text = retryable_user_text(live_view.get("content")) if require_retryable else None
         if not isinstance(target.get("row_id"), int):
-            raise RuntimeError("rewind target has no durable row identity")
+            raise RewindRefused(session_id, "target_unidentified")
         receipt = self.call("session.mutate", session_id=session_id, request_id=uuid.uuid4().hex,
                             expected_revision=snapshot["revision"],
                             expected_generation=snapshot["execution_generation"],

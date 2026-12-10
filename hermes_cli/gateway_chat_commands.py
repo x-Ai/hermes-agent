@@ -58,11 +58,12 @@ def _rewind_to(turns_back, *, retry=False):
         if retry:
             # Main's retry_last order: a turn that cannot be resent losslessly as text (an image
             # turn) is refused on the CAS snapshot, before session.mutate archives it.
+            from agent.turn_failure_copy import turn_refusal_text
             from session_rules.turns import retryable_user_text, user_originated_turn_view
             try:
                 retryable_user_text((user_originated_turn_view(target) or {}).get("content"))
             except ValueError as exc:
-                raise GatewayClientError(f"/retry: {exc}") from exc
+                raise GatewayClientError(f"/retry: {turn_refusal_text(exc)}") from exc
         return {"target_message_id": target["row_id"]}
     return payload
 

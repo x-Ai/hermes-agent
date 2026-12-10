@@ -4742,6 +4742,18 @@ core:
     shutdown_interrupted: "El gateway se está apagando: este turno se interrumpió y no se volverá a ejecutar. Vuelve a enviar tu mensaje cuando Hermes vuelva."
     notice: "Tu solicitud no se procesó. Envíala de nuevo si todavía quieres que la lleve a cabo."
     partial_notice: "Este turno no se completó. Puede que algunas acciones ya se hayan ejecutado; comprueba sus efectos antes de reenviar."
+  retry_refusal:
+    not_user_turn: "la fila seleccionada no es un turno enviado por el usuario"
+    non_text: "reintentar no admite contenido que no sea texto"
+    media: "reintentar no admite contenido multimedia ni partes de contenido desconocidas"
+    annotated: "reintentar no puede combinar sin pérdidas partes de texto con anotaciones"
+    text_missing: "las partes de texto para reintentar deben contener texto"
+    empty: "reintentar no encontró texto para enviar"
+  rewind_refusal:
+    history_changed: "el historial de la sesión cambió antes de que se pudiera guardar el retroceso"
+    target_unidentified: "el destino del retroceso no tiene una identidad de fila persistente"
+    target_changed: "el destino del retroceso cambió antes de que se pudiera guardar"
+    handoff_lost: "el retroceso no conservó su traspaso de compactación"
   compress:
     lock_held_by: "⏳ Ya hay una compresión en curso para esta sesión (titular: {holder}). Espera a que termine."
     lock_skipped: "⏳ Compresión omitida: no se pudo adquirir el bloqueo de compresión de esta sesión. Puede que otra compresión siga en marcha o que la comprobación del bloqueo haya fallado; inténtalo de nuevo en breve."

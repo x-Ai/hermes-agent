@@ -746,7 +746,7 @@ def _cmd_retry(rid, params, session, name, arg):
         try:
             content = cc.retryable_user_text(live_view.get("content"))
         except ValueError as exc:
-            return _err(rid, 4018, str(exc))
+            return _err(rid, 4018, _tools_mod("agent.turn_failure_copy").turn_refusal_text(exc))
         rewound, err = _rewind_or_err(
             rid, session, len(user_indices) - 1, (4018, ""), _t("tui_gateway.tools.retry.persist_failed"), require_retryable=True)
         if err:

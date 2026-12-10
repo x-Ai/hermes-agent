@@ -4741,6 +4741,18 @@ core:
     shutdown_interrupted: "Gateway kapatılıyor: bu tur kesintiye uğradı ve yeniden çalıştırılmayacak. Hermes geri döndüğünde mesajınızı tekrar gönderin."
     notice: "İsteğiniz işlenmedi. Hâlâ yerine getirmemi istiyorsanız yeniden gönderin."
     partial_notice: "Bu tur tamamlanmadı. Bazı eylemler çoktan çalışmış olabilir; yeniden göndermeden önce etkilerini doğrulayın."
+  retry_refusal:
+    not_user_turn: "seçilen satır kullanıcının gönderdiği bir tur değil"
+    non_text: "yeniden deneme metin dışı içeriği desteklemiyor"
+    media: "yeniden deneme medyayı veya bilinmeyen içerik parçalarını desteklemiyor"
+    annotated: "yeniden deneme açıklamalı metin parçalarını kayıpsız birleştiremiyor"
+    text_missing: "yeniden denenecek metin parçaları metin içermeli"
+    empty: "yeniden deneme gönderilecek metin bulamadı"
+  rewind_refusal:
+    history_changed: "geri sarma kaydedilemeden önce oturum geçmişi değişti"
+    target_unidentified: "geri sarma hedefinin kalıcı bir satır kimliği yok"
+    target_changed: "geri sarma hedefi kaydedilemeden önce değişti"
+    handoff_lost: "geri sarma sıkıştırma devrini koruyamadı"
   compress:
     lock_held_by: "⏳ Bu oturum için zaten bir sıkıştırma sürüyor (sahip: {holder}). Lütfen bitmesini bekleyin."
     lock_skipped: "⏳ Sıkıştırma atlandı: bu oturumun sıkıştırma kilidi alınamadı. Başka bir sıkıştırma hâlâ çalışıyor olabilir ya da kilit denetimi başarısız oldu — kısa süre sonra yeniden deneyin."

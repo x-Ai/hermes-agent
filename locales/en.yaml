@@ -4869,6 +4869,18 @@ core:
     shutdown_interrupted: "Gateway shutting down: this turn was interrupted and will not be run again. Send your message again once Hermes is back."
     notice: "Your request was not processed. Send it again if you still want me to carry it out."
     partial_notice: "This turn did not complete. Some actions may already have run; verify their effects before resending."
+  retry_refusal:
+    not_user_turn: "selected row is not a user-originated turn"
+    non_text: "retry does not support non-text content"
+    media: "retry does not support media or unknown content parts"
+    annotated: "retry cannot losslessly flatten annotated text parts"
+    text_missing: "retry text parts must contain text"
+    empty: "retry found no text to send"
+  rewind_refusal:
+    history_changed: "session history changed before the rewind could be persisted"
+    target_unidentified: "rewind target has no durable row identity"
+    target_changed: "rewind target changed before it could be persisted"
+    handoff_lost: "rewind did not retain its compaction handoff"
   compress:
     lock_held_by: "⏳ Compression already in progress for this session (holder: {holder}). Please wait for it to finish."
     lock_skipped: "⏳ Compression skipped: could not acquire this session's compression lock. Another compression may still be running, or the lock check failed — try again shortly."

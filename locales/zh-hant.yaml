@@ -4740,6 +4740,18 @@ core:
     shutdown_interrupted: "閘道正在關閉：此回合已中斷，不會再次執行。等 Hermes 恢復後請重新傳送你的訊息。"
     notice: "你的請求未被處理。如果你仍希望我執行，請重新傳送。"
     partial_notice: "此回合未完成。部分動作可能已經執行；請先確認其影響再重新傳送。"
+  retry_refusal:
+    not_user_turn: "所選訊息不是使用者傳送的"
+    non_text: "重試不支援非文字內容"
+    media: "重試不支援媒體或未知類型的內容"
+    annotated: "重試無法無損保留帶有註解的文字"
+    text_missing: "要重試的文字區塊未包含文字"
+    empty: "沒有可重新傳送的文字"
+  rewind_refusal:
+    history_changed: "回溯儲存前，工作階段紀錄已變更"
+    target_unidentified: "回溯目標沒有持久的訊息識別碼"
+    target_changed: "回溯目標在儲存前已變更"
+    handoff_lost: "回溯未能保留壓縮交接內容"
   compress:
     lock_held_by: "⏳ 此工作階段的壓縮正在進行中（持有者：{holder}）。請等待其完成。"
     lock_skipped: "⏳ 已略過壓縮：無法取得此工作階段的壓縮鎖。可能另一次壓縮仍在執行，或鎖定檢查失敗 — 請稍後再試。"

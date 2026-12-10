@@ -18,6 +18,8 @@ from hermes_constants import display_hermes_home
 from persistence.conversation.messages import (
     CONTENT_REFUSED_DISPLAY_KIND, CONTENT_REFUSED_METADATA_KEY, CONTENT_REFUSED_NOTICE,
 )
+from persistence.core.errors import RewindRefused
+from session_rules.turns import RetryRefused
 
 # Failure codes minted by loop sites that are not provider verdicts (see module docstring).
 SITE_FAILURE_CODES = frozenset({
@@ -128,6 +130,20 @@ def shutdown_interrupt_notice() -> str:
     from agent.i18n import t
 
     return t("core.failed_turn.shutdown_interrupted")
+
+
+def turn_refusal_text(exc: BaseException) -> str:
+    """What a user sees for a refused ``/retry`` or rewind, in the profile's language: a
+    ``RetryRefused`` (core.retry_refusal) or ``RewindRefused`` (core.rewind_refusal) by its reason,
+    also when a store error carries it as ``__cause__``; any other error as its own text."""
+    from agent.i18n import t
+
+    for err in (exc, exc.__cause__):
+        if isinstance(err, RetryRefused):
+            return t(f"core.retry_refusal.{err.reason}")
+        if isinstance(err, RewindRefused):
+            return t(f"core.rewind_refusal.{err.reason}")
+    return str(exc)
 
 
 def failed_turn_notice(turn_messages: Any) -> str:

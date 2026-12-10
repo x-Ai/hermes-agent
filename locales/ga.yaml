@@ -4742,6 +4742,18 @@ core:
     shutdown_interrupted: "Tá an gateway á mhúchadh: cuireadh isteach ar an seal seo agus ní rithfear arís é. Seol do theachtaireacht arís a luaithe a bheidh Hermes ar ais."
     notice: "Níor próiseáladh d'iarratas. Seol arís é más mian leat fós go gcuirfinn i gcrích é."
     partial_notice: "Níor críochnaíodh an babhta seo. Seans go bhfuil roinnt gníomhartha rite cheana; fíoraigh a n-éifeachtaí sula seolann tú arís."
+  retry_refusal:
+    not_user_turn: "ní babhta a sheol an t-úsáideoir é an ró roghnaithe"
+    non_text: "ní thacaíonn athiarracht le hábhar nach téacs é"
+    media: "ní thacaíonn athiarracht le meáin ná le codanna ábhair anaithnide"
+    annotated: "ní féidir le hathiarracht codanna téacs anótáilte a chumasc gan chailliúint"
+    text_missing: "caithfidh téacs a bheith sna codanna téacs le hathiarraidh"
+    empty: "níor aimsigh athiarracht aon téacs le seoladh"
+  rewind_refusal:
+    history_changed: "d'athraigh stair an tseisiúin sular féidir an t-athchasadh a shábháil"
+    target_unidentified: "níl aitheantas buan ró ag sprioc an athchasta"
+    target_changed: "d'athraigh sprioc an athchasta sular féidir í a shábháil"
+    handoff_lost: "níor choinnigh an t-athchasadh aistriú comhthéacs an chomhbhrúite"
   compress:
     lock_held_by: "⏳ Tá comhbhrú ar siúl cheana don seisiún seo (sealbhóir: {holder}). Fan go gcríochnóidh sé, le do thoil."
     lock_skipped: "⏳ Léimeadh thar an gcomhbhrú: níorbh fhéidir glas comhbhrúite an tseisiúin seo a fháil. Seans go bhfuil comhbhrú eile fós ar siúl, nó gur theip ar sheiceáil an ghlais — bain triail eile as ar ball beag."

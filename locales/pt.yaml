@@ -4742,6 +4742,18 @@ core:
     shutdown_interrupted: "O gateway está sendo desligado: este turno foi interrompido e não será executado novamente. Envie sua mensagem novamente quando o Hermes voltar."
     notice: "Seu pedido não foi processado. Envie-o novamente se ainda quiser que eu o execute."
     partial_notice: "Este turno não foi concluído. Algumas ações podem já ter sido executadas; verifique seus efeitos antes de reenviar."
+  retry_refusal:
+    not_user_turn: "a linha selecionada não é um turno enviado pelo usuário"
+    non_text: "tentar novamente não aceita conteúdo que não seja texto"
+    media: "tentar novamente não aceita mídia nem partes de conteúdo desconhecidas"
+    annotated: "tentar novamente não consegue juntar sem perdas partes de texto com anotações"
+    text_missing: "as partes de texto para tentar novamente precisam conter texto"
+    empty: "tentar novamente não encontrou texto para enviar"
+  rewind_refusal:
+    history_changed: "o histórico da sessão mudou antes que o retrocesso pudesse ser salvo"
+    target_unidentified: "o alvo do retrocesso não tem uma identidade de linha persistente"
+    target_changed: "o alvo do retrocesso mudou antes que pudesse ser salvo"
+    handoff_lost: "o retrocesso não manteve a passagem de contexto da compactação"
   compress:
     lock_held_by: "⏳ Já há uma compressão em andamento para esta sessão (detentor: {holder}). Aguarde até que ela termine."
     lock_skipped: "⏳ Compressão ignorada: não foi possível obter o bloqueio de compressão desta sessão. Outra compressão pode ainda estar em execução, ou a verificação do bloqueio falhou — tente novamente em instantes."

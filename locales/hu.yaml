@@ -4760,6 +4760,18 @@ core:
     shutdown_interrupted: "Az átjáró leáll: ez a kör megszakadt, és nem fut le újra. Küldd el újra az üzenetedet, amint a Hermes visszatér."
     notice: "A kérésed nem lett feldolgozva. Küldd el újra, ha még mindig szeretnéd, hogy végrehajtsam."
     partial_notice: "Ez a kör nem fejeződött be. Néhány művelet már lefuthatott; ellenőrizd a hatásukat, mielőtt újraküldöd."
+  retry_refusal:
+    not_user_turn: "a kijelölt sor nem a felhasználó által küldött kör"
+    non_text: "az újrapróbálás nem támogatja a nem szöveges tartalmat"
+    media: "az újrapróbálás nem támogatja a médiát és az ismeretlen tartalomrészeket"
+    annotated: "az újrapróbálás nem tudja veszteség nélkül összefűzni a megjegyzésekkel ellátott szövegrészeket"
+    text_missing: "az újrapróbálandó szövegrészeknek szöveget kell tartalmazniuk"
+    empty: "az újrapróbálás nem talált elküldhető szöveget"
+  rewind_refusal:
+    history_changed: "a munkamenet előzményei megváltoztak, mielőtt a visszatekerést menteni lehetett volna"
+    target_unidentified: "a visszatekerés célpontjának nincs tartós sorazonosítója"
+    target_changed: "a visszatekerés célpontja megváltozott, mielőtt menteni lehetett volna"
+    handoff_lost: "a visszatekerés nem őrizte meg a tömörítési átadást"
   compress:
     lock_held_by: "⏳ Ehhez a munkamenethez már fut egy tömörítés (birtokos: {holder}). Kérlek, várd meg, amíg befejeződik."
     lock_skipped: "⏳ Tömörítés kihagyva: nem sikerült megszerezni a munkamenet tömörítési zárját. Lehet, hogy egy másik tömörítés még fut, vagy a zár ellenőrzése nem sikerült — próbáld újra hamarosan."

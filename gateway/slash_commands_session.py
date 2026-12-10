@@ -16,6 +16,7 @@ import shlex
 from typing import Optional, Union
 
 from agent.i18n import t
+from agent.turn_failure_copy import turn_refusal_text
 from agent.turn_context import extract_api_content_sidecar
 from gateway.config import Platform
 from gateway.platforms.base import EphemeralReply
@@ -598,12 +599,12 @@ class GatewaySessionCommandsMixin:
             last_user_msg = retryable_user_text(live_view.get("content"))
             handoff, _ = split_user_originated_turn(history[last_user_idx])
         except ValueError as exc:
-            return t("gateway.retry.unsafe", error=exc)
+            return t("gateway.retry.unsafe", error=turn_refusal_text(exc))
         note = "[The user sent an image"  # run_inbound._enrich_message_with_vision
         if note in str(history[last_user_idx].get("api_content") or "") and note not in last_user_msg:
             # A text-mode image turn keeps its vision note only in the sidecar (durable_user_text): a TEXT
             # re-send would carry neither the image nor the description the model was given.
-            return t("gateway.retry.unsafe", error="retry does not support media content")
+            return t("gateway.retry.unsafe", error=t("core.retry_refusal.media"))
         # Answer the refusals the re-sent turn would hit BEFORE the transcript rewrite: /retry
         # passes the post-command gates as a canonical command, the plain-text re-send does not,
         # and a refusal after the rewrite leaves the transcript shorter and loses the user's turn.
@@ -624,7 +625,7 @@ class GatewaySessionCommandsMixin:
                 rewind_result = await self.async_session_store.rewind_session(
                     session_entry.session_id, 1, require_retryable_composite=True)
             except ValueError as exc:
-                return t("gateway.retry.unsafe", error=exc)
+                return t("gateway.retry.unsafe", error=turn_refusal_text(exc))
             if rewind_result is None:
                 return t("gateway.retry.failed_unchanged")
             last_user_msg = rewind_result["target_text"]
@@ -676,7 +677,7 @@ class GatewaySessionCommandsMixin:
             except ValueError as exc:
                 if isinstance(exc, RewindTargetUnavailable):
                     return t("gateway.retry.failed_unchanged")
-                return t("gateway.retry.unsafe", error=exc)
+                return t("gateway.retry.unsafe", error=turn_refusal_text(exc))
             except RuntimeError:  # the history changed under the plan, or the target has no row id
                 logger.debug("/retry carrier plan refused for %s", session_id, exc_info=True)
                 return t("gateway.retry.failed_unchanged")

@@ -4742,6 +4742,18 @@ core:
     shutdown_interrupted: "Gateway wird heruntergefahren: dieser Zug wurde unterbrochen und wird nicht erneut ausgeführt. Sende deine Nachricht erneut, sobald Hermes zurück ist."
     notice: "Deine Anfrage wurde nicht bearbeitet. Sende sie erneut, wenn ich sie noch ausführen soll."
     partial_notice: "Dieser Zug wurde nicht abgeschlossen. Einige Aktionen sind möglicherweise schon gelaufen; prüfe ihre Auswirkungen, bevor du erneut sendest."
+  retry_refusal:
+    not_user_turn: "die ausgewählte Zeile ist kein vom Benutzer gesendeter Zug"
+    non_text: "Wiederholen unterstützt keine Nicht-Text-Inhalte"
+    media: "Wiederholen unterstützt keine Medien oder unbekannten Inhaltsteile"
+    annotated: "Wiederholen kann annotierte Textteile nicht verlustfrei zusammenführen"
+    text_missing: "Textteile zum Wiederholen müssen Text enthalten"
+    empty: "Wiederholen hat keinen Text zum Senden gefunden"
+  rewind_refusal:
+    history_changed: "der Sitzungsverlauf hat sich geändert, bevor das Zurückspulen gespeichert werden konnte"
+    target_unidentified: "das Ziel des Zurückspulens hat keine dauerhafte Zeilenkennung"
+    target_changed: "das Ziel des Zurückspulens hat sich geändert, bevor es gespeichert werden konnte"
+    handoff_lost: "das Zurückspulen hat die Komprimierungsübergabe nicht beibehalten"
   compress:
     lock_held_by: "⏳ Für diese Session läuft bereits eine Komprimierung (Inhaber: {holder}). Bitte warte, bis sie abgeschlossen ist."
     lock_skipped: "⏳ Komprimierung übersprungen: Die Komprimierungssperre dieser Session konnte nicht übernommen werden. Möglicherweise läuft noch eine andere Komprimierung, oder die Sperrprüfung ist fehlgeschlagen — versuche es in Kürze erneut."

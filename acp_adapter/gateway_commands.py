@@ -141,11 +141,12 @@ async def _rewind(agent, client, session_id, command, arg):
     agent._mutations.acknowledge(session_id, 'rewind', payload)
     content = (result.get('target_message') or {}).get('content')
     if retry:
+        from agent.turn_failure_copy import turn_refusal_text
         from session_rules.turns import retryable_user_text
         try:
             text = retryable_user_text(content)
         except ValueError as exc:
-            raise CommandRefused(f'/retry: {exc}') from exc
+            raise CommandRefused(f'/retry: {turn_refusal_text(exc)}') from exc
         if not text.strip():
             return t('cli.session.retry_no_user_message'), None
         return None, text

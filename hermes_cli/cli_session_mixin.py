@@ -781,6 +781,7 @@ class CLISessionMixin:
             print(t("cli.session.retry_no_messages"))
             return None
 
+        from agent.turn_failure_copy import turn_refusal_text
         from session_rules.turns import (
             history_before_user_originated_turn, retryable_user_text, sanitize_context,
         )
@@ -803,7 +804,7 @@ class CLISessionMixin:
                 live_content = sanitize_context(live_content).strip()
             last_message = retryable_user_text(live_content)
         except ValueError as exc:
-            print(t("cli.session.retry_unsafe", error=exc))
+            print(t("cli.session.retry_unsafe", error=turn_refusal_text(exc)))
             return None
 
         # Persist the rewind before publishing the shorter in-memory view: the DB owns the
@@ -813,7 +814,7 @@ class CLISessionMixin:
                 truncated = self._session_db.rewind_user_turn(
                     self.session_id, -1, warm_history=warm_history, require_retryable=True).prefix
             except Exception as exc:
-                print(t("cli.session.retry_rewind_failed", error=exc))
+                print(t("cli.session.retry_rewind_failed", error=turn_refusal_text(exc)))
                 return None
 
         self._publish_truncated_history(truncated, invalidate_prompt=False)

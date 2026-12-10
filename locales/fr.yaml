@@ -5058,6 +5058,18 @@ core:
     shutdown_interrupted: "Arrêt du gateway : ce tour a été interrompu et ne sera pas relancé. Renvoyez votre message dès que Hermes sera de retour."
     notice: "Votre demande n'a pas été traitée. Renvoyez-la si vous souhaitez toujours que je l'exécute."
     partial_notice: "Ce tour ne s'est pas terminé. Certaines actions ont peut-être déjà été exécutées ; vérifiez leurs effets avant de renvoyer."
+  retry_refusal:
+    not_user_turn: "la ligne sélectionnée n'est pas un tour envoyé par l'utilisateur"
+    non_text: "réessayer ne prend pas en charge le contenu non textuel"
+    media: "réessayer ne prend pas en charge les médias ni les parties de contenu inconnues"
+    annotated: "réessayer ne peut pas fusionner sans perte des parties de texte annotées"
+    text_missing: "les parties de texte à réessayer doivent contenir du texte"
+    empty: "réessayer n'a trouvé aucun texte à envoyer"
+  rewind_refusal:
+    history_changed: "l'historique de la session a changé avant que le retour en arrière puisse être enregistré"
+    target_unidentified: "la cible du retour en arrière n'a pas d'identité de ligne persistante"
+    target_changed: "la cible du retour en arrière a changé avant de pouvoir être enregistrée"
+    handoff_lost: "le retour en arrière n'a pas conservé son passage de relais de compaction"
   compress:
     lock_held_by: "⏳ Une compression est déjà en cours pour cette session (détenteur : {holder}). Veuillez attendre qu'elle se termine."
     lock_skipped: "⏳ Compression ignorée : impossible d'obtenir le verrou de compression de cette session. Une autre compression est peut-être encore en cours, ou la vérification du verrou a échoué — réessayez dans un instant."

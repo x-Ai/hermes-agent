@@ -363,3 +363,47 @@ def test_undo_last_prefills_live_text_and_retains_durable_scaffold(tmp_path):
     assert active[2]["content"] == scaffold["content"]
     assert cli.agent._session_messages is cli.conversation_history
     assert cli.agent._last_flushed_db_idx == 3
+
+
+@pytest.fixture
+def chinese(monkeypatch):
+    from agent import i18n
+    monkeypatch.setenv("HERMES_LANGUAGE", "zh")
+    i18n.reset_language_cache()
+    yield i18n
+    i18n.reset_language_cache()
+
+
+def test_retry_refusal_of_a_media_turn_is_in_the_profile_language(chinese, capsys):
+    """The policy's refusal reason, not its English log text, reaches the user."""
+    cli = _make_cli()
+    cli._session_db = MagicMock()
+    cli.conversation_history = [
+        {"role": "user", "content": [{"type": "text", "text": "look again"},
+                                     {"type": "image_url", "image_url": {"url": "data:image/png;base64,AA"}}]},
+        {"role": "assistant", "content": "old answer"},
+    ]
+
+    assert cli.retry_last() is None
+
+    out = capsys.readouterr().out
+    assert chinese.t("core.retry_refusal.media") in out
+    assert "retry does not support" not in out
+
+
+def test_retry_rewind_refused_by_the_store_is_in_the_profile_language(chinese, tmp_path, capsys):
+    cli = _make_cli()
+    cli._session_db.close()
+    store = storage_handle(tmp_path)
+    cli._session_db = store.messages
+    cli.session_id = "cli-target-mismatch-zh"
+    seed_session(store, cli.session_id, "cli")
+    seed_messages(store, cli.session_id, {"role": "user", "content": "DURABLE ASK"},
+                  {"role": "assistant", "content": "old answer"})
+    cli.conversation_history = [{"role": "user", "content": "WARM ASK"}, {"role": "assistant", "content": "old answer"}]
+
+    assert cli.retry_last() is None
+
+    out = capsys.readouterr().out
+    assert chinese.t("core.rewind_refusal.history_changed") in out
+    assert "session history changed" not in out

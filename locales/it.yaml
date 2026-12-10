@@ -4742,6 +4742,18 @@ core:
     shutdown_interrupted: "Il gateway si sta spegnendo: questo turno è stato interrotto e non verrà rieseguito. Invia di nuovo il messaggio quando Hermes torna disponibile."
     notice: "La tua richiesta non è stata elaborata. Inviala di nuovo se vuoi ancora che la esegua."
     partial_notice: "Questo turno non è stato completato. Alcune azioni potrebbero essere già state eseguite; verifica i loro effetti prima di reinviare."
+  retry_refusal:
+    not_user_turn: "la riga selezionata non è un turno inviato dall'utente"
+    non_text: "il nuovo tentativo non supporta contenuti non testuali"
+    media: "il nuovo tentativo non supporta contenuti multimediali o parti di contenuto sconosciute"
+    annotated: "il nuovo tentativo non può unire senza perdite parti di testo annotate"
+    text_missing: "le parti di testo da ritentare devono contenere testo"
+    empty: "il nuovo tentativo non ha trovato testo da inviare"
+  rewind_refusal:
+    history_changed: "la cronologia della sessione è cambiata prima che il riavvolgimento potesse essere salvato"
+    target_unidentified: "la destinazione del riavvolgimento non ha un'identità di riga persistente"
+    target_changed: "la destinazione del riavvolgimento è cambiata prima di poter essere salvata"
+    handoff_lost: "il riavvolgimento non ha conservato il passaggio di consegne della compattazione"
   compress:
     lock_held_by: "⏳ Una compressione è già in corso per questa sessione (titolare: {holder}). Attendi che termini."
     lock_skipped: "⏳ Compressione saltata: impossibile acquisire il blocco di compressione di questa sessione. Un'altra compressione potrebbe essere ancora in esecuzione, oppure il controllo del blocco non è riuscito — riprova tra poco."

@@ -4742,6 +4742,18 @@ core:
     shutdown_interrupted: "Gateway skakel af: hierdie beurt is onderbreek en sal nie weer uitgevoer word nie. Stuur jou boodskap weer sodra Hermes terug is."
     notice: "Jou versoek is nie verwerk nie. Stuur dit weer as jy steeds wil hê ek moet dit uitvoer."
     partial_notice: "Hierdie beurt is nie voltooi nie. Sommige aksies het dalk reeds geloop; kontroleer hul uitwerking voordat jy weer stuur."
+  retry_refusal:
+    not_user_turn: "die gekose ry is nie 'n beurt wat die gebruiker gestuur het nie"
+    non_text: "herprobeer ondersteun nie inhoud wat nie teks is nie"
+    media: "herprobeer ondersteun nie media of onbekende inhouddele nie"
+    annotated: "herprobeer kan nie geannoteerde teksdele sonder verlies saamvoeg nie"
+    text_missing: "teksdele om te herprobeer moet teks bevat"
+    empty: "herprobeer het geen teks gevind om te stuur nie"
+  rewind_refusal:
+    history_changed: "die sessiegeskiedenis het verander voordat die terugdraai gestoor kon word"
+    target_unidentified: "die terugdraaiteiken het geen blywende ry-identiteit nie"
+    target_changed: "die terugdraaiteiken het verander voordat dit gestoor kon word"
+    handoff_lost: "die terugdraai het nie sy kompaksie-oorhandiging behou nie"
   compress:
     lock_held_by: "⏳ Daar is reeds 'n kompressie aan die gang vir hierdie sessie (houer: {holder}). Wag asseblief totdat dit klaar is."
     lock_skipped: "⏳ Kompressie oorgeslaan: kon nie hierdie sessie se kompressieslot bekom nie. 'n Ander kompressie loop dalk nog, of die slotkontrole het misluk — probeer binnekort weer."
