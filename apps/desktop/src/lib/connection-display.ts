@@ -1,4 +1,6 @@
-import type { DesktopRegistryConnection } from '@/global'
+import { LOCAL_CONNECTION_ID } from '@hermes/shared'
+
+import type { DesktopConnectionsRegistry, DesktopRegistryConnection } from '@/global'
 import type { Translations } from '@/i18n'
 
 export const CONNECTION_SEARCH_THRESHOLD = 8
@@ -82,6 +84,20 @@ export function displayConnectionLabel(
   t: Translations
 ): string {
   return connection.kind === 'local' ? t.settings.connections.thisDevice || connection.label : connection.label
+}
+
+/** A gateway's name as chrome shows it: its registry label, with This device named in the UI language,
+ *  else the Webapp host title for the `local` source a registry does not list (the Webapp's one
+ *  gateway, the host serving it), else the raw id. */
+export function gatewayLabel(
+  connectionId: string,
+  registry: DesktopConnectionsRegistry | null,
+  t: Translations
+): string {
+  const registered = registry?.connections.find(connection => connection.id === connectionId)
+  const label = registered ? displayConnectionLabel(registered, t) : ''
+
+  return label || (connectionId === LOCAL_CONNECTION_ID ? t.settings.gateway.webappHostTitle : connectionId)
 }
 
 // The main process rejects a roster source that misses its enumeration deadline with this exact

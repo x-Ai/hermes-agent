@@ -184,6 +184,11 @@ const SHARED_ENDPOINT_PINNED_RE = /'([^']+)' is the model provider of sharing pr
 /** The OAuth disconnect route's 422 for a sign-in the profile only borrows from the default profile. */
 const SHARED_ACCOUNT_RE = /'([^']+)' is signed in from the default profile\b/i
 
+/** Refusals of a gateway that is not taking work right now: it is restarting or retiring its runtime,
+ *  or hot-serve is still starting the profile (`gateway/session_authority.py`, `session_controls.py`).
+ *  The CLI waits these out (`hermes_cli/gateway_owner_restart.py`); a retry answers them. */
+const GATEWAY_RESTART_REFUSALS: ReadonlySet<string> = new Set(['runtime_draining', 'runtime_retired'])
+
 /** The browser build's own attach refusals (`lib/browser-uploads.ts`, `stageDroppedFilePath`), raised in
  *  English for the desktop log. Each reads back to its copy with the limit or HTTP status it names: outside
  *  English an unknown message gives way to the fallback, and a drop warning's line has none. */
@@ -358,6 +363,13 @@ const ERROR_SUMMARIES: ErrorSummaryRule[] = [
     category: 'other',
     test: isGatewayTransportLoss,
     summarize: () => translateNow('prompts.gatewayDisconnected'),
+    hideDetail: true
+  },
+  {
+    // A refusal's message is its bare reason code (`AuthorityRefusal`; REST answers it as the 503 detail).
+    category: 'other',
+    test: msg => GATEWAY_RESTART_REFUSALS.has(msg.trim()),
+    summarize: () => translateNow('runtimeErrors.gatewayRestarting'),
     hideDetail: true
   },
   {

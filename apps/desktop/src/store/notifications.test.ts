@@ -186,6 +186,29 @@ test.each([
   })
 })
 
+// A gateway that is restarting (or still starting the profile) refuses with a bare reason code as
+// the whole message: over RPC as the refusal, over REST as the 503 detail. The toast says so in the
+// UI language; the code itself never shows.
+test.each([
+  ['an RPC refusal', new JsonRpcGatewayError('runtime_draining', { code: 4001, data: { reason: 'runtime_draining' } })],
+  [
+    'a retired runtime',
+    new JsonRpcGatewayError('runtime_retired', { code: 4001, data: { reason: 'runtime_retired' } })
+  ],
+  ['a REST 503', new Error(`Error invoking remote method 'hermes:api': Error: 503: {"detail":"runtime_draining"}`)]
+])('a restarting gateway is worded, never its reason code: %s', (_name, error) => {
+  for (const locale of ['zh', 'en'] as const) {
+    clearNotifications()
+    setRuntimeI18nLocale(locale)
+    notifyError(error, TRANSLATIONS[locale].settings.customEndpoints.saveFailed)
+
+    expect($notifications.get()[0]).toMatchObject({
+      message: resolveTranslations(locale).runtimeErrors.gatewayRestarting,
+      detail: undefined
+    })
+  }
+})
+
 // A profile that shares providers reads its custom endpoints through from the
 // default profile; the route refuses to edit one of those with an English
 // `detail` naming the endpoint. The toast re-renders it in the display language.

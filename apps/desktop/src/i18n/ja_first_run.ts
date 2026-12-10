@@ -6,6 +6,7 @@ export const jaFirstRun: FirstRunCopy = {
     resume: 'セットアップを再開',
     upgradeRequired:
       'セッションなしのセットアップには、このマシン上の Hermes の更新が必要です。そのマシンで hermes update を実行し、Hermes を再起動してから再試行してください。チャットは変更されません。',
+    failed: 'セットアップを続行できませんでした',
     intro: '任意の設定をいくつか選ぶと、いつものチャットを使えます。セットアップで会話が作成されることはありません。',
     appearance: '外観',
     model: 'モデルを選択',

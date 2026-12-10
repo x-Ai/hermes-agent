@@ -6,6 +6,7 @@ export const frFirstRun: FirstRunCopy = {
     resume: 'Reprendre la configuration',
     upgradeRequired:
       'Hermes sur cet ordinateur doit être mis à jour pour la configuration sans session. Sur cet ordinateur, exécutez hermes update, redémarrez Hermes, puis réessayez. Vos conversations restent inchangées.',
+    failed: 'Impossible de poursuivre la configuration',
     intro:
       'Quelques préférences facultatives, puis votre chat habituel. La configuration ne crée jamais de conversation.',
     appearance: 'Apparence',

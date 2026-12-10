@@ -40,6 +40,7 @@ export const enRuntime = {
     gatewayNotConnectedShort: 'Gateway not connected',
     gatewayDisconnected: 'Gateway disconnected',
     backendReconnecting: (profile: string) => `Backend for "${profile}" is reconnecting; retry after it settles.`,
+    gatewayRestarting: 'Hermes is restarting or still starting up. Try again in a moment.',
     gatewayUnavailableForProfile: (profile: string) => `Hermes gateway unavailable for profile "${profile}"`,
     registryDialUnsupported: 'This Desktop build cannot dial registry connections. Update Hermes Desktop.',
     sessionControlGatewayUnavailable: 'Session control gateway is unavailable',

@@ -39,6 +39,7 @@ export const ruRuntime = {
     gatewayDisconnected: 'Шлюз отключён',
     backendReconnecting: (profile: string) =>
       `Бэкенд профиля «${profile}» переподключается. Повторите попытку, когда подключение восстановится.`,
+    gatewayRestarting: 'Hermes перезапускается или ещё запускается. Повторите попытку через несколько секунд.',
     gatewayUnavailableForProfile: (profile: string) => `Шлюз Hermes недоступен для профиля «${profile}»`,
     registryDialUnsupported: 'Эта сборка приложения не поддерживает подключения из реестра. Обновите Hermes Desktop.',
     sessionControlGatewayUnavailable: 'Шлюз управления сеансом недоступен',

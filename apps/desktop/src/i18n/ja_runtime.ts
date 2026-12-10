@@ -38,6 +38,7 @@ export const jaRuntime = {
     gatewayDisconnected: 'ゲートウェイが切断されました',
     backendReconnecting: (profile: string) =>
       `「${profile}」のバックエンドは再接続中です。落ち着いてから再試行してください`,
+    gatewayRestarting: 'Hermes は再起動中、またはまだ起動中です。しばらくしてから再試行してください',
     gatewayUnavailableForProfile: (profile: string) =>
       `プロファイル「${profile}」の Hermes ゲートウェイを利用できません`,
     registryDialUnsupported:

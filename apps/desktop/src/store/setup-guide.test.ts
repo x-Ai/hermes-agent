@@ -140,7 +140,7 @@ it.each([
   const request = vi.fn().mockRejectedValue(new Error(message))
 
   await run.decideOnboarding(request as never)
-  expect(run.$guideRecovery.get()).toMatchObject({ message, upgradeRequired })
+  expect(run.$guideRecovery.get()).toMatchObject({ error: new Error(message), upgradeRequired })
   expect($setupGuidePhase.get()).toBe('idle')
   expect(request).toHaveBeenCalledTimes(calls)
   expect(request).toHaveBeenCalledWith('onboarding.state', { sessionless: true }, 0, undefined)

@@ -1,13 +1,18 @@
 import { useStore } from '@nanostores/react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useI18n } from '@/i18n'
+import { getRuntimeI18nLocale, subscribeRuntimeI18nLocale } from '@/i18n/runtime'
+import { gatewayLabel } from '@/lib/connection-display'
+import { displayEntityName } from '@/lib/display-name'
 import { X } from '@/lib/icons'
 import { evaluateRuntimeReadiness, type RuntimeReadinessResult } from '@/lib/runtime-readiness'
 import { applyAppearance, THEME_MODES } from '@/store/appearance-apply'
+import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { freeTierSetupFailure } from '@/store/free-tier'
+import { readableError } from '@/store/notifications'
 import {
   $desktopOnboarding,
   completeDesktopOnboarding,
@@ -15,7 +20,7 @@ import {
   startManualOnboarding
 } from '@/store/onboarding'
 import { captureOnboardingScope, requestOnboardingGateway } from '@/store/onboarding-scope'
-import { normalizeProfileKey } from '@/store/profile'
+import { defaultAgentDisplayName, normalizeProfileKey } from '@/store/profile'
 import {
   $guideOfferDismissed,
   $guideRecovery,
@@ -35,24 +40,62 @@ import type { FreeTierStatus } from '@/types/hermes'
 import { setupFailureCopy } from './free-tier-setup-notice'
 import { GatewayAutostartCheckbox, useGatewayAutostartOffer } from './gateway-autostart-offer'
 
+/** Setup failures as the guide shows them, worded by the toast summariser in the UI language (a
+ *  gateway refusal's bare reason code never reaches the card); the backend's own text stays under a
+ *  sentence that does not already say it. */
+function SetupErrors({ className, errors }: SetupErrorsProps) {
+  // The summariser words through `translateNow`, a read the React Compiler cannot see. Keyed on the
+  // runtime locale, the lines are drawn anew in the language the app moves to (the provider moves it
+  // after the render that brings the new `t`).
+  const runtimeLocale = useSyncExternalStore(subscribeRuntimeI18nLocale, getRuntimeI18nLocale)
+
+  return errors.length === 0 ? null : <SetupErrorLines className={className} errors={errors} key={runtimeLocale} />
+}
+
+interface SetupErrorsProps {
+  className: string
+  errors: readonly unknown[]
+}
+
+function SetupErrorLines({ className, errors }: SetupErrorsProps) {
+  const { t } = useI18n()
+
+  const lines = new Set(
+    errors.flatMap(error => {
+      const { detail, message } = readableError(error, t.firstRun.guide.failed)
+
+      return detail ? [message, detail] : [message]
+    })
+  )
+
+  return (
+    <div className={className} role="alert">
+      {[...lines].map(line => (
+        <p key={line}>{line}</p>
+      ))}
+    </div>
+  )
+}
+
 /** A standing offer, not a modal: settings must stay usable during recovery or handoff. */
 export function SetupGuideOffer() {
   const { t } = useI18n()
   const recovery = useStore($guideRecovery)
   const guideScope = useStore($guideScope)
   const dismissed = useStore($guideOfferDismissed)
+  const registry = useStore($connectionsRegistry)
   const scope = recovery?.scope ?? guideScope
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [errors, setErrors] = useState<unknown[]>([])
 
   const retry = async () => {
     setBusy(true)
-    setError(null)
+    setErrors([])
 
     try {
       await (recovery ? recovery.retry() : resumeOnboarding())
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setErrors([err])
     } finally {
       setBusy(false)
     }
@@ -81,19 +124,23 @@ export function SetupGuideOffer() {
       </div>
       {scope && (
         <p className="text-xs text-muted-foreground">
-          {[scope.connectionId, scope.profile].filter(Boolean).join(' / ')}
+          {[
+            scope.connectionId && gatewayLabel(scope.connectionId, registry, t),
+            scope.profile && displayEntityName(defaultAgentDisplayName(scope.profile), t)
+          ]
+            .filter(Boolean)
+            .join(' / ')}
         </p>
       )}
-      {recovery && (
-        <p className="text-sm" role="alert">
-          {recovery.upgradeRequired ? t.firstRun.guide.upgradeRequired : recovery.message}
-        </p>
-      )}
-      {error && (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      )}
+      {recovery &&
+        (recovery.upgradeRequired ? (
+          <p className="text-sm" role="alert">
+            {t.firstRun.guide.upgradeRequired}
+          </p>
+        ) : (
+          <SetupErrors className="text-sm" errors={[recovery.error]} />
+        ))}
+      <SetupErrors className="text-sm text-destructive" errors={errors} />
       <Button disabled={busy} onClick={() => void retry()}>
         {recovery ? t.common.retry : t.firstRun.guide.resume}
       </Button>
@@ -121,7 +168,7 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
   const [consent, setConsent] = useState<SharedMetricsConsent | null>(null)
   const [busy, setBusy] = useState(false)
   const [checking, setChecking] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [errors, setErrors] = useState<unknown[]>([])
   const autostart = useGatewayAutostartOffer(scope.connectionId)
   const sawPreferences = useSawPreferences(step, autostart.offered)
 
@@ -137,15 +184,9 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
       setRuntime(readiness.status === 'fulfilled' ? readiness.value : null)
       setFree(status.status === 'fulfilled' ? status.value : null)
 
-      const failures = [readiness, status].flatMap(result =>
-        result.status === 'rejected'
-          ? [result.reason instanceof Error ? result.reason.message : String(result.reason)]
-          : []
-      )
-
-      setError(failures.join('\n') || null)
+      setErrors([readiness, status].flatMap(result => (result.status === 'rejected' ? [result.reason] : [])))
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setErrors([err])
     } finally {
       setChecking(false)
     }
@@ -153,12 +194,12 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
 
   const act = async (action: () => Promise<unknown>) => {
     setBusy(true)
-    setError(null)
+    setErrors([])
 
     try {
       await action()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setErrors([err])
     } finally {
       setBusy(false)
     }
@@ -167,7 +208,7 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
   useEffect(() => {
     void request<SharedMetricsConsent>('shared_metrics.status')
       .then(setConsent)
-      .catch(err => setError(err instanceof Error ? err.message : String(err)))
+      .catch(err => setErrors([err]))
   }, [request])
   useEffect(() => {
     if (step === 'model' && !manual) {
@@ -176,7 +217,7 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
   }, [step, manual, check])
   useEffect(() => {
     const reconcile = () => {
-      void reconcileOnboarding().catch(err => setError(String(err)))
+      void reconcileOnboarding().catch(err => setErrors([err]))
     }
 
     window.addEventListener('focus', reconcile)
@@ -329,11 +370,7 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
             <StartupPreferenceSection autostart={autostart} className="mt-1" disabled={busy} hidden={sawPreferences} />
           </div>
         )}
-        {error && (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        )}
+        <SetupErrors className="text-sm text-destructive" errors={errors} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Button
             className="-ms-3"

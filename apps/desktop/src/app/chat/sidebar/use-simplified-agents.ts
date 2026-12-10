@@ -5,7 +5,7 @@ import { $apiRequestScope } from '@/api/client'
 import type { DesktopConnectionKind } from '@/global'
 import type { SessionInfo } from '@/hermes'
 import { useI18n } from '@/i18n'
-import { displayConnectionLabel } from '@/lib/connection-display'
+import { displayConnectionLabel, gatewayLabel } from '@/lib/connection-display'
 import { isBrowserHostedDesktop } from '@/lib/platform'
 import { $botMeta, type BotMetaSnapshot } from '@/plugins/hermes-bots/data'
 import { agentSidebarKey, type AgentSidebarOwner } from '@/store/agent-sidebar-preferences'
@@ -21,8 +21,6 @@ import {
 } from '@/store/portal-agent-order'
 import { $profiles, defaultAgentDisplayName } from '@/store/profile'
 import { secondaryWindowOwnerRoute } from '@/store/windows'
-
-import { gatewayLabel } from './gateway-group-model'
 
 export interface SimplifiedAgent {
   id: string

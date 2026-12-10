@@ -48,6 +48,9 @@ export interface RuntimeErrorsCopy {
   gatewayNotConnectedShort: string
   gatewayDisconnected: string
   backendReconnecting: (profile: string) => string
+  /** The gateway refused with `runtime_draining` / `runtime_retired`: it is restarting, or hot-serve
+   *  is still starting the profile. Retryable. */
+  gatewayRestarting: string
   gatewayUnavailableForProfile: (profile: string) => string
   registryDialUnsupported: string
   sessionControlGatewayUnavailable: string

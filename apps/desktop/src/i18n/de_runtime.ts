@@ -6,6 +6,7 @@ export const deRuntime = {
   runtimeErrors: {
     desktopQuitting: 'Hermes Desktop wird beendet.',
     sshBootstrapCancelledByQuit: 'Der Aufbau der SSH-Verbindung wurde abgebrochen, weil Hermes Desktop beendet wird.',
+    gatewayRestarting: 'Hermes wird gerade neu gestartet oder startet noch. Versuchen Sie es gleich noch einmal.',
     imageCopyNoDimensions: 'Das Bild hat keine Abmessungen und kann nicht kopiert werden',
     imageCopyCanvasUnavailable: 'Der Canvas-2D-Kontext ist nicht verfügbar',
     imageCopyEncodeFailed: 'Das Bild konnte nicht als PNG codiert werden',

@@ -37,6 +37,7 @@ export const zhRuntime = {
     gatewayNotConnectedShort: '网关未连接',
     gatewayDisconnected: '网关已断开',
     backendReconnecting: (profile: string) => `“${profile}”的后端正在重新连接，请等其稳定后重试`,
+    gatewayRestarting: 'Hermes 正在重启或仍在启动，请稍后重试',
     gatewayUnavailableForProfile: (profile: string) => `配置档案“${profile}”的 Hermes 网关不可用`,
     registryDialUnsupported: '此版本的桌面端无法拨号注册表连接，请更新 Hermes Desktop',
     sessionControlGatewayUnavailable: '会话控制网关不可用',

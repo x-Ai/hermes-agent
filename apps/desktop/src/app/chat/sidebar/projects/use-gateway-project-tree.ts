@@ -2,6 +2,7 @@ import { useStore } from '@nanostores/react'
 import { useEffect, useMemo } from 'react'
 
 import { useI18n } from '@/i18n'
+import { gatewayLabel } from '@/lib/connection-display'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { $activeConnectionId } from '@/store/connections'
 import {
@@ -12,8 +13,6 @@ import {
 } from '@/store/gateway-project-looks'
 import type { AgentProfileRoute } from '@/store/profile'
 import type { SessionInfo } from '@/types/hermes'
-
-import { gatewayLabel } from '../gateway-group-model'
 
 import { projectOwnerRoute, withGatewayProjectRows } from './gateway-project-rows'
 import type { SessionOwnerKey, SidebarProjectTree } from './workspace-groups'

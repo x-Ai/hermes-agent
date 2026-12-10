@@ -5,6 +5,8 @@ export interface FirstRunCopy {
     title: string
     resume: string
     upgradeRequired: string
+    /** Fallback for a setup failure the error summariser cannot word in the UI language. */
+    failed: string
     intro: string
     appearance: string
     model: string

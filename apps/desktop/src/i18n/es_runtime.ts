@@ -6,6 +6,7 @@ export const esRuntime = {
   runtimeErrors: {
     desktopQuitting: 'Hermes Desktop se está cerrando.',
     sshBootstrapCancelledByQuit: 'Se canceló la preparación de la conexión SSH porque Hermes Desktop se está cerrando.',
+    gatewayRestarting: 'Hermes se está reiniciando o todavía se está iniciando. Vuelve a intentarlo en un momento.',
     imageCopyNoDimensions: 'La imagen no tiene dimensiones y no se puede copiar',
     imageCopyCanvasUnavailable: 'El contexto Canvas 2D no está disponible',
     imageCopyEncodeFailed: 'No se pudo codificar la imagen como PNG',

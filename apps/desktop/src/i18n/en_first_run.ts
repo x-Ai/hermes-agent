@@ -6,6 +6,7 @@ export const enFirstRun: FirstRunCopy = {
     resume: 'Resume setup',
     upgradeRequired:
       'Hermes on this machine needs an update for sessionless setup. On that machine, run hermes update, restart Hermes, then retry. Your chats are unchanged.',
+    failed: 'Setup could not continue',
     intro: 'A few optional preferences, then your normal chat. Setup never creates a conversation.',
     appearance: 'Appearance',
     model: 'Choose a model',

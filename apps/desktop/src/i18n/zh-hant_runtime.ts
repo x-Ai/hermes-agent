@@ -29,6 +29,7 @@ export const zhHantRuntime = {
     gatewayNotConnectedShort: '閘道未連線',
     gatewayDisconnected: '閘道已中斷連線',
     backendReconnecting: (profile: string) => `「${profile}」的後端正在重新連線；請等它穩定後重試。`,
+    gatewayRestarting: 'Hermes 正在重新啟動或仍在啟動中，請稍後再試。',
     gatewayUnavailableForProfile: (profile: string) => `設定檔「${profile}」的 Hermes 閘道無法使用`,
     registryDialUnsupported: '此版本的桌面版無法撥號登錄連線。請更新 Hermes Desktop。',
     sessionControlGatewayUnavailable: '工作階段控制閘道無法使用',

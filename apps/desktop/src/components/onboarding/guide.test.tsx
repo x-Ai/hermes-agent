@@ -1,10 +1,13 @@
+import { JsonRpcGatewayError } from '@hermes/shared'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { setApiRequestConnection, setApiRequestProfile } from '@/api/client'
 import type * as HermesApi from '@/hermes'
+import { I18nProvider, resolveTranslations, setRuntimeI18nLocale } from '@/i18n'
 import { enFirstRun } from '@/i18n/en_first_run'
 import { $composerDraft, $freshDraftKey, mainComposerScope, setComposerDraft } from '@/store/composer'
+import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { $localModelsEnabled } from '@/store/local-models-flag'
 import { $desktopOnboarding, closeManualOnboarding, startManualOnboarding } from '@/store/onboarding'
 import { $setupGuidePhase } from '@/store/onboarding-phase'
@@ -101,6 +104,8 @@ afterEach(() => {
   $localModelsEnabled.set(false)
   setApiRequestConnection(null)
   setApiRequestProfile(null)
+  $connectionsRegistry.set(null)
+  setRuntimeI18nLocale('en')
   window.location.hash = ''
   window.localStorage.clear()
 })
@@ -159,6 +164,32 @@ it('shows old-runtime upgrade instructions and retries setup without creating a 
   expect(stateParams.length).toBeGreaterThanOrEqual(2)
   expect(stateParams[0]?.sessionless).toBe(true)
   expect(stateParams.at(-1)?.sessionless).toBe(true)
+})
+
+// A gateway that is restarting refuses with its bare reason code; the card words it, and names the
+// gateway and the agent, in the UI language instead of printing `runtime_draining` under `local / default`.
+it('words a restarting gateway and names this device and the default agent in the UI language', async () => {
+  $connectionsRegistry.set({
+    connections: [{ id: 'local', kind: 'local', label: 'This device', tokenPreview: null, tokenSet: false }],
+    primary: 'local',
+    secureTokenStorage: true,
+    version: 2
+  })
+  setApiRequestConnection('local')
+  transport.request.mockRejectedValue(
+    new JsonRpcGatewayError('runtime_draining', { code: 4001, data: { reason: 'runtime_draining' } })
+  )
+  await decideOnboarding(transport.request as never, true)
+  render(
+    <I18nProvider configClient={null} initialLocale="zh">
+      <DesktopOnboardingOverlay enabled profile="default" requestGateway={transport.request as never} />
+    </I18nProvider>
+  )
+
+  const zh = resolveTranslations('zh')
+  expect(screen.getByRole('alert').textContent).toBe(zh.runtimeErrors.gatewayRestarting)
+  expect(screen.getByText(`${zh.settings.connections.thisDevice} / Hermes`)).toBeTruthy()
+  expect(screen.queryByText(/runtime_draining|local \/ default/)).toBeNull()
 })
 
 it('puts the setup offer away on Close, and brings it back when setup fails again', async () => {

@@ -31,7 +31,8 @@ export const $decideExit = atom<(() => void) | null>(null)
 export const $guideSettleFrom = atom<number | null>(null)
 export const $guideSuspended = atom(false)
 export const $guideRecovery = atom<{
-  message: string
+  /** The failure itself, worded at render time so the card follows the UI language. */
+  error: unknown
   upgradeRequired: boolean
   scope: OnboardingScope
   retry: () => Promise<unknown>
@@ -99,7 +100,7 @@ function offerRecovery(error: unknown, scope: OnboardingScope, retry: () => Prom
   const message = error instanceof Error ? error.message : String(error)
   $guideOfferDismissed.set(false)
   $guideRecovery.set({
-    message,
+    error,
     upgradeRequired:
       isMissingRpcMethod(error) || isOutOfSyncRpcParams(message) || sessionlessRejected(error),
     scope,

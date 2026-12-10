@@ -6,7 +6,7 @@ import { $apiRequestScope } from '@/api/client'
 import type { DesktopConnectionsRegistry } from '@/global'
 import type { SessionInfo } from '@/hermes'
 import { type Translations, useI18n } from '@/i18n'
-import { displayConnectionLabel } from '@/lib/connection-display'
+import { gatewayLabel } from '@/lib/connection-display'
 import { displayEntityName } from '@/lib/display-name'
 import { isBrowserHostedDesktop } from '@/lib/platform'
 import { resolveProfileColor } from '@/lib/profile-color'
@@ -17,20 +17,6 @@ import { $profileColors, $profiles, defaultAgentDisplayName, normalizeProfileKey
 import { $sessionProfilesFailed, $sessionsLoadError, isSessionProfileUnread } from '@/store/session'
 
 import type { SidebarSessionGroup } from './projects/workspace-groups'
-
-/** A gateway's name in the sidebar: its registry label, with This device named in the UI language,
- *  else the Webapp host title for the `local` source a registry does not list (the Webapp's one
- *  gateway, the host serving it), else the raw id. */
-export function gatewayLabel(
-  connectionId: string,
-  registry: DesktopConnectionsRegistry | null,
-  t: Translations
-): string {
-  const registered = registry?.connections.find(connection => connection.id === connectionId)
-  const label = registered ? displayConnectionLabel(registered, t) : ''
-
-  return label || (connectionId === LOCAL_CONNECTION_ID ? t.settings.gateway.webappHostTitle : connectionId)
-}
 
 /** Whether a profile group header shows the profile-keyed usage totals. Those totals are keyed only
  *  by profile, so never attribute them to a registry gateway that happens to expose the same profile

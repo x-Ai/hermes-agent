@@ -29,6 +29,7 @@ export const arRuntime = {
     gatewayNotConnectedShort: 'البوابة غير متصلة',
     gatewayDisconnected: 'انقطع اتصال البوابة',
     backendReconnecting: (profile: string) => `الخلفية الخاصة بـ "${profile}" تعيد الاتصال؛ أعد المحاولة بعد أن تستقر.`,
+    gatewayRestarting: 'يُعاد تشغيل Hermes أو لا يزال قيد البدء. أعد المحاولة بعد قليل.',
     gatewayUnavailableForProfile: (profile: string) => `بوابة Hermes غير متاحة للملف الشخصي "${profile}"`,
     registryDialUnsupported: 'لا يمكن لإصدار سطح المكتب هذا الاتصال باتصالات السجل. حدّث Hermes Desktop.',
     sessionControlGatewayUnavailable: 'بوابة التحكم في الجلسة غير متاحة',
