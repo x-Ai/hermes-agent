@@ -32,7 +32,7 @@ describe('markdown documents delivered via MEDIA', () => {
     // Two buttons now: Download + Open preview (maintainer-requested).
     const buttons = await screen.findAllByRole('button')
     expect(buttons.length).toBe(2)
-    expect(screen.getByText('Download')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Download' })).toBeTruthy()
     expect(screen.queryByText(/^Loading /)).toBeNull()
     expect(screen.getByText('report.md')).toBeTruthy()
   })
@@ -49,7 +49,7 @@ describe('markdown documents delivered via MEDIA', () => {
 
     const buttons = await screen.findAllByRole('button')
     expect(buttons.length).toBe(2)
-    expect(screen.getByText('Download')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Download' })).toBeTruthy()
     expect(screen.getByText('archive.zip')).toBeTruthy()
     expect(screen.queryByText(/^Open archive/)).toBeNull()
   })
@@ -63,7 +63,7 @@ describe('markdown documents delivered via MEDIA', () => {
 
     const buttons = await screen.findAllByRole('button')
     expect(buttons.length).toBe(2)
-    expect(screen.getByText('Download')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Download' })).toBeTruthy()
     expect(screen.getByText('report.pdf')).toBeTruthy()
     expect(screen.queryByText(/^Open report/)).toBeNull()
   })

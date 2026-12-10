@@ -44,6 +44,17 @@ describe('MarkdownLink filesystem hrefs', () => {
     expect(document.querySelector('a[href="/home/user/report.md"]')).toBeNull()
   })
 
+  // The card was a full-width block (a <div> inside the paragraph that holds the link). It is inline
+  // content now, as wide as its name, so the paragraph stays valid HTML.
+  it('draws a delivered file as inline content its paragraph can hold', async () => {
+    const { container } = render(<MarkdownTextContent isRunning={false} text="[report](/home/user/report.md)" />)
+
+    const name = await screen.findByText('report.md')
+
+    expect(name.closest('p')).not.toBeNull()
+    expect(container.querySelector('p div')).toBeNull()
+  })
+
   it('routes file:// and ~/ links the same way', async () => {
     render(
       <MarkdownTextContent isRunning={false} text={'- [notes](file:///srv/data/notes.txt)\n- [todo](~/todo.md)'} />

@@ -59,8 +59,9 @@ function mountDesktopStub(normalizePreviewTarget: (target: string, baseDir?: str
   return { openDir, revealPath }
 }
 
+/** The card's actions by accessible name: they are icon buttons named by their tooltip. */
 async function buttons() {
-  return (await screen.findAllByRole('button')).map(button => button.textContent)
+  return (await screen.findAllByRole('button')).map(button => button.getAttribute('aria-label'))
 }
 
 describe('PreviewAttachment local target classification (#101683)', () => {

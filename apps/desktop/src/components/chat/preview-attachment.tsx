@@ -3,9 +3,10 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { useSessionView } from '@/app/chat/session-view'
 import { DirectiveIcon, refAttrs } from '@/components/assistant-ui/directive-text'
+import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { isDesktopFsRemoteMode } from '@/lib/desktop-fs'
-import { Download, FolderOpen, MonitorPlay } from '@/lib/icons'
+import { ArrowUpRight, Check, Download, Eye, EyeOff, FileText, FolderOpen, Loader2 } from '@/lib/icons'
 import { normalizeOrLocalPreviewTarget } from '@/lib/local-preview'
 import { downloadGatewayMediaFile } from '@/lib/media'
 import { previewName } from '@/lib/preview-targets'
@@ -299,72 +300,106 @@ export function PreviewAttachment({ target }: { target: string }) {
   // Download, no preview button that used to open a broken text tab (#101683).
   if (localTarget?.type === 'directory') {
     return (
-      <div className="flex w-full max-w-160 items-center gap-2 rounded-lg border border-(--ui-stroke-tertiary) bg-card/55 px-2.5 py-1.5 text-sm">
-        <span className="grid size-6 shrink-0 place-items-center rounded-md bg-muted/55 text-muted-foreground/85">
-          <MonitorPlay className="size-3.5" />
-        </span>
-        <span className="min-w-0 flex-1 truncate text-[0.78rem] font-medium text-foreground/90" title={target}>
-          {name}
-        </span>
-        <button
-          className="flex shrink-0 items-center gap-1 rounded-md border border-(--ui-stroke-tertiary) bg-background/40 px-2 py-1 text-[0.7rem] font-medium text-muted-foreground transition-colors hover:bg-accent/55 hover:text-foreground disabled:opacity-50"
+      <FileCard glyph={<FolderOpen />} name={name} target={target}>
+        <CardAction
           disabled={opening}
+          label={t.fileMenu.revealFileManager}
           onClick={() => void openInFileManager(localTarget.path, true)}
-          type="button"
         >
-          <FolderOpen className="size-3" />
-          {t.fileMenu.revealFileManager}
-        </button>
-      </div>
+          <ArrowUpRight />
+        </CardAction>
+      </FileCard>
     )
   }
 
+  const previewLabel = opening
+    ? t.preview.opening
+    : localTarget?.type === 'missing'
+      ? t.preview.unavailable
+      : isActive
+        ? t.preview.hide
+        : t.preview.openPreview
+
   return (
-    <div className="flex w-full max-w-160 items-center gap-2 rounded-lg border border-(--ui-stroke-tertiary) bg-card/55 px-2.5 py-1.5 text-sm">
-      <span className="grid size-6 shrink-0 place-items-center rounded-md bg-muted/55 text-muted-foreground/85">
-        <MonitorPlay className="size-3.5" />
-      </span>
-      <span className="min-w-0 flex-1 truncate text-[0.78rem] font-medium text-foreground/90" title={target}>
-        {name}
-      </span>
+    <FileCard glyph={<FileText />} name={name} target={target}>
       {localTarget?.type === 'file' ? (
         // The file already exists on this machine: reveal it in the OS file
         // manager instead of offering to download it again (#101683).
-        <button
-          className="flex shrink-0 items-center gap-1 rounded-md border border-(--ui-stroke-tertiary) bg-background/40 px-2 py-1 text-[0.7rem] font-medium text-muted-foreground transition-colors hover:bg-accent/55 hover:text-foreground disabled:opacity-50"
+        <CardAction
           disabled={opening}
+          label={t.fileMenu.revealFileManager}
           onClick={() => void openInFileManager(localTarget.path, false)}
-          type="button"
         >
-          <FolderOpen className="size-3" />
-          {t.fileMenu.revealFileManager}
-        </button>
+          <FolderOpen />
+        </CardAction>
       ) : (
-        <button
-          aria-label={t.fileMenu.download}
-          className="flex shrink-0 items-center gap-1 rounded-md border border-(--ui-stroke-tertiary) bg-background/40 px-2 py-1 text-[0.7rem] font-medium text-muted-foreground transition-colors hover:bg-accent/55 hover:text-foreground disabled:opacity-50"
+        <CardAction
           disabled={downloading}
+          label={downloaded ? t.fileMenu.downloadSaved : t.fileMenu.download}
           onClick={() => void downloadFile()}
-          type="button"
         >
-          <Download className="size-3" />
-          {downloaded ? t.fileMenu.downloadSaved : t.fileMenu.download}
-        </button>
+          {downloaded ? <Check /> : <Download />}
+        </CardAction>
       )}
+      <CardAction disabled={opening} label={previewLabel} onClick={() => void togglePreview()}>
+        {opening ? <Loader2 className="animate-spin" /> : isActive ? <EyeOff /> : <Eye />}
+      </CardAction>
+    </FileCard>
+  )
+}
+
+/** A delivered file as a compact card the width of its name: the file's glyph, its name, then its
+ *  actions as small icon buttons named by their tooltip. Inline elements throughout, so a card that is
+ *  a paragraph's whole content stays valid inside its `<p>`. */
+function FileCard({
+  children,
+  glyph,
+  name,
+  target
+}: {
+  children: ReactNode
+  glyph: ReactNode
+  name: string
+  target: string
+}) {
+  return (
+    <span
+      className="inline-flex max-w-full items-center gap-1.5 rounded-[0.375rem] border border-(--ui-stroke-tertiary) bg-card/55 py-0.5 pr-0.5 pl-2 align-middle text-sm"
+      data-preview-attachment=""
+    >
+      <span aria-hidden="true" className="shrink-0 text-muted-foreground/85 [&>svg]:size-3.5">
+        {glyph}
+      </span>
+      <span className="min-w-0 truncate pr-1 text-[0.78rem] font-medium text-foreground/90" title={target}>
+        {name}
+      </span>
+      {children}
+    </span>
+  )
+}
+
+function CardAction({
+  children,
+  disabled,
+  label,
+  onClick
+}: {
+  children: ReactNode
+  disabled: boolean
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <Tip label={label}>
       <button
-        className="shrink-0 rounded-md border border-(--ui-stroke-tertiary) bg-background/40 px-2 py-1 text-[0.7rem] font-medium text-muted-foreground transition-colors hover:bg-accent/55 hover:text-foreground disabled:opacity-50"
-        disabled={opening}
-        onClick={() => void togglePreview()}
+        aria-label={label}
+        className="grid size-6 shrink-0 place-items-center rounded-[0.25rem] text-muted-foreground transition-colors hover:bg-accent/55 hover:text-foreground disabled:opacity-50 [&>svg]:size-3.5"
+        disabled={disabled}
+        onClick={onClick}
         type="button"
       >
-        {opening
-          ? t.preview.opening
-          : localTarget?.type === 'missing'
-            ? t.preview.unavailable
-            : isActive
-              ? t.preview.hide
-              : t.preview.openPreview}
+        {children}
       </button>
-    </div>
+    </Tip>
   )
 }
