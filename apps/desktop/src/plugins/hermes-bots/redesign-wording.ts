@@ -36,7 +36,7 @@ const en: BotsWording = {
     attentionProviderAuth: 'Sign in again for this agent',
     createBot: 'Create agent',
     createFailed: 'Could not create the agent yet',
-    createFirstHint: 'Open the Agents pane and hit “New agent”.',
+    createFirstHint: 'Open the Agents pane and hit "New agent".',
     deleteDescriptionPrefix: 'This will permanently delete the agent ',
     deleteTitle: 'Delete agent?',
     descriptionHint: 'Leave blank to generate from the agent’s name and description.',
@@ -155,8 +155,8 @@ const en: BotsWording = {
     cloneFrom: 'Clone from agent',
     cloneFromOn: target => `Clone from agent (on ${target})`,
     createBot: 'Create agent',
-    created: name => `“${name}” added`,
-    createdOn: (name, target) => `“${name}” added on ${target}`,
+    created: name => `"${name}" added`,
+    createdOn: (name, target) => `"${name}" added on ${target}`,
     freshProfile: 'Fresh agent (bundled skills)',
     fullConfigHint: 'Full configuration needs a newer Hermes version (update Hermes, then restart it).',
     gatewayDefault: 'machine default',
@@ -177,14 +177,14 @@ const en: BotsWording = {
   },
   group: {
     disbandTitle: 'Delete group chat?',
-    disbandHint: group => `Delete group chat “${group}”`,
-    disbandLabel: group => `Delete group chat “${group}”`,
+    disbandHint: group => `Delete group chat "${group}"`,
+    disbandLabel: group => `Delete group chat "${group}"`,
     disbandAction: 'Delete group chat',
     disbanding: 'Deleting…',
     disbandDone: 'Group chat deleted',
-    disbanded: group => `Group chat “${group}” deleted`,
-    disbandDescPrefix: 'This deletes “',
-    disbandDescSuffix: () => '” and its shared chat history. Your agents and their individual chats are kept.',
+    disbanded: group => `Group chat "${group}" deleted`,
+    disbandDescPrefix: 'This deletes "',
+    disbandDescSuffix: () => '" and its shared chat history. Your agents and their individual chats are kept.',
     activityBot: 'An agent',
     activitySlotWait: "couldn't start — too many agents running",
     allHeldStatus: count => (count === 1 ? 'The agent is paused' : `All ${count} agents are paused`),
@@ -199,12 +199,12 @@ const en: BotsWording = {
       'Hermes on this machine doesn’t seat it in group chats — it isn’t served here, or it’s being retired',
     createDesc: max =>
       `Pick 2–${max} agents. Local memberships sync through each agent; for agents on other computers, membership is saved in this group chat only.`,
-    created: (group, count) => `“${group}” created with ${count} agent${count === 1 ? '' : 's'}`,
-    createdWith: (group, count) => `“${group}” created with ${count} ${count === 1 ? 'agent' : 'agents'}`,
+    created: (group, count) => `"${group}" created with ${count} agent${count === 1 ? '' : 's'}`,
+    createdWith: (group, count) => `"${group}" created with ${count} ${count === 1 ? 'agent' : 'agents'}`,
     deleteDesc: group =>
-      `This removes “${group}” from its agents and clears the shared group chat history. The agents and their individual chats are kept.`,
+      `This removes "${group}" from its agents and clears the shared group chat history. The agents and their individual chats are kept.`,
     deleteDescription: name =>
-      `This removes “${name}” from its agents and clears the shared group chat history. The agents and their individual chats are kept.`,
+      `This removes "${name}" from its agents and clears the shared group chat history. The agents and their individual chats are kept.`,
     dropToRoom: 'Drop to attach — every responding agent sees it',
     everyoneMeta: 'Every agent in the group chat',
     holdReleaseHint: 'Mention a paused agent or send @all resume to release them.',
@@ -214,15 +214,15 @@ const en: BotsWording = {
       `After each message you send, the agents talk for at most this many rounds and messages, then wait for you. Rounds 1–${maxRounds}, messages 1–${maxMessages}.`,
     manageDesc: 'An agent can join multiple group chats. Memberships sync to every machine.',
     manageMembersDesc: (max, group) =>
-      `Pick 2–${max} agents for “${group}”. The group chat, its history and its member sessions stay as they are.`,
+      `Pick 2–${max} agents for "${group}". The group chat, its history and its member sessions stay as they are.`,
     manageMembersDescription: (max, group) =>
-      `Pick 2–${max} agents for “${group}”. The group chat, its history and its member sessions stay as they are.`,
+      `Pick 2–${max} agents for "${group}". The group chat, its history and its member sessions stay as they are.`,
     memberCount: count => `${count} agent${count === 1 ? '' : 's'}`,
     memberSizeError: max => `A group chat needs between 2 and ${max} agents`,
     mentionBot: 'Agent in this group chat',
     needsYourInput: 'An agent in this group chat needs your input',
     noBots: 'No agents in this group chat',
-    noBotsMatch: query => `No agents match “${query}”`,
+    noBotsMatch: query => `No agents match "${query}"`,
     noMembersToSend: group =>
       `${group} has no members to send to — add an agent, or reopen the group chat if members are still loading.`,
     searchToAdd: 'Search agents to add',
@@ -244,8 +244,8 @@ const en: BotsWording = {
     noHiddenMatch: 'No hidden agents match these filters.',
     noMatchFilters: 'No agents or group chats match these filters.',
     noMatchFiltersOn: gateway => `No agents or group chats match these filters on ${gateway}`,
-    noMatchQuery: query => `No agents or group chats match “${query}”`,
-    noMatchQueryOn: (query, gateway) => `No agents or group chats match “${query}” on ${gateway}`,
+    noMatchQuery: query => `No agents or group chats match "${query}"`,
+    noMatchQueryOn: (query, gateway) => `No agents or group chats match "${query}" on ${gateway}`,
     rosterUnavailable: reason =>
       `Roster unavailable: ${reason}. If your Hermes version predates profiles.list, update Hermes and restart it.`,
     search: 'Search agents and group chats',
@@ -279,8 +279,8 @@ const en: BotsWording = {
   sections: {
     deleted: (name, count) =>
       count === 0
-        ? `Deleted “${name}”`
-        : `Deleted “${name}” — ${count} ${count === 1 ? 'agent' : 'agents'} moved to Unassigned`,
+        ? `Deleted "${name}"`
+        : `Deleted "${name}" — ${count} ${count === 1 ? 'agent' : 'agents'} moved to Unassigned`,
     emptyHint: 'Drag agents here',
     headingTip: 'Drop agents here · double-click to rename'
   }
@@ -545,7 +545,7 @@ const zh: BotsWording = {
     attentionBlocked: '智能体已被阻止 — 请查看其最后一条消息',
     attentionProviderAuth: '请为此智能体重新登录',
     createFailed: '暂时无法创建智能体',
-    createFirstHint: '打开智能体面板，点击“新建智能体”',
+    createFirstHint: '打开智能体面板，点击"新建智能体"',
     deleteTitle: '删除智能体？',
     descriptionHint: '留空则根据智能体的名称和描述生成',
     editTitle: '编辑智能体',
@@ -598,9 +598,9 @@ const zh: BotsWording = {
       '{name} 无法加入此群聊：自群聊创建以来，它所在电脑上的智能体设置已更改，要加入它，请开始一个新群聊',
     peerStartWithoutConfirm:
       '将用其他智能体创建新群聊，只有它们全部加入，且原群聊所有成员确认停止并撤销访问权限后，原群聊才会结束，任一步骤失败都会保留两个群聊，之前的消息不会复制，创建后再次使用此操作会创建另一个群聊',
-    peerStartWithoutRetry: '请在新群聊中对这些智能体使用“重试”',
+    peerStartWithoutRetry: '请在新群聊中对这些智能体使用"重试"',
     peerTargetSetup: '{connection} 目前还无法让智能体加入其他电脑上的群聊，{reason}',
-    readTimedOut: 'Hermes 未及时响应，它可能正在等待某个智能体的电脑响应，请选择“刷新”重试',
+    readTimedOut: 'Hermes 未及时响应，它可能正在等待某个智能体的电脑响应，请选择"刷新"重试',
     reasonAgentBlocked: '智能体已被阻止运行',
     reasonGatewayRestarted: '智能体所在机器上的 Hermes 已重启',
     reasonMemberUnavailable: '智能体不可用',
@@ -616,7 +616,7 @@ const zh: BotsWording = {
     botChatTarget: bot => `${bot} 的聊天（智能体会回应）`,
     detailDescription: '此计划的内容和下次运行时间',
     filterHint:
-      '此智能体有计划，但没有一个带有它的标记，将计划命名为“[bot:<名称>] …”即可显示在这里，也可以在下方的计划中查看',
+      '此智能体有计划，但没有一个带有它的标记，将计划命名为"[bot:<名称>] …"即可显示在这里，也可以在下方的计划中查看',
     instructionNul: '计划指令不能包含 NUL (U+0000)',
     legacyUnsafe: '为安全起见已暂停：请删除并重新创建此旧计划，然后再运行',
     nameNul: '计划名称不能包含 NUL (U+0000)',
@@ -639,18 +639,18 @@ const zh: BotsWording = {
     cloneFrom: '从智能体克隆',
     cloneFromOn: target => `从智能体克隆（位于 ${target}）`,
     createBot: '创建智能体',
-    created: name => `已添加“${name}”`,
-    createdOn: (name, target) => `已在 ${target} 上添加“${name}”`,
+    created: name => `已添加"${name}"`,
+    createdOn: (name, target) => `已在 ${target} 上添加"${name}"`,
     freshProfile: '新智能体（内置技能）',
     fullConfigHint: '完整配置需要更新版本的 Hermes（请更新 Hermes，然后重启 Hermes）',
     gatewayDefault: '机器默认值',
     inheritLaunch: '继承（启动智能体）',
     inheritedModel: '继承启动时的智能体',
     mcpHint:
-      '已配置的服务器从主智能体复制，可在“连接”页面或通过 `hermes mcp add` 添加其他服务器',
+      '已配置的服务器从主智能体复制，可在"连接"页面或通过 `hermes mcp add` 添加其他服务器',
     nameFirstHint: '请先为智能体命名，打开此标签页时将创建草稿智能体（取消时会丢弃）',
     newerGateway: '能力目录需要更新版本的 Hermes（请更新 Hermes，然后重启 Hermes）',
-    noImageModel: '没有可用的图像模型，如果刚启用模型或更新了 Hermes，请重启 Hermes：Ctrl+K →“重启 Hermes”',
+    noImageModel: '没有可用的图像模型，如果刚启用模型或更新了 Hermes，请重启 Hermes：Ctrl+K →"重启 Hermes"',
     remoteHint: target => `智能体将在 ${target} 上创建，并作为连接智能体显示在名册中，聊天将路由到该机器`,
     shareKeys: '与主智能体共享密钥和账户',
     shareKeysHint:
@@ -659,14 +659,14 @@ const zh: BotsWording = {
   },
   group: {
     disbandTitle: '删除群聊？',
-    disbandHint: group => `删除群聊“${group}”`,
-    disbandLabel: group => `删除群聊“${group}”`,
+    disbandHint: group => `删除群聊"${group}"`,
+    disbandLabel: group => `删除群聊"${group}"`,
     disbandAction: '删除群聊',
     disbanding: '正在删除…',
     disbandDone: '群聊已删除',
-    disbanded: group => `群聊“${group}”已删除`,
-    disbandDescPrefix: '这将删除“',
-    disbandDescSuffix: () => '”及其共享聊天记录，你的智能体及其单独聊天会保留',
+    disbanded: group => `群聊"${group}"已删除`,
+    disbandDescPrefix: '这将删除"',
+    disbandDescSuffix: () => '"及其共享聊天记录，你的智能体及其单独聊天会保留',
     activityBot: '某个智能体',
     activitySlotWait: '无法开始 — 运行中的智能体过多',
     allHeldStatus: count => `全部 ${count} 个智能体已暂停`,
@@ -680,21 +680,21 @@ const zh: BotsWording = {
     unseatableHere: '这台机器上的 Hermes 不会让它加入群聊——它不在此处提供，或正在停用',
     createDesc: max =>
       `选择 2–${max} 个智能体，本机成员关系通过各智能体同步；其他电脑上智能体的成员关系仅保存在此群聊中`,
-    created: (group, count) => `已创建“${group}”，包含 ${count} 个智能体`,
-    deleteDesc: group => `这将把智能体移出“${group}”并清除群聊的共享历史记录，智能体及其单独聊天会保留`,
+    created: (group, count) => `已创建"${group}"，包含 ${count} 个智能体`,
+    deleteDesc: group => `这将把智能体移出"${group}"并清除群聊的共享历史记录，智能体及其单独聊天会保留`,
     dropToRoom: '拖放以附加 — 每个回应的智能体都能看到',
     everyoneMeta: '群聊里的所有智能体',
     holdReleaseHint: '提及已暂停的智能体，或发送 @all resume 以恢复它们',
     hostOnGatewayDescription: (name, legacyName) =>
       `将新建一个由网关托管、名为 "${name}" 的群聊，成员、图片、@ 标签、工作目录和停止指令检测设置保持不变，关闭 Desktop 后仍会运行，连接此网关的每台 Desktop 都能看到它，当前群聊会改名为 "${legacyName}" 并连同历史记录保留在本机，同时让出 @ 标签，不再需要时可以删除它`,
     manageDesc: '一个智能体可以加入多个群聊，成员关系会同步到每台设备',
-    manageMembersDesc: (max, group) => `为“${group}”选择 2–${max} 个智能体，群聊、历史记录和成员会话均保持不变`,
+    manageMembersDesc: (max, group) => `为"${group}"选择 2–${max} 个智能体，群聊、历史记录和成员会话均保持不变`,
     memberCount: count => `${count} 个智能体`,
     memberSizeError: max => `群聊需要 2 到 ${max} 个智能体`,
     mentionBot: '此群聊中的智能体',
     needsYourInput: '此群聊中有智能体需要你输入',
     noBots: '此群聊中没有智能体',
-    noBotsMatch: query => `没有匹配“${query}”的智能体`,
+    noBotsMatch: query => `没有匹配"${query}"的智能体`,
     noMembersToSend: group => `${group} 没有可发送的成员——请添加智能体，如果成员仍在加载，请重新打开该群聊`,
     searchToAdd: '搜索要添加的智能体',
     searchToAddPlaceholder: '搜索要添加的智能体…',
@@ -713,8 +713,8 @@ const zh: BotsWording = {
     noHiddenMatch: '没有已隐藏的智能体匹配这些筛选条件',
     noMatchFilters: '没有智能体或群聊匹配这些筛选条件',
     noMatchFiltersOn: gateway => `${gateway} 上没有智能体或群聊匹配这些筛选条件`,
-    noMatchQuery: query => `没有智能体或群聊匹配“${query}”`,
-    noMatchQueryOn: (query, gateway) => `${gateway} 上没有智能体或群聊匹配“${query}”`,
+    noMatchQuery: query => `没有智能体或群聊匹配"${query}"`,
+    noMatchQueryOn: (query, gateway) => `${gateway} 上没有智能体或群聊匹配"${query}"`,
     rosterUnavailable: reason => `无法获取名单：${reason}，如果 Hermes 版本不支持 profiles.list，请更新并重启 Hermes`,
     search: '搜索智能体和群聊',
     searchPlaceholder: '搜索智能体和群聊…',
@@ -742,7 +742,7 @@ const zh: BotsWording = {
     unsupportedTitle: '此主机没有智能体屏幕'
   },
   sections: {
-    deleted: (name, count) => (count === 0 ? `已删除“${name}”` : `已删除“${name}” — ${count} 个智能体已移至未分类`),
+    deleted: (name, count) => (count === 0 ? `已删除"${name}"` : `已删除"${name}" — ${count} 个智能体已移至未分类`),
     emptyHint: '将智能体拖到此处',
     headingTip: '将智能体拖放到此处 · 双击重命名'
   }
@@ -1513,7 +1513,7 @@ const de: BotsWording = {
     disbandPeerUnreachable:
       'Die Arbeit darin wurde gestoppt. Der Computer eines Mitglieds antwortet nicht. Stellen Sie die Verbindung zu diesem Computer wieder her und versuchen Sie erneut, den Gruppenchat zu löschen.',
     disbandStopPending:
-      'Die Agenten in diesem Gruppenchat haben noch nicht alle bestätigt, dass sie gestoppt wurden. Versuchen Sie erneut, den Gruppenchat zu löschen, sobald alle dies bestätigt haben. Nutzen Sie bei einem wartenden Turn „Erneut versuchen“ oder „Verwerfen“, wenn diese Aktionen im Gruppenchat angeboten werden.',
+      'Die Agenten in diesem Gruppenchat haben noch nicht alle bestätigt, dass sie gestoppt wurden. Versuchen Sie erneut, den Gruppenchat zu löschen, sobald alle dies bestätigt haben. Nutzen Sie bei einem wartenden Turn „Erneut versuchen" oder „Verwerfen", wenn diese Aktionen im Gruppenchat angeboten werden.',
     disbandMemberHomeUnknown:
       'Der Gruppenchat arbeitet möglicherweise noch, aber einer seiner Agenten ist auf dem Computer, auf dem der Gruppenchat läuft, nicht mehr konfiguriert. Fügen Sie den Agenten wieder zu hosted_rooms.profiles hinzu, damit sein Stopp bestätigt werden kann. Versuchen Sie dann erneut, den Gruppenchat zu löschen.',
     disbandInProgress:
@@ -1553,11 +1553,11 @@ const de: BotsWording = {
       '{name} kann diesem Gruppenchat nicht beitreten: Die Agent-Einstellungen auf seinem Computer haben sich seit dem Erstellen des Gruppenchats geändert. Starten Sie einen neuen Gruppenchat, um ihn aufzunehmen.',
     peerStartWithoutConfirm:
       'Ein neuer Gruppenchat wird mit den anderen Agenten erstellt. Der ursprüngliche endet erst, wenn alle beigetreten sind und Stopp und Zugriffsentzug aller ursprünglichen Mitglieder bestätigt wurden. Schlägt ein Schritt fehl, bleiben beide Gruppenchats erhalten. Frühere Nachrichten werden nicht kopiert. Nach der Erstellung legt diese Aktion beim nächsten Mal einen weiteren Gruppenchat an.',
-    peerStartWithoutRetry: 'Verwenden Sie für diese Agenten im neuen Gruppenchat „Erneut versuchen“.',
+    peerStartWithoutRetry: 'Verwenden Sie für diese Agenten im neuen Gruppenchat „Erneut versuchen".',
     peerTargetSetup:
       '{connection} kann noch keinen Agenten für einen Gruppenchat auf einem anderen Computer bereitstellen. {reason}',
     readTimedOut:
-      'Hermes hat nicht rechtzeitig geantwortet. Möglicherweise wartet es auf den Computer eines Agenten. Wählen Sie „Aktualisieren“, um es erneut zu versuchen.',
+      'Hermes hat nicht rechtzeitig geantwortet. Möglicherweise wartet es auf den Computer eines Agenten. Wählen Sie „Aktualisieren", um es erneut zu versuchen.',
     reasonAgentBlocked: 'Der Agent ist blockiert',
     reasonGatewayRestarted: 'Hermes auf dem Rechner des Agenten wurde neu gestartet',
     reasonMemberUnavailable: 'Der Agent ist nicht verfügbar',
@@ -1584,15 +1584,15 @@ const de: BotsWording = {
   },
   group: {
     disbandTitle: 'Gruppenchat löschen?',
-    disbandHint: group => `Gruppenchat „${group}“ löschen`,
-    disbandLabel: group => `Gruppenchat „${group}“ löschen`,
+    disbandHint: group => `Gruppenchat „${group}" löschen`,
+    disbandLabel: group => `Gruppenchat „${group}" löschen`,
     disbandAction: 'Gruppenchat löschen',
     disbanding: 'Wird gelöscht…',
     disbandDone: 'Gruppenchat gelöscht',
-    disbanded: group => `Gruppenchat „${group}“ gelöscht`,
+    disbanded: group => `Gruppenchat „${group}" gelöscht`,
     disbandDescPrefix: 'Dies löscht „',
     disbandDescSuffix:
-      () => '“ und den gemeinsamen Chatverlauf. Ihre Agenten und deren einzelne Chats bleiben erhalten.',
+      () => '" und den gemeinsamen Chatverlauf. Ihre Agenten und deren einzelne Chats bleiben erhalten.',
     activityBot: 'Ein Agent',
     activitySlotWait: 'konnte nicht starten — zu viele Agenten laufen',
     allHeldStatus: count => (count === 1 ? 'Der Agent ist pausiert' : `Alle ${count} Agenten sind pausiert`),
@@ -1607,22 +1607,22 @@ const de: BotsWording = {
       'Hermes auf dieser Maschine nimmt ihn nicht in Gruppenchats auf – er wird hier nicht bereitgestellt oder wird gerade stillgelegt',
     createDesc: max =>
       `Wählen Sie 2–${max} Agenten. Lokale Mitgliedschaften werden über den jeweiligen Agenten synchronisiert; für Agenten auf anderen Computern wird die Mitgliedschaft nur in diesem Gruppenchat gespeichert.`,
-    created: (group, count) => `„${group}“ mit ${count} Agenten erstellt`,
+    created: (group, count) => `„${group}" mit ${count} Agenten erstellt`,
     deleteDesc: group =>
-      `Dies entfernt „${group}“ aus den Gruppen seiner Agenten und löscht den gemeinsamen Verlauf des Gruppenchats. Die Agenten und ihre einzelnen Chats bleiben erhalten.`,
+      `Dies entfernt „${group}" aus den Gruppen seiner Agenten und löscht den gemeinsamen Verlauf des Gruppenchats. Die Agenten und ihre einzelnen Chats bleiben erhalten.`,
     dropToRoom: 'Zum Anhängen ablegen — jeder antwortende Agent sieht es',
     everyoneMeta: 'Jeder Agent im Gruppenchat',
     holdReleaseHint: 'Erwähne einen pausierten Agenten oder sende @all resume, um fortzufahren.',
     manageDesc:
       'Ein Agent kann mehreren Gruppenchats beitreten. Mitgliedschaften werden auf allen Computern synchronisiert.',
     manageMembersDesc: (max, group) =>
-      `Wählen Sie 2–${max} Agenten für „${group}“. Der Gruppenchat, sein Verlauf und die Sitzungen seiner Mitglieder bleiben erhalten.`,
+      `Wählen Sie 2–${max} Agenten für „${group}". Der Gruppenchat, sein Verlauf und die Sitzungen seiner Mitglieder bleiben erhalten.`,
     memberCount: count => `${count} Agent${count === 1 ? '' : 'en'}`,
     memberSizeError: max => `Ein Gruppenchat braucht 2 bis ${max} Agenten`,
     mentionBot: 'Agent in diesem Gruppenchat',
     needsYourInput: 'Ein Agent in diesem Gruppenchat benötigt deine Eingabe',
     noBots: 'Keine Agenten in diesem Gruppenchat',
-    noBotsMatch: query => `Keine Agenten für „${query}“ gefunden`,
+    noBotsMatch: query => `Keine Agenten für „${query}" gefunden`,
     noMembersToSend: group =>
       `${group} hat keine Empfänger — füge einen Agenten hinzu oder öffne den Gruppenchat erneut, falls die Mitglieder noch laden.`,
     searchToAdd: 'Agenten zum Hinzufügen suchen',
@@ -1644,8 +1644,8 @@ const de: BotsWording = {
     noHiddenMatch: 'Keine ausgeblendeten Agenten entsprechen diesen Filtern.',
     noMatchFilters: 'Keine Agenten oder Gruppenchats entsprechen diesen Filtern.',
     noMatchFiltersOn: gateway => `Keine Agenten oder Gruppenchats entsprechen diesen Filtern auf ${gateway}`,
-    noMatchQuery: query => `Keine Agenten oder Gruppenchats für „${query}“ gefunden`,
-    noMatchQueryOn: (query, gateway) => `Keine Agenten oder Gruppenchats für „${query}“ auf ${gateway} gefunden`,
+    noMatchQuery: query => `Keine Agenten oder Gruppenchats für „${query}" gefunden`,
+    noMatchQueryOn: (query, gateway) => `Keine Agenten oder Gruppenchats für „${query}" auf ${gateway} gefunden`,
     rosterUnavailable: reason =>
       `Liste nicht verfügbar: ${reason}. Falls deine Hermes-Version profiles.list noch nicht unterstützt, aktualisiere Hermes und starte es neu.`,
     search: 'Agenten und Gruppenchats suchen',
@@ -1662,8 +1662,8 @@ const de: BotsWording = {
   sections: {
     deleted: (name, count) =>
       count === 0
-        ? `„${name}“ gelöscht`
-        : `„${name}“ gelöscht — ${count} Agent${count === 1 ? '' : 'en'} jetzt nicht zugeordnet`,
+        ? `„${name}" gelöscht`
+        : `„${name}" gelöscht — ${count} Agent${count === 1 ? '' : 'en'} jetzt nicht zugeordnet`,
     emptyHint: 'Agenten hierher ziehen',
     headingTip: 'Agenten hier ablegen · zum Umbenennen doppelklicken'
   }
