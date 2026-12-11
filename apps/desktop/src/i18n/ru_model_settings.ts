@@ -60,7 +60,7 @@ export const ruModelSettings: TranslationOverride<ModelSettingsTranslations> = {
   autoUseMain: 'авто · используется основная модель',
   providerDefault: '(по умолчанию у провайдера)',
   fallbackAdd: 'Добавить резервную модель',
-  fallbackEmpty: 'Резервных моделей нет — используется модель по умолчанию, если она не даёт сбоев.',
+  fallbackEmpty: 'Резервных моделей нет — используется основная модель, если она не даёт сбоев.',
   notInCatalog: 'нет в списке моделей этого провайдера — запросы могут уйти на резервную модель.',
   staleAuxPrefix: (count, names) =>
     `${count} ${RU_PLURAL(count, 'вспомогательная задача', 'вспомогательные задачи', 'вспомогательных задач')} (${names}) по-прежнему ${RU_PLURAL(count, 'использует', 'используют', 'используют')} `,
@@ -70,6 +70,25 @@ export const ruModelSettings: TranslationOverride<ModelSettingsTranslations> = {
   activating: 'Активация...',
   needsApiKeyHint: name => `${name}: нужен API-ключ — настройте его, чтобы выбрать модель.`,
   oauthHint: name => `${name}: вход выполняется через браузер — Hermes проведёт его за вас.`,
+  fallbackMoveUp: position => `Переместить резервную модель ${position} вверх`,
+  fallbackMoveDown: position => `Переместить резервную модель ${position} вниз`,
+  fallbackSummary: {
+    configured: count => `настроено: ${count}`,
+    none: 'Нет',
+    badge: count => `резерв: ${count}`,
+    badgeNone: 'без резерва'
+  },
+  more: {
+    title: 'Другие настройки моделей',
+    description: 'Специализированные модели для фоновых задач, делегирования и синтеза.',
+    auxiliary: 'Зрение, сжатие, извлечение веб-страниц и фоновые задачи',
+    delegation: 'Модель, провайдер и правила маршрутизации для делегированных субагентов',
+    moa: 'Объединение нескольких эталонных моделей и пресета агрегатора',
+    auto: 'Авто',
+    custom: count => `своих: ${count}`,
+    inheritsMain: 'Как у основной',
+    off: 'Выкл.'
+  },
   moa: {
     title: 'Mixture of Agents',
     shortTitle: 'MoA',

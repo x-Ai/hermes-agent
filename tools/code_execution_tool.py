@@ -412,39 +412,38 @@ def _get_or_create_env(task_id: str):
     """``(env, env_type)`` — the environment the terminal/file tools share for *task_id*, created on
     first use (same double-checked per-task lock pattern as file_tools._get_file_ops)."""
     from terminal_backends.backends import (_container_config_from_config, _create_environment,
-                                              _local_config_from_config, _ssh_config_from_config)
+                                              _local_config_from_config, _ssh_config_from_config,
+                                              task_env_type)
     from tools.terminal_tool import (
-        _active_environments, _env_lock, _get_env_config, _last_activity,
+        _active_environments, _env_lock, _get_env_config, _last_activity, _lookup_active_env,
         _start_cleanup_thread, _creation_locks, _creation_locks_lock,
         _resolve_container_task_id, _resolve_task_host_cwd,
         _resolve_workspace_mount_for_task, _is_container_backend, _select_image,
-        resolve_task_overrides,
+        _task_backends, resolve_task_overrides,
     )
     effective_task_id = _resolve_container_task_id(task_id)
-    from terminal_backends.hosted_scope import admit_env
+    # The backend the terminal and file tools plan for this task: a cached env on another one is
+    # never reused, and a bound backend (``device``) is created as such, not as the configured one.
+    config = _get_env_config()
+    task_overrides = resolve_task_overrides(task_id)
+    env_type = task_env_type(config, task_overrides)
+    backends = _task_backends(env_type, task_overrides)
     def _cached():
         with _env_lock:
-            env = admit_env(_active_environments.get(effective_task_id))
-            if env is not None:
-                _last_activity[effective_task_id] = time.time()
-        return env
+            return _lookup_active_env(effective_task_id, None, backends)
     env = _cached()
     if env is not None:
-        return env, _get_env_config()["env_type"]
+        return env, env_type
     with _creation_locks_lock:
         task_lock = _creation_locks.setdefault(effective_task_id, threading.Lock())
     with task_lock:
         env = _cached()
         if env is not None:
-            return env, _get_env_config()["env_type"]
-        config = _get_env_config()
-        env_type = config["env_type"]
-        overrides = resolve_task_overrides(task_id)
+            return env, env_type
+        overrides = task_overrides
         cwd = overrides.get("cwd") or config["cwd"]
         host_cwd = config.get("host_cwd")
-        mount_source, container_cwd = _resolve_workspace_mount_for_task(
-            task_id, config
-        )
+        mount_source, container_cwd = _resolve_workspace_mount_for_task(task_id, config)
         if mount_source:
             host_cwd = mount_source
             cwd = container_cwd

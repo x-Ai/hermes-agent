@@ -1956,16 +1956,16 @@ export const deOverrides = {
         multiAccountDocs: 'Ein Besitzer pro Hermes'
       },
       userDevice: {
-        section: 'Dein Computer',
-        title: 'Ausführung auf diesem Computer',
+        section: 'Dieser Computer',
+        title: 'Remote-Ausführung',
         description:
-          'Agenten auf deinen anderen Rechnern und in Hermes Cloud dürfen Befehle ausführen, Dateien lesen und bearbeiten und Apps auf diesem Computer nutzen. Die Befehlsfreigaben von Hermes gelten weiterhin.',
+          'Dieser Agent läuft auf einem anderen Rechner und darf Befehle ausführen, Dateien lesen und bearbeiten und Apps auf diesem Computer nutzen. Jeder Agent hat seine eigene Einstellung. Die Befehlsfreigaben von Hermes gelten weiterhin.',
         modes: { off: 'Aus', ask: 'Jedes Mal fragen', always: 'Immer erlauben' },
         status: (os, shell) => `${os} · ${shell}`,
         noGitBash:
           'Zum Ausführen von Befehlen wird Git for Windows benötigt. Installiere es von git-scm.com und starte Hermes neu.',
-        computerUseOn: 'Computersteuerung ist verfügbar.',
-        computerUseOff: 'Computersteuerung ist auf diesem Computer nicht installiert.',
+        computerUseOn: 'Computersteuerung verfügbar',
+        computerUseOff: 'Computersteuerung nicht verfügbar',
         failed: 'Einstellung konnte nicht geändert werden'
       },
       webappHostDesc:
@@ -2021,7 +2021,11 @@ export const deOverrides = {
     },
     profileScope: {
       appliesTo: 'Gilt für',
-      editsProfile: profile => `Änderungen auf dieser Seite gelten für das Profil „${profile}“.`
+      editsProfile: profile => `Änderungen auf dieser Seite gelten für das Profil „${profile}“.`,
+      noMatch: 'Keine passenden Agenten',
+      moreAgents: count => `+${count} weitere`,
+      searchAgents: count => `${count} Agenten durchsuchen…`,
+      agentCount: count => `${count} Agenten`
     },
     mcp: {
       loading: 'MCP-Server werden geladen…',
@@ -2486,6 +2490,10 @@ export const deOverrides = {
       nousAuthFailed: 'Die Nous-Portal-Anmeldung wurde nicht abgeschlossen',
       nousAuthFailedMessage: 'Versuchen Sie es erneut.',
       nousAuthTryAgain: 'Erneut versuchen',
+      oauthAuthDoneTitle: provider => `${provider} verbunden`,
+      oauthAuthDoneMessage: 'Anmeldung abgeschlossen. Dieses Backend ist einsatzbereit.',
+      oauthAuthFailed: provider => `Anmeldung bei ${provider} wurde nicht abgeschlossen`,
+      oauthAuthTimedOut: 'Zeitüberschreitung bei der Anmeldung',
       noApiKeyRequired: 'Kein API-Key erforderlich.',
       postSetupHint: step =>
         `Dieses Backend braucht eine einmalige Installation (${step}). Läuft auf diesem Rechner – kann ein paar Minuten dauern.`,
@@ -3666,6 +3674,7 @@ export const deOverrides = {
     failedDelete: 'Profil konnte nicht gelöscht werden',
     failedCopy: 'Setup-Befehl konnte nicht kopiert werden',
     failedLoadSoul: 'SOUL.md konnte nicht geladen werden',
+    unfinishedDelete: 'Löschen nicht abgeschlossen',
     failedSaveSoul: 'SOUL.md konnte nicht gespeichert werden',
     failedCreate: 'Profil konnte nicht erstellt werden',
     failedRename: 'Profil konnte nicht umbenannt werden',
@@ -3890,6 +3899,9 @@ export const deOverrides = {
       profile: 'Profil',
       project: 'Projekt',
       archived: 'Archiviert',
+      source: 'Quelle',
+      hideMessagingChats: 'Messaging-Chats ausblenden',
+      messagingChatsHidden: 'Messaging-Chats ausgeblendet',
       resetToDefaults: 'Auf Standard zurücksetzen',
       expandAll: 'Alle ausklappen',
       collapseAll: 'Alle einklappen',
@@ -4743,7 +4755,7 @@ export const deOverrides = {
     providers:
       'Die KI-Dienste, auf denen deine Agenten laufen. Melde dich mit einem Konto an oder füge einen Schlüssel hinzu.',
     toolsKeys: 'Schlüssel, mit denen deine Agenten externe Werkzeuge wie Websuche oder Sprache nutzen können.',
-    mainModel: 'Das Modell, mit dem neue Chats starten, und wie gründlich es nachdenkt.',
+    mainModel: 'Das Modell, mit dem neue Chats starten, Ersatzmodelle, falls es ausfällt, und wie gründlich es nachdenkt.',
     behavior: 'Wie deine Agenten mit dir sprechen und was sie in einem Chat anzeigen.',
     projectsDiscovery:
       'Wo deine Agenten auf diesem Computer arbeiten und welche Ordner Hermes nach Projekten durchsucht.'
@@ -5372,6 +5384,14 @@ export const deOverrides = {
       loadingResponse: 'Hermes lädt eine Antwort',
       loadingLocalModel: model => `${model} wird in den Speicher geladen`,
       processingPrompt: 'Verarbeite Prompt',
+      waitingForModel: model => `Warte auf ${model}`,
+      waitingForResponse: 'Warte auf Antwort',
+      waitingFirstToken: model => `Warte auf ${model} · erstes Token`,
+      waitingSlowModel: model => `Warte auf ${model} · dauert länger als üblich`,
+      waitingSlowResponse: 'Dauert länger als üblich',
+      stillThinking: 'Denkt weiter nach',
+      reviewingToolOutput: 'Tool-Ausgabe wird geprüft',
+      continuingWithModel: model => `Weiter mit ${model}`,
       resumeWhenBackgroundDone: count =>
         count === 1
           ? 'Wird fortgesetzt, wenn die Hintergrundaufgabe endet'
@@ -5683,6 +5703,16 @@ export const deOverrides = {
       toolCount: count => (count === 1 ? '1 Tool' : `${count} Tools`),
       launchCommand: target => `Führt aus: ${target}`,
       launchRemote: target => `Verbindet mit: ${target}`,
+      updateTitle: 'MCP-Server aktualisieren',
+      updated: server => `${server} aktualisiert`,
+      disableTitle: 'MCP-Server deaktivieren',
+      removeTitle: 'MCP-Server entfernen',
+      updateAction: 'Aktualisieren',
+      disableAction: 'Deaktivieren',
+      removeAction: 'Entfernen',
+      disabled: server => `${server} deaktiviert`,
+      removed: server => `${server} entfernt`,
+      launchPrevious: target => `Vorher: ${target}`,
       launchEnv: keys => `Umgebung: ${keys}`,
       launchCwd: dir => `Arbeitsverzeichnis: ${dir}`,
       envRequired: 'Füllen Sie zuerst die erforderlichen Anmeldedaten aus',

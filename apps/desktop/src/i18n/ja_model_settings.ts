@@ -56,7 +56,7 @@ export const jaModelSettings: TranslationOverride<ModelSettingsTranslations> = {
   autoUseMain: '自動 · メインモデルを使用',
   providerDefault: '(プロバイダーのデフォルト)',
   fallbackAdd: 'フォールバックの追加',
-  fallbackEmpty: 'フォールバック モデルなし - 失敗しない限り、デフォルト モデルが使用されます。',
+  fallbackEmpty: 'フォールバック モデルなし - 失敗しない限り、メインモデルが使用されます。',
   notInCatalog:
     'は、このプロバイダーのモデル リストに含まれていません。呼び出しがバックアップにフォールバックする可能性があります。',
   staleAuxPrefix: (count, names) => `${count} 件の補助タスク (${names}) は引き続き `,
@@ -66,6 +66,25 @@ export const jaModelSettings: TranslationOverride<ModelSettingsTranslations> = {
   activating: '有効化中...',
   needsApiKeyHint: name => `${name} には API キーが必要です — 設定するとモデルを選択できます。`,
   oauthHint: name => `${name} はブラウザーでサインインします — Hermes がフローを代行します。`,
+  fallbackMoveUp: position => `フォールバック ${position} を上へ移動`,
+  fallbackMoveDown: position => `フォールバック ${position} を下へ移動`,
+  fallbackSummary: {
+    configured: count => `${count} 件設定済み`,
+    none: 'なし',
+    badge: count => `予備 ${count}`,
+    badgeNone: '予備なし'
+  },
+  more: {
+    title: 'その他のモデル設定',
+    description: 'バックグラウンドタスク、委任、統合に使う専用モデル。',
+    auxiliary: 'ビジョン、圧縮、Web 抽出、バックグラウンドタスク',
+    delegation: '委任したサブエージェントのモデル、プロバイダー、ルーティングルール',
+    moa: '複数の参照モデルとアグリゲーターのプリセットを組み合わせます',
+    auto: '自動',
+    custom: count => `カスタム ${count} 件`,
+    inheritsMain: 'メインを継承',
+    off: 'オフ'
+  },
   moa: {
     title: 'Mixture of Agents',
     shortTitle: 'MoA',

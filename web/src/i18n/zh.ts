@@ -401,6 +401,8 @@ export const zh: Translations = {
     editDescription: '编辑说明',
     descriptionSaved: '说明已保存',
     reviewBadge: '待检查',
+    unfinishedDelete: '删除未完成',
+    unfinishedDeleteHint: '{path} 中的文件仍在，用 `hermes profile rename {name} <新名称>` 保留，或用 `hermes profile delete {name}` 完成删除',
     autoGenerate: '自动生成',
     generating: '正在生成…',
     describeFailed: '无法生成说明',

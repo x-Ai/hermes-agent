@@ -18,7 +18,8 @@
 import {
   dropPageFoldsCutByTheBoundary,
   dropPageRowsOfStoppedTurns,
-  dropReceiptTurnsThePageHolds
+  dropReceiptTurnsThePageHolds,
+  swapPageRowsCutByTheBoundaryForLiveCopy
 } from '@/app/chat/transcript-receipt-turns'
 import { transcriptRowIds } from '@/app/session/hooks/use-session-actions/pending-turn-identity'
 import { getOlderSessionMessages, getSessionMessages, type ProfileScope } from '@/hermes'
@@ -563,12 +564,15 @@ function mergeOverlappingTail(previous: ChatMessage[], refreshedTail: ChatMessag
     return pending
   }
 
+  // A turn longer than the page: its live bubbles replace the page's partial copy.
+  const cut = swapPageRowsCutByTheBoundaryForLiveCopy(receiptDrop.window, refreshedTail)
+
   const rawPreviousTrailing = place(
-    receiptDrop.window.filter(message => !anchorNotice(message)),
+    cut.window.filter(message => !anchorNotice(message)),
     false
   )
 
-  const freshRows = dropPageRowsOfStoppedTurns(previous, dropPageFoldsCutByTheBoundary(previous, refreshedTail))
+  const freshRows = dropPageRowsOfStoppedTurns(previous, dropPageFoldsCutByTheBoundary(previous, cut.page))
   const refreshedTrailing = place(freshRows, true)
 
   const stored = [...byRowId.entries()]

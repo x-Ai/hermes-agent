@@ -46,7 +46,7 @@ export const zh: BotsMessages = {
     shareKeys: '与主配置档案共享密钥、账户和模型提供方',
     shareKeysOn: (target, defaultProfileName) => `与 ${target} 上的 ${defaultProfileName} 档案共享密钥、账户和提供方`,
     shareKeysHint:
-      '自定义端点和提供方 API 密钥实时读取主配置档案并以其为准，主档案轮换密钥或新增端点会立即对此机器人生效，账号登录沿用主配置档案，直到此机器人自行登录，但如果此机器人基于另一个自带登录信息的配置档案（即被克隆的机器人，或未克隆时创建它的命名配置档案），则会复制那份登录信息，无法复制的订阅登录仍从主配置档案读取，取消勾选则只复制此机器人当前指向的端点',
+      '自定义端点和提供方 API 密钥实时读取主配置档案并以其为准，主档案轮换密钥或新增端点会立即对此机器人生效，账号登录沿用主配置档案，直到此机器人自行登录，但如果此机器人基于另一个自带登录信息的配置档案（即被克隆的机器人，或未克隆时创建它的命名配置档案），则会复制那份登录信息，无法复制的订阅登录仍从主配置档案读取（副本自带该提供方的已保存登录时除外），取消勾选则只复制此机器人当前指向的端点',
     needsModel: '它还没有可用的模型提供商，因此跳过了自我介绍，请在"高级"中选择提供商和模型',
     configureModel: '配置模型',
     createEmpty: '创建空配置（跳过内置技能）',
@@ -184,7 +184,6 @@ export const zh: BotsMessages = {
     loadFailed: '无法加载机器人',
     groupsLoadFailed: '无法加载机器人群组',
     thisDevice: '本设备',
-    mentionKind: '机器人',
     attentionFallback: '需要处理',
     attentionProviderAuth: '请为此配置档案重新登录',
     attentionQuota: '配额或余额已用尽',
@@ -616,7 +615,7 @@ export const zhHant: BotsMessages = {
     shareKeys: '與主要設定檔共用金鑰、帳戶和模型提供者',
     shareKeysOn: (target, defaultProfileName) => `與 ${target} 上的${defaultProfileName}設定檔共用金鑰、帳戶和提供者`,
     shareKeysHint:
-      '自訂端點和供應商 API 金鑰直接讀取主設定檔，且以主設定檔為準。主設定檔輪換金鑰或新增端點會立即對此機器人生效；帳號登入沿用主設定檔，直到此機器人自行登入。如果此機器人以另一個擁有自己登入資訊的設定檔為基礎（被複製的機器人；不複製時則為建立它的具名設定檔），則會取得這些登入資訊的副本，無法複製的訂閱登入仍從主設定檔讀取。取消勾選只會複製此機器人目前指向的端點',
+      '自訂端點和供應商 API 金鑰直接讀取主設定檔，且以主設定檔為準。主設定檔輪換金鑰或新增端點會立即對此機器人生效；帳號登入沿用主設定檔，直到此機器人自行登入。如果此機器人以另一個擁有自己登入資訊的設定檔為基礎（被複製的機器人；不複製時則為建立它的具名設定檔），則會取得這些登入資訊的副本，無法複製的訂閱登入仍從主設定檔讀取（副本已保存該供應商自己的登入時除外）。取消勾選只會複製此機器人目前指向的端點',
     needsModel: '它還沒有可用的模型提供者，因此略過了自我介紹。請在「進階」中選擇提供者和模型',
     configureModel: '設定模型',
     createEmpty: '建立空白設定（略過內建技能）',
@@ -754,7 +753,6 @@ export const zhHant: BotsMessages = {
     loadFailed: '無法載入機器人',
     groupsLoadFailed: '無法載入機器人群組',
     thisDevice: '這個裝置',
-    mentionKind: '機器人',
     attentionFallback: '需要注意',
     attentionProviderAuth: '請為此設定檔重新登入',
     attentionQuota: '配額或餘額已用盡',

@@ -1514,6 +1514,13 @@ export const jaOverrides = {
         'プレビューと画像添付のためにデスクトップアプリが読み込むローカル ファイルの最大サイズ (MB 単位)。デフォルトは 16 です。リモート接続時の画像以外の添付には、別途 256 MB の上限が適用されます。これを非常に大きな値に設定すると、ファイル全体がメモリに読み込まれ、アプリがフリーズしたりクラッシュしたりする可能性があります。',
       attachmentSizeUnit: 'MB',
       attachmentSizeLabel: 'プレビュー/画像ロードの最大サイズ (メガバイト単位)',
+      moreSettings: {
+        title: 'その他の設定',
+        description: 'ワークスペース全体のツールとプラグインの設定。',
+        backup: 'Hermes の設定とエージェントをバックアップまたは移行',
+        keys: 'ツールの認証情報、プロバイダーキー、カスタム環境変数',
+        plugins: 'インストール済みのデスクトッププラグインとエージェントプラグインを設定'
+      },
       minimizeToTrayTitle: 'トレイに最小化',
       minimizeToTrayDesc:
         'ウィンドウの最小化やメインウィンドウを閉じる操作でシステムトレイ（macOS ではメニューバー）に隠し、Hermes を実行し続けます。終了するにはトレイメニューの「Hermes を終了」または Cmd+Q を使います。初期設定はオフで、このデバイスにのみ適用されます。',
@@ -1818,16 +1825,16 @@ export const jaOverrides = {
         multiAccountDocs: 'Hermes の所有者は一人'
       },
       userDevice: {
-        section: 'あなたのコンピューター',
-        title: 'このコンピューターでの実行',
+        section: 'このコンピューター',
+        title: 'リモート実行',
         description:
-          '他のマシンや Hermes Cloud のエージェントが、このコンピューターでコマンドの実行、ファイルの読み取りと編集、アプリの操作を行えるようにします。Hermes のコマンド承認は引き続き適用されます。',
+          '別のマシンで動くこのエージェントが、このコンピューターでコマンドの実行、ファイルの読み取りと編集、アプリの操作を行えるようにします。設定はエージェントごとです。Hermes のコマンド承認は引き続き適用されます。',
         modes: { off: 'オフ', ask: '毎回確認する', always: '常に許可' },
         status: (os, shell) => `${os} · ${shell}`,
         noGitBash:
           'ここでコマンドを実行するには Git for Windows が必要です。git-scm.com からインストールし、Hermes を再起動してください。',
-        computerUseOn: 'コンピューター操作を利用できます。',
-        computerUseOff: 'このコンピューターにはコンピューター操作がインストールされていません。',
+        computerUseOn: 'コンピューター操作を利用可能',
+        computerUseOff: 'コンピューター操作は利用不可',
         failed: 'この設定を変更できませんでした'
       },
       webappHostDesc:
@@ -1883,7 +1890,11 @@ export const jaOverrides = {
     },
     profileScope: {
       appliesTo: '適用対象',
-      editsProfile: profile => `このページの変更は「${profile}」プロファイルに適用されます。`
+      editsProfile: profile => `このページの変更は「${profile}」プロファイルに適用されます。`,
+      noMatch: '一致するエージェントはありません',
+      moreAgents: count => `+${count} 件`,
+      searchAgents: count => `${count} 件のエージェントを検索…`,
+      agentCount: count => `エージェント ${count} 件`
     },
     mcp: {
       loading: 'MCP サーバーを読み込み中...',
@@ -2219,6 +2230,10 @@ export const jaOverrides = {
       nousAuthDoneTitle: 'Nous Portal に接続しました',
       nousAuthDoneMessage: 'サブスクリプションのバックエンドが有効になりました。',
       nousAuthFailed: 'Nous Portal のサインインが完了しませんでした',
+      oauthAuthDoneTitle: provider => `${provider} に接続しました`,
+      oauthAuthDoneMessage: 'サインインが完了しました。このバックエンドを使用できます。',
+      oauthAuthFailed: provider => `${provider} のサインインが完了しませんでした`,
+      oauthAuthTimedOut: 'サインインがタイムアウトしました',
       noApiKeyRequired: 'API キーは不要です。',
       postSetupHint: step =>
         `このバックエンドは一度だけインストールが必要です (${step})。このマシン上で実行され、数分かかる場合があります。`,
@@ -2653,6 +2668,9 @@ export const jaOverrides = {
     tabPlugins: 'プラグイン',
     plugins: {
       ...jaPluginUpdateAll,
+      capabilitiesTitle: jaPluginsTab.capabilitiesTitle,
+      pinInspectionFailed: jaPluginsTab.pinInspectionFailed,
+      pinInspectionMismatch: jaPluginsTab.pinInspectionMismatch,
       folderAccess: jaPluginsTab.folderAccess,
       restartRequired: jaPluginsTab.restartRequired,
       restartRequiredTip: jaPluginsTab.restartRequiredTip,
@@ -2668,6 +2686,12 @@ export const jaOverrides = {
       halfAgent: 'エージェント',
       halfAgentIn: (profile: string) => `${profile} のエージェント`,
       defaultProfile: 'Hermes (デフォルト)',
+      pluginOptions: 'プラグインのオプション',
+      updatesSection: '更新',
+      autoUpdateHint: '起動時に自動で更新',
+      localFilesSection: 'ローカルファイル',
+      reloadLocalPlugins: 'ローカルプラグインを再読み込み',
+      reloadLocalPluginsHint: '手動での編集をディスクから読み直します',
       kindAgent: 'エージェント',
       kindDesktop: 'デスクトップ',
       kindBoth: 'エージェント + デスクトップ',
@@ -3700,6 +3724,7 @@ export const jaOverrides = {
     failedDelete: 'プロファイルの削除に失敗しました',
     failedCopy: 'セットアップコマンドのコピーに失敗しました',
     failedLoadSoul: 'SOUL.md の読み込みに失敗しました',
+    unfinishedDelete: '削除が完了していません',
     failedSaveSoul: 'SOUL.md の保存に失敗しました',
     failedCreate: 'プロファイルの作成に失敗しました',
     failedRename: 'プロファイルの名前変更に失敗しました',
@@ -4042,6 +4067,9 @@ export const jaOverrides = {
       profile: 'プロファイル',
       project: 'プロジェクト',
       archived: 'アーカイブ済み',
+      source: 'ソース',
+      hideMessagingChats: 'メッセージングチャットを非表示',
+      messagingChatsHidden: 'メッセージングチャットを非表示中',
       resetToDefaults: 'デフォルトに戻す',
       expandAll: 'すべて展開',
       collapseAll: 'すべて折りたたむ',
@@ -5568,6 +5596,14 @@ export const jaOverrides = {
       moaReferencesProgress: (done, total, label) => `MoA 参照進捗 ${done}/${total}${label ? ` — ${label}` : ''}`,
       loadingLocalModel: model => `${model} をメモリに読み込み中`,
       processingPrompt: 'プロンプトの処理中',
+      waitingForModel: model => `${model} を待機中`,
+      waitingForResponse: '応答を待機中',
+      waitingFirstToken: model => `${model} の初回トークンを待機中`,
+      waitingSlowModel: model => `${model} を待機中 · 通常より時間がかかっています`,
+      waitingSlowResponse: '通常より時間がかかっています',
+      stillThinking: '思考を継続中',
+      reviewingToolOutput: 'ツールの出力を確認中',
+      continuingWithModel: model => `${model} で継続中`,
       resumeWhenBackgroundDone: count =>
         count === 1
           ? 'バックグラウンドタスクの完了後に再開します'
@@ -5743,18 +5779,28 @@ export const jaOverrides = {
     themePicker: jaThemePicker,
     mcpSetup: {
       installTitle: 'MCP サーバーを追加する',
+      updateTitle: 'MCP サーバーを更新',
       enableTitle: 'MCP サーバーを有効にする',
+      disableTitle: 'MCP サーバーを無効化',
+      removeTitle: 'MCP サーバーを削除',
       authorizeTitle: 'MCP サーバーを承認する',
       installAction: 'インストール',
+      updateAction: '更新',
       enableAction: '有効にする',
+      disableAction: '無効化',
+      removeAction: '削除',
       authorizeAction: '承認する',
       installed: server => `${server} をインストールしました`,
+      updated: server => `${server} を更新しました`,
       enabled: server => `${server} を有効にしました`,
+      disabled: server => `${server} を無効化しました`,
+      removed: server => `${server} を削除しました`,
       authorized: server => `${server} を承認しました`,
       failed: server => `${server} のセットアップに失敗しました`,
       toolCount: count => `${count} 個のツール`,
       launchCommand: target => `実行: ${target}`,
       launchRemote: target => `接続先: ${target}`,
+      launchPrevious: target => `変更前: ${target}`,
       launchEnv: keys => `環境変数: ${keys}`,
       launchCwd: dir => `作業ディレクトリ: ${dir}`,
       envRequired: '最初に必要な認証情報を入力してください',
@@ -6327,7 +6373,7 @@ export const jaOverrides = {
     agent: 'このエージェントにできること、知っていること、そして自律的に動くタイミング。',
     providers: 'エージェントが利用する AI サービスです。アカウントでサインインするか、キーを追加してください。',
     toolsKeys: 'ウェブ検索や音声など、外部ツールをエージェントが使うためのキーです。',
-    mainModel: '新しいチャットが使うモデルと、その思考の深さ。',
+    mainModel: '新しいチャットが使うモデル、失敗時の予備モデル、その思考の深さ。',
     behavior: 'エージェントの話し方と、チャットでの表示内容。',
     projectsDiscovery: 'このコンピューター上でエージェントが作業する場所と、Hermes がプロジェクトを探すフォルダー。'
   },

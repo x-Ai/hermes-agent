@@ -52,11 +52,12 @@ from terminal_backends.config import (
 )
 from tools.terminal_tool_workspace import (
     _DEFAULT_WORKSPACE_MOUNT_PATH, _MOUNT_CWD_ENV_VARS, _WORKSPACE_MOUNT_PATH_ENV_VARS,
-    _is_host_path, _is_sandbox_path, _translate_mounted_cwd,
+    _is_host_path, _is_sandbox_path, _resolve_task_host_cwd, _translate_mounted_cwd,
     _mounted_workspace_key, _resolve_workspace_mount_for_task, _resolve_workspace_per_session,
     _workspace_cwd_for_task, _workspace_mount_path, _workspace_per_session_enabled,
     get_session_execution_cwd, resolve_workspace_mount,
 )
+from terminal_backends.docker_mount_guard import is_within_host_dir
 from terminal_backends.backends import (
     _REQUIREMENT_CHECKERS, _VERCEL_SANDBOX_DEFAULT_CWD, _check_plugin_requirements,
     _record_unavailable_reason, bound_env_type, task_env_type, terminal_backend_unavailable_reason,
@@ -380,6 +381,10 @@ def _sanitize_cwd_for_live_env(env: Any, new_cwd: str) -> Optional[str]:
     new_cwd = coerce_ssh_remote_cwd(new_cwd, env_type)
     if not env_type or not _is_container_backend(env_type):
         return new_cwd
+    if _under_refused_host_cwd(new_cwd, env):
+        # The Docker backend declined to bind this host dir: nothing under it is visible in the
+        # container, and /srv-style paths miss the host-prefix heuristic below.
+        return None
     host_mount = getattr(env, "host_cwd", None)
     mounted = host_mount if isinstance(host_mount, str) and host_mount else None
     # Mount equality before the prefix heuristic. /mnt and /srv are absolute,
@@ -768,94 +773,59 @@ def _select_image(env_type: str, overrides: dict[str, Any], config: dict[str, An
     return overrides.get(key) or config[key]
 
 
-def _lookup_active_env(effective_task_id: str, task_id: Optional[str]):
-    """Return the cached env for the collapsed id, else for the raw task_id, else None.
+def _task_backends(env_type: str, overrides: dict[str, Any]) -> frozenset[str]:
+    """Backends a cached env may run on for a call planned on *env_type*: that one, plus an
+    ``env_type`` the task registered for itself (an RL/benchmark rollout's own sandbox)."""
+    declared = overrides.get("env_type")
+    return frozenset({env_type, declared} if isinstance(declared, str) and declared else {env_type})
+
+
+def _planned_backends(task_id: Optional[str]) -> frozenset[str]:
+    """:func:`_task_backends` for *task_id* under the terminal policy bound for this call."""
+    overrides = resolve_task_overrides(task_id)
+    return _task_backends(task_env_type(_get_env_config(), overrides), overrides)
+
+
+def _cached_env_on_backend(key: Optional[str], backends: frozenset[str]) -> Any:
+    """The env cached under *key* when it runs on one of *backends*, else None. Caller holds
+    ``_env_lock``.
+
+    The cache key comes from the session/profile context while the backend comes from the
+    terminal policy bound for the call, so an env created under one policy can sit under the key
+    another policy resolves to (a local env under a key an ssh-configured profile also maps to).
+    Such an env is never handed out: the caller creates the planned backend's env and stores it
+    under the key. The displaced env is not torn down here, as a caller already holding it may
+    still be running in it; it is cleaned up when its last reference goes
+    (``BaseEnvironment.__del__``). An env without a ``str`` ``env_type`` tag (a ``__slots__``
+    plugin provider) cannot be compared and is reused as before.
+    """
+    env = _active_environments.get(key) if key else None
+    tag = getattr(env, "env_type", None)
+    if key and isinstance(tag, str) and tag not in backends:
+        logger.info("Not reusing the %s environment cached under %s: this call resolves to %s",
+                    tag, key[:16], "/".join(sorted(backends)))
+        return None
+    return env
+
+
+def _lookup_active_env(effective_task_id: str, task_id: Optional[str], backends: frozenset[str]):
+    """Return the cached env on one of *backends* for the collapsed id, else for the raw task_id,
+    else None.
 
     Caller holds ``_env_lock``. Per-session surfaces (ACP/gateway/dashboard)
     with a CWD-only override collapse to ``"default"`` for container sharing,
     yet an env may already be cached under the originating task_id; honor it
     instead of spawning a duplicate. Refreshes ``_last_activity`` on a hit. A hosted scope reads
-    only its sandbox key and is refused anything but its own sandbox there.
+    only its sandbox key and is refused anything but its own sandbox there. An env on another
+    backend is passed over (:func:`_cached_env_on_backend`).
     """
     from terminal_backends.hosted_scope import admit_env, hosted_scope
     for key in (effective_task_id, task_id) if hosted_scope() is None else (effective_task_id,):
-        if key and key in _active_environments:
+        env = _cached_env_on_backend(key, backends)
+        if key and env is not None:
             _last_activity[key] = time.time()
-            return admit_env(_active_environments[key])
+            return admit_env(env)
     return None
-
-
-def _session_workspace_mount_source(task_id: Optional[str]) -> Optional[str]:
-    """The host directory THIS session chose as its workspace, or None.
-
-    The workspace picker records the user's choice as a ``cwd`` override tagged
-    ``cwd_source: "session"``. A ``"process"``-tagged override is a launch artifact
-    (a ``TERMINAL_CWD``/``terminal.cwd`` fallback that outlives the session that set
-    it), never a workspace the user picked. Untagged overrides (ACP ``session/load``
-    project-root switching, RL/benchmark envs) are the session's own, matching the
-    rule the isolation branch already applies.
-    """
-    overrides = resolve_task_overrides(task_id)
-    candidate = overrides.get("cwd")
-    if overrides.get("cwd_source") == "process" or not isinstance(candidate, str) or not candidate.strip():
-        return None
-    candidate = os.path.abspath(os.path.expanduser(candidate))
-    # Must exist on the host and not already be an in-container path.
-    if not os.path.isdir(candidate) or any(
-            candidate == root or candidate.startswith(root + "/") for root in ("/workspace", "/root")):
-        return None
-    return candidate
-
-
-def _resolve_task_host_cwd(config: dict[str, Any], task_id: Optional[str]) -> Optional[str]:
-    """Host directory to bind-mount at the workspace mount path for *task_id*'s Docker sandbox.
-
-    Single owner of the cwd-mount policy for every creation site. Shared-
-    container mode: the ``TERMINAL_CWD``-derived ``config["host_cwd"]``, unless the
-    container is keyed to the session's own workspace (below). Per-session isolation
-    (docker + ``container_persistent: false``): only the SESSION's own registered
-    workspace may mount — the process env var is a launch artifact that outlives
-    the session that set it, so deriving a fresh session's mount from it would
-    leak the previous session's directory.
-    Overrides tagged ``cwd_source: "process"`` are refused for the same reason;
-    ``cwd_source: "session"`` or untagged (ACP/RL) overrides mount.
-
-    Shared mode keys a session that registered a workspace to its own ``:ws:<digest>``
-    container (:func:`_workspace_container_key`); that container must bind the workspace it
-    is keyed to, not the backend process cwd (a desktop backend launched from ``$HOME``
-    bound the whole home, ``~/.ssh`` included). Any other shared key is reused by every
-    session landing on it, so it keeps the process cwd.
-
-    A Windows drive path is not a mount source while the cwd-to-workspace flag
-    is off. A raw host override must stay out of ``docker run -w`` and fall
-    back to the sanitized config cwd. The Windows bind, including when
-    the workspace path is already claimed, is the volume mount, not this override.
-    """
-    env_type = str(config.get("env_type") or "").strip().lower()
-    mount_enabled = bool(config.get("docker_mount_cwd_to_workspace"))
-    if env_type not in _MOUNT_CWD_ENV_VARS or not mount_enabled:
-        return None
-    if config.get("workspace_per_session"):
-        return _resolve_workspace_mount_for_task(task_id, config)[0]
-    # Top-level CLI parent ("default") is a single-session process — legacy behavior.
-    if env_type != "docker" or not _docker_session_isolation_enabled() or _resolve_container_task_id(task_id) == "default":
-        # A shared container is reused by every session resolving to its key: bind a session's
-        # workspace only into the container keyed to that workspace (a delegate child resolves
-        # its parent's), or a sibling session in another folder would be handed this one's files.
-        # Match the exact shape _workspace_container_key derives: an operator's shared key may
-        # contain ":ws:" too, and stays a shared container keeping the launch dir.
-        key = _resolve_container_task_id(task_id)
-        workspace_prefix = f"{profile_container_key(_container_profile())}:ws:"
-        for owner in dict.fromkeys((task_id, _resolve_container_alias(task_id) if task_id else None)):
-            source = _session_workspace_mount_source(owner)
-            if source and key == workspace_prefix + workspace_key_for(source):
-                return source
-        # A workspace-keyed container whose workspace is refused (deleted, in-container path)
-        # mounts nothing: the launch dir is exactly what it must never get.
-        if key.startswith(workspace_prefix):
-            return None
-        return config.get("host_cwd")
-    return _session_workspace_mount_source(task_id)
 
 
 # One-shot guard for the config-fallback bridge: after the first attempt
@@ -1138,6 +1108,13 @@ def _resolve_notification_flag_conflict(*, notify_on_complete: bool, watch_patte
     return watch_patterns, ""
 
 
+def _under_refused_host_cwd(path: str, env) -> bool:
+    """True when *path* is, or is under, the host cwd the Docker backend declined to bind (both sides
+    resolved, so a symlink alias or ``..`` into it counts and a ``..`` out of it does not)."""
+    refused = getattr(env, "refused_host_cwd", None) if env is not None else None
+    return isinstance(path, str) and isinstance(refused, str) and is_within_host_dir(path, refused)
+
+
 def _rewrite_via_env_mount(path: str, env) -> str | None:
     """Container path for *path* when *env* bind-mounted that host directory."""
     if env is None or not path:
@@ -1207,6 +1184,15 @@ def _resolve_command_cwd(
     if workdir:
         return coerce_ssh_remote_cwd(_container_visible_cwd(workdir, env_type, env), env_type)
     recorded = get_session_cwd(session_key)
+    if env_type and _is_container_backend(env_type) and _under_refused_host_cwd(default_cwd, env):
+        # A plan default at or under the unmounted host dir: use the container's own workspace,
+        # the same cwd the Docker backend starts in for it.
+        default_cwd = _workspace_mount_path(env_type)
+    if recorded and env_type and _is_container_backend(env_type) and _under_refused_host_cwd(recorded, env):
+        # A refused host cwd can reach env.cwd only when the container itself reports that spelling.
+        if recorded == getattr(env, "cwd", None):
+            return recorded
+        return _container_visible_default(default_cwd, env_type, env)
     if recorded and env_type and _is_container_backend(env_type):
         # A recorded HOST path that is (inside) this session's mounted workspace is reachable in
         # the sandbox under the mount target — translate it instead of discarding it, for every
@@ -1347,6 +1333,8 @@ class _ExecPlan:
     cwd: str
     host_cwd: Optional[str]
     effective_timeout: int
+    # Backends a cached env under ``effective_task_id`` may run on (:func:`_task_backends`).
+    backends: frozenset[str]
     # Set when a foreground call asked for more than FOREGROUND_MAX_TIMEOUT and was promoted to a
     # tracked background process instead of being refused (the requested seconds, for the note).
     promoted_from_foreground_timeout: Optional[int] = None
@@ -1458,6 +1446,7 @@ def _plan_execution(
     return _ExecPlan(
         config=config, env_type=env_type, effective_task_id=effective_task_id,
         image=image, cwd=cwd, host_cwd=host_cwd, effective_timeout=timeout or config["timeout"],
+        backends=frozenset({env_type}) if _host_local else _task_backends(env_type, overrides),
         promoted_from_foreground_timeout=promoted, auto_background_command=auto_bg,
     )
 
@@ -1496,7 +1485,7 @@ def _acquire_env(plan: _ExecPlan, task_id: Optional[str]) -> Any:
     env_type, eff = plan.env_type, plan.effective_task_id
 
     with _env_lock:
-        env: Any = _lookup_active_env(eff, task_id)
+        env: Any = _lookup_active_env(eff, task_id, plan.backends)
     if env is not None:
         return env
 
@@ -1505,7 +1494,7 @@ def _acquire_env(plan: _ExecPlan, task_id: Optional[str]) -> Any:
 
     with task_lock:
         with _env_lock:
-            env = _lookup_active_env(eff, task_id)
+            env = _lookup_active_env(eff, task_id, plan.backends)
         if env is not None:
             return env
 

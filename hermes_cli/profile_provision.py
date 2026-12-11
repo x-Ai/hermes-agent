@@ -27,8 +27,10 @@ import shutil
 import threading
 import weakref
 from dataclasses import asdict, dataclass, field
+import json
 from pathlib import Path
 from typing import Any, Callable, Literal, Optional
+from hermes_cli.profile_env import load_env_file
 
 from agent.i18n import t as _t
 
@@ -292,10 +294,14 @@ def provision_profile(request: ProfileCreateRequest) -> ProvisionResult:
             path, result.mirrored, share_auth=share_auth, clone_channels=request.clone_channels,
             auth_home=auth_home, share_providers=share_providers), default=())
         if kept_root and not _is_root(auth_home):
-            # A named source's own subscription logins can't be copied (single-use refresh
-            # tokens); the copy reads the default profile's for those providers instead.
-            result.warnings.append(_t("shared.profile_create.subscription_logins_kept",
-                                      providers=", ".join(kept_root), name=request.name))
+            # A named source's own subscription logins can't be copied (single-use refresh tokens). The copy
+            # reads the default profile's for a provider it has no row left for; a kept pool row shadows it.
+            keyed = _pool_providers_with_rows(path / "auth.json", kept_root)
+            for names, key in ((tuple(p for p in kept_root if p not in keyed), "subscription_logins_kept"),
+                               (keyed, "subscription_logins_kept_copied")):
+                if names:
+                    result.warnings.append(_t(f"shared.profile_create.{key}", providers=", ".join(names),
+                                              name=request.name))
         if share_providers:
             # The share switch promises shared keys: read the default profile's model providers and their
             # credentials through instead of keeping copies current. Root launch only, like the logins: from
@@ -467,7 +473,6 @@ def _env_over_stub(src: Path, dst: Path) -> bool:
     """Mirror .env only over the seeded comment-only stub, never over a clone's own secrets. The
     destination is read as the file it is: in a home a plugin runs elsewhere it otherwise reads as
     empty, and a clone made under a marked name would lose its keys to the launch profile's."""
-    from agent.secret_scope import load_env_file
     return bool(load_env_file(src)) and not load_env_file(dst, for_overwrite_check=True)
 
 
@@ -482,10 +487,11 @@ def _mirror_voice_sections(path: Path) -> bool:
     if not sections:
         return False
     with profile_config_scope(path), CONFIG_MUTATION_LOCK:
-        profile_raw = read_user_config_raw() or {}
+        profile_raw = read_user_config_raw()
         missing = {k: v for k, v in sections.items() if k not in profile_raw}
         if missing:
-            save_config({**profile_raw, **missing})
+            profile_raw.update(missing)
+            save_config(profile_raw)
     return bool(missing)
 
 
@@ -499,7 +505,7 @@ def inherit_launch_model(path: Path) -> bool:
     from tui_gateway.launch_profile_policy import profile_config_scope
     with CONFIG_MUTATION_LOCK:
         with profile_config_scope(path):
-            cfg = _normalize_root_model_keys(read_user_config_raw() or {})
+            cfg = _normalize_root_model_keys(read_user_config_raw())
         dst_model = cfg.get("model") or {}
         if dst_model.get("provider") and dst_model.get("default"):
             return False
@@ -541,6 +547,16 @@ def _logins_home(home: Optional[Path]) -> Path:
     return home if (home / "auth.json").exists() else get_default_hermes_root()
 
 
+def _pool_providers_with_rows(auth_path: Path, providers: tuple[str, ...]) -> tuple[str, ...]:
+    """Those of *providers* with a row left in *auth_path*'s pool: ``read_credential_pool`` reads the root's
+    only for a provider with none."""
+    try:
+        pool = json.loads(auth_path.read_text(encoding="utf-8-sig")).get("credential_pool")
+    except (OSError, ValueError, AttributeError):
+        return ()
+    return tuple(p for p in providers if isinstance(pool, dict) and pool.get(p))
+
+
 def mirror_launch_credentials(path: Path, mirrored: dict[str, Any], *, share_auth: bool = False,
                               clone_channels: bool = False, auth_home: Optional[Path] = None,
                               share_providers: bool = False) -> tuple[str, ...]:
@@ -552,7 +568,8 @@ def mirror_launch_credentials(path: Path, mirrored: dict[str, Any], *, share_aut
     auth.json is copied instead, so its keys stay paired with its logins. ``share_providers`` (the share
     switch on a root launch, the profile then reads the default profile's model providers through) strips
     those provider keys from its mirrored .env.
-    Returns the providers whose single-use logins were left out of a copy (read from the root instead)."""
+    Returns the providers whose single-use logins were left out of a copy (read from the root unless the
+    copy kept a pool row for them)."""
     from hermes_constants import get_hermes_home
     launch_home = get_hermes_home()
     auth_home = auth_home or launch_home

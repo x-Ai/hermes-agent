@@ -150,6 +150,9 @@ def test_find_reusable_handles_empty_label_string(monkeypatch):
                     stdout="safe-cid\trunning\t\n",
                     stderr="",
                 )
+            if cmd[1] == "inspect" and "{{json .Mounts}}" in cmd:
+                # The reuse mount guard reads the container's binds; none here.
+                return subprocess.CompletedProcess(cmd, 0, stdout="[]\n", stderr="")
         return subprocess.CompletedProcess(cmd, 0, stdout="fresh-cid\n", stderr="")
 
     monkeypatch.setattr(docker_env.subprocess, "run", _run)

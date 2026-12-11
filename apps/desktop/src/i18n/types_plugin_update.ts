@@ -13,6 +13,9 @@ export interface PluginFolderAccessTranslations {
 
 /** Copy for updating an installed plugin (Plugins tab): catalog re-pin consent and the security-scan override. */
 export interface PluginUpdateTranslations {
+  capabilitiesTitle: string
+  pinInspectionFailed: (pin: string, reason: string) => string
+  pinInspectionMismatch: (pin: string) => string
   updateToPin: (sha: string) => string
   updateFailed: (name: string) => string
   updated: (name: string) => string

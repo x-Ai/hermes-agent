@@ -43,9 +43,10 @@ def build_profile_parser(subparsers, *, cmd_profile: Callable) -> None:
         "--isolated-auth", action="store_true",
         help="Copy the logins (auth.json) once instead of sharing the default profile's, like unticking "
              "\"Share keys & accounts\" on the Desktop bot page. Single-use OAuth logins are left out of the "
-             "copy and still read from the default profile. From a named profile its logins are always copied "
-             "this way. Also keeps copies of the model-provider keys instead of reading the default profile's "
-             "live (share_providers).")
+             "copy and read from the default profile, unless the copy's saved logins kept another "
+             "credential for that provider (an API key, or for Nous an agent key). From a named profile "
+             "its logins are always copied this way. Also keeps copies of the model-provider keys instead "
+             "of reading the default profile's live (share_providers).")
     profile_create.add_argument(
         "--no-credentials", action="store_true",
         help="Copy no API keys, logins or model from the launch profile (run `<name> setup` afterwards; "

@@ -1963,16 +1963,16 @@ export const frOverrides = {
         multiAccountDocs: 'Un seul propriétaire par Hermes'
       },
       userDevice: {
-        section: 'Votre ordinateur',
-        title: 'Exécution sur cet ordinateur',
+        section: 'Cet ordinateur',
+        title: 'Exécution à distance',
         description:
-          'Autorisez les agents de vos autres machines et de Hermes Cloud à exécuter des commandes, lire et modifier des fichiers et utiliser des apps sur cet ordinateur. Les approbations de commandes de Hermes s’appliquent toujours.',
+          'Autorisez cet agent, qui tourne sur une autre machine, à exécuter des commandes, lire et modifier des fichiers et utiliser des apps sur cet ordinateur. Chaque agent a son propre réglage. Les approbations de commandes de Hermes s’appliquent toujours.',
         modes: { off: 'Désactivé', ask: 'Demander à chaque fois', always: 'Toujours autoriser' },
         status: (os, shell) => `${os} · ${shell}`,
         noGitBash:
           'Git for Windows est nécessaire pour exécuter des commandes ici. Installez-le depuis git-scm.com, puis redémarrez Hermes.',
-        computerUseOn: 'Le contrôle de l’ordinateur est disponible.',
-        computerUseOff: 'Le contrôle de l’ordinateur n’est pas installé sur cet ordinateur.',
+        computerUseOn: 'Contrôle de l’ordinateur disponible',
+        computerUseOff: 'Contrôle de l’ordinateur indisponible',
         failed: 'Impossible de modifier ce réglage'
       },
       webappHostDesc:
@@ -2028,7 +2028,11 @@ export const frOverrides = {
     },
     profileScope: {
       appliesTo: "S'applique à",
-      editsProfile: profile => `Les modifications de cette page s'appliquent au profil « ${profile} ».`
+      editsProfile: profile => `Les modifications de cette page s'appliquent au profil « ${profile} ».`,
+      noMatch: 'Aucun agent correspondant',
+      moreAgents: count => `+${count} autres`,
+      searchAgents: count => `Rechercher parmi ${count} agents…`,
+      agentCount: count => `${count} agents`
     },
     mcp: {
       loading: 'Chargement des serveurs MCP...',
@@ -2490,6 +2494,10 @@ export const frOverrides = {
       nousAuthFailed: "La connexion au portail Nous n'a pas été terminée",
       nousAuthFailedMessage: 'Réessayez.',
       nousAuthTryAgain: 'Réessayer',
+      oauthAuthDoneTitle: provider => `${provider} connecté`,
+      oauthAuthDoneMessage: 'Connexion terminée. Ce backend est prêt à être utilisé.',
+      oauthAuthFailed: provider => `La connexion à ${provider} n’a pas abouti`,
+      oauthAuthTimedOut: 'La connexion a expiré',
       noApiKeyRequired: 'Aucune clé API requise.',
       postSetupHint: step =>
         `Ce backend nécessite une installation unique (${step}). S'exécute sur cette machine — peut prendre quelques minutes.`,
@@ -3670,6 +3678,7 @@ export const frOverrides = {
     failedDelete: 'Échec de la suppression du profil',
     failedCopy: 'Échec de la copie de la commande de configuration',
     failedLoadSoul: 'Échec du chargement de SOUL.md',
+    unfinishedDelete: 'Suppression inachevée',
     failedSaveSoul: "Échec de l'enregistrement de SOUL.md",
     failedCreate: 'Échec de la création du profil',
     failedRename: 'Échec du renommage du profil',
@@ -3897,6 +3906,9 @@ export const frOverrides = {
       profile: 'Profil',
       project: 'Projet',
       archived: 'Archivées',
+      source: 'Source',
+      hideMessagingChats: 'Masquer les discussions de messagerie',
+      messagingChatsHidden: 'Discussions de messagerie masquées',
       resetToDefaults: 'Rétablir les valeurs par défaut',
       expandAll: 'Tout déplier',
       collapseAll: 'Tout replier',
@@ -4752,7 +4764,7 @@ export const frOverrides = {
       'Les services d’IA sur lesquels s’appuient vos agents. Connectez-vous avec un compte ou ajoutez une clé.',
     toolsKeys:
       'Des clés qui permettent à vos agents d’utiliser des outils externes, comme la recherche web ou la voix.',
-    mainModel: 'Le modèle avec lequel commencent les nouvelles discussions, et l’intensité de sa réflexion.',
+    mainModel: 'Le modèle avec lequel commencent les nouvelles discussions, les modèles de secours en cas d’échec, et l’intensité de sa réflexion.',
     behavior: 'La façon dont vos agents vous parlent et ce qu’ils affichent dans une discussion.',
     projectsDiscovery:
       'Là où vos agents travaillent sur cet ordinateur, et les dossiers que Hermes examine pour trouver des projets.'
@@ -5384,6 +5396,14 @@ export const frOverrides = {
       loadingResponse: 'Hermes charge une réponse',
       loadingLocalModel: model => `Chargement de ${model} en mémoire`,
       processingPrompt: "Traitement de l'invite",
+      waitingForModel: model => `En attente de ${model}`,
+      waitingForResponse: 'En attente de réponse',
+      waitingFirstToken: model => `En attente de ${model} · premier jeton`,
+      waitingSlowModel: model => `En attente de ${model} · plus long que d’habitude`,
+      waitingSlowResponse: 'Plus long que d’habitude',
+      stillThinking: 'Toujours en réflexion',
+      reviewingToolOutput: 'Analyse de la sortie de l’outil',
+      continuingWithModel: model => `Reprise avec ${model}`,
       resumeWhenBackgroundDone: count =>
         count === 1
           ? 'Reprendra une fois la tâche en arrière-plan terminée'
@@ -5691,6 +5711,16 @@ export const frOverrides = {
       toolCount: count => (count === 1 ? '1 outil' : `${count} outils`),
       launchCommand: target => `Exécute : ${target}`,
       launchRemote: target => `Se connecte à : ${target}`,
+      updateTitle: 'Mettre à jour des serveurs MCP',
+      updated: server => `${server} mis à jour`,
+      disableTitle: 'Désactiver des serveurs MCP',
+      removeTitle: 'Supprimer des serveurs MCP',
+      updateAction: 'Mettre à jour',
+      disableAction: 'Désactiver',
+      removeAction: 'Supprimer',
+      disabled: server => `${server} désactivé`,
+      removed: server => `${server} supprimé`,
+      launchPrevious: target => `Précédent : ${target}`,
       launchEnv: keys => `Environnement : ${keys}`,
       launchCwd: dir => `Dossier de travail : ${dir}`,
       envRequired: "Renseignez d'abord les identifiants requis",

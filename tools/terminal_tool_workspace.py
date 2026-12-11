@@ -14,7 +14,9 @@ import os
 import posixpath
 from typing import Any, Optional
 
-from terminal_backends.config import _is_container_backend, _is_host_cwd, _is_unusable_container_cwd, _tenv
+from terminal_backends.config import (
+    _is_container_backend, _is_host_cwd, _is_unusable_container_cwd, _tenv, profile_container_key,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -212,3 +214,80 @@ def _resolve_workspace_mount_for_task(
     # no longer an empty tmpfs while ``host_cwd`` claims the launch dir is mounted. ``config["cwd"]``
     # is the already-translated in-sandbox path and never a mount source.
     return resolve_workspace_mount(_workspace_cwd_for_task(task_id, config.get("host_cwd") or ""))
+
+
+def _session_workspace_mount_source(task_id: Optional[str]) -> Optional[str]:
+    """The host directory THIS session chose as its workspace, or None.
+
+    The workspace picker records the user's choice as a ``cwd`` override tagged
+    ``cwd_source: "session"``. A ``"process"``-tagged override is a launch artifact
+    (a ``TERMINAL_CWD``/``terminal.cwd`` fallback that outlives the session that set
+    it), never a workspace the user picked. Untagged overrides (ACP ``session/load``
+    project-root switching, RL/benchmark envs) are the session's own, matching the
+    rule the isolation branch already applies.
+    """
+    # health: allow PLC0415 -- the facade imports this module at its top; its patch points are read per call
+    from tools import terminal_tool as _tt
+    overrides = _tt.resolve_task_overrides(task_id)
+    candidate = overrides.get("cwd")
+    if overrides.get("cwd_source") == "process" or not isinstance(candidate, str) or not candidate.strip():
+        return None
+    candidate = os.path.abspath(os.path.expanduser(candidate))
+    # Must exist on the host and not already be an in-container path.
+    if not os.path.isdir(candidate) or any(
+            candidate == root or candidate.startswith(root + "/") for root in ("/workspace", "/root")):
+        return None
+    return candidate
+
+
+def _resolve_task_host_cwd(config: dict[str, Any], task_id: Optional[str]) -> Optional[str]:
+    """Host directory to bind-mount at the workspace mount path for *task_id*'s Docker sandbox.
+
+    Single owner of the cwd-mount policy for every creation site. Shared-
+    container mode: the ``TERMINAL_CWD``-derived ``config["host_cwd"]``, unless the
+    container is keyed to the session's own workspace (below). Per-session isolation
+    (docker + ``container_persistent: false``): only the SESSION's own registered
+    workspace may mount — the process env var is a launch artifact that outlives
+    the session that set it, so deriving a fresh session's mount from it would
+    leak the previous session's directory.
+    Overrides tagged ``cwd_source: "process"`` are refused for the same reason;
+    ``cwd_source: "session"`` or untagged (ACP/RL) overrides mount.
+
+    Shared mode keys a session that registered a workspace to its own ``:ws:<digest>``
+    container (:func:`_workspace_container_key`); that container must bind the workspace it
+    is keyed to, not the backend process cwd (a desktop backend launched from ``$HOME``
+    bound the whole home, ``~/.ssh`` included). Any other shared key is reused by every
+    session landing on it, so it keeps the process cwd.
+
+    A Windows drive path is not a mount source while the cwd-to-workspace flag
+    is off. A raw host override must stay out of ``docker run -w`` and fall
+    back to the sanitized config cwd. The Windows bind, including when
+    the workspace path is already claimed, is the volume mount, not this override.
+    """
+    env_type = str(config.get("env_type") or "").strip().lower()
+    mount_enabled = bool(config.get("docker_mount_cwd_to_workspace"))
+    if env_type not in _MOUNT_CWD_ENV_VARS or not mount_enabled:
+        return None
+    if config.get("workspace_per_session"):
+        return _resolve_workspace_mount_for_task(task_id, config)[0]
+    # health: allow PLC0415 -- the facade imports this module at its top; its patch points are read per call
+    from tools import terminal_tool as _tt
+    # Top-level CLI parent ("default") is a single-session process — legacy behavior.
+    key = _tt._resolve_container_task_id(task_id)
+    if env_type != "docker" or not _tt._docker_session_isolation_enabled() or key == "default":
+        # A shared container is reused by every session resolving to its key: bind a session's
+        # workspace only into the container keyed to that workspace (a delegate child resolves
+        # its parent's), or a sibling session in another folder would be handed this one's files.
+        # Match the exact shape _workspace_container_key derives: an operator's shared key may
+        # contain ":ws:" too, and stays a shared container keeping the launch dir.
+        workspace_prefix = f"{profile_container_key(_tt._container_profile())}:ws:"
+        for owner in dict.fromkeys((task_id, _tt._resolve_container_alias(task_id) if task_id else None)):
+            source = _session_workspace_mount_source(owner)
+            if source and key == workspace_prefix + _tt.workspace_key_for(source):
+                return source
+        # A workspace-keyed container whose workspace is refused (deleted, in-container path)
+        # mounts nothing: the launch dir is exactly what it must never get.
+        if key.startswith(workspace_prefix):
+            return None
+        return config.get("host_cwd")
+    return _session_workspace_mount_source(task_id)

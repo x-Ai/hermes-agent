@@ -21,8 +21,11 @@ from utils import unlink_files_older_than
 from approval.detection.deny_projection import _deny_projection_variants
 from approval.detection.patterns import (
     _FALLBACK_MATCH_SUFFIX, _MALFORMED_EXEC_DESCRIPTION, _PARSER_LIMIT_DESCRIPTION, _command_detection_variants)
+from hermes_cli.config_read_errors import FailedConfigRead
 
 logger = logging.getLogger("approval.gate")
+
+_POLICY_UNVERIFIED_DESCRIPTION = "approvals.deny rules could not be read (config.yaml is unreadable or invalid)"
 
 
 def _match_user_deny_rule(command: str) -> str | None:
@@ -31,11 +34,15 @@ def _match_user_deny_rule(command: str) -> str | None:
     BEFORE the yolo / mode=off bypass ("never let the agent run this, even under
     yolo"). Case-insensitive, run over the same normalized/deobfuscated variants
     the dangerous-pattern detector uses so quoting tricks (``r\\m``,
-    ``git st""atus``) can't sidestep a rule."""
+    ``git st""atus``) can't sidestep a rule. Rules that may exist but could not be
+    read block every command (:func:`approval.context._get_approval_config`)."""
+    approvals = _ctx._get_approval_config()
+    if isinstance(approvals, FailedConfigRead):
+        return _POLICY_UNVERIFIED_DESCRIPTION
     try:
-        deny_patterns = _ctx._get_approval_config().get("deny") or []
+        deny_patterns = approvals.get("deny") or []
     except Exception:
-        return None
+        return _POLICY_UNVERIFIED_DESCRIPTION
     globs = [p.strip() for p in deny_patterns if isinstance(p, str) and p.strip()]
     if not globs:
         return None
@@ -64,6 +71,8 @@ def _user_deny_block_result(pattern: str) -> dict:
     matcher could not finish reading (*pattern* is then the parser-limit description)."""
     if pattern == _PARSER_LIMIT_DESCRIPTION:
         return {"approved": False, "user_deny": True, "message": t("approval.blocked.user_deny_parser_limit")}
+    if pattern == _POLICY_UNVERIFIED_DESCRIPTION:
+        return {"approved": False, "user_deny": True, "message": t("approval.blocked.user_deny_policy_unverified")}
     return {"approved": False, "user_deny": True, "message": t("approval.blocked.user_deny", pattern=pattern)}
 
 

@@ -1,4 +1,5 @@
 import { announceRuntimeLocale } from '@/i18n/backend-packs'
+import { subscribeRuntimeI18nLocale } from '@/i18n/runtime'
 
 import { liveGateways } from './gateway'
 
@@ -11,3 +12,6 @@ export function announceClientLocaleToOpenGateways(): void {
     }
   }
 }
+
+// The language switcher (or the OS default settling) re-announces to every open socket (main.tsx loads this).
+subscribeRuntimeI18nLocale(() => announceClientLocaleToOpenGateways())

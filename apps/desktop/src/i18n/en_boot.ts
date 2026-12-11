@@ -4,6 +4,8 @@ import type { Translations } from './types'
 export const enBoot = {
   boot: {
     ready: 'Hermes Desktop is ready',
+    loadingDesktopHeadline: 'Loading the desktop app...',
+    loadingSubtitle: 'It opens here as soon as your agent is ready. This can take a moment.',
     desktopBootFailedWithMessage: message => `Desktop boot failed: ${message}`,
     steps: {
       connectingGateway: 'Connecting live desktop gateway',
@@ -28,6 +30,7 @@ export const enBoot = {
     // The Webapp's boot copy: a browser tab does not name the Desktop app (lib/boot-copy).
     webapp: {
       ready: 'Hermes is ready',
+      loadingHeadline: 'Loading the web app...',
       steps: {
         startingConnection: 'Starting connection',
         startingHermes: 'Starting Hermes…'
@@ -127,7 +130,6 @@ export const enBoot = {
       confirmKeepWaiting: 'Keep waiting',
       confirmStart: 'Start anyway',
       startAnywayRefused: 'What holds the install changed before Hermes could start. Review it and try again.'
-    },
-    connecting: 'CONNECTING'
+    }
   }
 } satisfies Pick<Translations, 'boot'>

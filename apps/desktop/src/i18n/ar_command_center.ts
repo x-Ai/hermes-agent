@@ -870,6 +870,7 @@ export const arCommandCenter = {
     failedDelete: 'فشل الحذف',
     failedCopy: 'فشل النسخ',
     failedLoadSoul: 'فشل تحميل SOUL.md',
+    unfinishedDelete: 'لم يكتمل الحذف',
     failedSaveSoul: 'فشل حفظ SOUL.md',
     failedCreate: 'فشل الإنشاء',
     failedRename: 'فشل إعادة التسمية',

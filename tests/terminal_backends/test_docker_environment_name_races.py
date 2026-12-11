@@ -45,6 +45,9 @@ def test_concurrent_persistent_create_joins_name_race_winner(monkeypatch):
                         '"/hermes-ws-shared-abc" is already in use by container "winner-cid".'
                     ),
                 )
+            if sub == "inspect" and "{{json .Mounts}}" in cmd:
+                # The reuse mount guard reads the winner's binds; none here.
+                return subprocess.CompletedProcess(cmd, 0, stdout="[]\n", stderr="")
         return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
     monkeypatch.setattr(docker_env.subprocess, "run", _run)
@@ -89,6 +92,9 @@ def test_recovery_joins_concurrent_recreation_winner(monkeypatch):
                         "is already in use by container recovery-winner"
                     ),
                 )
+            if sub == "inspect" and "{{json .Mounts}}" in cmd:
+                # The reuse mount guard reads the winner's binds; none here.
+                return subprocess.CompletedProcess(cmd, 0, stdout="[]\n", stderr="")
         return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
     monkeypatch.setattr(docker_env.subprocess, "run", _run)

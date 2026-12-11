@@ -46,7 +46,7 @@ export const enModelSettings: ModelSettingsTranslations = {
   autoUseMain: 'auto · use main model',
   providerDefault: '(provider default)',
   fallbackAdd: 'Add fallback',
-  fallbackEmpty: 'No fallback models — the default model is used unless it fails.',
+  fallbackEmpty: 'No fallback models — the main model is used unless it fails.',
   notInCatalog: "isn't in this provider's model list — calls may fall back to a backup.",
   staleAuxPrefix: (count, names) => `${count} auxiliary task${count === 1 ? '' : 's'} (${names}) still run on `,
   staleAuxSuffix: ', not your main model.',
@@ -55,6 +55,25 @@ export const enModelSettings: ModelSettingsTranslations = {
   activating: 'Activating...',
   needsApiKeyHint: name => `${name} needs an API key — set it up to choose a model.`,
   oauthHint: name => `${name} signs in through your browser — Hermes runs the flow for you.`,
+  fallbackMoveUp: position => `Move fallback ${position} up`,
+  fallbackMoveDown: position => `Move fallback ${position} down`,
+  fallbackSummary: {
+    configured: count => `${count} configured`,
+    none: 'None',
+    badge: count => `${count} fb`,
+    badgeNone: 'no fb'
+  },
+  more: {
+    title: 'More model settings',
+    description: 'Specialized models for background tasks, delegation, and synthesis.',
+    auxiliary: 'Vision, compression, web extraction, and background tasks',
+    delegation: 'Model, provider, and routing rules for delegated subagents',
+    moa: 'Combine multiple reference models and an aggregator preset',
+    auto: 'Auto',
+    custom: count => `${count} custom`,
+    inheritsMain: 'Inherits main',
+    off: 'Off'
+  },
   moa: {
     title: 'Mixture of Agents',
     shortTitle: 'MoA',

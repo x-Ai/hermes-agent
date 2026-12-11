@@ -86,6 +86,27 @@ export interface ModelSettingsTranslations {
   activating: string
   needsApiKeyHint: (name: string) => string
   oauthHint: (name: string) => string
+  /** The fallback group's count and the profile-scope badge on the Models page. */
+  fallbackMoveUp: (position: number) => string
+  fallbackMoveDown: (position: number) => string
+  fallbackSummary: {
+    configured: (count: number) => string
+    none: string
+    badge: (count: number) => string
+    badgeNone: string
+  }
+  /** The More model settings card: auxiliary, delegation and MoA rows with their summaries. */
+  more: {
+    title: string
+    description: string
+    auxiliary: string
+    delegation: string
+    moa: string
+    auto: string
+    custom: (count: number) => string
+    inheritsMain: string
+    off: string
+  }
   moa: {
     title: string
     shortTitle: string

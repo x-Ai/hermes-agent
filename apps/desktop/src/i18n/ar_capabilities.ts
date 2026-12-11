@@ -103,6 +103,9 @@ export const arCapabilities = {
     remotePluginHint: 'افتح هذا الملف الشخصي على بوابته لإدارة إضافاته. يستخدم تثبيت الإضافات البوابة المتصلة.',
     showAllToolsets: (count: number) => `عرض الكل (${count})`,
     plugins: {
+      capabilitiesTitle: 'قدرات المضيف',
+      pinInspectionFailed: (pin, reason) => `تعذر فحص الإيداع ${pin}: ${reason}`,
+      pinInspectionMismatch: pin => `لم يتم فحص الإيداع ${pin}. أعد المراجعة قبل التثبيت.`,
       ...arPluginUpdateAll,
       agentTitle: 'إضافات الوكيل',
       agentBlurb:
@@ -123,6 +126,12 @@ export const arCapabilities = {
       halfAgent: 'الوكيل',
       halfAgentIn: (profile: string) => `الوكيل في ${profile}`,
       defaultProfile: 'Hermes (افتراضي)',
+      pluginOptions: 'خيارات الإضافات',
+      updatesSection: 'التحديثات',
+      autoUpdateHint: 'تتحدث تلقائيًا عند التشغيل',
+      localFilesSection: 'الملفات المحلية',
+      reloadLocalPlugins: 'إعادة تحميل الإضافات المحلية',
+      reloadLocalPluginsHint: 'أعد قراءة التعديلات اليدوية من القرص',
       kindAgent: 'الوكيل',
       kindDesktop: 'تطبيق سطح المكتب',
       kindBoth: 'الوكيل + تطبيق سطح المكتب',

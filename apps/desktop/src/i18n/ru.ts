@@ -1665,6 +1665,13 @@ export const ruOverrides = {
         'Максимальный размер локального файла в МБ, который приложение загружает для превью и прикрепления изображений. По умолчанию 16. Для удалённых вложений, кроме изображений, действует отдельный лимит — 256 МБ. При очень большом значении файл целиком загружается в память, и приложение может зависнуть или аварийно завершиться.',
       attachmentSizeUnit: 'МБ',
       attachmentSizeLabel: 'Макс. размер превью / загрузки изображений в мегабайтах',
+      moreSettings: {
+        title: 'Другие настройки',
+        description: 'Дополнительные общие инструменты и настройки плагинов.',
+        backup: 'Резервное копирование и перенос настроек Hermes и агентов',
+        keys: 'Учётные данные инструментов, ключи провайдеров и свои переменные окружения',
+        plugins: 'Настройка установленных плагинов приложения и агентов'
+      },
       minimizeToTrayTitle: 'Сворачивать в трей',
       minimizeToTrayDesc:
         'Сворачивание окон или закрытие главного окна скрывает их в системном трее (строке меню macOS), оставляя Hermes работать. Для выхода выберите «Quit Hermes» в меню трея или нажмите Cmd+Q. По умолчанию выключено; действует только на этом устройстве.',
@@ -1977,16 +1984,16 @@ export const ruOverrides = {
         multiAccountDocs: 'Один владелец на Hermes'
       },
       userDevice: {
-        section: 'Ваш компьютер',
-        title: 'Выполнение на этом компьютере',
+        section: 'Этот компьютер',
+        title: 'Удалённое выполнение',
         description:
-          'Разрешите агентам на других ваших машинах и в Hermes Cloud выполнять команды, читать и изменять файлы и пользоваться приложениями на этом компьютере. Подтверждения команд Hermes по-прежнему действуют.',
+          'Разрешите этому агенту, работающему на другой машине, выполнять команды, читать и изменять файлы и пользоваться приложениями на этом компьютере. У каждого агента своя настройка. Подтверждения команд Hermes по-прежнему действуют.',
         modes: { off: 'Выкл.', ask: 'Спрашивать каждый раз', always: 'Всегда разрешать' },
         status: (os, shell) => `${os} · ${shell}`,
         noGitBash:
           'Для запуска команд здесь нужен Git for Windows. Установите его с git-scm.com и перезапустите Hermes.',
-        computerUseOn: 'Управление компьютером доступно.',
-        computerUseOff: 'Управление компьютером не установлено на этом компьютере.',
+        computerUseOn: 'Управление компьютером доступно',
+        computerUseOff: 'Управление компьютером недоступно',
         failed: 'Не удалось изменить настройку'
       },
       webappHostDesc:
@@ -2043,7 +2050,11 @@ export const ruOverrides = {
     },
     profileScope: {
       appliesTo: 'Применяется к профилю',
-      editsProfile: profile => `Изменения на этой странице применяются к профилю «${profile}».`
+      editsProfile: profile => `Изменения на этой странице применяются к профилю «${profile}».`,
+      noMatch: 'Нет подходящих агентов',
+      moreAgents: count => `ещё ${count}`,
+      searchAgents: count => `Поиск среди агентов (${count})…`,
+      agentCount: count => `агентов: ${count}`
     },
     mcp: {
       loading: 'Загрузка MCP-серверов...',
@@ -2243,6 +2254,10 @@ export const ruOverrides = {
       nousAuthDoneTitle: 'Аккаунт Nous подключён',
       nousAuthDoneMessage: 'Бэкенды по подписке теперь активны.',
       nousAuthFailed: 'Вход в аккаунт Nous не завершён',
+      oauthAuthDoneTitle: provider => `${provider} подключён`,
+      oauthAuthDoneMessage: 'Вход выполнен. Этот бэкенд готов к работе.',
+      oauthAuthFailed: provider => `Вход в ${provider} не завершён`,
+      oauthAuthTimedOut: 'Время входа истекло',
       noApiKeyRequired: 'API-ключ не требуется.',
       postSetupHint: step =>
         `Этому бэкенду нужна однократная установка (${step}). Она выполняется на этом компьютере и может занять несколько минут.`,
@@ -2570,6 +2585,9 @@ export const ruOverrides = {
     tabPlugins: 'Плагины',
     plugins: {
       ...ruPluginUpdateAll,
+      capabilitiesTitle: 'Возможности хоста',
+      pinInspectionFailed: (pin, reason) => `Не удалось проверить коммит ${pin}: ${reason}`,
+      pinInspectionMismatch: pin => `Коммит ${pin} не проверен. Повторите проверку перед установкой.`,
       agentTitle: 'Плагины агента',
       agentBlurb:
         'Расширьте возможности агента в выбранном профиле: инструменты, хуки, провайдеры. Изменения вступают в силу после перезапуска шлюза.',
@@ -2585,6 +2603,12 @@ export const ruOverrides = {
       halfAgent: 'Агент',
       halfAgentIn: (profile: string) => `Агент в профиле «${profile}»`,
       defaultProfile: 'Hermes (по умолчанию)',
+      pluginOptions: 'Параметры плагинов',
+      updatesSection: 'Обновления',
+      autoUpdateHint: 'Обновляется автоматически при запуске',
+      localFilesSection: 'Локальные файлы',
+      reloadLocalPlugins: 'Перезагрузить локальные плагины',
+      reloadLocalPluginsHint: 'Перечитать ручные правки с диска',
       kindAgent: 'Агент',
       kindDesktop: 'Приложение',
       kindBoth: 'Агент + приложение',
@@ -3646,6 +3670,7 @@ export const ruOverrides = {
     failedDelete: 'Не удалось удалить профиль',
     failedCopy: 'Не удалось скопировать команду установки',
     failedLoadSoul: 'Не удалось загрузить SOUL.md',
+    unfinishedDelete: 'Удаление не завершено',
     failedSaveSoul: 'Не удалось сохранить SOUL.md',
     failedCreate: 'Не удалось создать профиль',
     failedRename: 'Не удалось переименовать профиль',
@@ -3988,6 +4013,9 @@ export const ruOverrides = {
       profile: 'Профиль',
       project: 'Проект',
       archived: 'Архивные',
+      source: 'Источник',
+      hideMessagingChats: 'Скрыть чаты из мессенджеров',
+      messagingChatsHidden: 'Чаты из мессенджеров скрыты',
       expandAll: 'Развернуть все',
       collapseAll: 'Свернуть все',
       updated: 'Обновлено',
@@ -5623,6 +5651,14 @@ export const ruOverrides = {
       moaReferencesProgress: (done, total, label) => `MoA: референсы ${done}/${total}${label ? ` — ${label}` : ''}`,
       loadingLocalModel: model => `Загрузка модели ${model} в память`,
       processingPrompt: 'Обработка промпта',
+      waitingForModel: model => `Ожидание ${model}`,
+      waitingForResponse: 'Ожидание ответа',
+      waitingFirstToken: model => `Ожидание ${model} · первый токен`,
+      waitingSlowModel: model => `Ожидание ${model} · дольше обычного`,
+      waitingSlowResponse: 'Дольше обычного',
+      stillThinking: 'Всё ещё думает',
+      reviewingToolOutput: 'Обработка вывода инструмента',
+      continuingWithModel: model => `Продолжение с ${model}`,
       resumeWhenBackgroundDone: count =>
         `Продолжится, когда ${RU_PLURAL(count, 'завершится', 'завершатся', 'завершатся')} ${count} ${RU_PLURAL(count, 'фоновая задача', 'фоновые задачи', 'фоновых задач')}`,
       thinking: 'Думает',
@@ -5988,6 +6024,16 @@ export const ruOverrides = {
       toolCount: count => `${count} ${RU_NOUN(count, 'инструмент', 'инструмента', 'инструментов')}`,
       launchCommand: target => `Запускает: ${target}`,
       launchRemote: target => `Подключается к: ${target}`,
+      updateTitle: 'Обновить MCP-серверы',
+      updated: server => `Сервер ${server} обновлён`,
+      disableTitle: 'Отключить MCP-серверы',
+      removeTitle: 'Удалить MCP-серверы',
+      updateAction: 'Обновить',
+      disableAction: 'Отключить',
+      removeAction: 'Удалить',
+      disabled: server => `Сервер ${server} отключён`,
+      removed: server => `Сервер ${server} удалён`,
+      launchPrevious: target => `Ранее: ${target}`,
       launchEnv: keys => `Окружение: ${keys}`,
       launchCwd: dir => `Рабочая папка: ${dir}`,
       envRequired: 'Сначала заполните обязательные учётные данные',
@@ -6558,7 +6604,7 @@ export const ruOverrides = {
     agent: 'Что этот агент умеет, что он знает и когда работает самостоятельно.',
     providers: 'Сервисы ИИ, на которых работают ваши агенты. Войдите в аккаунт или добавьте ключ.',
     toolsKeys: 'Ключи, которые позволяют агентам использовать внешние инструменты, например веб-поиск или голос.',
-    mainModel: 'Модель, с которой начинаются новые чаты, и насколько глубоко она думает.',
+    mainModel: 'Модель, с которой начинаются новые чаты, резервные модели на случай её сбоя и насколько глубоко она думает.',
     behavior: 'Как ваши агенты общаются с вами и что показывают в чате.',
     projectsDiscovery: 'Где ваши агенты работают на этом компьютере и какие папки Hermes проверяет на наличие проектов.'
   },

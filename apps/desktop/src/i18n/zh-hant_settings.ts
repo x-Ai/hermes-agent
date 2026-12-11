@@ -903,6 +903,13 @@ export const zhHantSettings = {
         'Desktop 為預覽和附加圖片所載入的本機檔案大小上限（以 MB 為單位）。預設值為 16。遠端的非圖片附件另有 256 MB 的上限。設得非常高時，會將整個檔案載入記憶體，可能導致應用程式凍結或當機。',
       attachmentSizeUnit: 'MB',
       attachmentSizeLabel: '最大預覽/圖片載入大小（以 MB 為單位）',
+      moreSettings: {
+        title: '更多設定',
+        description: '其他全域工具和外掛程式設定。',
+        backup: '備份或轉移你的 Hermes 設定和代理',
+        keys: '工具憑證、供應商金鑰和自訂環境變數',
+        plugins: '設定已安裝的桌面外掛程式和代理外掛程式'
+      },
       minimizeToTrayTitle: '最小化至系統匣',
       minimizeToTrayDesc:
         '最小化視窗或關閉主視窗時，將其隱藏至系統匣（macOS 上為選單列），讓 Hermes 繼續執行。透過系統匣選單中的「結束 Hermes」或 Cmd+Q 結束。預設關閉，僅適用於此裝置。',
@@ -1188,15 +1195,14 @@ export const zhHantSettings = {
         multiAccountDocs: '每個 Hermes 只有一個擁有者'
       },
       userDevice: {
-        section: '你的電腦',
-        title: '在此電腦上執行',
-        description:
-          '允許你其他機器上和 Hermes Cloud 中的代理在這台電腦上執行命令、讀取和編輯檔案以及使用應用程式。Hermes 的命令核准仍然適用。',
+        section: '這台電腦',
+        title: '遠端執行',
+        description: '允許這個在另一台機器上執行的代理在這台電腦上執行指令、讀取和編輯檔案以及使用應用程式。每個代理各自設定。Hermes 的指令核准仍然適用。',
         modes: { off: '關閉', ask: '每次詢問', always: '一律允許' },
         status: (os, shell) => `${os} · ${shell}`,
         noGitBash: '需要 Git for Windows 才能在此執行命令。請從 git-scm.com 安裝，然後重新啟動 Hermes。',
-        computerUseOn: '電腦操控可用。',
-        computerUseOff: '此電腦未安裝電腦操控。',
+        computerUseOn: '電腦操控可用',
+        computerUseOff: '電腦操控無法使用',
         failed: '無法變更此設定'
       },
       webappHostDesc:
@@ -1249,7 +1255,11 @@ export const zhHantSettings = {
     },
     profileScope: {
       appliesTo: '套用至',
-      editsProfile: profile => `此頁面的變更將套用至「${profile}」設定檔。`
+      editsProfile: profile => `此頁面的變更將套用至「${profile}」設定檔。`,
+      noMatch: '沒有符合的代理',
+      moreAgents: count => `+${count} 個`,
+      searchAgents: count => `搜尋 ${count} 個代理…`,
+      agentCount: count => `${count} 個代理`
     },
     mcp: {
       loading: '正在載入 MCP 伺服器...',
@@ -1963,6 +1973,10 @@ export const zhHantSettings = {
       nousAuthDoneTitle: 'Nous 帳戶已連線',
       nousAuthDoneMessage: '訂閱後端現已啟用。',
       nousAuthFailed: 'Nous 登入未完成',
+      oauthAuthDoneTitle: provider => `已連接 ${provider}`,
+      oauthAuthDoneMessage: '登入已完成，此後端現已可用。',
+      oauthAuthFailed: provider => `${provider} 登入未完成`,
+      oauthAuthTimedOut: '登入逾時',
       noApiKeyRequired: '不需要 API 金鑰。',
       postSetupHint: step => `此後端需要一次性安裝 (${step})。將在此機器上執行，可能需要幾分鐘。`,
       postSetupInstalledHint: '已安裝。僅在出現問題時才需要重新執行安裝。',

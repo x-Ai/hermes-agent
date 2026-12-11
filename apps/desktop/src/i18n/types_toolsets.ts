@@ -155,6 +155,10 @@ export interface ToolsetsTranslations {
   }
   nousAuthFailedMessage: string
   nousAuthTryAgain: string
+  oauthAuthDoneTitle: (provider: string) => string
+  oauthAuthDoneMessage: string
+  oauthAuthFailed: (provider: string) => string
+  oauthAuthTimedOut: string
   postSetupOpenLogs: string
   postSetupRunAgain: string
 }

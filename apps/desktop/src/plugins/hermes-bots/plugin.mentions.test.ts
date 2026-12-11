@@ -655,3 +655,27 @@ describe('the local default when a real hermes profile exists', () => {
     expect(toHermes).not.toMatch(/agent profile "default"/)
   })
 })
+
+describe('@-mention completion wording (HADESK-642)', () => {
+  it('uses the active shell wording (Agent in Portal) instead of hardcoded Bot in completion meta', async () => {
+    const { provide } = await contributions({
+      profiles: [
+        {
+          connectionId: 'girt',
+          connectionKind: 'remote',
+          connectionLabel: 'Girt Aesthetics',
+          handle: 'john',
+          name: 'john',
+          remoteSource: true,
+          sourceScoped: true
+        }
+      ],
+      translate: key => (key === 'screen.holderAgent' ? 'Agent' : key)
+    })
+
+    expect(provide('john')[0]).toMatchObject({
+      insert: '@john',
+      meta: 'Agent · John · Girt Aesthetics'
+    })
+  })
+})

@@ -437,7 +437,8 @@ export const zhOverrides = {
   },
   boot: {
     ready: 'Hermes 桌面版已就绪',
-    connecting: '连接中',
+    loadingDesktopHeadline: '正在加载桌面应用…',
+    loadingSubtitle: '智能体就绪后会在这里打开，可能需要一点时间',
     desktopBootFailedWithMessage: message => `桌面启动失败：${message}`,
     steps: {
       connectingGateway: '正在连接桌面网关',
@@ -462,6 +463,7 @@ export const zhOverrides = {
     // Webapp 的启动文字：浏览器标签页不称作桌面应用（lib/boot-copy）。
     webapp: {
       ready: 'Hermes 已就绪',
+      loadingHeadline: '正在加载网页应用…',
       steps: {
         startingConnection: '正在启动连接',
         startingHermes: '正在启动 Hermes…'
@@ -1985,6 +1987,13 @@ export const zhOverrides = {
         '桌面端为预览和图片附件加载本地文件的大小上限(MB)，默认 16，远程非图片附件另有 256MB 上限，设置过大会把整个文件读入内存，可能导致应用卡死或崩溃',
       attachmentSizeUnit: 'MB',
       attachmentSizeLabel: '预览 / 图片加载大小上限(MB)',
+      moreSettings: {
+        title: '更多设置',
+        description: '其他全局工具和插件配置',
+        backup: '备份或迁移你的 Hermes 设置和智能体',
+        keys: '工具凭据、提供商密钥和自定义环境变量',
+        plugins: '配置已安装的桌面插件和智能体插件'
+      },
       minimizeToTrayTitle: '最小化到托盘',
       minimizeToTrayDesc:
         '最小化窗口或关闭主窗口时，将其隐藏到系统托盘（macOS 上为菜单栏），让 Hermes 继续运行,通过托盘菜单中的"退出 Hermes"或 Cmd+Q 退出，默认关闭，仅适用于此设备',
@@ -2259,15 +2268,14 @@ export const zhOverrides = {
         multiAccountDocs: '每个 Hermes 只有一个所有者'
       },
       userDevice: {
-        section: '你的电脑',
-        title: '在此电脑上执行',
-        description:
-          '允许你其他机器上和 Hermes Cloud 中的智能体在这台电脑上运行命令、读取和编辑文件以及使用应用，Hermes 的命令审批仍然适用',
+        section: '这台电脑',
+        title: '远程执行',
+        description: '允许这个运行在另一台机器上的智能体在这台电脑上运行命令、读取和编辑文件以及使用应用，每个智能体单独设置，Hermes 的命令审批仍然适用',
         modes: { off: '关闭', ask: '每次询问', always: '始终允许' },
         status: (os, shell) => `${os} · ${shell}`,
         noGitBash: '需要 Git for Windows 才能在此运行命令，请从 git-scm.com 安装，然后重启 Hermes',
         computerUseOn: '电脑操控可用',
-        computerUseOff: '此电脑未安装电脑操控',
+        computerUseOff: '电脑操控不可用',
         failed: '无法更改此设置'
       },
       webappHostDesc:
@@ -2320,7 +2328,11 @@ export const zhOverrides = {
     },
     profileScope: {
       appliesTo: '应用于',
-      editsProfile: profile => `此页面的更改将应用于"${profile}"配置文件`
+      editsProfile: profile => `此页面的更改将应用于"${profile}"配置文件`,
+      noMatch: '没有匹配的智能体',
+      moreAgents: count => `+${count} 个`,
+      searchAgents: count => `搜索 ${count} 个智能体…`,
+      agentCount: count => `${count} 个智能体`
     },
     mcp: {
       loading: '正在加载 MCP 服务器...',
@@ -2887,6 +2899,10 @@ export const zhOverrides = {
       nousAuthDoneTitle: '已连接 Nous Portal',
       nousAuthDoneMessage: '订阅后端现已激活',
       nousAuthFailed: 'Nous Portal 登录未完成',
+      oauthAuthDoneTitle: provider => `已连接 ${provider}`,
+      oauthAuthDoneMessage: '登录已完成，此后端现已可用',
+      oauthAuthFailed: provider => `${provider} 登录未完成`,
+      oauthAuthTimedOut: '登录超时',
       noApiKeyRequired: '不需要 API 密钥',
       postSetupHint: step => `此后端需要一次性安装 (${step})，将在此机器上执行，可能需要几分钟`,
       postSetupInstalledHint: '已安装，仅在出现问题时才需要重新运行安装',
@@ -3474,6 +3490,12 @@ export const zhOverrides = {
       halfAgent: '智能体',
       halfAgentIn: (profile: string) => `${profile} 智能体`,
       defaultProfile: 'Hermes (内置)',
+      pluginOptions: '插件选项',
+      updatesSection: '更新',
+      autoUpdateHint: '启动时自动更新',
+      localFilesSection: '本地文件',
+      reloadLocalPlugins: '重新加载本地插件',
+      reloadLocalPluginsHint: '从磁盘重新读取手动修改',
       kindAgent: '智能体',
       kindDesktop: '桌面',
       kindBoth: '智能体 + 桌面',
@@ -4493,6 +4515,7 @@ export const zhOverrides = {
     failedDelete: '删除配置档案失败',
     failedCopy: '复制安装命令失败',
     failedLoadSoul: '加载 SOUL.md 失败',
+    unfinishedDelete: '删除未完成',
     failedSaveSoul: '保存 SOUL.md 失败',
     failedCreate: '创建配置档案失败',
     failedRename: '重命名配置档案失败',
@@ -4830,6 +4853,9 @@ export const zhOverrides = {
       profile: '配置档案',
       project: '项目',
       archived: '已归档',
+      source: '来源',
+      hideMessagingChats: '隐藏消息应用对话',
+      messagingChatsHidden: '已隐藏消息应用对话',
       resetToDefaults: '恢复默认设置',
       expandAll: '全部展开',
       collapseAll: '全部收起',
@@ -5735,7 +5761,7 @@ export const zhOverrides = {
     agent: '这个智能体可以做什么、知道什么，以及何时自主工作',
     providers: '你的智能体所依赖的 AI 服务，使用账号登录或添加密钥',
     toolsKeys: '让你的智能体使用外部工具（如网页搜索或语音）的密钥',
-    mainModel: '新对话开始使用的模型，以及它的思考强度',
+    mainModel: '新对话开始使用的模型、它失败时的备用模型，以及它的思考强度',
     behavior: '你的智能体如何与你交流，以及在对话中显示什么',
     projectsDiscovery: '你的智能体在这台电脑上的工作位置，以及 Hermes 检查哪些文件夹来查找项目'
   },
@@ -6347,6 +6373,14 @@ export const zhOverrides = {
       moaReferencesProgress: (done, total, label) => `MoA 参考进度 ${done}/${total}${label ? ` — ${label}` : ''}`,
       loadingLocalModel: model => `正在将 ${model} 载入内存`,
       processingPrompt: '正在处理提示词',
+      waitingForModel: model => `正在等待 ${model}`,
+      waitingForResponse: '正在等待回复',
+      waitingFirstToken: model => `正在等待 ${model} · 首个词元`,
+      waitingSlowModel: model => `正在等待 ${model} · 耗时较平时更长`,
+      waitingSlowResponse: '耗时较平时更长',
+      stillThinking: '仍在思考',
+      reviewingToolOutput: '正在分析工具输出',
+      continuingWithModel: model => `正在使用 ${model} 继续`,
       resumeWhenBackgroundDone: count =>
         count === 1 ? '后台任务完成后将自动继续' : `${count} 个后台任务完成后将自动继续`,
       thinking: '思考中',
@@ -6566,6 +6600,16 @@ export const zhOverrides = {
       toolCount: count => `${count} 个工具`,
       launchCommand: target => `将运行：${target}`,
       launchRemote: target => `将连接：${target}`,
+      updateTitle: '更新 MCP 服务器',
+      updated: server => `已更新 ${server}`,
+      disableTitle: '禁用 MCP 服务器',
+      removeTitle: '移除 MCP 服务器',
+      updateAction: '更新',
+      disableAction: '禁用',
+      removeAction: '移除',
+      disabled: server => `已禁用 ${server}`,
+      removed: server => `已移除 ${server}`,
+      launchPrevious: target => `之前：${target}`,
       launchEnv: keys => `环境变量：${keys}`,
       launchCwd: dir => `工作目录：${dir}`,
       envRequired: '请先填写所需凭据',

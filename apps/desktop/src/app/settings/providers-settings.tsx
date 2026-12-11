@@ -956,6 +956,7 @@ export function ProvidersSettings({
       }
 
       notifyAccountRemoved(provider, name, result)
+      // The model picker caches its catalog per agent: drop the signed-out provider's models now.
       void queryClient.invalidateQueries({ queryKey: ['model-options'] })
       await refreshOAuthProviders().catch(() => undefined)
     } catch (err) {

@@ -1141,6 +1141,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       daysAgo: (count: number) => string
     }
     config: {
+      /** Advanced › Desktop & startup links to global pages that have no Settings home row. */
+      moreSettings: { title: string; description: string; backup: string; keys: string; plugins: string }
       minimizeToTrayTitle: string
       minimizeToTrayDesc: string
       minimizeToTrayUnavailable: string
@@ -1467,6 +1469,10 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     profileScope: {
       appliesTo: string
       editsProfile: (profile: string) => string
+      noMatch: string
+      moreAgents: (count: number) => string
+      searchAgents: (count: number) => string
+      agentCount: (count: number) => string
     }
     mcp: {
       loading: string
@@ -1989,6 +1995,12 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
         halfAgent: string
         halfAgentIn: (profile: string) => string
         defaultProfile: string
+        pluginOptions: string
+        updatesSection: string
+        autoUpdateHint: string
+        localFilesSection: string
+        reloadLocalPlugins: string
+        reloadLocalPluginsHint: string
         kindAgent: string
         kindDesktop: string
         kindBoth: string
@@ -2586,6 +2598,9 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       profile: string
       project: string
       archived: string
+      source: string
+      hideMessagingChats: string
+      messagingChatsHidden: string
       resetToDefaults: string
       expandAll: string
       collapseAll: string
@@ -3111,6 +3126,14 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
         moaReferencesProgress: (done: number, total: number, label: string) => string
         loadingLocalModel: (model: string) => string
         processingPrompt: string
+        waitingForModel: (model: string) => string
+        waitingForResponse: string
+        waitingFirstToken: (model: string) => string
+        waitingSlowModel: (model: string) => string
+        waitingSlowResponse: string
+        stillThinking: string
+        reviewingToolOutput: string
+        continuingWithModel: (model: string) => string
         resumeWhenBackgroundDone: (count: number) => string
         thinking: string
         thought: string
@@ -3356,18 +3379,28 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
 
     mcpSetup: {
       installTitle: string
+      updateTitle: string
       enableTitle: string
+      disableTitle: string
+      removeTitle: string
       authorizeTitle: string
       installAction: string
+      updateAction: string
       enableAction: string
+      disableAction: string
+      removeAction: string
       authorizeAction: string
       installed: (server: string) => string
+      updated: (server: string) => string
       enabled: (server: string) => string
+      disabled: (server: string) => string
+      removed: (server: string) => string
       authorized: (server: string) => string
       failed: (server: string) => string
       toolCount: (count: number) => string
       launchCommand: (target: string) => string
       launchRemote: (target: string) => string
+      launchPrevious: (target: string) => string
       /** The env var names a stdio server adds (comma-joined); values never reach the card. */
       launchEnv: (keys: string) => string
       launchCwd: (dir: string) => string
@@ -4059,6 +4092,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     failedDelete: string
     failedCopy: string
     failedLoadSoul: string
+    unfinishedDelete: string
     failedSaveSoul: string
     failedCreate: string
     failedRename: string

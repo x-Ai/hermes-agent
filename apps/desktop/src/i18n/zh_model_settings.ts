@@ -48,7 +48,7 @@ export const zhModelSettings: TranslationOverride<ModelSettingsTranslations> = {
   autoUseMain: '自动 · 使用主模型',
   providerDefault: '(提供方默认)',
   fallbackAdd: '添加备用模型',
-  fallbackEmpty: '未配置备用模型 — 默认模型失败时才会使用备用模型',
+  fallbackEmpty: '未配置备用模型 — 主模型失败时才会使用备用模型',
   notInCatalog: '不在该提供方的模型列表中 — 调用可能回退到备用模型',
   staleAuxPrefix: (count, names) => `${count} 个辅助任务（${names}）仍运行在 `,
   staleAuxSuffix: ' 上，而非你的主模型',
@@ -57,6 +57,25 @@ export const zhModelSettings: TranslationOverride<ModelSettingsTranslations> = {
   activating: '激活中...',
   needsApiKeyHint: name => `${name} 需要 API 密钥 — 完成设置后才能选择模型`,
   oauthHint: name => `${name} 通过浏览器登录 — Hermes 会为你完成整个流程`,
+  fallbackMoveUp: position => `上移第 ${position} 个备用模型`,
+  fallbackMoveDown: position => `下移第 ${position} 个备用模型`,
+  fallbackSummary: {
+    configured: count => `已配置 ${count} 个`,
+    none: '无',
+    badge: count => `${count} 个备用`,
+    badgeNone: '无备用'
+  },
+  more: {
+    title: '更多模型设置',
+    description: '用于后台任务、委派和综合的专用模型',
+    auxiliary: '视觉、压缩、网页提取和后台任务',
+    delegation: '委派子智能体所用的模型、提供商和路由规则',
+    moa: '组合多个参考模型和一个聚合预设',
+    auto: '自动',
+    custom: count => `${count} 项自定义`,
+    inheritsMain: '沿用主模型',
+    off: '关闭'
+  },
   moa: {
     title: '混合智能体（MoA）',
     shortTitle: 'MoA',

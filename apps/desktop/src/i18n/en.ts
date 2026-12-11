@@ -1545,6 +1545,13 @@ export const en: Translations = {
         'How big a local file Desktop will load for previews and image attach, in MB. Default is 16. Remote non-image attach uses a separate 256 MB cap. Setting this very high loads the whole file into memory and can freeze or crash the app.',
       attachmentSizeUnit: 'MB',
       attachmentSizeLabel: 'Max preview / image load size in megabytes',
+      moreSettings: {
+        title: 'More settings',
+        description: 'Additional workspace-wide tools and plugin configuration.',
+        backup: 'Back up or transfer your Hermes setup and agents',
+        keys: 'Tool credentials, provider keys, and custom environment variables',
+        plugins: 'Configure installed desktop and agent plugins'
+      },
       minimizeToTrayTitle: 'Minimize to tray',
       minimizeToTrayDesc:
         'Minimize windows or close the main window to hide them in the system tray (menu bar on macOS) and keep Hermes running. Use Quit Hermes from the tray menu or Cmd+Q to exit. Off by default; applies only to this device.',
@@ -1850,15 +1857,15 @@ export const en: Translations = {
         failed: 'Could not finish signing in'
       },
       userDevice: {
-        section: 'Your computer',
-        title: 'Execution on this computer',
+        section: 'This computer',
+        title: 'Remote execution',
         description:
-          'Let agents running elsewhere, such as on Hermes Cloud, run commands, read and edit files, and use apps on this computer. Hermes’s command approvals still apply.',
+          'Let remote and Cloud agents run commands, edit files, and use apps on this computer. Command approvals still apply.',
         modes: { off: 'Off', ask: 'Ask every time', always: 'Always allow' },
         status: (os, shell) => `${os} · ${shell}`,
         noGitBash: 'Git for Windows is needed to run commands here. Install it from git-scm.com, then restart Hermes.',
-        computerUseOn: 'Computer use is available.',
-        computerUseOff: 'Computer use is not installed on this computer.',
+        computerUseOn: 'Computer use available',
+        computerUseOff: 'Computer use unavailable',
         failed: 'Could not change this setting'
       },
       webappRelay: {
@@ -1902,7 +1909,11 @@ export const en: Translations = {
     },
     profileScope: {
       appliesTo: 'Applies to',
-      editsProfile: profile => `Changes on this page apply to the “${profile}” profile.`
+      editsProfile: profile => `Changes on this page apply to the “${profile}” profile.`,
+      noMatch: 'No matching agents',
+      moreAgents: count => `+${count} more`,
+      searchAgents: count => `Search ${count} agents…`,
+      agentCount: count => `${count} agents`
     },
     mcp: {
       loading: 'Loading MCP servers...',
@@ -2531,6 +2542,10 @@ export const en: Translations = {
       nousAuthDoneTitle: 'Nous account connected',
       nousAuthDoneMessage: 'Your subscription backends are now active.',
       nousAuthFailed: 'Nous sign-in did not complete',
+      oauthAuthDoneTitle: provider => `${provider} connected`,
+      oauthAuthDoneMessage: 'Sign-in complete. This backend is ready to use.',
+      oauthAuthFailed: provider => `${provider} sign-in did not complete`,
+      oauthAuthTimedOut: 'Sign-in timed out',
       noApiKeyRequired: 'No API key required.',
       postSetupHint: step =>
         `This backend needs a one-time install (${step}). Runs on this machine — may take a few minutes.`,
@@ -2820,6 +2835,12 @@ export const en: Translations = {
       halfAgent: 'Agent',
       halfAgentIn: (profile: string) => `Agent in ${profile}`,
       defaultProfile: 'Hermes (default)',
+      pluginOptions: 'Plugin options',
+      updatesSection: 'Updates',
+      autoUpdateHint: 'Updates automatically on launch',
+      localFilesSection: 'Local Files',
+      reloadLocalPlugins: 'Reload local plugins',
+      reloadLocalPluginsHint: 'Re-read manual edits from disk',
       kindAgent: 'Agent',
       kindDesktop: 'Desktop',
       kindBoth: 'Agent + Desktop',
@@ -3967,6 +3988,7 @@ export const en: Translations = {
     failedDelete: 'Failed to delete profile',
     failedCopy: 'Failed to copy setup command',
     failedLoadSoul: 'Failed to load SOUL.md',
+    unfinishedDelete: 'Delete did not finish',
     failedSaveSoul: 'Failed to save SOUL.md',
     failedCreate: 'Failed to create profile',
     failedRename: 'Failed to rename profile',
@@ -4308,6 +4330,9 @@ export const en: Translations = {
       profile: 'Profile',
       project: 'Project',
       archived: 'Archived',
+      source: 'Source',
+      hideMessagingChats: 'Hide messaging chats',
+      messagingChatsHidden: 'Messaging chats hidden',
       resetToDefaults: 'Reset to defaults',
       expandAll: 'Expand all',
       collapseAll: 'Collapse all',
@@ -5862,6 +5887,14 @@ export const en: Translations = {
       moaReferencesProgress: (done, total, label) => `MoA refs ${done}/${total}${label ? ` — ${label}` : ''}`,
       loadingLocalModel: model => `Loading ${model} into memory`,
       processingPrompt: 'Processing prompt',
+      waitingForModel: model => `Waiting for ${model}`,
+      waitingForResponse: 'Waiting for response',
+      waitingFirstToken: model => `Waiting for ${model} · first token`,
+      waitingSlowModel: model => `Waiting for ${model} · taking longer than usual`,
+      waitingSlowResponse: 'Taking longer than usual',
+      stillThinking: 'Still thinking',
+      reviewingToolOutput: 'Reviewing tool output',
+      continuingWithModel: model => `Continuing with ${model}`,
       resumeWhenBackgroundDone: count =>
         count === 1
           ? 'Will resume when the background task finishes'
@@ -5980,18 +6013,28 @@ export const en: Translations = {
     catalogInstall: enCatalogInstall,
     mcpSetup: {
       installTitle: 'Add MCP servers',
+      updateTitle: 'Update MCP servers',
       enableTitle: 'Enable MCP servers',
+      disableTitle: 'Disable MCP servers',
+      removeTitle: 'Remove MCP servers',
       authorizeTitle: 'Authorize MCP servers',
       installAction: 'Install',
+      updateAction: 'Update',
       enableAction: 'Enable',
+      disableAction: 'Disable',
+      removeAction: 'Remove',
       authorizeAction: 'Authorize',
       installed: server => `Installed ${server}`,
+      updated: server => `Updated ${server}`,
       enabled: server => `Enabled ${server}`,
+      disabled: server => `Disabled ${server}`,
+      removed: server => `Removed ${server}`,
       authorized: server => `Authorized ${server}`,
       failed: server => `Setup failed for ${server}`,
       toolCount: count => (count === 1 ? '1 tool' : `${count} tools`),
       launchCommand: target => `Runs: ${target}`,
       launchRemote: target => `Connects to: ${target}`,
+      launchPrevious: target => `Previously: ${target}`,
       launchEnv: keys => `Env: ${keys}`,
       launchCwd: dir => `Working dir: ${dir}`,
       envRequired: 'Fill in the required credentials first',
@@ -6496,7 +6539,7 @@ export const en: Translations = {
     agent: 'What this agent can do, what it knows, and when it works on its own.',
     providers: 'The AI services your agents run on. Sign in with an account or add a key.',
     toolsKeys: 'Keys that let your agents use outside tools, like web search or voice.',
-    mainModel: 'The model new chats start with, and how hard it thinks.',
+    mainModel: 'The model new chats start with, backup models if it fails, and how hard it thinks.',
     behavior: 'How your agents talk to you and what they show in a chat.',
     projectsDiscovery: 'Where your agents work on this computer, and which folders Hermes checks for projects.'
   },

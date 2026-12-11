@@ -18,10 +18,11 @@ import sqlite3
 from collections.abc import Iterable, Mapping
 from contextlib import closing
 from dataclasses import replace
-from functools import partial
+from pathlib import Path
 from typing import Any, TypeVar
 
-from gateway.hosted_rooms_common import DbPath, clock, connect, identifier, table_exists, transaction
+from gateway.hosted_rooms_common import clock, identifier
+from hermes_cli.sqlite_util import open_db, transaction
 
 logger = logging.getLogger(__name__)
 
@@ -68,12 +69,25 @@ def defaults() -> dict[str, Any]:
             "hold_detection": True, "max_rounds": None, "max_messages": None}
 
 
-def _initialize(conn) -> None:
-    conn.execute(_DDL)
+DbPath = Path | str
 
 
-_connect = partial(connect, db_label="shared-state.db", ready=lambda conn: table_exists(conn, SETTINGS_TABLE),
-                   initialize=_initialize)
+def _initialize(conn: sqlite3.Connection) -> None:
+    # Every profile's gateway opens this store: the table is created in one IMMEDIATE transaction.
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (SETTINGS_TABLE,)).fetchone():
+        return
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute(_DDL)
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+
+
+def _connect(db_path: DbPath) -> sqlite3.Connection:
+    return open_db(db_path, db_label="shared-state.db", busy_timeout_ms=10_000, foreign_keys=True,
+                   wal_lock_retries=1, initialize=_initialize)
 
 
 def _room_id(value: Any) -> str:
@@ -192,7 +206,7 @@ def write_settings(db_path: DbPath, room_id: Any, patch: Any, *, expected_revisi
     """Merge ``patch`` into the room's settings; ``expected_revision`` (the revision the caller read)
     makes the write a compare-and-swap."""
     rid = _room_id(room_id)
-    with transaction(_connect, db_path, immediate=True) as conn:
+    with transaction(_connect(db_path), immediate=True) as conn:
         current, revision = _settings_from_row(_row(conn, rid))
         if expected_revision is not None and int(expected_revision) != revision:
             raise RoomSettingsConflictError(revision)
@@ -240,6 +254,6 @@ def purge_settings(db_path: DbPath, room_ids: Iterable[Any]) -> int:
     ids = tuple(_room_id(room_id) for room_id in room_ids)
     if not ids:
         return 0
-    with transaction(_connect, db_path, immediate=True) as conn:
+    with transaction(_connect(db_path), immediate=True) as conn:
         placeholders = ",".join("?" for _ in ids)
         return conn.execute(f"DELETE FROM {SETTINGS_TABLE} WHERE room_id IN ({placeholders})", ids).rowcount

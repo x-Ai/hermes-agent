@@ -77,6 +77,8 @@ export const zhSourceText: Readonly<Record<string, string>> = {
     '一行文字中的进行中状态，与终端的加载动画一致',
   'A live status dot that pulses with a rest between plays, so an idle window can sleep.':
     '实时状态点，每次脉动之间有停顿，让空闲窗口可以休眠',
+  'Portal live-activity mark shared by the chat sidebar and the transcript wait row.':
+    'Portal 实时活动标记，对话侧边栏和对话记录中的等待行共用',
   "A button's label through idle, working and done.": '按钮文字在空闲、进行中和完成之间的变化',
   "Every routed page's H1, description, actions and tab bar, at one place on all of them.":
     '每个路由页面的 H1、描述、操作和标签栏，在所有页面上都在同一位置',

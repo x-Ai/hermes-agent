@@ -56,7 +56,7 @@ export const en: BotsMessages = {
     shareKeysOn: (target, defaultProfileName) =>
       `Share keys, accounts & model providers with the ${defaultProfileName.toLowerCase()} profile on ${target}`,
     shareKeysHint:
-      "Custom endpoints and provider API keys are read from the main profile live, and the main profile wins: a key rotated or an endpoint added there applies to this bot at once. Account sign-ins are the main profile's until this bot signs in itself, unless it starts from a profile with sign-ins of its own (the bot it clones, or, for a fresh bot, the named profile creating it): it gets a copy of those, and subscription sign-ins that can't be copied are still read from the main profile. Unchecking copies only the endpoint this bot is pinned to.",
+      "Custom endpoints and provider API keys are read from the main profile live, and the main profile wins: a key rotated or an endpoint added there applies to this bot at once. Account sign-ins are the main profile's until this bot signs in itself, unless it starts from a profile with sign-ins of its own (the bot it clones, or, for a fresh bot, the named profile creating it): it gets a copy of those, and subscription sign-ins that can't be copied are still read from the main profile, unless the copy has its own saved login for that provider. Unchecking copies only the endpoint this bot is pinned to.",
     needsModel:
       'No model provider is ready for it yet, so it skipped its introduction. Pick a provider and model under Advanced.',
     configureModel: 'Configure model',
@@ -202,7 +202,6 @@ export const en: BotsMessages = {
     loadFailed: 'Could not load bot',
     groupsLoadFailed: 'Could not load bot groups',
     thisDevice: 'This device',
-    mentionKind: 'Bot',
     attentionFallback: 'Needs attention',
     attentionProviderAuth: 'Sign in again for this profile',
     attentionQuota: 'Quota or balance exhausted',
@@ -646,7 +645,7 @@ const ja: BotsMessages = {
     shareKeysOn: (target, defaultProfileName) =>
       `${target} の ${defaultProfileName} プロファイルとキー・アカウント・モデルプロバイダーを共有`,
     shareKeysHint:
-      'カスタムエンドポイントとプロバイダーの API キーはメインプロファイルから直接読み取り、メインプロファイルの値が優先されます。キーのローテーションや新しいエンドポイントはこのボットにも即座に反映されます。アカウントのサインインは、このボット自身がサインインするまでメインプロファイルのものを使います。ただし、独自のサインインを持つプロファイル（複製元のボット、複製しない場合は作成元の名前付きプロファイル）から始める場合は、そのサインインのコピーを使い、コピーできないサブスクリプションのサインインは引き続きメインプロファイルから読み取ります。チェックを外すと、このボットが現在指定しているエンドポイントだけがコピーされます',
+      'カスタムエンドポイントとプロバイダーの API キーはメインプロファイルから直接読み取り、メインプロファイルの値が優先されます。キーのローテーションや新しいエンドポイントはこのボットにも即座に反映されます。アカウントのサインインは、このボット自身がサインインするまでメインプロファイルのものを使います。ただし、独自のサインインを持つプロファイル（複製元のボット、複製しない場合は作成元の名前付きプロファイル）から始める場合は、そのサインインのコピーを使い、コピーできないサブスクリプションのサインインは、コピー側にそのプロバイダーの保存済みログインがない限り、引き続きメインプロファイルから読み取ります。チェックを外すと、このボットが現在指定しているエンドポイントだけがコピーされます',
     needsModel:
       'まだ使用できるモデルプロバイダーがないため、自己紹介をスキップしました。「詳細設定」でプロバイダーとモデルを選んでください',
     configureModel: 'モデルを設定',
@@ -792,7 +791,6 @@ const ja: BotsMessages = {
     loadFailed: 'ボットを読み込めませんでした',
     groupsLoadFailed: 'ボットのグループを読み込めませんでした',
     thisDevice: 'このデバイス',
-    mentionKind: 'ボット',
     attentionFallback: '要対応',
     attentionProviderAuth: 'このプロファイルで再度サインインしてください',
     attentionQuota: 'クォータまたは残高が不足しています',

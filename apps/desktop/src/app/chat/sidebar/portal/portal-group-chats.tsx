@@ -19,10 +19,11 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { FadeScroll } from '@/components/ui/fade-scroll'
+import { type PortalGlyphState, PortalStatusGlyph } from '@/components/ui/portal-status-glyph'
 import { RowButton } from '@/components/ui/row-button'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
-import { MessageSquarePlus, MoreVertical, Plus } from '@/lib/icons'
+import { MessageSquarePlus, MoreHorizontal, Plus } from '@/lib/icons'
 import { botOnConnection } from '@/plugins/hermes-bots/canonical-group-capabilities'
 import { useCanonicalGroupLabels } from '@/plugins/hermes-bots/canonical-group-labels'
 import type { CanonicalGroupMessages } from '@/plugins/hermes-bots/canonical-group-locales'
@@ -47,7 +48,6 @@ import { confirm } from '@/store/confirm'
 import { $activeGatewayProfile } from '@/store/profile'
 import { $seenGroupRooms } from '@/store/seen-group-rooms'
 
-import { type PortalGlyphState, PortalStatusGlyph } from './portal-live-mark'
 import { useTitleRevealMask } from './portal-row-indicator'
 import { PortalSectionHeader } from './portal-section-header'
 import { PortalTypeLabel, type TypeLabelTone } from './portal-type-label'
@@ -181,7 +181,7 @@ function GroupChatRowActions({ label, onDisband, onOpen }: GroupChatRowActionsPr
           size="icon-xs"
           variant="ghost"
         >
-          <MoreVertical aria-hidden />
+          <MoreHorizontal aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -251,7 +251,7 @@ function LegacyGroupChatRow({ active, group, label, members, onDisband, onOpen }
             >
               {group}
             </span>
-            <span className="portal-session-meta" data-slot="group-meta">
+            <span className="portal-session-meta" data-slot="group-chat-meta">
               <PortalTypeLabel
                 live={Boolean(shown)}
                 onTransitionStart={onTransitionStart}

@@ -511,6 +511,9 @@ export interface Translations {
     editDescription?: string;
     descriptionSaved?: string;
     reviewBadge?: string;
+    unfinishedDelete?: string;
+    /** `{name}`/`{path}` restatement of the backend's English finish-or-keep remedy; absent → the backend's text. */
+    unfinishedDeleteHint?: string;
     autoGenerate?: string;
     generating?: string;
     describeFailed?: string;

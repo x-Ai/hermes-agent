@@ -661,6 +661,13 @@ export const arSettings = {
     },
 
     config: {
+      moreSettings: {
+        title: 'إعدادات إضافية',
+        description: 'أدوات إضافية على مستوى مساحة العمل وإعدادات الإضافات.',
+        backup: 'انسخ إعداد Hermes ووكلاءه احتياطيًا أو انقلها',
+        keys: 'بيانات اعتماد الأدوات ومفاتيح المزوّدين ومتغيرات البيئة المخصصة',
+        plugins: 'اضبط إضافات سطح المكتب والوكلاء المثبّتة'
+      },
       minimizeToTrayTitle: 'التصغير إلى علبة النظام',
       minimizeToTrayDesc:
         'تصغير النوافذ أو إغلاق النافذة الرئيسية يخفيها في علبة النظام (شريط القوائم على macOS) مع استمرار Hermes في العمل. استخدم إنهاء Hermes من قائمة العلبة أو Cmd+Q للخروج. معطّل افتراضيًا ويُطبّق على هذا الجهاز فقط.',
@@ -992,15 +999,15 @@ export const arSettings = {
         multiAccountDocs: 'مالك واحد لكل Hermes'
       },
       userDevice: {
-        section: 'حاسوبك',
-        title: 'التنفيذ على هذا الحاسوب',
+        section: 'هذا الحاسوب',
+        title: 'التنفيذ عن بُعد',
         description:
-          'اسمح للوكلاء على أجهزتك الأخرى وفي Hermes Cloud بتشغيل الأوامر وقراءة الملفات وتعديلها واستخدام التطبيقات على هذا الحاسوب. تظل موافقات الأوامر في Hermes سارية.',
+          'اسمح لهذا الوكيل الذي يعمل على جهاز آخر بتشغيل الأوامر وقراءة الملفات وتحريرها واستخدام التطبيقات على هذا الحاسوب. لكل وكيل إعداده الخاص. تظل موافقات الأوامر في Hermes سارية.',
         modes: { off: 'إيقاف', ask: 'السؤال في كل مرة', always: 'السماح دائمًا' },
         status: (os, shell) => `${os} · ${shell}`,
         noGitBash: 'يلزم Git for Windows لتشغيل الأوامر هنا. ثبّته من git-scm.com ثم أعد تشغيل Hermes.',
-        computerUseOn: 'التحكم في الحاسوب متاح.',
-        computerUseOff: 'التحكم في الحاسوب غير مثبّت على هذا الحاسوب.',
+        computerUseOn: 'التحكم في الحاسوب متاح',
+        computerUseOff: 'التحكم في الحاسوب غير متاح',
         failed: 'تعذر تغيير هذا الإعداد'
       },
       webappHostDesc:
@@ -1055,7 +1062,11 @@ export const arSettings = {
     },
     profileScope: {
       appliesTo: 'ينطبق على',
-      editsProfile: profile => `تنطبق التغييرات في هذه الصفحة على الملف الشخصي «${profile}».`
+      editsProfile: profile => `تنطبق التغييرات في هذه الصفحة على الملف الشخصي «${profile}».`,
+      noMatch: 'لا يوجد وكلاء مطابقون',
+      moreAgents: count => `+${count} أخرى`,
+      searchAgents: count => `ابحث بين ${count} من الوكلاء…`,
+      agentCount: count => `الوكلاء: ${count}`
     },
     mcp: {
       loading: 'جار تحميل خوادم MCP...',
@@ -1241,7 +1252,7 @@ export const arSettings = {
       followTask: task => `اتباع ${task}`,
       providerDefault: '(افتراضي المزوّد)',
       fallbackAdd: 'إضافة نموذج احتياطي',
-      fallbackEmpty: 'لا توجد نماذج احتياطية — يُستخدم النموذج الافتراضي ما لم يفشل.',
+      fallbackEmpty: 'لا توجد نماذج احتياطية — يُستخدم النموذج الرئيسي ما لم يفشل.',
       notInCatalog: 'غير موجود في قائمة نماذج هذا المزوّد — قد تتحول الاستدعاءات إلى نموذج احتياطي.',
       staleAuxPrefix: (count, names) =>
         AR_PLURAL(count, {
@@ -1256,6 +1267,25 @@ export const arSettings = {
       activating: 'جارٍ التفعيل...',
       needsApiKeyHint: name => `يحتاج ${name} إلى مفتاح API — اضبطه لاختيار نموذج.`,
       oauthHint: name => `يجري تسجيل الدخول إلى ${name} عبر متصفحك، ويتولى Hermes تنفيذ الخطوات نيابةً عنك.`,
+      fallbackMoveUp: position => `انقل النموذج الاحتياطي ${position} لأعلى`,
+      fallbackMoveDown: position => `انقل النموذج الاحتياطي ${position} لأسفل`,
+      fallbackSummary: {
+        configured: count => `مُعدّ: ${count}`,
+        none: 'لا شيء',
+        badge: count => `احتياطي: ${count}`,
+        badgeNone: 'بلا احتياطي'
+      },
+      more: {
+        title: 'إعدادات نماذج إضافية',
+        description: 'نماذج متخصصة للمهام الخلفية والتفويض والتجميع.',
+        auxiliary: 'الرؤية والضغط واستخراج الويب والمهام الخلفية',
+        delegation: 'النموذج والمزوّد وقواعد التوجيه للوكلاء الفرعيين المفوَّضين',
+        moa: 'اجمع عدة نماذج مرجعية مع إعداد مسبق للمجمِّع',
+        auto: 'تلقائي',
+        custom: count => `مخصص: ${count}`,
+        inheritsMain: 'يتبع النموذج الرئيسي',
+        off: 'متوقف'
+      },
       moa: {
         title: 'مزيج الوكلاء (Mixture of Agents)',
         shortTitle: 'MoA',
@@ -1485,6 +1515,10 @@ export const arSettings = {
       nousAuthDoneTitle: 'تم ربط حساب Nous',
       nousAuthDoneMessage: 'أصبحت الواجهات الخلفية المضمّنة في اشتراكك نشطة الآن.',
       nousAuthFailed: 'لم يكتمل تسجيل الدخول إلى Nous',
+      oauthAuthDoneTitle: provider => `تم ربط ${provider}`,
+      oauthAuthDoneMessage: 'اكتمل تسجيل الدخول. هذه الخلفية جاهزة للاستخدام.',
+      oauthAuthFailed: provider => `لم يكتمل تسجيل الدخول إلى ${provider}`,
+      oauthAuthTimedOut: 'انتهت مهلة تسجيل الدخول',
       noApiKeyRequired: 'لا يلزم مفتاح API.',
       postSetupHint: step =>
         `تحتاج هذه الواجهة الخلفية إلى تثبيت لمرة واحدة (${step}). يجري التثبيت على هذا الجهاز وقد يستغرق بضع دقائق.`,

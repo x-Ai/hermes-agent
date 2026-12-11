@@ -79,7 +79,8 @@ describe('failed profile switch and open toasts in a Chinese UI', () => {
   it('names the default profile in Chinese when a new chat on a registry agent fails to open', async () => {
     const title = await toastTitleInChinese(() => newSessionInAgent({ connectionId: 'mini', profile: 'default' }))
 
-    expect(ensureGatewayForAgent).toHaveBeenCalledWith('mini', 'default')
+    // A new chat dials with its pick's abort signal (upstream's runRailSwitch cancels stale picks).
+    expect(ensureGatewayForAgent).toHaveBeenCalledWith('mini', 'default', { signal: expect.any(AbortSignal) })
     expect(title).toContain('Hermes')
     expect(title.replace('Hermes', '')).not.toMatch(/[A-Za-z]/)
   })

@@ -828,20 +828,21 @@ class TestWorkspaceKeyIsProfileScoped:
 
 
 @pytest.mark.parametrize(
-    ("spec", "target"),
+    ("spec", "mount", "taken"),
     [
-        ("/x:/workspace", "/workspace"),
-        ("/x:/workspace/", "/workspace"),
-        ("/x:/workspace:ro", "/workspace"),
-        ("/x:/workspace2", "/workspace2"),
-        ("named:/data", "/data"),
-        ("C:\\proj:/workspace", "/workspace"),
-        ("novolume", ""),
+        ("/x:/workspace", "/workspace", True),
+        ("/x:/workspace/", "/workspace", True),
+        ("/x:/workspace:ro", "/workspace", True),
+        ("/x:/workspace2", "/workspace", False),
+        ("/x:/workspace", "/project", False),
+        ("named:/data", "/data", True),
+        ("C:\\proj:/workspace", "/workspace", True),
+        ("novolume", "/workspace", False),
     ],
 )
-def test_volume_target_is_the_exact_container_path(spec, target):
+def test_an_explicit_mount_is_the_exact_container_path(spec, mount, taken):
     """`-v /x:/workspace2` must not count as an explicit /workspace mount (substring match),
     and a custom target must not be suppressed by a volume on the default path."""
-    from terminal_backends.docker import _volume_target
+    from terminal_backends.docker import _container_mount_taken
 
-    assert _volume_target(spec) == target
+    assert _container_mount_taken(["-v", spec], mount) is taken

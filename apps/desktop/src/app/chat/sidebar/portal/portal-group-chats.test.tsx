@@ -2,13 +2,13 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { RootTooltipProvider } from '@/components/ui/tooltip'
-import { MessageSquarePlus, Plus } from '@/lib/icons'
+import { MessageSquarePlus, MoreHorizontal, Plus } from '@/lib/icons'
 import type * as GroupRegistry from '@/plugins/hermes-bots/canonical-group-registry'
 import { useGatewayGroupRooms } from '@/plugins/hermes-bots/canonical-group-registry'
 import { $botMeta, $lastRoster } from '@/plugins/hermes-bots/data'
 import { $groupChats, $groupClarify, $groupNeedsYou } from '@/plugins/hermes-bots/group-chat'
 import { openGroupChat } from '@/plugins/hermes-bots/group-chat-view'
-import type * as BotsI18n from '@/plugins/hermes-bots/i18n'
+import * as BotsI18n from '@/plugins/hermes-bots/i18n'
 import { en } from '@/plugins/hermes-bots/i18n_locales'
 import type { GroupChat } from '@/plugins/hermes-bots/types'
 import { wipeSessionListsForGatewaySwitch } from '@/store/gateway-switch'
@@ -309,7 +309,7 @@ describe('a Desktop group chat row', () => {
     const row = rowFor('Busy')
 
     expect(row.getAttribute('aria-label')).toBe(`Busy, ${en.group.memberCount(2)}, ${en.canonical.rowInProgress}`)
-    expect(row.querySelector('[data-slot="group-meta"]')?.textContent).toBe(en.canonical.rowInProgress)
+    expect(row.querySelector('[data-slot="group-chat-meta"]')?.textContent).toBe(en.canonical.rowInProgress)
     expect(row.querySelector('[data-slot="group-status"] [data-glyph="spinner"]')).toBeTruthy()
   })
 
@@ -324,10 +324,10 @@ describe('a Desktop group chat row', () => {
       </RootTooltipProvider>
     )
 
-    expect(rowFor('Held').querySelector('[data-slot="group-meta"]')?.textContent).toBe(en.canonical.rowPaused)
+    expect(rowFor('Held').querySelector('[data-slot="group-chat-meta"]')?.textContent).toBe(en.canonical.rowPaused)
     expect(rowFor('Held').querySelector('[data-glyph="pause"]')).toBeTruthy()
     expect(rowFor('Quiet').getAttribute('aria-label')).toBe(`Quiet, ${en.group.memberCount(2)}`)
-    expect(rowFor('Quiet').querySelector('[data-slot="group-meta"]')?.textContent).toBe(en.group.memberCount(2))
+    expect(rowFor('Quiet').querySelector('[data-slot="group-chat-meta"]')?.textContent).toBe(en.group.memberCount(2))
     expect(rowFor('Quiet').querySelector('[data-slot="group-status"] [data-glyph]')).toBeNull()
   })
 
@@ -340,7 +340,42 @@ describe('a Desktop group chat row', () => {
       </RootTooltipProvider>
     )
 
-    expect(rowFor('Asking').querySelector('[data-slot="group-meta"]')?.textContent).toBe(en.canonical.rowNeedsYou)
+    expect(rowFor('Asking').querySelector('[data-slot="group-chat-meta"]')?.textContent).toBe(en.canonical.rowNeedsYou)
     expect(rowFor('Asking').querySelector('[data-slot="group-status"] [data-glyph="dot"]')).toBeTruthy()
   })
+})
+
+it('swaps a Desktop group chat’s member count for the row ellipsis in the same slot', () => {
+  vi.mocked(useGatewayGroupRooms).mockReturnValue([])
+  $lastRoster.set(['one', 'two'].map(name => ({ connectionId: 'local', name })))
+  $groupChats.set({
+    'Hermes, Testing': {
+      engine: 'desktop',
+      log: [],
+      members: [
+        { connectionId: 'local', name: 'one', sourceScoped: true },
+        { connectionId: 'local', name: 'two', sourceScoped: true }
+      ],
+      roomId: 'pair',
+      watermarks: {}
+    }
+  })
+
+  const { container } = render(
+    <RootTooltipProvider>
+      <GroupChats />
+    </RootTooltipProvider>
+  )
+  const item = container.querySelector<HTMLElement>('.portal-session-item[data-actions]')
+  const meta = item?.querySelector<HTMLElement>("[data-slot='group-chat-meta']")
+  const action = item?.querySelector<HTMLElement>('.portal-row-action')
+
+  // The count rides the slot the sidebar fades out on hover, keyboard focus or an open menu; its hook,
+  // not a bare text node, is what the swap rule can reach (portal-sidebar.css).
+  expect(meta?.textContent?.trim()).toBe(BotsI18n.botsText().group.memberCount(2))
+  expect(action).toBeTruthy()
+  // Same glyph as every other chat row's action, so the swap never reads as a different control.
+  expect(action?.querySelector('svg')?.outerHTML).toBe(
+    render(<MoreHorizontal aria-hidden />).container.querySelector('svg')?.outerHTML
+  )
 })

@@ -55,7 +55,7 @@ export const deModelSettings: TranslationOverride<ModelSettingsTranslations> = {
   followTask: task => `${task} folgen`,
   providerDefault: '(Anbietervorgabe)',
   fallbackAdd: 'Fallback hinzufügen',
-  fallbackEmpty: 'Keine Fallback-Modelle — es wird das Standardmodell verwendet, außer es schlägt fehl.',
+  fallbackEmpty: 'Keine Fallback-Modelle — es wird das Hauptmodell verwendet, außer es schlägt fehl.',
   notInCatalog: 'ist nicht in der Modellliste dieses Anbieters enthalten — Aufrufe können auf ein Backup ausweichen.',
   moaTitle: 'Mixture of Agents',
   moaPreset: 'Voreinstellung',

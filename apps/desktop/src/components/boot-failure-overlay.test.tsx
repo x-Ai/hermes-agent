@@ -243,14 +243,16 @@ describe('BootFailureOverlay', () => {
       expect(screen.getByText(zh.runtimeErrors.gatewayWsUrlTimedOut)).toBeTruthy()
     })
 
-    it('still names an SSH connection timeout in Chinese', async () => {
+    // SSH, the tunnel and the backend are up by the mint, so it keeps its own words, not an SSH gloss.
+    it('keeps its own words in Chinese on an SSH connection', async () => {
       failBoot(zh.runtimeErrors.gatewayWsUrlRemintTimedOut)
       const restore = stubDesktop({ mode: 'ssh', sshHost: 'box' })
 
       try {
         await renderInChinese()
 
-        expect(await screen.findByText(zh.settings.gateway.sshErrTimeout)).toBeTruthy()
+        expect(await screen.findByText(zh.runtimeErrors.gatewayWsUrlRemintTimedOut)).toBeTruthy()
+        expect(screen.queryByText(zh.settings.gateway.sshErrTimeout)).toBeNull()
       } finally {
         restore()
       }

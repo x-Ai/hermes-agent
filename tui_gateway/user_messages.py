@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent.i18n import t as _t
+from persistence import StoreContention
 
 # Provider-layer failure codes are ``agent.error_classifier.FailoverReason`` values carried in
 # ``error_surface.code``. Each code in _CODE_KEYS has its own ``turn_error.code.<code>`` catalog
@@ -131,4 +132,6 @@ def agent_missing_for_turn() -> str:
 
 
 def resume_failed_message(exc: Any) -> str:
+    if isinstance(exc, StoreContention):
+        return _t("tui_gateway.resume.failed_busy", detail=str(exc))
     return _t("tui_gateway.resume.failed", detail=str(exc))

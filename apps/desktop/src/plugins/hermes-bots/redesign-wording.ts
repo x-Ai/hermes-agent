@@ -45,7 +45,6 @@ const en: BotsWording = {
     helpPromptPlaceholder: 'What should this agent help with?',
     hiddenToast: name => `${name} hidden — use the eye button in the Agents header to see hidden agents`,
     loadFailed: 'Could not load agent',
-    mentionKind: 'Agent',
     metadataLoadFailed: 'Could not load agent metadata',
     nameFirstBeforeCapabilities:
       'Name the agent first — a draft agent is created when you open this tab (discarded if you cancel).',
@@ -173,7 +172,7 @@ const en: BotsWording = {
       `The agent is created on ${target} and appears in the roster as a Connections agent. Chat routes to that machine.`,
     shareKeys: 'Share keys & accounts with the main agent',
     shareKeysHint:
-      'Logins stay shared with the main agent (not copied), so token refreshes never invalidate each other. If the new agent starts from another agent that has its own logins (the agent it clones, or, for a fresh agent, the named agent creating it), it gets a copy of those instead. API keys are copied either way. Uncheck for an isolated copy. Subscription logins that can’t be copied are read from the main agent instead.',
+      'Logins stay shared with the main agent (not copied), so token refreshes never invalidate each other. If the new agent starts from another agent that has its own logins (the agent it clones, or, for a fresh agent, the named agent creating it), it gets a copy of those instead. API keys are copied either way. Uncheck for an isolated copy. Subscription logins that can’t be copied are read from the main agent instead, unless the copy has its own saved login for that provider.',
     shareKeysOn: target => `Share keys & accounts with the default agent on ${target}`
   },
   group: {
@@ -426,7 +425,7 @@ const ja: BotsWording = {
       `エージェントは ${target} に作成され、接続先のエージェントとして一覧に表示されます。チャットはそのマシンに送られます`,
     shareKeys: 'メインエージェントとキー・アカウントを共有',
     shareKeysHint:
-      'ログインはメインエージェントとコピーせず共有するため、トークン更新で互いに無効になりません。独自のログインを持つ別のエージェント（複製元のエージェント、複製しない場合は作成元の名前付きエージェント）から始める場合は、代わりにそのログインのコピーを使います。API キーはどちらの場合もコピーされます。チェックを外すと独立したコピーになります。コピーできないサブスクリプションのログインは、代わりにメインエージェントのものを使います',
+      'ログインはメインエージェントとコピーせず共有するため、トークン更新で互いに無効になりません。独自のログインを持つ別のエージェント（複製元のエージェント、複製しない場合は作成元の名前付きエージェント）から始める場合は、代わりにそのログインのコピーを使います。API キーはどちらの場合もコピーされます。チェックを外すと独立したコピーになります。コピーできないサブスクリプションのログインは、代わりにメインエージェントのものを使います（コピーにそのプロバイダーの保存済みログインがある場合を除く）',
     shareKeysOn: target => `${target} の default エージェントとキー・アカウントを共有`
   },
   group: {
@@ -655,7 +654,7 @@ const zh: BotsWording = {
     remoteHint: target => `智能体将在 ${target} 上创建，并作为连接智能体显示在名册中，聊天将路由到该机器`,
     shareKeys: '与主智能体共享密钥和账户',
     shareKeysHint:
-      '登录信息默认与主智能体共享而非复制，令牌刷新互不影响，但如果新智能体基于另一个自带登录信息的智能体（即被克隆的智能体，或未克隆时创建它的命名智能体），则会改为复制那份登录信息，API 密钥始终复制，取消勾选则创建完全独立的副本，无法复制的订阅登录仍沿用主智能体中的登录',
+      '登录信息默认与主智能体共享而非复制，令牌刷新互不影响，但如果新智能体基于另一个自带登录信息的智能体（即被克隆的智能体，或未克隆时创建它的命名智能体），则会改为复制那份登录信息，API 密钥始终复制，取消勾选则创建完全独立的副本，无法复制的订阅登录仍沿用主智能体中的登录，除非副本已保存该提供商自己的登录',
     shareKeysOn: target => `与 ${target} 上的 default 智能体共享密钥和账户`
   },
   group: {
@@ -874,7 +873,7 @@ const zhHant: BotsWording = {
     remoteHint: target => `智慧體將在 ${target} 上建立，並作為連線智慧體顯示在名冊中。聊天將路由到該機器`,
     shareKeys: '與主要智慧體共用金鑰和帳戶',
     shareKeysHint:
-      '登入資訊與主要智慧體保持共用而非複製，權杖更新不會使另一方失效。如果新智慧體以另一個擁有自己登入資訊的智慧體為基礎（被複製的智慧體；不複製時則為建立它的具名智慧體），則會改為取得這些登入資訊的副本。API 金鑰在兩種情況下都會複製。取消勾選則建立獨立副本。無法複製的訂閱登入會改為使用主要智慧體中的登入',
+      '登入資訊與主要智慧體保持共用而非複製，權杖更新不會使另一方失效。如果新智慧體以另一個擁有自己登入資訊的智慧體為基礎（被複製的智慧體；不複製時則為建立它的具名智慧體），則會改為取得這些登入資訊的副本。API 金鑰在兩種情況下都會複製。取消勾選則建立獨立副本。無法複製的訂閱登入會改為使用主要智慧體中的登入，除非副本已儲存該供應商自己的登入',
     shareKeysOn: target => `與 ${target} 上的 default 智慧體共用金鑰和帳戶`
   },
   group: {

@@ -50,7 +50,7 @@ export const zhHantModelSettings: TranslationOverride<ModelSettingsTranslations>
   followTask: task => `跟隨 ${task}`,
   providerDefault: '(提供方預設)',
   fallbackAdd: '新增後備',
-  fallbackEmpty: '無後備模型——除非失敗，否則將使用預設模型。',
+  fallbackEmpty: '無後備模型——除非失敗，否則將使用主要模型。',
   notInCatalog: '不在此供應商的模型清單中 — 呼叫可能會改用後備模型。',
   staleAuxPrefix: (count, names) => `${count} 個輔助任務（${names}）仍執行於 `,
   staleAuxSuffix: ' 上，而非你的主要模型。',
@@ -59,6 +59,25 @@ export const zhHantModelSettings: TranslationOverride<ModelSettingsTranslations>
   activating: '啟用中...',
   needsApiKeyHint: name => `${name} 需要 API 金鑰 — 完成設定後才能選擇模型。`,
   oauthHint: name => `${name} 透過瀏覽器登入 — Hermes 會為你完成整個流程。`,
+  fallbackMoveUp: position => `上移第 ${position} 個後備模型`,
+  fallbackMoveDown: position => `下移第 ${position} 個後備模型`,
+  fallbackSummary: {
+    configured: count => `已設定 ${count} 個`,
+    none: '無',
+    badge: count => `${count} 個後備`,
+    badgeNone: '無後備'
+  },
+  more: {
+    title: '更多模型設定',
+    description: '用於背景任務、委派和綜合的專用模型。',
+    auxiliary: '視覺、壓縮、網頁擷取和背景任務',
+    delegation: '委派子代理所用的模型、供應商和路由規則',
+    moa: '組合多個參考模型和一個彙整預設',
+    auto: '自動',
+    custom: count => `${count} 項自訂`,
+    inheritsMain: '沿用主要模型',
+    off: '關閉'
+  },
   moa: {
     title: '混合代理 (MoA)',
     shortTitle: 'MoA',

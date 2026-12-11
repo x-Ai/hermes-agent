@@ -4,6 +4,9 @@ import type { PluginUpdateTranslations } from './types_plugin_update'
 
 /** 更新已安装插件的文案（插件页）：目录重新固定的授权与安全扫描覆盖。 */
 export const zhPluginUpdate: TranslationOverride<PluginUpdateTranslations> = {
+  capabilitiesTitle: '主机能力',
+  pinInspectionFailed: (pin, reason) => `无法检查提交 ${pin}：${reason}`,
+  pinInspectionMismatch: pin => `尚未检查提交 ${pin}，请重新检查后再安装`,
   updateToPin: (sha: string) => `更新到 ${sha}`,
   updateFailed: (name: string) => `无法更新 ${name}`,
   updated: (name: string) => `${name} 已更新到当前目录固定提交，重启网关后生效`,

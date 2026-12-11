@@ -18,6 +18,8 @@ import './store/chat-text-scale'
 // Side-effect: mirrors the keep-awake mode to main and listens for main's
 // one-time keep-awake offer. Settings loads lazily, too late for the offer.
 import './store/keep-awake'
+// Side-effect: re-announces a UI language switch to every open gateway socket.
+import './store/gateway-client-locale'
 // Dev-only render/state churn counters. MUST precede the `react-dom` import
 // below: react-dom captures the devtools hook at module init, so bippy has to
 // install during THIS import's evaluation or every commit goes unseen
@@ -32,6 +34,8 @@ import { createRoot } from 'react-dom/client'
 import { HashRouter } from 'react-router'
 
 import App from './app'
+import { scheduleTerminalWorkspacePreload } from './app/right-sidebar/terminal/persistent'
+import { startTerminalFontPrewarm } from './app/right-sidebar/terminal/terminal-font'
 import { installTitlebarBandProperty } from './app/shell/use-touch-titlebar'
 import { RootErrorBoundary } from './components/error-boundary'
 import { HapticsProvider } from './components/haptics-provider'
@@ -129,6 +133,8 @@ if (winParam === 'overlay') {
   // main window's visibility state to :root so decorative infinite
   // animations stop producing frames when nobody can see them.
   installRendererAnimationPauseState()
+  startTerminalFontPrewarm()
+  scheduleTerminalWorkspacePreload()
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

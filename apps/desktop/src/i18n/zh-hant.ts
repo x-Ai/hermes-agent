@@ -222,7 +222,7 @@ export const zhHantOverrides = {
     agent: '這個代理可以做什麼、知道什麼，以及何時自主工作。',
     providers: '你的代理所依賴的 AI 服務。使用帳號登入或新增金鑰。',
     toolsKeys: '讓你的代理使用外部工具（例如網頁搜尋或語音）的金鑰。',
-    mainModel: '新對話開始使用的模型，以及它的思考強度。',
+    mainModel: '新對話開始使用的模型、它失敗時的後備模型，以及它的思考強度。',
     behavior: '你的代理如何與你交流，以及在對話中顯示什麼。',
     projectsDiscovery: '你的代理在這台電腦上的工作位置，以及 Hermes 檢查哪些資料夾來尋找專案。'
   }
