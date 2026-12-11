@@ -1232,6 +1232,7 @@ export const arSettings = {
       defaultsLabel: 'الإعدادات الافتراضية',
       reasoning: 'الاستدلال',
       reasoningOff: 'متوقف',
+      reasoningDescription: 'مدى عمق تفكير النموذج الرئيسي قبل الرد.',
       speed: 'السرعة',
       speedStandard: 'قياسي',
       defaultsFailed: 'تعذّر حفظ الإعدادات الافتراضية للنموذج',

@@ -39,6 +39,7 @@ export const jaModelSettings: TranslationOverride<ModelSettingsTranslations> = {
   defaultsLabel: 'デフォルト',
   reasoning: '推論',
   reasoningOff: 'オフ',
+  reasoningDescription: 'メインモデルが応答する前にどれだけ深く考えるか。',
   defaultsFailed: 'モデルのデフォルトを保存できませんでした',
   loadFailed: 'モデルを読み込めませんでした',
   restartRequired:

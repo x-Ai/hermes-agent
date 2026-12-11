@@ -34,6 +34,7 @@ export const esModelSettings: TranslationOverride<ModelSettingsTranslations> = {
   defaultsLabel: 'Valores predeterminados',
   reasoning: 'Razonamiento',
   reasoningOff: 'Desactivado',
+  reasoningDescription: 'Cuánto piensa el modelo principal antes de responder.',
   speed: 'Velocidad',
   speedStandard: 'Estándar',
   defaultsFailed: 'No se pudieron guardar los valores predeterminados del modelo',

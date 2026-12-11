@@ -5362,6 +5362,7 @@
     "settings.model.provider",
     "settings.model.providerDefault",
     "settings.model.reasoning",
+    "settings.model.reasoningDescription",
     "settings.model.reasoningOff",
     "settings.model.resetAllToMain",
     "settings.model.restartBackend",

@@ -29,6 +29,7 @@ export const enModelSettings: ModelSettingsTranslations = {
   defaultsLabel: 'Defaults',
   reasoning: 'Reasoning',
   reasoningOff: 'Off',
+  reasoningDescription: 'How hard the main model thinks before responding.',
   speed: 'Speed',
   speedStandard: 'Standard',
   defaultsFailed: 'Failed to save model defaults',

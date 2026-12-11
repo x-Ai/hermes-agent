@@ -30,6 +30,7 @@ export const zhHantModelSettings: TranslationOverride<ModelSettingsTranslations>
   defaultsLabel: '預設值',
   reasoning: '推理',
   reasoningOff: '關閉',
+  reasoningDescription: '主模型在回覆前思考的深度',
   speed: '速度',
   speedStandard: '標準',
   defaultsFailed: '無法儲存模型預設值',

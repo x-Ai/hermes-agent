@@ -33,6 +33,7 @@ export const deModelSettings: TranslationOverride<ModelSettingsTranslations> = {
   defaultsLabel: 'Voreinstellungen',
   reasoning: 'Denken',
   reasoningOff: 'Aus',
+  reasoningDescription: 'Wie gründlich das Hauptmodell vor der Antwort nachdenkt.',
   speed: 'Geschwindigkeit',
   speedStandard: 'Standard',
   defaultsFailed: 'Voreinstellungen des Modells konnten nicht gespeichert werden',

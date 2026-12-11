@@ -29,6 +29,7 @@ export interface ModelSettingsTranslations {
   defaultsLabel: string
   reasoning: string
   reasoningOff: string
+  reasoningDescription: string
   speed: string
   speedStandard: string
   defaultsFailed: string

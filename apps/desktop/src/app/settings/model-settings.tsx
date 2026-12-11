@@ -495,7 +495,7 @@ function MainModelDefaults({ config, extraRows, mainModel, onChange, providers, 
               </SelectContent>
             </Select>
           }
-          description={unifiedLayout ? 'How hard the main model thinks before responding.' : undefined}
+          description={unifiedLayout ? m.reasoningDescription : undefined}
           title={m.reasoning}
         />
       )}

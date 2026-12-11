@@ -31,6 +31,7 @@ export const zhModelSettings: TranslationOverride<ModelSettingsTranslations> = {
   defaultsLabel: '默认值',
   reasoning: '推理强度',
   reasoningOff: '关闭',
+  reasoningDescription: '主模型在回复前思考的深度',
   speed: '速度',
   speedStandard: '标准',
   defaultsFailed: '保存模型默认值失败',

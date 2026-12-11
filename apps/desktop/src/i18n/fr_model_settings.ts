@@ -35,6 +35,7 @@ export const frModelSettings: TranslationOverride<ModelSettingsTranslations> = {
   defaultsLabel: 'Par défaut',
   reasoning: 'Raisonnement',
   reasoningOff: 'Désactivé',
+  reasoningDescription: 'Profondeur de réflexion du modèle principal avant de répondre.',
   speed: 'Vitesse',
   speedStandard: 'Standard',
   defaultsFailed: "Échec de l'enregistrement des modèles par défaut",

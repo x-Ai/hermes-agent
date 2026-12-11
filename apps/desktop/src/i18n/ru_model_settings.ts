@@ -42,6 +42,7 @@ export const ruModelSettings: TranslationOverride<ModelSettingsTranslations> = {
   defaultsLabel: 'По умолчанию',
   reasoning: 'Рассуждения',
   reasoningOff: 'Выкл',
+  reasoningDescription: 'Насколько глубоко основная модель размышляет перед ответом.',
   speed: 'Скорость',
   speedStandard: 'Стандартная',
   defaultsFailed: 'Не удалось сохранить параметры модели по умолчанию',
