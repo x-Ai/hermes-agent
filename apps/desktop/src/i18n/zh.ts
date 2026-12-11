@@ -433,7 +433,7 @@ export const zhOverrides = {
     deleteBody: '将移至废纸篓，你可以从那里恢复',
     pathCopied: '已复制路径',
     revealMissing: '该文件夹不在这台电脑上',
-    revealUnavailable: '该路径不在这台电脑上，而是位于后端机器上，请使用“在文件树中显示”'
+    revealUnavailable: '该路径不在这台电脑上，而是位于后端机器上，请使用"在文件树中显示"'
   },
   boot: {
     ready: 'Hermes 桌面版已就绪',
@@ -503,7 +503,7 @@ export const zhOverrides = {
       remoteSignInHint: signInLabel =>
         `先退出已保存的远程浏览器会话，然后打开${signInLabel}，也可以使用本地网关切换到随应用提供的后端`,
       signOutAndSignIn: '退出并重新登录',
-      remoteFailureHint: '在“网关设置”中检查网关 URL 和登录，或切换到本地网关',
+      remoteFailureHint: '在"网关设置"中检查网关 URL 和登录，或切换到本地网关',
       cloudDownTitle: 'Nous Cloud 代理已宕机',
       cloudDownDescription:
         '此网关连接的 Nous 托管云代理正在返回服务器错误，无法在此处重启——请检查其状态、切换到本地网关或获取支持',
@@ -636,7 +636,7 @@ export const zhOverrides = {
       signIn: '登录',
       view: '查看',
       disable: '禁用',
-      disabledMessage: name => `${name} MCP 已禁用，可以随时在“功能 → MCP”中重新启用`,
+      disabledMessage: name => `${name} MCP 已禁用，可以随时在"功能 → MCP"中重新启用`,
       disableFailed: name => `无法禁用 ${name} MCP`
     },
     configIssues: {
@@ -708,7 +708,7 @@ export const zhOverrides = {
       noSpeechDetected: '没有检测到语音',
       playbackFailed: '语音播放失败',
       recordingFailed: '语音录制失败',
-      sayStopToEnd: phrase => `说“${phrase}”即可结束语音对话`,
+      sayStopToEnd: phrase => `说"${phrase}"即可结束语音对话`,
       transcriptionFailed: '语音转写失败',
       transcriptionUnavailable: '语音转写暂不可用',
       tryRecordingAgain: '请再录一次',
@@ -1247,11 +1247,11 @@ export const zhOverrides = {
           `${name} 已安装，但需要先配置密钥才能使用：${vars}，请立即添加，否则该插件的工具将无法运行`,
         profileLabel: '安装到配置文件',
         installUncertain:
-          'Hermes 已停止等待安装结果，但插件可能仍在安装中，请关闭此对话框，并在“插件”中执行“重新扫描”后再尝试安装',
+          'Hermes 已停止等待安装结果，但插件可能仍在安装中，请关闭此对话框，并在"插件"中执行"重新扫描"后再尝试安装',
         partialInstall: sha =>
           sha
-            ? `插件只装好了一部分：代理部分已安装在提交 ${sha}，但仓库在你审阅后有变更，桌面部分未能安装，可在“高级”中开启强制重装，用显示的版本替换两部分；或取消，仅保留代理部分`
-            : '插件只装好了一部分：代理部分已安装，但仓库在你审阅后有变更，桌面部分未能安装，可在“高级”中开启强制重装，用显示的版本替换两部分；或取消，仅保留代理部分',
+            ? `插件只装好了一部分：代理部分已安装在提交 ${sha}，但仓库在你审阅后有变更，桌面部分未能安装，可在"高级"中开启强制重装，用显示的版本替换两部分；或取消，仅保留代理部分`
+            : '插件只装好了一部分：代理部分已安装，但仓库在你审阅后有变更，桌面部分未能安装，可在"高级"中开启强制重装，用显示的版本替换两部分；或取消，仅保留代理部分',
         installAnyway: '仍然安装',
         legacyBackendConfirm:
           '此后端比本应用旧，无法保证安装的就是你审阅过的版本：如果仓库此后有变更，安装的会是更新的版本，更新后端即可获得这一保证',
@@ -1424,7 +1424,7 @@ export const zhOverrides = {
       title: '外观',
       intro: '这些是仅桌面端的显示偏好，模式控制明暗，主题控制强调色与对话界面样式',
       themeSearchPlaceholder: '搜索你的主题或 VS Code 商店…',
-      noInstalledThemeMatches: query => `没有与“${query}”匹配的已安装主题`,
+      noInstalledThemeMatches: query => `没有与"${query}"匹配的已安装主题`,
       marketplaceThemeSource: '来自 VS Code Marketplace',
       colorMode: '颜色模式',
       colorModeDesc: '选择固定模式，或让 Hermes 跟随系统设置',
@@ -1967,7 +1967,7 @@ export const zhOverrides = {
         '确定移除所有已启用的工具集吗？这将禁用记忆、终端、网络搜索、委派以及大多数其他工具，直到你重新启用它们',
       keepAwakeTitle: '保持电脑唤醒',
       keepAwakeDesc:
-        '阻止本机休眠，“运行期间”仅在有回合进行时生效，通宵运行得以继续，又不会让笔记本整周保持唤醒，屏幕仍可变暗',
+        '阻止本机休眠，"运行期间"仅在有回合进行时生效，通宵运行得以继续，又不会让笔记本整周保持唤醒，屏幕仍可变暗',
       keepAwakeOff: '关闭',
       keepAwakeWhileWorking: '运行期间',
       keepAwakeAlways: '始终',
@@ -1975,13 +1975,13 @@ export const zhOverrides = {
       disableF12Desc: '阻止 F12 打开开发者工具,Ctrl+Shift+I（Mac 上为 Cmd+Opt+I）仍然可用',
       alwaysExternalLinksTitle: '始终在外部浏览器中打开链接',
       alwaysExternalLinksDesc:
-        '点击链接时始终使用系统浏览器打开，而不是应用内浏览器，右键菜单中的“在应用内浏览器中打开”仍然可用',
+        '点击链接时始终使用系统浏览器打开，而不是应用内浏览器，右键菜单中的"在应用内浏览器中打开"仍然可用',
       voiceShortcutHintTitle: '语音录制快捷键',
       voiceShortcutHintDesc:
-        '请在“设置 → 键盘快捷键”中设置语音录制快捷键（“开始 / 停止语音对话”），voice.record_key 配置仅适用于 CLI 和 TUI',
+        '请在"设置 → 键盘快捷键"中设置语音录制快捷键（"开始 / 停止语音对话"），voice.record_key 配置仅适用于 CLI 和 TUI',
       desktopReadAloudTitle: '在此应用中朗读回复',
       desktopReadAloudDesc:
-        '在 Desktop 中朗读每条完成的回复，与输入框按钮是同一开关，对所有打开的窗口生效，关闭后立即停止正在朗读的回复，下方的“朗读回复”用于消息平台和 CLI',
+        '在 Desktop 中朗读每条完成的回复，与输入框按钮是同一开关，对所有打开的窗口生效，关闭后立即停止正在朗读的回复，下方的"朗读回复"用于消息平台和 CLI',
       attachmentSizeTitle: '预览 / 图片加载大小上限',
       attachmentSizeDesc:
         '桌面端为预览和图片附件加载本地文件的大小上限(MB)，默认 16，远程非图片附件另有 256MB 上限，设置过大会把整个文件读入内存，可能导致应用卡死或崩溃',
@@ -2032,7 +2032,7 @@ export const zhOverrides = {
     connections: {
       title: '已注册网关',
       intro: '管理本机以及通过远程、SSH 或 Hermes Cloud 连接可访问的每个 Hermes 网关',
-      stagedNote: '所有网关都保持连接，配置档案、聊天、消息和定时任务归属于各自网关，“会话”可以同时显示全部网关',
+      stagedNote: '所有网关都保持连接，配置档案、聊天、消息和定时任务归属于各自网关，"会话"可以同时显示全部网关',
       launchModeTitle: '启动时返回上次使用网关的会话视图',
       launchModeDesc: '关闭时，会话将在主网关上打开',
       searchPlaceholder: '搜索网关…',
@@ -2107,7 +2107,7 @@ export const zhOverrides = {
       receipt: (id: string, outcome: string) => `回执 ${id} · ${outcome}`,
       receiptVersions: (pre: string, post: string) => `${pre} → ${post}`,
       scopesRestored: (profiles: string) => `已恢复的 profile：${profiles}`,
-      scopeNotRestored: (profile: string, error: string) => `配置档案“${profile}”未恢复：${error}`
+      scopeNotRestored: (profile: string, error: string) => `配置档案"${profile}"未恢复：${error}`
     },
     gateway: {
       loading: '正在加载网关设置...',
@@ -2234,15 +2234,15 @@ export const zhOverrides = {
         restartNeeded: '需要重启',
         unavailable: '不可用',
         notRunningDetail: '启动后即可从其他设备打开 Hermes',
-        needsNous: '请先在“提供商”中登录你的 Nous 账户',
+        needsNous: '请先在"提供商"中登录你的 Nous 账户',
         runningLan: '在同一网络中的设备上打开此地址',
         runningPublic: '通过你的网址提供服务',
         runningLocal: '只有这台电脑可以打开，要从其他设备打开，请先停止，再重新启动',
         pendingOn: '已保存，网关重启后将提供网页应用',
         pendingOff: '已关闭，但网关在重启前仍会继续提供网页应用',
         unavailableDetail: reason => `网关无法提供网页应用：${reason}`,
-        restartBusy: '已保存，有对话正在进行，因此网关没有重启，对话结束后请选择“重启网关”',
-        restartFailed: '已保存，但网关无法重启，请选择“重启网关”重试',
+        restartBusy: '已保存，有对话正在进行，因此网关没有重启，对话结束后请选择"重启网关"',
+        restartFailed: '已保存，但网关无法重启，请选择"重启网关"重试',
         restartFailedBecause: reason => `网关无法重启：${reason}`,
         startTimedOut: '网关未能在 90 秒内提供网页应用',
         stopTimedOut: '网关未能在 90 秒内停止提供网页应用',
@@ -2291,7 +2291,7 @@ export const zhOverrides = {
       webappRelay: {
         signInElsewhere: '此处无法登录其他网关',
         signOutHereOnly: '此处只能退出当前网关的登录',
-        testFromRow: '请先保存此连接，再使用其所在行的“测试”：Webapp 会通过当前网关测试它',
+        testFromRow: '请先保存此连接，再使用其所在行的"测试"：Webapp 会通过当前网关测试它',
         nameBeforeSignIn: '请先为此连接命名，再登录',
         signInUnfinished: '登录未完成',
         noSignInForAddress: '没有已保存的连接在该地址登录',
@@ -2758,8 +2758,8 @@ export const zhOverrides = {
           messageByAdmin: '管理员已停止此终端的远程支出',
           messageBySelf: '你已停止此终端的远程支出'
         },
-        remoteSpendingReconnect: who => `${who} 请从“设置 → 网关”重新连接以重新授权此设备`,
-        sessionRevoked: { title: '会话已登出', message: '你的会话已登出，请从“设置 → 网关”重新登录' },
+        remoteSpendingReconnect: who => `${who} 请从"设置 → 网关"重新连接以重新授权此设备`,
+        sessionRevoked: { title: '会话已登出', message: '你的会话已登出，请从"设置 → 网关"重新登录' },
         cliBillingDisabled: {
           title: '远程支出已关闭',
           message: '此账户的远程支出已关闭，账单管理员可在门户的 Hermes Agent 页面开启'
@@ -3125,7 +3125,7 @@ export const zhOverrides = {
       },
       managedBody: '此安装由系统托管，Hermes 无法自行删除',
       dataKept: path => `你的配置、聊天记录和密钥保存在 ${path}，删除应用不会删除它们`,
-      openAppsSettings: '打开“应用”设置'
+      openAppsSettings: '打开"应用"设置'
     },
     computerUse: {
       accessibility: '辅助功能',
@@ -3160,7 +3160,7 @@ export const zhOverrides = {
       errorTitle: '截图快捷键错误',
       loadFailed: '无法读取快捷键状态，请重试以检查当前设置',
       saveFailed: '无法确认快捷键更改，请重试以检查当前设置',
-      permissionFailed: '无法打开系统设置，请手动打开“隐私与安全性”，然后重试',
+      permissionFailed: '无法打开系统设置，请手动打开"隐私与安全性"，然后重试',
       captureFailed: '无法截取最前面的窗口，未附加或发送任何内容',
       contextChanged: '截图期间当前草稿发生了变化，截图未附加或发送'
     },
@@ -3310,7 +3310,7 @@ export const zhOverrides = {
       },
       PORCUPINE_ACCESS_KEY: {
         label: 'Porcupine 访问密钥',
-        description: 'Picovoice 访问密钥，用于 Porcupine“Hey Hermes”唤醒词引擎（可选，默认免费使用 openWakeWord）',
+        description: 'Picovoice 访问密钥，用于 Porcupine"Hey Hermes"唤醒词引擎（可选，默认免费使用 openWakeWord）',
         prompt: 'Picovoice 访问密钥'
       },
       HASS_TOKEN: { description: 'Home Assistant 长期访问令牌' },
@@ -3399,12 +3399,12 @@ export const zhOverrides = {
   },
 
   skillDeepLink: {
-    installTitle: (name: string) => `安装“${name}”？`,
+    installTitle: (name: string) => `安装"${name}"？`,
     installDescription: '此技能将在新会话中可用，请仅安装可信来源的内容',
     installTo: '安装到',
     thisComputer: '此电脑',
     installing: '正在安装…',
-    installComplete: (name: string) => `已安装“${name}”`,
+    installComplete: (name: string) => `已安装"${name}"`,
     destinationChanged: '安装目标已更改，请关闭此对话框并重新打开安装链接',
     installed: '已安装',
     source: '来源'
@@ -3465,7 +3465,7 @@ export const zhOverrides = {
       hub: '技能中心'
     },
     emptyNoneFound: noun => `未找到${noun}`,
-    emptyNothingMatches: query => `没有匹配“${query}”的内容`,
+    emptyNothingMatches: query => `没有匹配"${query}"的内容`,
     emptyNoneAvailable: noun => `暂无可用的${noun}`,
     emptyToolsNoun: '工具',
     changesApplyNewSessions: '更改将应用于新会话',
@@ -4079,7 +4079,7 @@ export const zhOverrides = {
     turnOn: name => `开启 ${name}`,
     noChanges: '没有要保存的更改',
     emptyTitle: '未找到消息平台',
-    emptyQuery: query => `没有平台与“${query}”匹配`,
+    emptyQuery: query => `没有平台与"${query}"匹配`,
     emptyBody: '请尝试其他搜索或筛选条件',
     catalog: {
       sectionTitle: '可安装',
@@ -4382,8 +4382,8 @@ export const zhOverrides = {
   profiles: {
     tabTitle: '智能体',
     close: '关闭配置档案',
-    openFailed: profile => `打开配置档案“${profile}”失败`,
-    switchFailed: profile => `切换到配置档案“${profile}”失败`,
+    openFailed: profile => `打开配置档案"${profile}"失败`,
+    switchFailed: profile => `切换到配置档案"${profile}"失败`,
     nameHint: '小写字母、数字、连字符和下划线，必须以字母或数字开头',
     title: '配置档案',
     count: count => `${count} 个配置档案`,
@@ -5609,7 +5609,7 @@ export const zhOverrides = {
     onLatest: '你使用的是最新版本',
     installing: '正在安装更新',
     cantReach: '无法连接更新服务器',
-    tapCheck: '点击“立即检查”以检查更新',
+    tapCheck: '点击"立即检查"以检查更新',
     updateReady: count => `有新更新可用（包含 ${count} 项更改）`,
     updateReadyUnknown: '有新更新可用',
     availableBodyRelease: tag => `版本 ${tag} 已可安装`,
@@ -5981,7 +5981,7 @@ export const zhOverrides = {
           confirm: '压缩',
           hint: '总结较早的上下文以腾出空间，继续当前对话',
           question: '将此对话压缩为摘要？',
-          questionNamed: title => `将“${title}”压缩为摘要？`,
+          questionNamed: title => `将"${title}"压缩为摘要？`,
           working: '正在压缩…'
         },
         empty: '暂无上下文数据',
@@ -6337,9 +6337,9 @@ export const zhOverrides = {
         memoryCreated: '记忆条目已创建',
         userProfileUpdated: '用户画像已更新',
         skillCreated: '技能已创建',
-        skillNamedCreated: (name, detail) => `技能“${name}”已创建${detail ? `：${detail}` : ''}`,
-        skillNamedPatched: (name, detail) => `技能“${name}”已修补${detail ? `：${detail}` : ''}`,
-        skillNamedRewritten: (name, detail) => `技能“${name}”已重写${detail ? `：${detail}` : ''}`,
+        skillNamedCreated: (name, detail) => `技能"${name}"已创建${detail ? `：${detail}` : ''}`,
+        skillNamedPatched: (name, detail) => `技能"${name}"已修补${detail ? `：${detail}` : ''}`,
+        skillNamedRewritten: (name, detail) => `技能"${name}"已重写${detail ? `：${detail}` : ''}`,
         memoryLabel: '记忆',
         userProfileLabel: '用户画像'
       },
@@ -6649,7 +6649,7 @@ export const zhOverrides = {
         `拒绝写入敏感系统路径：${path}\n如需修改系统文件，请使用终端工具并通过 sudo 执行`,
       returnedError: '工具返回了错误',
       returnedSuccessFalse: '工具返回 success=false',
-      returnedStatus: status => `工具返回了“${status}”状态`,
+      returnedStatus: status => `工具返回了"${status}"状态`,
       commandFailedWithExitCode: exitCode => `命令执行失败，退出码为 ${exitCode}`,
       sessionKernelTimedOut: (timeoutSeconds, remote) =>
         `执行单元在 ${timeoutSeconds} 秒后超时，${remote ? '远程' : ''}会话内核已被终止，其状态已丢失，下一次 execute_code 调用将启动一个全新的内核`,
@@ -6981,7 +6981,7 @@ export const zhOverrides = {
     resumeStrandedTitle: '无法加载此会话',
     resumeStrandedBody: '与此会话的连接失败，自动重试已停止，请确认网关正在运行，然后重试',
     poolSlotTimeoutBody:
-      '所有本地配置后端槽位都在使用中，请在“设置”→“高级”中增加“保持运行的机器人后端数量”，或等待空闲后端被移除后重试',
+      '所有本地配置后端槽位都在使用中，请在"设置"→"高级"中增加"保持运行的机器人后端数量"，或等待空闲后端被移除后重试',
     poolSlotTimeoutOpenSettings: '打开高级设置',
     resumeRetry: '重试',
     nothingToBranch: '没有可分支的内容',

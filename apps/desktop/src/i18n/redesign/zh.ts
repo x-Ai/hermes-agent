@@ -4,10 +4,10 @@ import type { RedesignOverlay } from './types'
 export const zhRedesign: RedesignOverlay = {
   gatewayAutostart: {
     tooltip: '无需打开应用，例行任务和手机连接也能正常工作，关闭此项后，需要在登录后打开 Hermes 才能使用它们',
-    changeLater: '你可以随时在“设置 → 系统 → 启动”中更改此项'
+    changeLater: '你可以随时在"设置 → 系统 → 启动"中更改此项'
   },
   inbox: {
-    emptyDesc: '此收件箱显示此智能体的例行任务发送到这里的结果，可在“例行任务”中查看例行任务的投递设置和最近运行',
+    emptyDesc: '此收件箱显示此智能体的例行任务发送到这里的结果，可在"例行任务"中查看例行任务的投递设置和最近运行',
     newResultsTitle: (count: number) => `${count} 条新的例行任务结果`
   },
   sharedMetrics: {
@@ -43,7 +43,7 @@ export const zhRedesign: RedesignOverlay = {
       gatewaySettings: '机器设置',
       remoteSignInHint: signInLabel =>
         `先退出已保存的远程浏览器对话，然后打开${signInLabel}，也可以使用本地机器切换到随应用提供的后端`,
-      remoteFailureHint: '在“机器设置”中检查机器 URL 和登录，或切换到本地机器',
+      remoteFailureHint: '在"机器设置"中检查机器 URL 和登录，或切换到本地机器',
       cloudDownTitle: 'Nous Cloud 智能体已宕机',
       cloudDownDescription:
         '此机器连接的 Nous 托管云智能体正在返回服务器错误，无法在此处重启——请检查其状态、切换到本地机器或获取支持',
@@ -55,7 +55,7 @@ export const zhRedesign: RedesignOverlay = {
     sharedProfileWarning:
       '另一个 Hermes 实例也在使用此智能体，两者共享设置和数据，更改可能冲突，可以继续使用，或在更改前关闭另一个实例',
     errors: {
-      gatewayAuthFailed: '此 Hermes 不再接受你保存的登录信息，请打开“机器”重新登录（或粘贴新的访问令牌），然后重试'
+      gatewayAuthFailed: '此 Hermes 不再接受你保存的登录信息，请打开"机器"重新登录（或粘贴新的访问令牌），然后重试'
     },
     voice: {
       couldNotStartSession: '无法启动语音对话',
@@ -75,7 +75,7 @@ export const zhRedesign: RedesignOverlay = {
       agentsEmpty: '此对话中没有活跃的子智能体或后台进程',
       subagentsHeader: (count: string) => `子智能体（${count}）：`,
       subagentFallback: '子智能体',
-      configFooter: '在“设置”中更改，或在运行 Hermes 的机器上用 `hermes config edit` 编辑 config.yaml',
+      configFooter: '在"设置"中更改，或在运行 Hermes 的机器上用 `hermes config edit` 编辑 config.yaml',
       saveLegacyRefused:
         '未保存：此机器无法导出脱敏、指定文件名或非 JSON 的副本，请更新 Hermes，或不带选项运行 /save，在连接的机器上写入原始 JSON',
       savedOnHost: (path: string) => `已保存到连接的机器：${path}`,
@@ -172,8 +172,8 @@ export const zhRedesign: RedesignOverlay = {
       installModal: {
         partialInstall: sha =>
           sha
-            ? `插件只装好了一部分：智能体部分已安装在提交 ${sha}，但仓库在你审阅后有变更，桌面部分未能安装，可在“高级”中打开强制重装，用显示的版本替换两部分，或取消以只保留智能体部分`
-            : '插件只装好了一部分：智能体部分已安装，但仓库在你审阅后有变更，桌面部分未能安装，可在“高级”中打开强制重装，用显示的版本替换两部分，或取消以只保留智能体部分',
+            ? `插件只装好了一部分：智能体部分已安装在提交 ${sha}，但仓库在你审阅后有变更，桌面部分未能安装，可在"高级"中打开强制重装，用显示的版本替换两部分，或取消以只保留智能体部分`
+            : '插件只装好了一部分：智能体部分已安装，但仓库在你审阅后有变更，桌面部分未能安装，可在"高级"中打开强制重装，用显示的版本替换两部分，或取消以只保留智能体部分',
         profileLabel: '安装到智能体',
         desktopTargetFromPackage: '从上方的包加载到本应用 — 所有智能体共用',
         nextChat: '更多工具将在下一次对话中可用'
@@ -181,7 +181,7 @@ export const zhRedesign: RedesignOverlay = {
     },
     vault: {
       addDescription: '加密保存在本机，智能体永远不会看到密码',
-      otpHint: '启用两步验证时网站显示的“设置密钥”，保存后智能体会自动生成验证码'
+      otpHint: '启用两步验证时网站显示的"设置密钥"，保存后智能体会自动生成验证码'
     },
     searchPlaceholder: {
       gateway: '机器连接…',
@@ -197,7 +197,7 @@ export const zhRedesign: RedesignOverlay = {
       chatFontDesc: '为对话及应用界面选择已安装的字体，适合 OpenDyslexic 等易读字体；留空则使用主题字体',
       backdropTitle: '对话背景',
       textDirectionDesc:
-        '设置对话消息和输入框的文字方向，“自动”根据每段的第一个字母判断；混合文本排列不对时，可手动选择方向，代码始终从左到右显示',
+        '设置对话消息和输入框的文字方向，"自动"根据每段的第一个字母判断；混合文本排列不对时，可手动选择方向，代码始终从左到右显示',
       reactionsDesc: 'iMessage 风格的表情回应 — 你可以给消息添加回应，智能体也能回应你的消息',
       tipsDesc: '偶尔显示来自应用和智能体的提示，每条提示只出现一次，开始使用满30天后自动关闭，你可以重新开启',
       toursDesc: '让智能体逐步高亮每个位置，带你熟悉应用，开始使用满30天后自动关闭，你可以重新开启',
@@ -234,9 +234,9 @@ export const zhRedesign: RedesignOverlay = {
     connections: {
       title: '已注册机器',
       intro: '管理本机以及通过远程、SSH 或 Hermes Cloud 连接可访问的每台运行 Hermes 的机器',
-      stagedNote: '所有机器都保持连接，智能体、对话、消息和例行任务归属于各自机器，“对话”可以同时显示全部机器',
+      stagedNote: '所有机器都保持连接，智能体、对话、消息和例行任务归属于各自机器，"对话"可以同时显示全部机器',
       launchModeTitle: '启动时返回上次使用机器上的对话',
-      launchModeDesc: '关闭时，“对话”将在主机器上打开',
+      launchModeDesc: '关闭时，"对话"将在主机器上打开',
       searchPlaceholder: '搜索机器…',
       noSearchResults: '没有与搜索匹配的机器',
       kindRemote: '远程机器',
@@ -245,20 +245,20 @@ export const zhRedesign: RedesignOverlay = {
       headersTitle: '额外机器请求头',
       headersDesc:
         '随发往此机器的每个 HTTP 和 WebSocket 请求一起发送——用于 Cloudflare Access 等访问代理（CF-Access-Client-Id / CF-Access-Client-Secret），值加密存储，由 Hermes 管理的请求头（Authorization、Cookie、Host 等）会被忽略',
-      duplicateUrl: (label: string) => `已存在指向此机器 URL 的连接（“${label}”）`
+      duplicateUrl: (label: string) => `已存在指向此机器 URL 的连接（"${label}"）`
     },
     managedUpdates: {
       intro:
         '以事务方式更新由桌面端托管的 SSH 安装：先完成正在运行的对话，再更新远端检出，最后恢复每个智能体，并生成关联回执',
       progress: '正在完成运行中的对话、更新远端安装并恢复智能体…',
       scopesRestored: (profiles: string) => `已恢复的智能体：${profiles}`,
-      scopeNotRestored: (profile: string, error: string) => `智能体“${profile}”未恢复：${error}`
+      scopeNotRestored: (profile: string, error: string) => `智能体"${profile}"未恢复：${error}`
     },
     gateway: {
       webappRelay: {
         signInElsewhere: '此处无法登录其他机器',
         signOutHereOnly: '此处只能退出当前机器的登录',
-        testFromRow: '请先保存此连接，再使用其所在行的“测试”：Webapp 会通过当前机器测试它',
+        testFromRow: '请先保存此连接，再使用其所在行的"测试"：Webapp 会通过当前机器测试它',
         chatOpensInTab: '其他机器上的对话会在此标签页中打开，而不是在新窗口中'
       },
       loading: '正在加载机器设置...',
@@ -273,8 +273,8 @@ export const zhRedesign: RedesignOverlay = {
         pendingOn: '已保存，Hermes 重启后将提供网页应用',
         pendingOff: '已关闭，但 Hermes 在重启前仍会继续提供网页应用',
         unavailableDetail: reason => `Hermes 无法提供网页应用：${reason}`,
-        restartBusy: '已保存，有对话正在进行，因此 Hermes 没有重启，对话结束后请选择“重启 Hermes”',
-        restartFailed: '已保存，但 Hermes 无法重启，请选择“重启 Hermes”重试',
+        restartBusy: '已保存，有对话正在进行，因此 Hermes 没有重启，对话结束后请选择"重启 Hermes"',
+        restartFailed: '已保存，但 Hermes 无法重启，请选择"重启 Hermes"重试',
         restartFailedBecause: reason => `Hermes 无法重启：${reason}`,
         startTimedOut: 'Hermes 未能在 90 秒内提供网页应用',
         stopTimedOut: 'Hermes 未能在 90 秒内停止提供网页应用',
@@ -317,7 +317,7 @@ export const zhRedesign: RedesignOverlay = {
       incompleteTokenTest: '测试前，请输入远程 URL 和对话 Token'
     },
     profileScope: {
-      editsProfile: profile => `此页面的更改将应用于智能体“${profile}”`
+      editsProfile: profile => `此页面的更改将应用于智能体"${profile}"`
     },
     model: {
       tasks: {
@@ -347,7 +347,7 @@ export const zhRedesign: RedesignOverlay = {
           profileRoutesHint: '每个勾选的智能体都会使用自己的模型、技能、人设和密钥',
           profileEmpty: '还没有其他智能体，可在智能体栏中创建',
           profileMissing: name => `${name}（智能体已不存在）`,
-          inactiveProfiles: profile => `智能体路由决定使用哪个已有智能体，未指定时，子智能体以“${profile}”运行`,
+          inactiveProfiles: profile => `智能体路由决定使用哪个已有智能体，未指定时，子智能体以"${profile}"运行`,
           inactiveProfilesNoDefault: '智能体路由决定使用哪个已有智能体，未指定时，子智能体使用主智能体的模型'
         }
       },
@@ -355,9 +355,9 @@ export const zhRedesign: RedesignOverlay = {
     },
     billing: {
       errors: {
-        remoteSpendingReconnect: who => `${who} 请从“设置 → 机器”重新连接以重新授权此设备`,
+        remoteSpendingReconnect: who => `${who} 请从"设置 → 机器"重新连接以重新授权此设备`,
         sessionRevoked: {
-          message: '你的会话已登出，请从“设置 → 机器”重新登录'
+          message: '你的会话已登出，请从"设置 → 机器"重新登录'
         },
         transport: {
           message: '账单请求在到达 Hermes 前失败'
@@ -570,7 +570,7 @@ export const zhRedesign: RedesignOverlay = {
     },
     remoteOverride: {
       description: '此智能体的对话将在你指定的远程 Hermes 上运行，而不是这台电脑',
-      collisionWarning: (label: string) => `设置中已存在名为“${label}”的机器，此智能体的连接是独立的，不会更改它`,
+      collisionWarning: (label: string) => `设置中已存在名为"${label}"的机器，此智能体的连接是独立的，不会更改它`,
       confirmTitle: '将此智能体连接到远程机器？',
       savedTitle: '智能体已连接',
       menuItem: '连接到远程机器…',
@@ -637,7 +637,7 @@ export const zhRedesign: RedesignOverlay = {
     editTitle: '编辑例行任务',
     createTitle: '新建例行任务',
     editDesc: '更新运行时间、提示词或投递目标，更改将在下次运行时生效',
-    createDesc: '设置自动运行的提示词，运行时间可使用 Cron 语法或“每 15 分钟”这样的自然语言',
+    createDesc: '设置自动运行的提示词，运行时间可使用 Cron 语法或"每 15 分钟"这样的自然语言',
     customScheduleLabel: '自定义运行时间',
     promptScheduleRequired: '提示词和运行时间为必填项',
     scheduleRequired: '运行时间为必填项',
@@ -848,7 +848,7 @@ export const zhRedesign: RedesignOverlay = {
         },
         workspace_unavailable: {
           title: '此对话的文件夹已不存在',
-          body: '此对话使用的文件夹已被移动或删除，因此你的消息未被执行，请重新创建该文件夹，或使用“移动到项目”为对话指定其他文件夹，然后重试'
+          body: '此对话使用的文件夹已被移动或删除，因此你的消息未被执行，请重新创建该文件夹，或使用"移动到项目"为对话指定其他文件夹，然后重试'
         },
         launch_credentials_unavailable: {
           title: '此对话的 API 密钥已更改',
@@ -893,7 +893,7 @@ export const zhRedesign: RedesignOverlay = {
       gatewayDisconnected: '机器未连接',
       allowSession: '允许本对话',
       alwaysDescription: pattern =>
-        `这会将“${pattern}”模式加入永久允许列表 (~/.hermes/config.yaml)，智能体对类似命令将不再询问，包括当前对话和未来对话`
+        `这会将"${pattern}"模式加入永久允许列表 (~/.hermes/config.yaml)，智能体对类似命令将不再询问，包括当前对话和未来对话`
     },
     clarify: {
       gatewayDisconnected: '机器未连接',
@@ -934,17 +934,17 @@ export const zhRedesign: RedesignOverlay = {
       `智能体到达了 ${origin} 的登录页，但没有为它保存的登录信息，在此输入一次；它将在本机加密保存并直接填入页面，模型永远看不到密码`,
     vaultCodeDesc: site =>
       `${site} 要求输入一次性验证码（短信、邮件或验证器应用），在此输入，智能体会将其填入页面；模型永远看不到它`,
-    vaultCodeFootnote: '提示：在“设置 → 密码与登录”中为该登录保存验证器密钥后，智能体会自动填写验证码'
+    vaultCodeFootnote: '提示：在"设置 → 密码与登录"中为该登录保存验证器密钥后，智能体会自动填写验证码'
   },
   desktop: {
-    profileStatus: current => `智能体：${current}，使用 /profile <name> 或“新建对话”选择器与其他智能体开始对话`,
+    profileStatus: current => `智能体：${current}，使用 /profile <name> 或"新建对话"选择器与其他智能体开始对话`,
     unknownProfile: '未知智能体',
-    noProfileNamed: (target, available) => `没有名为“${target}”的智能体，可用：${available}`,
+    noProfileNamed: (target, available) => `没有名为"${target}"的智能体，可用：${available}`,
     newChatsProfile: name => `新对话将使用智能体 ${name}`,
     setProfileFailed: '设置智能体失败',
     resumeStrandedBody: '与此对话的连接失败，自动重试已停止，请确认 Hermes 正在运行，然后重试',
     poolSlotTimeoutBody:
-      '所有本地智能体后端槽位都在使用中，请在“设置”→“高级”中增加智能体后端预热数量，或等待空闲后端被驱逐后重试',
+      '所有本地智能体后端槽位都在使用中，请在"设置"→"高级"中增加智能体后端预热数量，或等待空闲后端被驱逐后重试',
     handoff: {
       timedOut: '等待 Hermes 超时，`hermes gateway` 是否正在运行？'
     },
