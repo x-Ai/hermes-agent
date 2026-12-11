@@ -472,7 +472,7 @@ const COPY: Record<BundledLocale, ConnectionsCopy> = {
 }
 
 /** Figma names the locale `zhHant`; the i18n catalog spells it `zh-hant`. */
-function bundledLocaleOf(locale: string): BundledLocale {
+export function bundledLocaleOf(locale: string): BundledLocale {
   const normalized = locale.toLowerCase()
 
   if (isBundledLocale(normalized)) {

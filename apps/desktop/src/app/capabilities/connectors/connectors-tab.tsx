@@ -42,6 +42,7 @@ import { LocalConnectorDialog } from './local-dialog'
 import { RemoveServerConfirm } from './local-slots'
 import { useConnectionsCopy } from './redesign/connections-copy'
 import { ConnectionsView } from './redesign/connections-view'
+import { localizeConnectorDescription } from './redesign/connector-descriptions'
 import { openToolsList, resetOpenedTools } from './tools-summary'
 import type { AccountRow, ConnectorCardModel, ConnectorsFilter } from './types'
 
@@ -69,7 +70,7 @@ export function ConnectorsTab({
   redesignLayout = false,
   onSubviewChange
 }: ConnectorsTabProps) {
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
   const navigate = useNavigate()
   const copy = t.connectorsPage
   const connectionsCopy = useConnectionsCopy()
@@ -130,10 +131,12 @@ export function ConnectorsTab({
         hosted: forgetAbandoned(hosted.rows, new Set(abandoned)),
         local: servers,
         titles: hosted.titles
-      }),
+      }).map(card =>
+        card.description ? { ...card, description: localizeConnectorDescription(card.description, locale) } : card
+      ),
       ...providerApps.cards.map(card => ({ ...card, description: connectionsCopy.provider.descriptions[card.slug] }))
     ],
-    [abandoned, connectionsCopy.provider.descriptions, hosted.rows, hosted.titles, providerApps.cards, servers]
+    [abandoned, connectionsCopy.provider.descriptions, hosted.rows, hosted.titles, locale, providerApps.cards, servers]
   )
 
   useEffect(startConnectorPersistence, [])
