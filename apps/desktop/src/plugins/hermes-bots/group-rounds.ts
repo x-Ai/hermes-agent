@@ -10,7 +10,6 @@ import { botFriendlyNames, botHandle, botMentionTag, mentionNameForms } from './
 import { groupFailureReason, recordGroupActivity } from './group-activity'
 import {
   $groupChats,
-  $groupNeedsYou,
   appendGroupChatEntry,
   GROUP_CHAT_MAX_CONTINUATIONS,
   groupChatRoomKey,
@@ -27,6 +26,7 @@ import {
   groupSessionKey,
   hasThreadScopedGroupSession
 } from './group-membership'
+import { dismissGroupNeedsYou, settleGroupNeedsYou } from './group-needs-you'
 import { type GroupRoundMemberContext, runGroupContinuationMembers, runGroupRoundMember } from './group-round-members'
 import { rejectGroupSlashCommand } from './group-slash'
 import { GROUP_TURN_HARD_CAP_MS, harvestStrandedGroupReply } from './group-turns'
@@ -884,6 +884,11 @@ async function harvestStrandedUntilSettled(group: string, members: GroupMember[]
       thread
     })
   } finally {
+    // A late reply can change what the room is left waiting on.
+    if (binding.isLive()) {
+      void settleGroupNeedsYou(group)
+    }
+
     binding.dispose()
   }
 }
@@ -940,10 +945,7 @@ export function sendToGroupChat(
   }
 
   const target = thread || mintGroupThreadId()
-  $groupNeedsYou.set({
-    ...$groupNeedsYou.get(),
-    [group]: false
-  })
+  dismissGroupNeedsYou(group)
   // Refresh the durable room roster on every send. This backfills rooms made
   // by older Desktop builds and keeps the gateway mirror complete even when
   // members overlap across multiple groups.
@@ -1057,6 +1059,11 @@ function queueGroupChatDrive(group: string, members: GroupMember[], thread: stri
         updateGroupChat(group, room => ({ ...room, running: false, turn: null }))
       }
     } finally {
+      // The queue drained or failed: the room is at rest, the moment to judge whether it waits on the user.
+      if (binding.isLive()) {
+        void settleGroupNeedsYou(group)
+      }
+
       binding.dispose()
 
       if (groupChatDrives.get(key) === drive) {

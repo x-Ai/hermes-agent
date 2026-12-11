@@ -5,8 +5,9 @@
  * - working: the room's drive is running (`group-rounds.ts` sets `running` for its whole span).
  * - paused: a Stop (or "@all stop") holds every member until a mention or "@all resume" releases one,
  *   the rule the room's own hold banner shows (`group-hold-status.tsx`).
- * - needs-you: a member's prompt waits on an answer, which blocks its turn even mid-drive; an @user
- *   mention only once the drive is over, since the other members keep talking meanwhile.
+ * - needs-you: a member's prompt waits on an answer, which blocks its turn even mid-drive; otherwise
+ *   only once the drive is over and the room is judged to wait on the user's reply
+ *   (`group-needs-you.ts`): a member handing a finished result to @user leaves nothing waiting.
  *
  * A Desktop room's engine runs in this window, so these stores are live. A gateway-hosted room's
  * projection is refreshed only while a window shows that room (`canonical-room-sync.ts`), so its row
@@ -23,12 +24,12 @@ import type { GroupMember } from './types'
 export type GroupRoomRowStatus = 'needs-you' | 'paused' | 'working'
 
 export interface GroupRoomSignals {
-  /** A member addressed @user since the user last sent to or opened the room. */
-  mentioned: boolean
   paused: boolean
   /** A member's clarify question or approval waits on the user. */
   prompted: boolean
   running: boolean
+  /** The room, at rest, waits on the user's reply (`group-needs-you.ts`). */
+  waiting: boolean
 }
 
 /** First match wins: the order is the precedence the doc comment above explains. */
@@ -36,7 +37,7 @@ const STATUS_ORDER: readonly (readonly [GroupRoomRowStatus, keyof GroupRoomSigna
   ['needs-you', 'prompted'],
   ['working', 'running'],
   ['paused', 'paused'],
-  ['needs-you', 'mentioned']
+  ['needs-you', 'waiting']
 ]
 
 export function groupRoomRowStatus(signals: GroupRoomSignals): GroupRoomRowStatus | null {
@@ -47,16 +48,16 @@ export function groupRoomRowStatus(signals: GroupRoomSignals): GroupRoomRowStatu
 export function useGroupRoomRowStatus(group: string, members: readonly GroupMember[]): GroupRoomRowStatus | null {
   const room = useValue($groupChats)[group]
   const prompted = groupHasPendingClarify(useValue($groupClarify), group)
-  const mentioned = Boolean(useValue($groupNeedsYou)[group])
+  const waiting = Boolean(useValue($groupNeedsYou)[group])
 
   if (!room || room.canonical) {
     return null
   }
 
   return groupRoomRowStatus({
-    mentioned,
     paused: everyGroupMemberHeld(room.holds, members),
     prompted,
-    running: Boolean(room.running)
+    running: Boolean(room.running),
+    waiting
   })
 }

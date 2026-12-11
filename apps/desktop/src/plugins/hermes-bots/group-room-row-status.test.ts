@@ -73,7 +73,7 @@ describe('a Desktop room', () => {
     expect(room.read('Team')).toBeNull()
   })
 
-  it('needs you mid-drive only for an open prompt; an @user mention waits for the drive to end', async () => {
+  it('needs you mid-drive only for an open prompt; a room judged to wait shows it once the drive ends', async () => {
     const room = await loadRoom()
     room.chat.$groupChats.set({ Team: runningRoom } as unknown as Record<string, GroupChat>)
     room.chat.$groupNeedsYou.set({ Team: true })

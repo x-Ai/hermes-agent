@@ -67,7 +67,7 @@ export const $groupChats = atom<Record<string, GroupChatRoom>>({})
 /** Group whose room view is open in the Bots pane (secondary navigation
  *  inside the pane; a normal row click returns to the roster). */
 export const $groupChatWorkspace = atom<null | string>(null)
-/** Groups whose latest room activity mentions @user — the needs-you badge. */
+/** Groups whose room, at rest, waits on the user's reply (`group-needs-you.ts`) — the needs-you badge. */
 export const $groupNeedsYou = atom<Record<string, boolean>>({})
 // Pending prompts (clarify questions AND command approvals) raised inside
 // hidden group-member sessions, keyed `${group}::${memberKey}` (#90694).
@@ -1854,16 +1854,6 @@ export function appendGroupChatEntry(
 
     return room
   })
-
-  // Needs-you follows the room's LATEST member message: an @user that a later
-  // member reply already picked up (a passing aside, a "no need to wait")
-  // no longer leaves the room asking for the user.
-  if (from.kind === 'member') {
-    $groupNeedsYou.set({
-      ...$groupNeedsYou.get(),
-      [group]: /@user\b/i.test(entry.text)
-    })
-  }
 
   return entry
 }

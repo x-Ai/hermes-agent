@@ -155,6 +155,8 @@ export interface GatewayOptions {
   resumeNotFoundAs?: unknown
   /** Fired on each post-submit poll, so a test can land a stop mid-turn. */
   onResumePoll?: (polls: number) => void
+  /** The needs-you judge's `llm.oneshot` reply text (or a rejection); unscripted, it replies empty. */
+  oneshot?: (params: Record<string, unknown>) => Promise<string> | string
   /** Report the member inflight for the first N post-submit polls. */
   pollsBusy?: number
   /** After a submit, every resume replays the gateway's RETAINED failed turn
@@ -372,9 +374,11 @@ export function createGroupGateway(options: GatewayOptions = {}): ScriptedGatewa
     // Methods with a fixed, state-free answer. One lookup rather than a branch
     // apiece so adding one does not grow this dispatcher's complexity.
     //  - groups.capabilities: a legacy Desktop room (no hosted-room driver, nonpersistent owner).
+    //  - llm.oneshot: the needs-you judge (group-needs-you.ts), answered by `options.oneshot`.
     //  - session.list: title-as-identity lookup the stranded-reply harvest resolves through.
     const canned: Record<string, () => unknown> = {
       'groups.capabilities': () => ({ driver: false, persistent_process: false }),
+      'llm.oneshot': async () => ({ text: (await options.oneshot?.(params)) ?? '' }),
       'session.list': () => scriptedSessionListByTitle(sessions, params)
     }
 

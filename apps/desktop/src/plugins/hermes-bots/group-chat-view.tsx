@@ -104,6 +104,7 @@ import {
   liveGroupChatNames
 } from './group-membership'
 import { groupMentionComponents, groupMentionText } from './group-mention-text'
+import { dismissGroupNeedsYou } from './group-needs-you'
 import {
   clearGroupComposerDraft,
   closeGroupChatMainTab,
@@ -1700,10 +1701,7 @@ export function openGroupChat(group: string, origin: CanonicalGroupOrigin): void
   // The in-flight host navigation may complete underneath this workspace,
   // but it may not later close or visually steal the room the user chose.
   bumpBotOpenGeneration()
-  $groupNeedsYou.set({
-    ...$groupNeedsYou.get(),
-    [group]: false
-  })
+  dismissGroupNeedsYou(group)
   recordGroupOpenOrigin(group, origin)
   const ownerKey = groupWorkspaceOwnerKey(group)
   setBotsWorkspaceOwner(ownerKey, null, botsText().group.startInComposer())

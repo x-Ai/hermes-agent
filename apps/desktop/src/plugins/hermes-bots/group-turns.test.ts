@@ -791,6 +791,9 @@ describe('clarify and approvals (#90694)', () => {
     turns.syncGroupClarify('Core', { name: 'ops' }, 't1', {})
     expect(turns.groupHasPendingClarify(chat.$groupClarify.get(), 'Core')).toBe(false)
     chat.appendGroupChatEntry('Core', { kind: 'member', name: 'research' }, '@user please review')
+    // The room at rest waits on the user (group-needs-you.ts; the unscripted judge falls back to the mention).
+    await (await import('./group-needs-you')).settleGroupNeedsYou('Core')
+    expect(chat.$groupNeedsYou.get().Core).toBe(true)
     turns.syncGroupClarify('Core', member, 't1', { pending_approval: APPROVAL })
     await turns.answerGroupClarify(Object.values(chat.$groupClarify.get())[0], member, 'deny')
     expect(Object.values(chat.$groupClarify.get())).toHaveLength(0)
