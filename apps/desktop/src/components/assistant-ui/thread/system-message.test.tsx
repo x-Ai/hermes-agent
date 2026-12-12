@@ -241,6 +241,48 @@ describe('slash output face', () => {
 
     expect(body(container)?.className).toContain('font-mono')
   })
+
+  it('renders gateway chat markdown instead of printing its marks', () => {
+    const output = [
+      '📊 **Hermes Gateway Status**',
+      '',
+      '**Model:** `devin/gemini-4-neon` (custom)',
+      '**Lifetime tokens billed:** 22,294 _(not your current context size; use `/context`)_',
+      '  session_scope: auto'
+    ].join('\n')
+
+    const { container } = render(<Harness text={`chat-md:slash:/status\n${output}`} />)
+    const row = body(container)
+
+    expect(container.querySelector('[data-role="system"] .font-mono')?.textContent).toBe('/status')
+    expect(row?.textContent).not.toMatch(/\*\*|`|_\(|chat-md:/)
+    expect([...(row?.querySelectorAll('strong') ?? [])].map(node => node.textContent)).toEqual([
+      'Hermes Gateway Status',
+      'Model:',
+      'Lifetime tokens billed:'
+    ])
+    expect(row?.querySelector('em')?.textContent).toBe('(not your current context size; use /context)')
+    expect(row?.textContent).toContain('\n  session_scope: auto')
+  })
+
+  it('shows a fenced block verbatim, its marks unread', () => {
+    const diff = '-    return f(*args, **kwargs)\n+    name = _cache_ or _default_'
+    const { container } = render(<Harness text={`chat-md:slash:/diff\n**Changes**\n\`\`\`diff\n${diff}\n\`\`\``} />)
+    const fence = container.querySelector('[data-role="system"] [data-lang="diff"]')
+
+    expect(fence?.textContent).toBe(diff)
+    expect(fence?.querySelector('strong, em')).toBeNull()
+    expect(body(container)?.textContent).not.toContain('```')
+  })
+
+  it("prints unmarked output as written: Desktop's own rows and raw content are not markdown", () => {
+    const diff = '-    return f(*args, **kwargs) + g(**kw)\n+    name = _cache_ or _default_'
+    const { container } = render(<Harness text={`slash:/rollback\n${diff}`} />)
+    const row = body(container)
+
+    expect(row?.textContent).toBe(diff)
+    expect(row?.querySelector('strong, em, code')).toBeNull()
+  })
 })
 
 describe('failed-turn retry notice', () => {

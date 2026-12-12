@@ -3,7 +3,7 @@ import { useStore } from '@nanostores/react'
 import { type FC, useCallback, useRef, useState } from 'react'
 
 import { useSessionView } from '@/app/chat/session-view'
-import { failedTurnRetryAllowed } from '@/app/session/hooks/use-prompt-actions/utils'
+import { CHAT_MARKDOWN_MARK, failedTurnRetryAllowed } from '@/app/session/hooks/use-prompt-actions/utils'
 import { MarkdownTextContent } from '@/components/assistant-ui/markdown-text'
 import { messageContentText } from '@/components/assistant-ui/thread/content'
 import { PluginCardRow, useClaimedPluginCard } from '@/components/assistant-ui/thread/plugin-card'
@@ -25,6 +25,7 @@ import { cn } from '@/lib/utils'
 import { $cronRunReadOnlyVerdicts, $readOnlyStoredTranscripts, isReadOnlyRuntimeId } from '@/store/read-only-transcript'
 import { isWatchWindow } from '@/store/windows'
 
+import { ChatMarkdownText } from './chat-markdown-text'
 import { localizeReviewSummaryDetail } from './review-summary-localization'
 import { localizeSlashOutput } from './slash-output-localization'
 
@@ -213,6 +214,10 @@ const FailedTurnRetryNotice: FC<{
   )
 }
 
+const PlainOutputText: FC<{ className?: string; text: string }> = ({ className, text }) => (
+  <LinkifiedText className={className} explicitOnly pretty={false} text={text} />
+)
+
 const SystemMessageBody: FC = () => {
   const { locale, t } = useI18n()
   const text = useAuiState(s => messageContentText(s.message.content))
@@ -290,7 +295,12 @@ const SystemMessageBody: FC = () => {
     )
   }
 
-  const slashStatus = text.match(SLASH_STATUS_RE)
+  // Gateway command text arrives marked as chat markdown by the caller that fetched
+  // it; Desktop's own output and raw content (diffs, config) print as written.
+  const chatMarkdown = text.startsWith(CHAT_MARKDOWN_MARK)
+  const body = chatMarkdown ? text.slice(CHAT_MARKDOWN_MARK.length) : text
+  const OutputText = chatMarkdown ? ChatMarkdownText : PlainOutputText
+  const slashStatus = body.match(SLASH_STATUS_RE)
 
   if (slashStatus?.groups) {
     const output = localizeSlashOutput(slashStatus.groups.command, slashStatus.groups.output.trim(), t)
@@ -313,20 +323,18 @@ const SystemMessageBody: FC = () => {
       >
         <span className="font-mono text-muted-foreground/55">{slashStatus.groups.command}</span>
         {multiline ? (
-          <LinkifiedText
+          <OutputText
             className={cn(
               'mt-0.5 block whitespace-pre-wrap',
               tabular &&
                 'font-mono text-[length:calc(0.65rem*var(--conversation-meta-scale,1))] leading-[calc(1.15rem*var(--conversation-meta-scale,1))]'
             )}
-            explicitOnly
-            pretty={false}
             text={output}
           />
         ) : (
           <>
             <span className="mx-1.5 text-muted-foreground/35">·</span>
-            <LinkifiedText className="whitespace-pre-wrap" explicitOnly pretty={false} text={output} />
+            <OutputText className="whitespace-pre-wrap" text={output} />
           </>
         )}{' '}
         <MessageTimelineTimestamp className={cn(multiline ? 'mt-0.5 block' : 'ml-1.5')} />
@@ -334,7 +342,7 @@ const SystemMessageBody: FC = () => {
     )
   }
 
-  const multiline = text.includes('\n')
+  const multiline = body.includes('\n')
 
   return (
     <MessagePrimitive.Root
@@ -345,7 +353,7 @@ const SystemMessageBody: FC = () => {
       data-role="system"
       data-slot="aui_system-message-root"
     >
-      <LinkifiedText className="whitespace-pre-wrap" explicitOnly pretty={false} text={text} />{' '}
+      <OutputText className="whitespace-pre-wrap" text={body} />{' '}
       <MessageTimelineTimestamp className={cn(multiline ? 'mt-0.5 block' : 'ml-1.5')} />
     </MessagePrimitive.Root>
   )

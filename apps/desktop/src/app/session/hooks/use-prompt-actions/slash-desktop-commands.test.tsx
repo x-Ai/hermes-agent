@@ -14,6 +14,7 @@ import { useHermesConfig } from '../use-hermes-config'
 import { actRender, Harness, type HarnessHandle, RUNTIME_SESSION_ID } from './index-test-utils'
 import { clearSingleFlightSessionResumeState } from './single-flight-resume'
 import { formatHistory } from './slash-desktop-commands'
+import { CHAT_MARKDOWN_MARK } from './utils'
 
 // T11 (#134889): Desktop commands the shared gateway refused as `slash.exec`, or that Desktop never
 // offered, run on the owner's existing verbs instead.
@@ -107,6 +108,32 @@ const CHECKPOINTS = {
     { hash: 'bbbb2222', timestamp: '2026-10-18T09:00:00', message: 'before patch' }
   ]
 }
+
+describe('slash output format', () => {
+  const systemRows = (handle: HarnessHandle) =>
+    handle
+      .state()
+      .messages.filter(message => message.role === 'system')
+      .flatMap(message => message.parts.map(part => ('text' in part ? String(part.text) : '')))
+
+  it("marks the gateway's command text as chat markdown", async () => {
+    const output = '**You**——local (DM)\nUser ID: `uid:501`'
+    const handle = await mount(gateway(method => (method === 'slash.exec' ? { output } : undefined)))
+
+    await handle.submitText('/whoami')
+
+    expect(systemRows(handle)).toEqual([`${CHAT_MARKDOWN_MARK}slash:/whoami\n${output}`])
+  })
+
+  it("leaves Desktop's own rows unmarked, raw diffs included", async () => {
+    const diff = '-    return f(*args, **kwargs)\n+    name = _cache_'
+    const handle = await mount(gateway(method => (method === 'rollback.diff' ? { diff } : undefined)))
+
+    await handle.submitText('/rollback diff aaaa1111')
+
+    expect(systemRows(handle)).toEqual([`slash:/rollback\n${diff}`])
+  })
+})
 
 describe('/rollback', () => {
   it('lists checkpoints through rollback.list', async () => {

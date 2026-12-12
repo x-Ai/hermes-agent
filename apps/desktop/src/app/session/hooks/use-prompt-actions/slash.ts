@@ -92,6 +92,8 @@ import {
   isSessionIdCandidate,
   renderCommandsCatalog,
   renderRpcResult,
+  type SlashOutputFormat,
+  slashOutputText,
   slashStatusText,
   type SubmitTextOptions,
   withSessionNotFoundResume
@@ -360,7 +362,11 @@ export function useSlashCommand(deps: SlashCommandDeps) {
       // build-renderSlashOutput boilerplate every exec-style handler repeats.
       const withSlashOutput = async (
         ctx: SlashActionCtx
-      ): Promise<{ render: (text: string) => void; sessionId: string; storedSessionId: string | null } | null> => {
+      ): Promise<{
+        render: (text: string, format?: SlashOutputFormat) => void
+        sessionId: string
+        storedSessionId: string | null
+      } | null> => {
         // A slash on a fresh draft creates the backend session; seed the
         // sidebar preview with the typed command so the row doesn't sit as
         // "Untitled session" (auto-title only fires after a full exchange,
@@ -389,11 +395,11 @@ export function useSlashCommand(deps: SlashCommandDeps) {
         // Header carries the command token only. The full invocation would
         // duplicate long args — `/goal <prose>` echoed the whole goal in the
         // mono header, then again in the backend notice right under it.
-        const render = (text: string) =>
+        const render = (text: string, format: SlashOutputFormat = 'plain') =>
           appendSessionTextMessage(
             sessionId,
             'system',
-            ctx.recordInput ? slashStatusText(`/${ctx.name}`, text) : text,
+            slashOutputText(ctx.recordInput ? `/${ctx.name}` : null, text, format),
             storedSessionId
           )
 
@@ -410,7 +416,7 @@ export function useSlashCommand(deps: SlashCommandDeps) {
         name: string,
         result: unknown,
         execParams: Record<string, unknown>,
-        render: (text: string) => void
+        render: (text: string, format?: SlashOutputFormat) => void
       ): boolean => {
         const refusal = result as (GuardedModelSwitchResult & { target_model?: string }) | null
 
@@ -421,7 +427,7 @@ export function useSlashCommand(deps: SlashCommandDeps) {
         void surfaceModelSwitchConfirm<GuardedModelSwitchResult & SlashExecResponse>({
           confirmMessage: refusal.confirm_message,
           failureMessage: copy.modelSwitchFailed,
-          finish: confirmed => render(confirmed?.output || '/model: no output'),
+          finish: confirmed => render(confirmed?.output || '/model: no output', 'chat-markdown'),
           model: refusal.target_model,
           requestConfirmed: () =>
             requestGateway<GuardedModelSwitchResult & SlashExecResponse>('slash.exec', {
@@ -480,7 +486,7 @@ export function useSlashCommand(deps: SlashCommandDeps) {
               applyGoalStatusText(sessionId, dispatch.output)
             }
 
-            renderSlashOutput(dispatch.output ?? '(no output)')
+            renderSlashOutput(dispatch.output ?? '(no output)', 'chat-markdown')
 
             return
           }
@@ -497,7 +503,7 @@ export function useSlashCommand(deps: SlashCommandDeps) {
           // `/goal <text>` looked like it did nothing.
           const renderDispatchNotice = () => {
             if ((dispatch.type === 'send' || dispatch.type === 'prefill') && dispatch.notice?.trim()) {
-              renderSlashOutput(dispatch.notice.trim())
+              renderSlashOutput(dispatch.notice.trim(), 'chat-markdown')
 
               // `/goal <text>` returns its "⊙ Goal set …" notice here and kicks
               // off the first turn immediately; the backend only emits a
@@ -609,7 +615,7 @@ export function useSlashCommand(deps: SlashCommandDeps) {
             applyGoalStatusText(sessionId, output.output)
           }
 
-          renderSlashOutput(output?.warning ? `warning: ${output.warning}\n${body}` : body)
+          renderSlashOutput(output?.warning ? `warning: ${output.warning}\n${body}` : body, 'chat-markdown')
 
           return
         } catch (error) {
@@ -679,8 +685,10 @@ export function useSlashCommand(deps: SlashCommandDeps) {
           // real work.
           const result = await requestGateway<unknown>(surface.rpc, params, surface.timeoutMs)
           const body = renderRpcResult(result, ctx.name)
+          // Only a backend `output` string (session.status) is gateway text; the rest is formatted here.
+          const backendText = typeof (result as null | SlashExecResponse)?.output === 'string'
 
-          renderSlashOutput(body || `/${ctx.name}: no output`)
+          renderSlashOutput(body || `/${ctx.name}: no output`, backendText ? 'chat-markdown' : 'plain')
         } catch (err) {
           // TODO: remove this compatibility fallback once every supported
           // managed runtime exposes the dedicated RPC surface. Desktop and its
@@ -1039,7 +1047,7 @@ export function useSlashCommand(deps: SlashCommandDeps) {
             const hostOutput = result?.host_ack?.output?.trim()
 
             if (hostOutput) {
-              renderSlashOutput(hostOutput)
+              renderSlashOutput(hostOutput, 'chat-markdown')
               notify({ durationMs: 5_000, id: noticeId, kind: 'success', message: hostOutput })
 
               return

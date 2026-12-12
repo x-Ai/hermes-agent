@@ -619,6 +619,21 @@ export function slashStatusText(command: string, output: string): string {
   return [`slash:${command}`, output.trim()].filter(Boolean).join('\n')
 }
 
+/** A system line's body: the gateway's chat markdown, or text printed exactly as written. */
+export type SlashOutputFormat = 'chat-markdown' | 'plain'
+
+// Leads a system line whose body is gateway chat markdown. The caller that got the
+// text knows where it came from; the renderer never guesses (a raw diff or config
+// dump full of `**kwargs` and `_private_` names must stay text).
+export const CHAT_MARKDOWN_MARK = 'chat-md:'
+
+/** The system line for a command's output: under its `/command` header when one is given. */
+export function slashOutputText(command: null | string, output: string, format: SlashOutputFormat): string {
+  const body = command ? slashStatusText(command, output) : output
+
+  return format === 'chat-markdown' ? `${CHAT_MARKDOWN_MARK}${body}` : body
+}
+
 /**
  * Format the JSON reply from a gateway RPC surfaced as `kind: 'rpc'` in
  * desktop-slash-commands.ts. Kept here (instead of slash.ts) so it has no
