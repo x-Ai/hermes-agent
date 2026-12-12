@@ -4976,6 +4976,7 @@ export const frOverrides = {
       smart: 'Intelligent',
       smartDescription: 'Évaluer automatiquement les actions et demander quand nécessaire',
       off: 'Désactivé',
+      offChip: 'Approbations désactivées',
       offDescription: "Exécuter sans invites d'approbation"
     },
     statusbar: {

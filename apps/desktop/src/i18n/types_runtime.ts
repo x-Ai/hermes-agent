@@ -24,6 +24,8 @@ export interface RuntimeErrorsCopy {
   transferActionFailed: (name: string) => string
   transferBackupNoPath: string
   transferBackupChanged: string
+  /** Appended when the import's closing line says its second run may restore the missing files. */
+  transferRetryMayRestore: string
   transferNoUndoBackup: string
   transferNeedsUpdate: string
   transferNoUndoPoint: string

@@ -4967,6 +4967,7 @@ export const deOverrides = {
       smart: 'Smart',
       smartDescription: 'Aktionen automatisch beurteilen und bei Bedarf nachfragen',
       off: 'Aus',
+      offChip: 'Genehmigungen aus',
       offDescription: 'Ohne Genehmigungs-Abfragen ausführen'
     },
     statusbar: {

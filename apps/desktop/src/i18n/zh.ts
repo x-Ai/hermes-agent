@@ -5879,6 +5879,7 @@ export const zhOverrides = {
       smart: '智能',
       smartDescription: '自动评估操作，并在需要时询问',
       off: '关闭',
+      offChip: '审批已关闭',
       offDescription: '不显示审批提示，直接运行'
     },
     statusbar: {

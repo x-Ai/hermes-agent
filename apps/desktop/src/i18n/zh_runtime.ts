@@ -111,6 +111,7 @@ export const zhRuntime = {
     transferActionFailed: name => `${name} 失败`,
     transferBackupNoPath: '备份没有报告写入位置',
     transferBackupChanged: '备份在读取过程中发生了变化，请重试',
+    transferRetryMayRestore: '请重试，本次运行安装了记忆提供方插件，下次运行可能会恢复这些文件',
     transferNoUndoBackup: '云端智能体没有保留可用于撤销的备份',
     transferNeedsUpdate: '此云端智能体需要先更新 Hermes 才能接收迁移',
     transferNoUndoPoint: '云端智能体没有报告它的撤销点'

@@ -128,6 +128,8 @@ export const enRuntime = {
     transferActionFailed: (name: string) => `${name} failed.`,
     transferBackupNoPath: 'The backup did not say where it was written.',
     transferBackupChanged: 'The backup changed while it was being read. Try again.',
+    transferRetryMayRestore:
+      'Try again: this run installed memory provider plugins, and the next run may restore these files.',
     transferNoUndoBackup: 'The cloud agent did not keep a backup to undo with.',
     transferNeedsUpdate: 'This cloud agent needs a Hermes update before it can receive a transfer.',
     transferNoUndoPoint: 'The cloud agent did not report its undo point.'

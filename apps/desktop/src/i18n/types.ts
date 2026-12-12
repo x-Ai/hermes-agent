@@ -4620,6 +4620,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       smart: string
       smartDescription: string
       off: string
+      /** The Simple composer's chip when approvals are off for the profile. */
+      offChip: string
       offDescription: string
     }
     statusbar: {

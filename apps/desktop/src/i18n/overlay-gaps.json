@@ -1193,6 +1193,7 @@
   "runtimeErrors.transferNeedsUpdate": ["de", "es", "fr"],
   "runtimeErrors.transferNoUndoBackup": ["de", "es", "fr"],
   "runtimeErrors.transferNoUndoPoint": ["de", "es", "fr"],
+  "runtimeErrors.transferRetryMayRestore": ["de", "es", "fr"],
   "runtimeErrors.ttsHttpError": ["de", "es", "fr"],
   "runtimeErrors.unexpectedGatewayWsPath": ["de", "es", "fr"],
   "runtimeErrors.usageUnavailable": ["de", "es", "fr"],

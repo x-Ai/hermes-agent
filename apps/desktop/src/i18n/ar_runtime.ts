@@ -105,6 +105,8 @@ export const arRuntime = {
     transferActionFailed: name => `فشل ${name}.`,
     transferBackupNoPath: 'لم تُبلغ النسخة الاحتياطية عن مكان كتابتها.',
     transferBackupChanged: 'تغيّرت النسخة الاحتياطية أثناء قراءتها. حاول مرة أخرى.',
+    transferRetryMayRestore:
+      'حاول مرة أخرى: ثبّت هذا التشغيل إضافات مزوّد الذاكرة، وقد يستعيد التشغيل التالي هذه الملفات.',
     transferNoUndoBackup: 'لم يحتفظ الوكيل السحابي بنسخة احتياطية يمكن التراجع بها.',
     transferNeedsUpdate: 'يحتاج هذا الوكيل السحابي إلى تحديث Hermes قبل أن يستقبل نقلًا.',
     transferNoUndoPoint: 'لم يُبلغ الوكيل السحابي عن نقطة التراجع الخاصة به.'

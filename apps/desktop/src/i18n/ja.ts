@@ -5082,6 +5082,7 @@ export const jaOverrides = {
       smart: 'スマート',
       smartDescription: '操作を自動で判定し、必要なときだけ確認します',
       off: 'オフ',
+      offChip: '承認オフ',
       offDescription: '承認プロンプトなしで実行します'
     },
     statusbar: {

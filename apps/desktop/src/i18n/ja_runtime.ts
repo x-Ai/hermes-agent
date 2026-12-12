@@ -122,6 +122,8 @@ export const jaRuntime = {
     transferActionFailed: name => `${name} に失敗しました。`,
     transferBackupNoPath: 'バックアップの書き込み先が報告されませんでした。',
     transferBackupChanged: '読み取り中にバックアップが変更されました。もう一度お試しください。',
+    transferRetryMayRestore:
+      'もう一度お試しください。今回の実行でメモリプロバイダーのプラグインがインストールされたため、次回の実行でこれらのファイルが復元される可能性があります。',
     transferNoUndoBackup: 'クラウドエージェントが元に戻すためのバックアップを保持していませんでした。',
     transferNeedsUpdate: 'このクラウドエージェントは、移行を受け取る前に Hermes の更新が必要です。',
     transferNoUndoPoint: 'クラウドエージェントが復元ポイントを報告しませんでした。'

@@ -100,6 +100,7 @@ export const zhHantRuntime = {
     transferActionFailed: name => `${name} 失敗。`,
     transferBackupNoPath: '備份沒有回報寫入的位置。',
     transferBackupChanged: '備份在讀取期間發生變更，請再試一次。',
+    transferRetryMayRestore: '請再試一次：這次執行安裝了記憶提供者外掛程式，下次執行可能會還原這些檔案。',
     transferNoUndoBackup: '雲端代理沒有保留可用來復原的備份。',
     transferNeedsUpdate: '此雲端代理需要先更新 Hermes 才能接收移轉。',
     transferNoUndoPoint: '雲端代理沒有回報它的復原點。'

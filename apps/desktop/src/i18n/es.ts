@@ -4948,6 +4948,7 @@ export const esOverrides = {
       smart: 'Inteligente',
       smartDescription: 'Evaluar automáticamente las acciones y preguntar cuando sea necesario',
       off: 'Desactivado',
+      offChip: 'Aprobaciones desactivadas',
       offDescription: 'Ejecutar sin solicitudes de aprobación'
     },
     statusbar: {

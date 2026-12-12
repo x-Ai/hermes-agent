@@ -646,6 +646,7 @@ export const arChrome = {
       smart: 'ذكي',
       smartDescription: 'تقييم الإجراءات آلياً والسؤال عند الحاجة',
       off: 'إيقاف',
+      offChip: 'الموافقة متوقفة',
       offDescription: 'التشغيل دون طلبات موافقة',
       perProfile: 'حسب الملف الشخصي',
       perProfileDescription: 'يُضبط وضع الموافقة لكل ملف شخصي على حدة. افتح بوتًا أو ملفًا شخصيًا لتغيير وضعه.'

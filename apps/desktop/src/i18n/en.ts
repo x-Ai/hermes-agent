@@ -5387,6 +5387,7 @@ export const en: Translations = {
       smart: 'Smart',
       smartDescription: 'Automatically assess actions and ask when needed',
       off: 'Off',
+      offChip: 'Approvals off',
       offDescription: 'Run without approval prompts'
     },
     statusbar: {

@@ -5142,6 +5142,7 @@ export const ruOverrides = {
       smart: 'Умный',
       smartDescription: 'Автоматически оценивать действия и спрашивать при необходимости',
       off: 'Выкл',
+      offChip: 'Подтверждения выкл.',
       offDescription: 'Выполнять без запросов подтверждения'
     },
     statusbar: {
