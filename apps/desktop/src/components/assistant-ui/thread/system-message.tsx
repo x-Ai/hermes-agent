@@ -304,9 +304,10 @@ const SystemMessageBody: FC = () => {
 
   if (slashStatus?.groups) {
     const output = localizeSlashOutput(slashStatus.groups.command, slashStatus.groups.output.trim(), t)
-    // Single-line status (e.g. "model → x") reads best centered inline; padded
-    // multiline output (catalogs, usage tables) needs left-aligned, wider room
-    // or the column alignment breaks.
+    // Every slash row starts at the column's left edge: padded multiline output
+    // (catalogs, usage tables) needs it for its own alignment, and a centered
+    // single-line row beside them read as misaligned. A single line stays inline
+    // after its command ("/version · …").
     const multiline = output.includes('\n')
     // A window plan's /usage (token table + `[||||||    ]` plan gauges) only lines
     // up in a monospace face. Every other output keeps the default face.
@@ -314,10 +315,7 @@ const SystemMessageBody: FC = () => {
 
     return (
       <MessagePrimitive.Root
-        className={cn(
-          'w-[60%] max-w-[44rem] self-center px-2 py-0.5 text-[0.6875rem] leading-5 text-muted-foreground/60',
-          multiline ? 'text-left' : 'text-center'
-        )}
+        className="w-[60%] max-w-[44rem] self-center px-2 py-0.5 text-left text-[0.6875rem] leading-5 text-muted-foreground/60"
         data-role="system"
         data-slot="aui_system-message-root"
       >

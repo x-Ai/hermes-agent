@@ -242,6 +242,23 @@ describe('slash output face', () => {
     expect(body(container)?.className).toContain('font-mono')
   })
 
+  it('starts a single-line slash row at the same left edge as a multiline one', () => {
+    const rowClass = (text: string) => {
+      const { container, unmount } = render(<Harness text={text} />)
+      const className = container.querySelector('[data-role="system"]')?.className ?? ''
+      unmount()
+
+      return className
+    }
+
+    const single = rowClass('chat-md:slash:/version\nHermes Agent v1.0.2')
+    const multi = rowClass('chat-md:slash:/context\n🧠 **Context window**\n\nEstimated context: ~493 tokens')
+
+    expect(single).toContain('text-left')
+    expect(single).not.toContain('text-center')
+    expect(single).toBe(multi)
+  })
+
   it('renders gateway chat markdown instead of printing its marks', () => {
     const output = [
       '📊 **Hermes Gateway Status**',
