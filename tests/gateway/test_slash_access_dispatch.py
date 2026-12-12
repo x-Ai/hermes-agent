@@ -654,3 +654,26 @@ def test_every_folded_hint_names_a_live_hint_alternative():
             assert alternative in cmd.args_hint, (cmd.name, alternative)
             assert alternative not in parent_only, (cmd.name, alternative)
         assert "||" not in parent_only.replace(" ", "") and _hint_for(cmd, None) == cmd.args_hint
+
+
+@pytest.mark.asyncio
+async def test_local_platform_reads_in_the_reply_language(monkeypatch):
+    """``local`` is this machine's own chat surface, not a product name: /whoami and /platforms
+    name it in the reader's language, while a messaging platform keeps its id."""
+    from agent import i18n
+
+    monkeypatch.setenv("HERMES_LANGUAGE", "zh")
+    i18n.reset_language_cache()
+    try:
+        runner = _make_runner(platform=Platform.LOCAL)
+        runner.adapters[Platform.DISCORD] = MagicMock()
+        runner._failed_platforms = {}
+        source = _make_source(platform=Platform.LOCAL)
+        whoami = await runner._handle_whoami_command(_make_event("/whoami", source))
+        listing = await runner._handle_platform_command(_make_event("/platforms", source))
+    finally:
+        i18n.reset_language_cache()
+
+    assert whoami.startswith("**你**——本地（私聊）")
+    assert "已连接：discord, 本地" in listing
+    assert "local" not in whoami + listing

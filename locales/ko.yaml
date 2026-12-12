@@ -1005,6 +1005,8 @@ gateway:
     tier_unrestricted: "등급: 제한 없음 (이 범위에 관리자 목록이 설정되지 않았어요)\n슬래시 명령: 모두 사용 가능"
     tier_admin: "등급: **관리자**\n슬래시 명령: 모두 사용 가능"
     tier_user: "등급: 사용자\n실행 가능한 슬래시 명령: {commands}"
+  platform_label:
+    local: "로컬"
   platform:
     usage: "사용법: /platforms <list|pause|resume> [name]\n  /platforms list — 플랫폼 상태 표시\n  /platforms pause <name> — 실패하는 플랫폼의 재시도 중지\n  /platforms resume <name> — 일시 중지된 플랫폼을 다시 대기열에 추가"
     header: "**게이트웨이 플랫폼**"

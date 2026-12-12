@@ -1005,6 +1005,8 @@ gateway:
     tier_unrestricted: "ティア: 無制限 (このスコープに管理者リストが設定されていません)\nスラッシュコマンド: すべて利用可能"
     tier_admin: "ティア: **管理者**\nスラッシュコマンド: すべて利用可能"
     tier_user: "ティア: ユーザー\n実行できるスラッシュコマンド: {commands}"
+  platform_label:
+    local: "ローカル"
   platform:
     usage: "使い方: /platforms <list|pause|resume> [name]\n  /platforms list — プラットフォームの状態を表示\n  /platforms pause <name> — 失敗しているプラットフォームの再試行を停止\n  /platforms resume <name> — 一時停止中のプラットフォームを再キュー"
     header: "**ゲートウェイのプラットフォーム**"

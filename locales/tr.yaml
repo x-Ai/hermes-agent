@@ -1006,6 +1006,8 @@ gateway:
     tier_unrestricted: "Katman: kısıtlamasız (bu kapsam için yönetici listesi yapılandırılmamış)\nEğik çizgi komutları: tümü kullanılabilir"
     tier_admin: "Katman: **yönetici**\nEğik çizgi komutları: tümü kullanılabilir"
     tier_user: "Katman: kullanıcı\nÇalıştırabileceğiniz eğik çizgi komutları: {commands}"
+  platform_label:
+    local: "yerel"
   platform:
     usage: "Kullanım: /platforms <list|pause|resume> [name]\n  /platforms list — platform durumunu göster\n  /platforms pause <name> — başarısız olan bir platformu yeniden denemeyi durdur\n  /platforms resume <name> — duraklatılmış bir platformu yeniden sıraya al"
     header: "**Gateway platformları**"

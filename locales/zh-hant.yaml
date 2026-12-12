@@ -1005,6 +1005,8 @@ gateway:
     tier_unrestricted: "層級：不受限制（此範圍未設定管理員清單）\n指令：全部可用"
     tier_admin: "層級：**管理員**\n指令：全部可用"
     tier_user: "層級：使用者\n你可執行的指令：{commands}"
+  platform_label:
+    local: "本機"
   platform:
     usage: "用法：/platforms <list|pause|resume> [name]\n  /platforms list — 顯示平台狀態\n  /platforms pause <name> — 停止重試失敗的平台\n  /platforms resume <name> — 將已暫停的平台重新排入佇列"
     header: "**閘道平台**"

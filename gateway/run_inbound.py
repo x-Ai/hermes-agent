@@ -1180,7 +1180,8 @@ class GatewayInboundMixin(
                 from agent.skill_utils import get_disabled_skill_names as _get_plat_disabled
                 _plat_disabled = _get_plat_disabled(platform=_plat)
                 if _skill_name and _skill_name in _plat_disabled:
-                    return t("gateway.skills.disabled_for_platform", name=_skill_name, platform=_plat)
+                    return t("gateway.skills.disabled_for_platform", name=_skill_name,
+                             platform=source.platform.display_name)
                 _disabled_extra = [
                     skill_cmds.get(k, {}).get("name", "")
                     for k in extra_keys

@@ -1022,6 +1022,8 @@ gateway:
     tier_unrestricted: "Szint: korlátlan (ehhez a körhöz nincs adminlista beállítva)\nPerjeles parancsok: mind elérhető"
     tier_admin: "Szint: **admin**\nPerjeles parancsok: mind elérhető"
     tier_user: "Szint: felhasználó\nÁltalad futtatható perjeles parancsok: {commands}"
+  platform_label:
+    local: "helyi"
   platform:
     usage: "Használat: /platforms <list|pause|resume> [name]\n  /platforms list — a platformok állapota\n  /platforms pause <name> — egy hibázó platform újrapróbálásának leállítása\n  /platforms resume <name> — egy szüneteltetett platform visszasorolása"
     header: "**Átjáróplatformok**"

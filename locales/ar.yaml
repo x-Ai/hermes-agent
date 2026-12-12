@@ -1006,6 +1006,8 @@ gateway:
     tier_unrestricted: "المستوى: غير مقيّد (لم تُضبط قائمة مشرفين لهذا النطاق)\nأوامر الشرطة المائلة: كلها متاحة"
     tier_admin: "المستوى: **مشرف**\nأوامر الشرطة المائلة: كلها متاحة"
     tier_user: "المستوى: مستخدم\nأوامر الشرطة المائلة التي يمكنك تشغيلها: {commands}"
+  platform_label:
+    local: "محلي"
   platform:
     usage: "الاستخدام: /platforms <list|pause|resume> [name]\n  /platforms list — عرض حالة المنصات\n  /platforms pause <name> — إيقاف إعادة محاولة الاتصال بمنصة متعطّلة\n  /platforms resume <name> — إعادة إدراج منصة متوقّفة مؤقتًا في قائمة الانتظار"
     header: "**منصات البوّابة**"

@@ -344,7 +344,7 @@ class GatewaySlashCommandsMixin(
         from gateway.slash_access import display_command, policy_for_runner_source
         source = event.source
         policy = policy_for_runner_source(self, source)
-        platform = source.platform.value if source and source.platform else "?"
+        platform = source.platform.display_name if source and source.platform else "?"
         chat_type = ((source.chat_type if source else "") or "dm").lower()
         scope = t("gateway.whoami.scope_dm" if chat_type in {"dm", "direct", "private", ""} else "gateway.whoami.scope_group")
         user_id = (source.user_id if source else None) or "?"
@@ -606,7 +606,8 @@ class GatewaySlashCommandsMixin(
         target = parts[1].lower() if len(parts) > 1 else ""
         failed = getattr(self, "_failed_platforms", {}) or {}
         if action == "list":
-            connected = ", ".join(sorted(p.value for p in self.adapters)) or t("gateway.shared.none_marker")
+            connected = ", ".join(p.display_name for p in sorted(self.adapters, key=lambda p: p.value))
+            connected = connected or t("gateway.shared.none_marker")
             lines = [t("gateway.platform.header"), t("gateway.platform.connected", platforms=connected)]
             for p, info in failed.items():
                 if info.get("paused"):
@@ -1177,7 +1178,7 @@ class GatewaySlashCommandsMixin(
         description = t(f"gateway.verbose.mode_{new_mode}")
         try:
             _write_raw_config_leaf(config_path, ("display", "platforms", platform_key, "tool_progress"), new_mode)
-            return f"{description}\n" + t("gateway.verbose.saved_suffix", platform=platform_key)
+            return f"{description}\n" + t("gateway.verbose.saved_suffix", platform=event.source.platform.display_name)
         except Exception as e:
             logger.warning("Failed to save tool_progress mode: %s", e)
             return f"{description}\n" + t("gateway.verbose.save_failed", error=e)

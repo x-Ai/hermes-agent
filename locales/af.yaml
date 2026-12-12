@@ -1007,6 +1007,8 @@ gateway:
     tier_unrestricted: "Vlak: onbeperk (geen administrateurslys vir hierdie bereik opgestel nie)\nSkuinsstreep-opdragte: almal beskikbaar"
     tier_admin: "Vlak: **administrateur**\nSkuinsstreep-opdragte: almal beskikbaar"
     tier_user: "Vlak: gebruiker\nSkuinsstreep-opdragte wat jy kan uitvoer: {commands}"
+  platform_label:
+    local: "plaaslik"
   platform:
     usage: "Gebruik: /platforms <list|pause|resume> [name]\n  /platforms list — wys platformstatus\n  /platforms pause <name> — hou op om 'n falende platform te herprobeer\n  /platforms resume <name> — plaas 'n gepouseerde platform weer in die tou"
     header: "**Gateway-platforms**"

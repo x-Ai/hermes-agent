@@ -380,7 +380,7 @@ class GatewayStatusCommandsMixin:
                 t("gateway.status.matrix_scope_key",
                   session_key=self._redact_matrix_session_key(session_key)),
             ]
-        lines += ["", t("gateway.status.platforms", platforms=', '.join(p.value for p in self.adapters))]
+        lines += ["", t("gateway.status.platforms", platforms=', '.join(p.display_name for p in self.adapters))]
         lines += await asyncio.to_thread(self._status_egress_lines, source)
         return "\n".join(lines)
 

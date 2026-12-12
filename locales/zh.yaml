@@ -1008,6 +1008,8 @@ gateway:
     tier_unrestricted: "级别：不受限（此范围未配置管理员列表）\n斜杠命令：全部可用"
     tier_admin: "级别：**管理员**\n斜杠命令：全部可用"
     tier_user: "级别：普通用户\n你可以运行的斜杠命令：{commands}"
+  platform_label:
+    local: "本地"
   platform:
     usage: "用法：/platforms <list|pause|resume> [name]\n  /platforms list——显示平台状态\n  /platforms pause <name>——停止重试出错的平台\n  /platforms resume <name>——将已暂停的平台重新加入队列"
     header: "**网关平台**"

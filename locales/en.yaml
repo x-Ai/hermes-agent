@@ -1049,6 +1049,8 @@ gateway:
     tier_admin: "Tier: **admin**\nSlash commands: all available"
     tier_user: "Tier: user\nSlash commands you can run: {commands}"
 
+  platform_label:
+    local: "local"
   platform:
     usage: "Usage: /platforms <list|pause|resume> [name]\n  /platforms list — show platform status\n  /platforms pause <name> — stop retrying a failing platform\n  /platforms resume <name> — re-queue a paused platform"
     header: "**Gateway platforms**"

@@ -13,6 +13,7 @@ from dataclasses import asdict, dataclass, field, fields, is_dataclass
 from typing import Dict, List, Optional, Any, Callable
 from enum import Enum
 
+from agent.i18n import t
 from hermes_cli.config import get_hermes_home
 from agent.secret_scope import current_secret_scope, get_secret as _get_secret
 from gateway.shutdown_watchdog import (
@@ -263,6 +264,12 @@ class Platform(Enum):
     MSGRAPH_WEBHOOK = "msgraph_webhook"
     BLUEBUBBLES = "bluebubbles"
     RELAY = "relay"  # generic relay adapter fronted by the connector (EXPERIMENTAL)
+
+    @property
+    def display_name(self) -> str:
+        """The platform as a command reply names it. A messaging platform keeps its id; ``local``
+        is not a product name but this machine's own chat surface, so it reads in the user's language."""
+        return t("gateway.platform_label.local") if self is Platform.LOCAL else self.value
 
     @classmethod
     def _missing_(cls, value):

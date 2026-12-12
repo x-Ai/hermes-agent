@@ -1007,6 +1007,8 @@ gateway:
     tier_unrestricted: "Nivel: sin restricciones (no hay lista de administradores configurada para este ámbito)\nComandos slash: todos disponibles"
     tier_admin: "Nivel: **administrador**\nComandos slash: todos disponibles"
     tier_user: "Nivel: usuario\nComandos slash que puedes ejecutar: {commands}"
+  platform_label:
+    local: "local"
   platform:
     usage: "Uso: /platforms <list|pause|resume> [name]\n  /platforms list — mostrar el estado de las plataformas\n  /platforms pause <name> — dejar de reintentar una plataforma que falla\n  /platforms resume <name> — volver a encolar una plataforma pausada"
     header: "**Plataformas del gateway**"

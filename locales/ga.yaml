@@ -1007,6 +1007,8 @@ gateway:
     tier_unrestricted: "Sraith: gan srian (níl aon liosta riarthóirí cumraithe don scóip seo)\nOrduithe slaise: gach ceann ar fáil"
     tier_admin: "Sraith: **riarthóir**\nOrduithe slaise: gach ceann ar fáil"
     tier_user: "Sraith: úsáideoir\nOrduithe slaise is féidir leat a rith: {commands}"
+  platform_label:
+    local: "áitiúil"
   platform:
     usage: "Úsáid: /platforms <list|pause|resume> [name]\n  /platforms list — taispeáin stádas na n-ardán\n  /platforms pause <name> — stop ag atriail ardáin atá ag teip\n  /platforms resume <name> — cuir ardán ar sos ar ais sa scuaine"
     header: "**Ardáin gateway**"

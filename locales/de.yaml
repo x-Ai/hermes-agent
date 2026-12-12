@@ -1007,6 +1007,8 @@ gateway:
     tier_unrestricted: "Stufe: uneingeschränkt (keine Admin-Liste für diesen Geltungsbereich konfiguriert)\nSlash-Befehle: alle verfügbar"
     tier_admin: "Stufe: **Admin**\nSlash-Befehle: alle verfügbar"
     tier_user: "Stufe: Benutzer\nSlash-Befehle, die Sie ausführen können: {commands}"
+  platform_label:
+    local: "lokal"
   platform:
     usage: "Verwendung: /platforms <list|pause|resume> [name]\n  /platforms list — Plattformstatus anzeigen\n  /platforms pause <name> — Wiederholversuche für eine fehlschlagende Plattform stoppen\n  /platforms resume <name> — eine pausierte Plattform erneut einreihen"
     header: "**Gateway-Plattformen**"

@@ -1177,6 +1177,8 @@ gateway:
     tier_user: |-
       Niveau : utilisateur
       Commandes slash que vous pouvez exécuter : {commands}
+  platform_label:
+    local: "local"
   platform:
     usage: |-
       Usage : /platforms <list|pause|resume> [name]
