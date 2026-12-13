@@ -74,10 +74,16 @@ export const enRuntime = {
     manifestSchemaUnsupported: 'Only manifest schema version 1 is supported',
     mcpDocNotObject: 'Expected a JSON object',
     mcpDocNeedsName: 'Wrap the server in {"mcpServers": {"name": …}} so it has a name',
+    transcriptionInvalid: 'Invalid transcription response',
+    transcriptionProviderError: 'Transcription provider returned an error response',
+    speechSynthesisTimedOut: (seconds: number, provider: string) =>
+      `Speech synthesis timed out after ${seconds}s (${provider} did not answer)`,
     transcriptionTimedOut: (seconds: number, provider: string) =>
       `Transcription timed out after ${seconds}s (${provider} did not answer)`,
-    sttHttpError: (status: number, detail: string) => `ElevenLabs STT error (HTTP ${status}): ${detail}`,
-    ttsHttpError: (status: number, detail: string) => `ElevenLabs TTS error (HTTP ${status}): ${detail}`,
+    sttHttpError: (provider: string, status: number, detail: string) =>
+      `${provider} STT error (HTTP ${status}): ${detail}`,
+    ttsHttpError: (provider: string, status: number, detail: string) =>
+      `${provider} TTS error (HTTP ${status}): ${detail}`,
     pluginIdentifierRequired: 'Plugin identifier is required.',
     pluginIdentifierInvalid: 'Invalid plugin identifier.',
     mcpOauthCallbackUnsupported: 'Update Hermes Desktop to support MCP OAuth callbacks.',

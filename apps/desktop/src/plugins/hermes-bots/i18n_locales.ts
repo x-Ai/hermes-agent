@@ -133,6 +133,7 @@ export const en: BotsMessages = {
     statusUnknown: 'Status unknown',
     unavailable: 'Unavailable',
     retryNow: 'Retry now',
+    loadingGatewayBots: 'Loading gateway bots',
     rosterUnavailable: reason =>
       `Roster unavailable: ${reason}. If your gateway predates profiles.list, update Hermes and restart the gateway.`,
     waitingForGateway:
@@ -723,6 +724,7 @@ const ja: BotsMessages = {
     statusUnknown: '状態不明',
     unavailable: '利用できません',
     retryNow: '今すぐ再試行',
+    loadingGatewayBots: 'ゲートウェイのボットを読み込み中',
     rosterUnavailable: reason =>
       `名簿を取得できません: ${reason}。ゲートウェイが profiles.list より前の場合は、Hermes を更新してゲートウェイを再起動してください`,
     waitingForGateway: 'ゲートウェイ接続を待っています…（リモートは数秒かかることがあります。自動で再試行します）',

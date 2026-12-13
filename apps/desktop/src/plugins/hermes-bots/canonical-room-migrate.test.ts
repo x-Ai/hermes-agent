@@ -106,7 +106,12 @@ const desktopRoom = (): GroupChatRoom => ({
 })
 
 beforeEach(() => {
-  host.state = { connectionId: atom('local'), gateway: atom('open'), profile: atom('default') }
+  host.state = {
+    connectionId: atom('local'),
+    gateway: atom('open'),
+    gatewayProfile: atom('default'),
+    profile: atom('default')
+  }
   host.requestProfile.mockReset()
   _resetCanonicalRoomSyncForTests()
   $groupChats.set({})
@@ -196,7 +201,12 @@ describe('canHostRoomOnGateway', () => {
       )
     ).toBe(false)
     expect(await canHostRoomOnGateway(desktopRoom(), [members[0], { name: 'far', connectionId: 'other' }])).toBe(false)
-    host.state = { connectionId: atom(null), gateway: atom('open'), profile: atom('default') }
+    host.state = {
+      connectionId: atom(null),
+      gateway: atom('open'),
+      gatewayProfile: atom('default'),
+      profile: atom('default')
+    }
     expect(await canHostRoomOnGateway(desktopRoom(), members)).toBe(false)
   })
 

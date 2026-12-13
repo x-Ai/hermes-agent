@@ -33,7 +33,8 @@ async def test_file_tools_start_in_each_sessions_folder_follow_its_own_cd_and_it
     (its own folder, else the thread's, else the room's) and moved when that pick changes. Its file tools
     agree with its terminal: they start in its folder, follow its own ``cd`` and never another session's,
     and a move after a ``cd`` wins, because the move drops the record the ``cd`` left."""
-    from tools import file_tools, terminal_tool
+    from tools import terminal_tool
+    from tools.builtin.files import tool as file_tools
     monkeypatch.setattr(terminal_tool, '_active_environments', {})
     monkeypatch.setattr(terminal_tool, '_session_cwd', {})
     monkeypatch.setattr(file_tools, '_file_ops_cache', {})

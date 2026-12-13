@@ -1,5 +1,6 @@
 import { LOCAL_CONNECTION_ID } from '@hermes/shared'
 
+import { closeMachineTerminals } from '@/app/right-sidebar/terminal/terminals'
 import type { DesktopConnectionsRegistry } from '@/global'
 import { translateNow } from '@/i18n/runtime'
 import { selectConnection, setConnectionsRegistry } from '@/store/connections'
@@ -45,6 +46,8 @@ export async function disconnectSavedConnection(
   }
 
   const wasActive = options.activeConnectionId === connectionId
+  // Its terminals end their shells there first: removal discards the credential they dial with.
+  await closeMachineTerminals(connectionId)
   const result = await bridge.remove(connectionId)
 
   setConnectionsRegistry(result.registry)

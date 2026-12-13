@@ -8,6 +8,7 @@ import os
 
 from hermes_cli.config_backend import ConfigWriteError
 from hermes_constants import INDICATOR_STYLES
+from speech.voice.live_engines import VOICE_CHAT_MODES
 
 from .method_ctx import HandlerRegistry, bind_module
 
@@ -435,7 +436,7 @@ def _word_setters() -> dict:
         "indicator": (_raw_word, INDICATOR_STYLES, "tui_gateway.config.unknown_indicator",
                       lambda w: _write_config_key("display.tui_status_indicator", w)),
         # Which engine the desktop voice button mounts; applies to the NEXT conversation.
-        "voice.voice_chat_mode": (_word, {"chained", "gpt-live"}, "tui_gateway.config.unknown_voice_chat_mode",
+        "voice.voice_chat_mode": (_word, VOICE_CHAT_MODES, "tui_gateway.config.unknown_voice_chat_mode",
                                   lambda w: _write_config_key("voice.voice_chat_mode", w))}
 
 
@@ -443,7 +444,7 @@ def _set_word(rid, params, key, value, session):
     norm, allowed, err, apply = _word_setters()[key]
     raw = norm(value)
     if raw not in allowed:
-        return _err(rid, 4002, _t(err, value=value, raw=repr(raw), options="|".join(INDICATOR_STYLES)))
+        return _err(rid, 4002, _t(err, value=value, raw=repr(raw), options="|".join(allowed)))
     apply(raw)
     return _kv(rid, key, raw)
 

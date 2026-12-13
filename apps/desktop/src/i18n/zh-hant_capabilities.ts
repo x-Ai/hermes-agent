@@ -1,4 +1,5 @@
 import type { TranslationOverrides } from './define-locale'
+import { zhHantDesktopHalf } from './zh-hant_desktop_half'
 import { zhHantPluginUpdate } from './zh-hant_plugin_update'
 import { zhHantPluginUpdateAll } from './zh-hant_plugin_update_all'
 
@@ -158,6 +159,7 @@ export const zhHantCapabilities = {
       pinnedProvenance: (sha: string) => `已固定於提交 ${sha}。以新的固定提交重新安裝之前，將拒絕所有更新。`,
       pinnedBadge: (sha: string) => `已固定 @${sha}`,
       ...zhHantPluginUpdate,
+      ...zhHantDesktopHalf,
       desktopHalfRemote: '無法使用（遠端後端）',
       desktopHalfRemoteTip:
         '這個套件的桌面部分位於遠端後端的磁碟上，此應用程式無法讀取。若要在這裡使用，請執行「從 Git 安裝」，填入套件的儲存庫 URL 並勾選桌面目標——這會把桌面部分複製到這台電腦上。',

@@ -66,10 +66,16 @@ export const ruRuntime = {
     manifestSchemaUnsupported: 'Поддерживается только версия 1 схемы манифеста',
     mcpDocNotObject: 'Ожидался объект JSON',
     mcpDocNeedsName: 'Оберните сервер в {"mcpServers": {"name": …}}, чтобы у него было имя',
+    transcriptionInvalid: 'Недопустимый ответ транскрибации.',
+    transcriptionProviderError: 'Провайдер транскрибации вернул ответ с ошибкой.',
+    speechSynthesisTimedOut: (seconds: number, provider: string) =>
+      `Синтез речи не завершился за ${seconds} с (${provider} не ответил).`,
     transcriptionTimedOut: (seconds: number, provider: string) =>
       `Расшифровка речи не завершилась за ${seconds} с (нет ответа от ${provider})`,
-    sttHttpError: (status: number, detail: string) => `Ошибка ElevenLabs STT (HTTP ${status}): ${detail}`,
-    ttsHttpError: (status: number, detail: string) => `Ошибка ElevenLabs TTS (HTTP ${status}): ${detail}`,
+    sttHttpError: (provider: string, status: number, detail: string) =>
+      `Ошибка ${provider} STT (HTTP ${status}): ${detail}`,
+    ttsHttpError: (provider: string, status: number, detail: string) =>
+      `Ошибка ${provider} TTS (HTTP ${status}): ${detail}`,
     pluginIdentifierRequired: 'Требуется идентификатор плагина.',
     pluginIdentifierInvalid: 'Недопустимый идентификатор плагина.',
     mcpOauthCallbackUnsupported: 'Обновите Hermes Desktop для поддержки обратных вызовов MCP OAuth.',

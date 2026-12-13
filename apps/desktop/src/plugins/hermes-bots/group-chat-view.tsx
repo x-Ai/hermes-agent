@@ -743,7 +743,7 @@ interface GroupChatWorkspaceProps {
 export function GroupChatWorkspace(props: GroupChatWorkspaceProps) {
   const bindings = useValue($canonicalGroupBindings)
   const connectionId = useValue(host.state.connectionId)
-  const profile = useValue(host.state.profile)
+  const profile = useValue(host.state.gatewayProfile)
   const record: GroupChatRoom | undefined = useValue($groupChats)[props.group]
   const origin = props.origin ?? 'name'
   // A room created on a gateway records its owner on a record named like the room (upstream
@@ -1717,7 +1717,7 @@ export function openGroupChat(group: string, origin: CanonicalGroupOrigin): void
     try {
       // A hosted room's projection names it; one opened before its first sync is named by its binding
       // (looked up the way the group string was opened: by key, or by name through its alias).
-      const route = { connectionId: host.state.connectionId.get() ?? '', profile: host.state.profile.get() }
+      const route = { connectionId: host.state.connectionId.get() ?? '', profile: host.state.gatewayProfile.get() }
 
       const title = groupChatDisplayName(
         group,

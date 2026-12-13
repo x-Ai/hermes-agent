@@ -224,7 +224,7 @@ const MEMORY_STATUS_TONE: Record<
   missing: "destructive"
 };
 
-/** "Full logs go only to private storage via {command}." with the command set as code. */
+/** A hint template with `{command}` set as code: `hermes debug share --nous`. */
 function DebugShareFullLogsHint({ template }: { template: string }) {
   const [before, after = ""] = template.split("{command}");
   return (
@@ -236,8 +236,8 @@ function DebugShareFullLogsHint({ template }: { template: string }) {
   );
 }
 
-/** "Generate share link" + the consent dialog: the backend refuses an unconfirmed upload, so
- *  nothing leaves the machine until the user confirms what the public paste contains. */
+/** "Send to Nous" + the consent dialog: the backend refuses an unconfirmed upload, so nothing
+ *  leaves the machine until the user confirms what goes privately to the Nous team. */
 interface DebugShareButtonProps {
   sharing: boolean;
   onConfirm: () => void;
@@ -636,9 +636,9 @@ export default function SystemPage() {
   };
 
   // ── Debug share ────────────────────────────────────────────────────
-  // Unlike the fire-and-forget ops above, `debug share` produces shareable
-  // paste URLs that are the whole point — so we surface them as real,
-  // copyable links rather than a log tail.
+  // Unlike the fire-and-forget ops above, `debug share --nous` returns the
+  // staff-only link / reference ID the user hands to support, so we surface
+  // them as copyable values rather than a log tail.
   const [sharing, setSharing] = useState(false);
   const [shareResult, setShareResult] = useState<DebugShareResponse | null>(null);
   const [copiedLabel, setCopiedLabel] = useState<string | null>(null);
@@ -659,15 +659,8 @@ export default function SystemPage() {
     setSharing(true);
     setShareResult(null);
     try {
-      const res = await api.runDebugShare();
-      setShareResult(res);
-      const n = Object.keys(res.urls).length;
-      showToast(
-        copy.uploadedPastes
-          .replace("{count}", String(n))
-          .replace("{redacted}", res.redacted ? copy.redactedSuffix : ""),
-        "success"
-      );
+      setShareResult(await api.runDebugShare());
+      showToast(copy.uploadedPastes, "success");
     } catch (e) {
       showToast(
         copy.operationFailed.replace("{name}", copy.shareDebug).replace("{error}", errorMessage(e)),
@@ -1566,9 +1559,9 @@ export default function SystemPage() {
           </CardContent>
         </Card>
 
-        {/* Debug share — uploads the allowlisted public summary, returns shareable
-            links. Separated from the buttons above because its output is
-            persistent, copyable URLs, not a fire-and-forget log tail. */}
+        {/* Debug share — `hermes debug share --nous`: full logs go privately to
+            Nous storage. Separated from the buttons above because its output is
+            a copyable staff link / reference ID, not a fire-and-forget log tail. */}
         <Card>
           <CardContent className="flex flex-col gap-3 py-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1577,8 +1570,7 @@ export default function SystemPage() {
                 <div className="flex flex-col">
                   <span className="text-sm font-medium">{copy.shareDebug}</span>
                   <span className="text-xs text-muted-foreground max-w-prose">
-                    {copy.shareDebugHint}{" "}
-                    <DebugShareFullLogsHint template={copy.shareDebugFullLogs} />
+                    <DebugShareFullLogsHint template={copy.shareDebugHint} />
                   </span>
                 </div>
               </div>
@@ -1590,79 +1582,44 @@ export default function SystemPage() {
 
             {shareResult && (
               <div className="flex flex-col gap-2 border-t border-border pt-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Badge tone="success">{copy.uploaded}</Badge>
-                    {shareResult.redacted ? (
-                      <Badge tone="outline">{copy.redacted}</Badge>
-                    ) : (
-                      <Badge tone="warning">{copy.notRedacted}</Badge>
-                    )}
-                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <Clock className="h-3 w-3" />
-                      {copy.autoDeletes.replace(
-                        "{hours}",
-                        String(Math.round(shareResult.auto_delete_seconds / 3600))
-                      )}
-                    </span>
-                  </div>
-                  {Object.keys(shareResult.urls).length > 1 && (
-                    <Button
-                      size="sm"
-                      ghost
-                      prefix={
-                        copiedLabel === "__all__" ? (
-                          <Check className="h-3.5 w-3.5" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )
-                      }
-                      onClick={() =>
-                        void copyToClipboard(
-                          Object.entries(shareResult.urls)
-                            .map(([label, url]) => `${label}: ${url}`)
-                            .join("\n"),
-                          "__all__"
-                        )
-                      }
-                    >
-                      {copy.copyAll}
-                    </Button>
-                  )}
-                </div>
-
-                {Object.entries(shareResult.urls).map(([label, url]) => (
-                  <div
-                    key={label}
-                    className="flex items-center gap-2 bg-background/50 border border-border px-3 py-2"
-                  >
-                    <Link2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                    <span className="font-mono text-xs shrink-0 w-24 truncate text-muted-foreground">
-                      {label}
-                    </span>
-                    <a
-                      href={url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-mono text-xs truncate flex-1 text-primary hover:underline"
-                    >
-                      {url}
-                    </a>
-                    <Button
-                      ghost
-                      size="icon"
-                      aria-label={copy.copyLink.replace("{label}", label)}
-                      onClick={() => void copyToClipboard(url, label)}
-                    >
-                      {copiedLabel === label ? <Check /> : <Copy />}
-                    </Button>
-                  </div>
-                ))}
-
-                {shareResult.failures.length > 0 && (
-                  <span className="text-xs text-destructive">
-                    {copy.uploadFailures.replace("{errors}", shareResult.failures.join("; "))}
+                <div className="flex items-center gap-2">
+                  <Badge tone="success">{copy.uploaded}</Badge>
+                  <Badge tone="outline">{copy.redacted}</Badge>
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <Clock className="h-3 w-3" />
+                    {copy.autoDeletes}
                   </span>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {copy.shareStaffOnly}
+                </span>
+
+                {(
+                  [
+                    [copy.shareStaffLink, shareResult.view_url],
+                    [copy.shareReferenceId, shareResult.upload_id],
+                  ] as const
+                ).map(([label, value]) =>
+                  value ? (
+                    <div
+                      key={label}
+                      className="flex items-center gap-2 bg-background/50 border border-border px-3 py-2"
+                    >
+                      <Link2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                      <span className="font-mono text-xs shrink-0 w-24 truncate text-muted-foreground">
+                        {label}
+                      </span>
+                      <span className="font-mono text-xs truncate flex-1">{value}</span>
+                      <Button
+                        ghost
+                        size="icon"
+                        aria-label={copy.copyLink.replace("{label}", label)}
+                        onClick={() => void copyToClipboard(value, label)}
+                      >
+                        {copiedLabel === label ? <Check /> : <Copy />}
+                      </Button>
+                    </div>
+                  ) : null,
                 )}
               </div>
             )}

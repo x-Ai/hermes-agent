@@ -52,10 +52,16 @@ export const arRuntime = {
     manifestSchemaUnsupported: 'إصدار مخطط البيان 1 هو الوحيد المدعوم',
     mcpDocNotObject: 'المتوقع كائن JSON',
     mcpDocNeedsName: 'لفّ الخادم داخل {"mcpServers": {"name": …}} ليكون له اسم',
+    transcriptionInvalid: 'استجابة تفريغ غير صالحة.',
+    transcriptionProviderError: 'أعاد مزوّد التفريغ استجابة خطأ.',
+    speechSynthesisTimedOut: (seconds: number, provider: string) =>
+      `انتهت مهلة تركيب الكلام بعد ${seconds} ث (لم يستجب ${provider}).`,
     transcriptionTimedOut: (seconds: number, provider: string) =>
       `انتهت مهلة النسخ النصي بعد ${seconds} ثانية (لم يستجب ${provider})`,
-    sttHttpError: (status: number, detail: string) => `خطأ ElevenLabs STT (HTTP ${status}): ${detail}`,
-    ttsHttpError: (status: number, detail: string) => `خطأ ElevenLabs TTS (HTTP ${status}): ${detail}`,
+    sttHttpError: (provider: string, status: number, detail: string) =>
+      `خطأ ${provider} STT (HTTP ${status}): ${detail}`,
+    ttsHttpError: (provider: string, status: number, detail: string) =>
+      `خطأ ${provider} TTS (HTTP ${status}): ${detail}`,
     pluginIdentifierRequired: 'معرّف الإضافة مطلوب.',
     pluginIdentifierInvalid: 'معرّف الإضافة غير صالح.',
     mcpOauthCallbackUnsupported: 'حدّث Hermes Desktop لدعم استدعاءات MCP OAuth الراجعة.',

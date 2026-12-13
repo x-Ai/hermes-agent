@@ -17,7 +17,8 @@ import pytest
 from agent.delegation_context import delegated_child_context
 from agent.subagents import config as delegate_tool_config
 from agent.subagents import spawn as delegate_tool
-from tools import file_tools, terminal_tool
+from tools import terminal_tool
+from tools.builtin.files import tool as file_tools
 from approval.context import reset_current_session_key, set_current_session_key
 from agent.subagents.spawn import (
     _build_child_system_prompt,

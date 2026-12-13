@@ -51,9 +51,15 @@ export const zhHantRuntime = {
     manifestSchemaUnsupported: '僅支援資訊清單結構描述版本 1',
     mcpDocNotObject: '應為 JSON 物件',
     mcpDocNeedsName: '請將伺服器包在 {"mcpServers": {"name": …}} 中，使其具有名稱',
+    transcriptionInvalid: '轉錄回應無效。',
+    transcriptionProviderError: '轉錄提供者傳回了錯誤回應。',
+    speechSynthesisTimedOut: (seconds: number, provider: string) =>
+      `語音合成在 ${seconds} 秒後逾時（${provider} 未回應）。`,
     transcriptionTimedOut: (seconds: number, provider: string) => `轉錄在 ${seconds} 秒後逾時（${provider} 未回應）`,
-    sttHttpError: (status: number, detail: string) => `ElevenLabs 語音轉文字錯誤（HTTP ${status}）：${detail}`,
-    ttsHttpError: (status: number, detail: string) => `ElevenLabs 文字轉語音錯誤（HTTP ${status}）：${detail}`,
+    sttHttpError: (provider: string, status: number, detail: string) =>
+      `${provider} 語音轉文字錯誤（HTTP ${status}）：${detail}`,
+    ttsHttpError: (provider: string, status: number, detail: string) =>
+      `${provider} 文字轉語音錯誤（HTTP ${status}）：${detail}`,
     pluginIdentifierRequired: '需要外掛識別碼。',
     pluginIdentifierInvalid: '外掛識別碼無效。',
     mcpOauthCallbackUnsupported: '請更新 Hermes Desktop 以支援 MCP OAuth 回呼。',

@@ -29,6 +29,7 @@ export const zhHantProjects: NonNullable<TranslationOverrides['sidebar']>['proje
   noColor: '無顏色',
   menuAddFolder: '新增資料夾',
   menuSetActive: '設為使用中',
+  menuClearActive: '取消使用中',
   menuDelete: '刪除',
   moveToProject: '移至專案',
   movedTo: name => `已移至 ${name}`,

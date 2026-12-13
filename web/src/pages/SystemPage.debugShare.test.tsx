@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// "Generate share link" publishes a summary to a public paste, so it must ask first: the consent
-// dialog reads in the dashboard language, says what the summary carries, and the upload runs
-// only from its confirm button.
+// "Send to Nous" uploads a debug bundle with full logs to Nous-internal storage, so it must ask
+// first: the consent dialog reads in the dashboard language, says what the bundle carries, and
+// the upload runs only from its confirm button.
 
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";

@@ -138,6 +138,7 @@ export const ruOverrides: BotsBundleOverrides = {
     statusUnknown: 'Статус неизвестен',
     unavailable: 'Недоступен',
     retryNow: 'Повторить сейчас',
+    loadingGatewayBots: 'Загрузка ботов шлюза',
     rosterUnavailable: reason =>
       `Список ботов недоступен: ${reason}. Если ваш шлюз не поддерживает profiles.list, обновите Hermes и перезапустите шлюз.`,
     waitingForGateway:
@@ -760,6 +761,7 @@ export const arOverrides: BotsBundleOverrides = {
     statusUnknown: 'الحالة غير معروفة',
     unavailable: 'غير متاح',
     retryNow: 'إعادة المحاولة الآن',
+    loadingGatewayBots: 'جارٍ تحميل روبوتات البوابة',
     rosterUnavailable: reason =>
       `قائمة الروبوتات غير متاحة: ${reason}. إذا كانت بوابتك لا تدعم profiles.list، فحدّث Hermes وأعد تشغيل البوابة.`,
     waitingForGateway: 'بانتظار الاتصال بالبوابة… (قد تستغرق البوابات البعيدة بضع ثوانٍ؛ تتم إعادة المحاولة تلقائيًا)',

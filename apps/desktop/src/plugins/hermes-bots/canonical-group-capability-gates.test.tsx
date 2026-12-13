@@ -62,7 +62,7 @@ vi.mock('@hermes/plugin-sdk', async importOriginal => {
       state: {
         ...sdk.host.state,
         connectionId: sdk.atom<string | null>('local'),
-        profile: sdk.atom('default'),
+        gatewayProfile: sdk.atom('default'),
         gateway: sdk.atom('open')
       }
     },
@@ -90,7 +90,7 @@ vi.mock('./group-chat-parts', async importOriginal => ({
 
 const state = {
   connectionId: host.state.connectionId as WritableAtom<string | null>,
-  profile: host.state.profile as WritableAtom<string>,
+  gatewayProfile: host.state.gatewayProfile as WritableAtom<string>,
   gateway: host.state.gateway as WritableAtom<string>
 }
 
@@ -136,7 +136,7 @@ beforeEach(() => {
   _resetCanonicalRoomSyncForTests()
   activation.epoch = 1
   state.connectionId.set('local')
-  state.profile.set('default')
+  state.gatewayProfile.set('default')
   state.gateway.set('open')
   $canonicalGroupBindings.set({})
   $groupChats.set({})

@@ -24,6 +24,7 @@ import { useSessionView } from '@/app/chat/session-view'
 import { SETTINGS_ROUTE } from '@/app/routes'
 import { useBillingApi } from '@/app/settings/billing/api'
 import { dispatchedTo } from '@/components/assistant-ui/thread/agent-delivery'
+import { useBranchTip } from '@/components/assistant-ui/thread/branch-tip'
 import { ChangedFilesCard } from '@/components/assistant-ui/thread/changed-files-card'
 import {
   contentHasVisibleText,
@@ -55,6 +56,7 @@ import { SquareAlertIcon } from '@/components/ui/square-alert'
 import { useI18n } from '@/i18n'
 import type { Translations } from '@/i18n/types'
 import { localizeApiErrorMessage } from '@/lib/api-error-messages'
+import { branchableAt } from '@/lib/chat-messages'
 import {
   ERROR_SETUP_GUIDE_URLS,
   type ErrorActionId,
@@ -284,6 +286,13 @@ const AssistantMessageBody: FC<AssistantMessageProps & { collapsedNotice?: null 
   // tool-heavy turn doesn't grow a copy/refresh bar per paragraph (see
   // ChatMessage.interim).
   const isInterim = useAuiState(s => s.message.metadata?.custom?.interim === true)
+  // A pre-compression reply shown from display history (archived in place, or an ancestor
+  // segment of a rotated chat) has no row the authority can branch through, so it offers no
+  // Branch (it would only be refused).
+  const branchTip = useBranchTip()
+  const branchable = useAuiState(s =>
+    branchableAt((s.message.metadata?.custom?.branchRowSessions as string[] | undefined) ?? null, branchTip)
+  )
 
   // Whole-turn wall-clock seconds (set once at completion — referentially
   // stable across the 30 Hz delta stream, so this adds no per-token renders).
@@ -366,7 +375,7 @@ const AssistantMessageBody: FC<AssistantMessageProps & { collapsedNotice?: null 
                 getFullResponseText={getFullResponseText}
                 getMessageText={getMessageText}
                 messageId={messageId}
-                onBranchInNewChat={onBranchInNewChat}
+                onBranchInNewChat={branchable ? onBranchInNewChat : undefined}
               />
             )}
           {/* Last thing in the turn — under the action bar, the way Cursor ends a

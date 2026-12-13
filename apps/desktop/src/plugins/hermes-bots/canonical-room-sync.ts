@@ -564,7 +564,7 @@ export function useCanonicalRoomSync(
  *  creation and Host-on-gateway still dial the window's active route. */
 export function captureCanonicalGroupRoute(): CanonicalGroupRoute {
   const connectionId = host.state.connectionId.get()
-  const profile = host.state.profile.get()
+  const profile = host.state.gatewayProfile.get()
 
   if (!connectionId?.trim() || !profile?.trim()) {
     throw new Error('Canonical groups require an explicit connection and profile')

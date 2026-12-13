@@ -334,6 +334,7 @@ export const arChrome = {
       noColor: 'بلا لون',
       menuAddFolder: 'إضافة مجلد',
       menuSetActive: 'تعيين كنشط',
+      menuClearActive: 'إلغاء التعيين كنشط',
       menuDelete: 'حذف',
       moveToProject: 'نقل إلى مشروع',
       movedTo: name => `نُقلت إلى ${name}`,
@@ -570,6 +571,10 @@ export const arChrome = {
       modelResets: (time: string) => `يُعاد الضبط ${time}`,
       modelLimitedTip: (time: string) =>
         `بلغ هذا النموذج حده الخاص ويُعاد ضبطه في ${time}. النماذج الأخرى هنا ما زالت تعمل.`,
+      allowanceUsed: (percent: string) => `استُخدم ${percent}%`,
+      allowanceRemaining: (percent: string) => `متبقٍ ${percent}%`,
+      modelShares: 'حصة كل نموذج من الاستخدام',
+      usageUnavailable: 'بيانات الاستخدام غير متاحة مؤقتًا',
       usageLeft: (percent: number, time: null | string) =>
         time ? `متبقٍ ${percent}% · يُعاد الضبط ${time}` : `متبقٍ ${percent}%`,
       poolAccounts: (count: number) => `عدد الحسابات: ${count}`,
@@ -647,15 +652,19 @@ export const arChrome = {
       smartDescription: 'تقييم الإجراءات آلياً والسؤال عند الحاجة',
       off: 'إيقاف',
       offChip: 'الموافقة متوقفة',
+      unreadChip: 'حالة الموافقة غير معروفة',
       offDescription: 'التشغيل دون طلبات موافقة',
       perProfile: 'حسب الملف الشخصي',
-      perProfileDescription: 'يُضبط وضع الموافقة لكل ملف شخصي على حدة. افتح بوتًا أو ملفًا شخصيًا لتغيير وضعه.'
+      perProfileDescription: 'يُضبط وضع الموافقة لكل ملف شخصي على حدة. افتح بوتًا أو ملفًا شخصيًا لتغيير وضعه.',
+      unread: 'غير معروف',
+      unreadDescription: 'هذا الوكيل غير متصل الآن، لذا لا يمكن قراءة وضع الموافقة الخاص به بعد.'
     },
     statusbar: {
       unknown: 'غير معروف',
       planUsageTitle: (used, resetsIn) =>
         `استُهلك ${used} من حصة خطتك${resetsIn ? ` · يُعاد التعيين خلال ${resetsIn}` : ''} · افتح الفوترة`,
       togglePlanUsage: 'استخدام الخطة',
+      moreProjects: 'مشاريع أخرى',
       restart: 'إعادة تشغيل',
       update: 'تحديث',
       updateInProgress: 'التحديث جار',
@@ -838,6 +847,8 @@ export const arChrome = {
       'حُذفت البوابة التي كانت تعمل عليها هذه الطرفية، لذا لا يمكن إعادة فتحها. أغلق علامة التبويب هذه.',
     terminalGatewayNoShellBody:
       'لا توفر هذه البوابة وصولاً إلى الصدفة، لذا لا يمكن إعادة فتح هذه الطرفية. أغلق علامة التبويب هذه.',
+    terminalGatewayTooOldBody: 'إصدار Hermes على هذه البوابة قديم جدًا ولا يدعم الطرفيات البعيدة. حدّث Hermes هناك، ثم افتح طرفية جديدة.',
+    terminalGatewayUnresolvedBody: 'تعذّر على Desktop تحميل البوابات المحفوظة، لذا لا يمكن فتح هذه الطرفية بعد. ستُفتح بمجرد تحميلها.',
     terminalDisconnectedBody: 'انقطع اتصال الطرفية. اضغط Enter لبدء صدفة جديدة؛ يُحفظ سجل التمرير.',
     addToChat: 'إضافة للمحادثة',
     showIgnored: 'إظهار الملفات المتجاهلة في git',

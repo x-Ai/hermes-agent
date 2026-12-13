@@ -67,10 +67,16 @@ export const jaRuntime = {
     manifestSchemaUnsupported: 'マニフェストスキーマはバージョン 1 のみ対応しています',
     mcpDocNotObject: 'JSON オブジェクトが必要です',
     mcpDocNeedsName: 'サーバーを {"mcpServers": {"name": …}} で包んで名前を付けてください',
+    transcriptionInvalid: '文字起こしの応答が無効です',
+    transcriptionProviderError: '文字起こしプロバイダーがエラー応答を返しました',
+    speechSynthesisTimedOut: (seconds: number, provider: string) =>
+      `音声合成が ${seconds} 秒でタイムアウトしました（${provider} が応答しませんでした）`,
     transcriptionTimedOut: (seconds: number, provider: string) =>
       `文字起こしが ${seconds} 秒後にタイムアウトしました（${provider} が応答しませんでした）`,
-    sttHttpError: (status: number, detail: string) => `ElevenLabs STT エラー（HTTP ${status}）: ${detail}`,
-    ttsHttpError: (status: number, detail: string) => `ElevenLabs TTS エラー（HTTP ${status}）: ${detail}`,
+    sttHttpError: (provider: string, status: number, detail: string) =>
+      `${provider} STT エラー（HTTP ${status}）: ${detail}`,
+    ttsHttpError: (provider: string, status: number, detail: string) =>
+      `${provider} TTS エラー（HTTP ${status}）: ${detail}`,
     pluginIdentifierRequired: 'プラグイン識別子が必要です',
     pluginIdentifierInvalid: 'プラグイン識別子が無効です',
     mcpOauthCallbackUnsupported: 'MCP OAuth コールバックに対応するには Hermes Desktop を更新してください',

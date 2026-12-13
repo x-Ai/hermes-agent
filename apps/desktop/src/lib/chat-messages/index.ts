@@ -5,6 +5,8 @@ export {
   appendAssistantTextPart,
   appendReasoningPart,
   assistantTextPart,
+  branchableAt,
+  branchRowSessions,
   chatMessageText,
   collectUnspokenTurnSpeech,
   completeOpenTimelineParts,
@@ -12,13 +14,15 @@ export {
   finalizeInterruptedMessages,
   lastTextPartText,
   mergeFinalAssistantText,
+  messageRowIds,
   normalizeWs,
   partsText,
   reasoningPart,
   reasoningTextFromDetails,
   renderMediaTags,
   settleReasoningParts,
-  textPart
+  textPart,
+  transcriptTipSession
 } from './parts'
 export type { UnspokenTurnSpeech } from './parts'
 export { parsePluginCard } from './plugin-card'

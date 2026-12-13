@@ -155,7 +155,12 @@ function script(
 }
 
 beforeEach(() => {
-  host.state = { connectionId: atom('local'), gateway: atom('open'), profile: atom('default') }
+  host.state = {
+    connectionId: atom('local'),
+    gateway: atom('open'),
+    gatewayProfile: atom('default'),
+    profile: atom('default')
+  }
   _resetCanonicalRoomSyncForTests()
   $groupChats.set({})
   $groupActivity.set({})

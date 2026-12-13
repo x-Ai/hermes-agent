@@ -715,7 +715,7 @@ class TestEveryToolResolvesOneMount:
         global_dir.mkdir()
         monkeypatch.setenv("TERMINAL_CWD", str(global_dir))
 
-        import tools.file_tools as ft
+        import tools.builtin.files.tool as ft
         from terminal_backends import backends as terminal_tool_backends
 
         class _Captured(Exception):
@@ -744,7 +744,7 @@ class TestEveryToolResolvesOneMount:
     @pytest.fixture
     def tools(self):
         import tools.code_execution_tool as ce
-        import tools.file_tools as ft
+        import tools.builtin.files.tool as ft
 
         return ce._get_or_create_env, ft._get_file_ops
 

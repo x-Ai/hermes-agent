@@ -580,16 +580,37 @@ export const zhHantSettings = {
         maxSnapshots: '檢查點上限'
       },
       voice: {
+        instructions: '語音指令',
+        conciseResponses: '簡短口語回覆',
         maxRecordingSeconds: '最長錄音時間',
-        clientDirect: '用戶端直連',
+        clientDirect: '直接呼叫語音服務商',
         autoTts: '朗讀回覆',
         voiceChatMode: '語音聊天模式',
         gptLive: {
           voice: 'GPT-Live 語音',
           instructions: 'GPT-Live 人設'
+        },
+        greeting: '連線時問候',
+        grokLive: {
+          model: 'Grok Voice 模型',
+          voice: 'Grok Voice 音色',
+          instructions: 'Grok Voice 角色設定'
+        },
+        elevenlabsLive: {
+          model: 'ElevenLabs Realtime 模型',
+          voice: 'ElevenLabs Realtime 語音',
+          instructions: 'ElevenLabs Realtime 人設'
+        },
+        geminiLive: {
+          model: 'Gemini Live 模型',
+          voice: 'Gemini Live 音色',
+          instructions: 'Gemini Live 人設',
+          googleSearch: 'Gemini Live Google 搜尋',
+          turnDetection: 'Gemini Live 回合偵測'
         }
       },
       stt: {
+        language: '口述語言',
         enabled: '語音轉文字',
         echoTranscripts: '回傳轉寫文字',
         provider: '語音轉文字提供方',
@@ -615,6 +636,7 @@ export const zhHantSettings = {
         },
         streaming: '即時轉寫',
         deepinfra: { model: 'DeepInfra STT 模型' },
+        gemini: { model: 'Gemini STT 模型', mode: 'Gemini 轉寫模式' },
         xai: { model: 'xAI STT 模型' }
       },
       tts: {
@@ -783,16 +805,38 @@ export const zhHantSettings = {
         codexGpt55Autoraise: '為受支援的 ChatGPT Codex OAuth 模型將壓縮門檻提高到 85%'
       },
       voice: {
-        clientDirect: '盡可能讓此桌面端直接連線語音提供方，而不是透過閘道中轉音訊。',
+        instructions: '用你自己的話說明 Hermes 在每次語音對話中應如何與你交談（語言、詳略、讀音）。隨每個語音輪次傳送，並附加到每個即時語音的人設中；輸入的訊息不會帶上。',
+        conciseResponses: '回覆會被朗讀時，要求用幾句簡短、適合口語的話作答（不用表格或程式碼區塊）。關閉後口述視同輸入。',
+        clientDirect:
+          '本應用程式連線到遠端機器時，會使用該機器的設定與金鑰直接呼叫語音轉文字和文字轉語音服務商，而不是透過該機器轉送音訊。關閉後，所有音訊都經由該機器轉送。',
         autoTts: '自動朗讀助手回覆。',
         voiceChatMode:
-          'chained：語音轉文字 → Hermes → 文字轉語音，使用下方的供應商。gpt-live：一個全雙工的 OpenAI 語音模型（gpt-live-1）負責聆聽與說話，並把每個實際請求交給 Hermes——由你選擇的任何模型帶著完整工具集作答。需要 OpenAI API 金鑰；語音層按每分鐘 $0.05 計費',
+          '自動：依序嘗試下方的即時語音（GPT-Live、Grok Voice、Gemini Live），使用第一個能啟動的，都不行則使用 Chained。Chained 會把你的語音轉成文字交給 Hermes，再用下方的提供方朗讀回覆。GPT-Live、Grok Voice 與 Gemini Live 由一個即時語音模型與你交談，並把實際任務交給 Hermes。GPT-Live 可使用 ChatGPT 登入或 OpenAI API 金鑰（語音層每分鐘 $0.05），Grok Voice 可使用 SuperGrok / X Premium+ 登入或 xAI API 金鑰，Gemini Live 使用 Gemini API 金鑰；由下方的帳戶設定決定各自使用哪一個。ElevenLabs Realtime 只在你手動選擇時使用，會使用你的 ElevenLabs API 金鑰與方案額度（每分鐘 $0.08，另加模型 token）。',
         gptLive: {
           voice: 'GPT-Live 模式使用的語音，可填寫自訂語音 ID',
           instructions: '附加到即時語音人設的句子（語氣、語速、語言）。Hermes 保留自己的系統提示詞'
+        },
+        greeting: '通話一接通，即時語音就會簡短問候（「嗨，需要我做什麼？」）。',
+        grokLive: {
+          model: '用於全雙工語音聊天的 xAI 即時語音模型。',
+          voice: 'Grok Voice 模式使用的音色。',
+          instructions: 'Grok Voice 角色設定的附加說明（語氣、語速、語言）。Hermes 保留自己的系統提示詞。'
+        },
+        elevenlabsLive: {
+          model: 'ElevenLabs Realtime 模型：Mini 最快最便宜，Max 會先推理再回答。',
+          voice: 'ElevenLabs Realtime 模式的語音（ElevenLabs Realtime 語音名稱）。',
+          instructions: '為 ElevenLabs 語音人設追加的句子（語氣、語速、語言）。Hermes 保留自己的系統提示詞。'
+        },
+        geminiLive: {
+          model: '用於全雙工語音聊天的 Gemini Live 原生音訊模型。',
+          voice: 'Gemini Live 模式使用的音色。',
+          instructions: '附加至 Gemini Live 語音人設的句子（語氣、語速、語言）。Hermes 會保留自己的系統提示詞。',
+          googleSearch: '讓 Gemini Live 用自己的 Google 搜尋回答即時性問題，而不是交給 Hermes。',
+          turnDetection: 'Gemini Live 語音活動與回合偵測靈敏度。'
         }
       },
       stt: {
+        language: '你說話所用的語言，會作為提示傳送給每個轉錄供應商（en、es……）。留空則由供應商自動偵測。',
         enabled: '啟用本機或提供方支援的語音轉寫。',
         elevenlabs: {
           languageCode: '可選的 ISO-639-3 語言代碼。留空讓 ElevenLabs 自動偵測。'
@@ -874,6 +918,7 @@ export const zhHantSettings = {
     config: {
       none: '無',
       noneParen: '(無)',
+      builtinEngine: '內建',
       builtinOnly: '僅內建',
       notSet: '未設定',
       commaSeparated: '逗號分隔的值',
@@ -2340,6 +2385,7 @@ export const zhHantSettings = {
     customModel: '自訂模型',
     addCustomModelAction: '新增自訂模型…',
     customModelPlaceholder: '輸入模型 ID，例如 openai/gpt-5',
+    customModelUse: (model, provider) => `將「${model}」用作 ${provider} 上的自訂模型`,
     today: '今日',
     week: '本週',
     month: '本月',

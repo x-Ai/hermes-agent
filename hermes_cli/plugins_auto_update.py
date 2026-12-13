@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from agent.i18n import t as _t
+from hermes_cli.plugin_catalog import refresh_catalog_once
 
 logger = logging.getLogger(__name__)
 
@@ -160,6 +161,7 @@ def _apply_one(name: str) -> dict[str, str]:
             "detail": ""}
 
 
+@refresh_catalog_once()
 def update_all_unattended() -> dict[str, Any]:
     """Check every installed plugin, then update each one ``hermes plugins update`` would move (same
     plan: catalog re-pins and tracked Git pulls; pinned, held and pip rows are skipped with why).

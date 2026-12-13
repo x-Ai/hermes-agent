@@ -81,8 +81,11 @@ export interface RuntimeErrorsCopy {
   mcpDocNotObject: string
   mcpDocNeedsName: string
   transcriptionTimedOut: (seconds: number, provider: string) => string
-  sttHttpError: (status: number, detail: string) => string
-  ttsHttpError: (status: number, detail: string) => string
+  transcriptionInvalid: string
+  transcriptionProviderError: string
+  speechSynthesisTimedOut: (seconds: number, provider: string) => string
+  sttHttpError: (provider: string, status: number, detail: string) => string
+  ttsHttpError: (provider: string, status: number, detail: string) => string
   pluginIdentifierRequired: string
   pluginIdentifierInvalid: string
   mcpOauthCallbackUnsupported: string

@@ -117,6 +117,7 @@ export const zhHantDiagnostics = {
         `${label} 連續 ${attempts} 次回傳了空的或損毀的回覆——它可能已過載，或正在對你進行速率限制。請稍候一分鐘後傳送 /retry，或使用 /model 切換模型。`,
       errorDetailsLine: detail => `詳細資訊：${detail}`,
       elevenLabsNeedsKey: '語音輸入需要 ElevenLabs 金鑰。請在「設定 → 工具與金鑰」中新增。',
+      noSttProvider: '此代理沒有可用的語音轉文字供應商。請在「設定 → 語音」中選擇一個。',
       elevenLabsRejectedKey: 'ElevenLabs 未接受你的 API 金鑰。請在「設定 → 工具與金鑰」中更新，然後再試一次。',
       diskFull: '磁碟已滿 — 請騰出一些空間後再試。',
       fileNotFound: target => (target ? `找不到檔案：${target}` : '找不到檔案'),
@@ -143,6 +144,17 @@ export const zhHantDiagnostics = {
     voice: {
       configureSpeechToText: '設定語音轉文字後即可使用語音模式。',
       couldNotStartSession: '無法啟動語音工作階段',
+      autoFallback: (engine, vendor, next) =>
+        `${engine} 無法使用你的 ${vendor} 帳戶啟動，因此這次通話自動改用${next}。`,
+      authFallbackQuota: (engine, account, vendor) =>
+        `你的 ${account} 語音額度已用完，因此這次 ${engine} 通話使用你的 ${vendor} API 金鑰（按分鐘計費）。`,
+      authFallbackRefused: (engine, account, vendor) =>
+        `你的 ${account} 方案拒絕了 ${engine}，因此這次通話使用你的 ${vendor} API 金鑰（按分鐘計費）。`,
+      subscriptionRefused: (engine, account, vendor, hasKey) =>
+        hasKey
+          ? `${engine} 無法使用你的 ${account} 方案啟動：語音額度已用完或方案不含語音。將 ${engine} 切換到你的 ${vendor} API 金鑰即可繼續。`
+          : `${engine} 無法使用你的 ${account} 方案啟動：語音額度已用完或方案不含語音。新增 ${vendor} API 金鑰即可繼續。`,
+      useApiKey: vendor => `使用 ${vendor} API 金鑰`,
       microphoneAccessDenied: '麥克風存取被拒絕。',
       microphoneConstraintsUnsupported: '此裝置不支援目前的麥克風限制條件。',
       microphoneFailed: '麥克風發生錯誤',
@@ -154,6 +166,24 @@ export const zhHantDiagnostics = {
       noMicrophone: '找不到麥克風。',
       noSpeechDetected: '未偵測到語音',
       playbackFailed: '語音播放失敗',
+      ackCode: '正在處理。',
+      ackDefault: '請稍等。',
+      ackSteer: '好的，我加上。',
+      ackWeb: '我這就查一下。',
+      promptApproval: what => `Hermes 想要${what}。要繼續嗎？請說是或否。`,
+      promptChoices: list => `選項：${list}。`,
+      fullAnswerInChat: '完整回答在聊天裡。',
+      progressCode: '還在處理，正在看細節。',
+      progressCodeLater: '還在處理，正在整理到一起。',
+      progressDefault: '還在處理。',
+      progressDefaultLater: '還在處理，這個需要一點時間。',
+      progressRead: '還在研究，正在讀詳細內容。',
+      progressReadLater: '還在閱讀，正在挑出重點。',
+      progressSearch: '還在研究，正在查看資料來源。',
+      progressSearchLater: '還在研究，正在比較找到的內容。',
+      speechFailed: p => `無法朗讀回覆：${p} 發生錯誤。回覆仍保留在聊天中；請檢查 設定 > 語音。`,
+      speechKeyRejected: p => `無法朗讀回覆：${p} 拒絕了金鑰。請在 設定 > 語音 中修復。`,
+      speechProviderUnknown: '語音服務商',
       recordingFailed: '語音錄製失敗',
       sayStopToEnd: phrase => `說「${phrase}」即可結束語音對話。`,
       transcriptionFailed: '語音轉寫失敗',
@@ -163,9 +193,11 @@ export const zhHantDiagnostics = {
       liveEnded: '即時語音工作階段已結束',
       liveError: '即時語音',
       liveDelegationFailed: '無法將要求交給 Hermes',
-      liveUnavailable: reason => `GPT-Live 語音聊天無法使用：${reason}。已改用語音轉文字。`,
+      liveUnavailable: reason => `即時語音聊天無法使用：${reason}。已改用語音轉文字。`,
       liveEndedConnectionLost: '即時語音工作階段的連線已中斷。',
-      liveEndedClosed: '服務已關閉即時語音工作階段。'
+      liveEndedClosed: '服務已關閉即時語音工作階段。',
+      liveEndedSessionLimit: '即時語音通話已達到服務的 10 分鐘上限。',
+      liveCallAgain: '重新通話'
     },
     native: {
       approvalTitle: '需要核准',

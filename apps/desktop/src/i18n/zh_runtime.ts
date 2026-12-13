@@ -62,9 +62,15 @@ export const zhRuntime = {
     manifestSchemaUnsupported: '仅支持清单架构版本 1',
     mcpDocNotObject: '应为 JSON 对象',
     mcpDocNeedsName: '请将服务器包装在 {"mcpServers": {"name": …}} 中，使其具有名称',
+    transcriptionInvalid: '转写响应无效',
+    transcriptionProviderError: '转写提供方返回了错误响应',
+    speechSynthesisTimedOut: (seconds: number, provider: string) =>
+      `语音合成在 ${seconds} 秒后超时（${provider} 未响应）`,
     transcriptionTimedOut: (seconds: number, provider: string) => `转写在 ${seconds} 秒后超时（${provider} 未响应）`,
-    sttHttpError: (status: number, detail: string) => `ElevenLabs 语音转文字错误（HTTP ${status}）：${detail}`,
-    ttsHttpError: (status: number, detail: string) => `ElevenLabs 文字转语音错误（HTTP ${status}）：${detail}`,
+    sttHttpError: (provider: string, status: number, detail: string) =>
+      `${provider} 语音转文字错误（HTTP ${status}）：${detail}`,
+    ttsHttpError: (provider: string, status: number, detail: string) =>
+      `${provider} 文字转语音错误（HTTP ${status}）：${detail}`,
     pluginIdentifierRequired: '需要插件标识符',
     pluginIdentifierInvalid: '插件标识符无效',
     mcpOauthCallbackUnsupported: '请更新 Hermes Desktop 以支持 MCP OAuth 回调',

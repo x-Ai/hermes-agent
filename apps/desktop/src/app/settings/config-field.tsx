@@ -1,7 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { Input } from '@/components/ui/input'
-import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useI18n } from '@/i18n'
@@ -20,6 +19,7 @@ import {
 } from './constants'
 import { FallbackModelsField } from './fallback-models-field'
 import { fieldCopyForSchemaKey } from './field-copy'
+import { fieldDisplayValue, schemaSelectOptions } from './helpers'
 import { ListRow, ToggleRow } from './primitives'
 import { SearchableSelect } from './searchable-select'
 
@@ -33,12 +33,13 @@ export interface ConfigFieldProps {
   /** Options listed but not selectable on that machine (shown dimmed). */
   disabledOptions?: readonly string[]
   optionLabels?: Record<string, string>
+  /** Per-option note shown beside the label in the open list only (e.g. a provider's readiness). */
+  optionHints?: Record<string, string>
   onChange: (value: unknown) => void
   descriptionExtra?: ReactNode
   descriptionOverride?: string
   /** Page-specific title (agent settings name rows as the Figma page draws them). */
   labelOverride?: string
-  segmented?: boolean
 }
 
 export function parseListFieldDraft(raw: string): string[] {
@@ -59,18 +60,19 @@ export function parseListFieldDraft(raw: string): string[] {
 export function ConfigField({
   schemaKey,
   schema,
-  value,
+  value: storedValue,
   enumOptions,
   disabled,
   disabledOptions,
   optionLabels,
+  optionHints,
   onChange,
   descriptionExtra,
   descriptionOverride,
-  labelOverride,
-  segmented = false
+  labelOverride
 }: ConfigFieldProps) {
   const { t } = useI18n()
+  const value = fieldDisplayValue(schemaKey, storedValue)
   const c = t.settings.config
 
   const label =
@@ -150,7 +152,7 @@ export function ConfigField({
     )
   }
 
-  const selectOptions = enumOptions ?? (schema.type === 'select' ? (schema.options ?? []).map(String) : undefined)
+  const selectOptions = enumOptions ?? schemaSelectOptions(schemaKey, schema, value)
 
   // A provider-default sentinel is stored verbatim but is not display text: the
   // text controls show it as an empty field behind a localized placeholder, and
@@ -207,10 +209,10 @@ export function ConfigField({
       <EnumControl
         disabledOptions={disabledOptions}
         onChange={next => onChange(pickedValue(next))}
+        optionHints={optionHints}
         optionLabels={optionLabels}
         options={selectOptions}
         schemaKey={schemaKey}
-        segmented={segmented}
         value={value}
       />
     )
@@ -325,14 +327,17 @@ function ListField({
   )
 }
 
+/** The value a discovery-driven select uses for its built-in choice, labelled as such rather than by name. */
+const BUILTIN_CHOICE: Record<string, string> = { 'context.engine': 'compressor' }
+
 interface EnumControlProps {
   schemaKey: string
   value: unknown
   options: string[]
   disabledOptions?: readonly string[]
   optionLabels?: Record<string, string>
+  optionHints?: Record<string, string>
   onChange: (value: unknown) => void
-  segmented: boolean
 }
 
 function EnumControl({
@@ -341,33 +346,22 @@ function EnumControl({
   options,
   disabledOptions,
   optionLabels,
-  onChange,
-  segmented
+  optionHints,
+  onChange
 }: EnumControlProps) {
   const { t } = useI18n()
   const c = t.settings.config
   const selected = String(value ?? '') || EMPTY_SELECT_VALUE
   const change = (next: string) => onChange(next === EMPTY_SELECT_VALUE ? '' : next)
 
+  const emptyLabel = () =>
+    optionLabels?.[''] ??
+    (schemaKey === 'display.personality' ? c.none : schemaKey === 'memory.provider' ? c.builtinOnly : c.noneParen)
+
   const label = (option: string) =>
     option
-      ? (optionLabels?.[option] ?? prettyName(option))
-      : schemaKey === 'display.personality'
-        ? c.none
-        : schemaKey === 'memory.provider'
-          ? c.builtinOnly
-          : c.noneParen
-
-  if (segmented) {
-    return (
-      <SegmentedControl
-        onChange={change}
-        options={options.map(option => ({ id: option || EMPTY_SELECT_VALUE, label: label(option) }))}
-        sizing="content"
-        value={selected}
-      />
-    )
-  }
+      ? (optionLabels?.[option] ?? (BUILTIN_CHOICE[schemaKey] === option ? c.builtinEngine : prettyName(option)))
+      : emptyLabel()
 
   return (
     <Select onValueChange={change} value={selected}>
@@ -378,6 +372,7 @@ function EnumControl({
         {options.map(option => (
           <SelectItem
             disabled={disabledOptions?.includes(option)}
+            hint={optionHints?.[option]}
             key={option || EMPTY_SELECT_VALUE}
             value={option || EMPTY_SELECT_VALUE}
           >

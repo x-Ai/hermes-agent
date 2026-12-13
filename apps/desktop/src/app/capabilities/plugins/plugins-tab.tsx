@@ -78,6 +78,7 @@ import { CatalogBrowser } from '../catalog/catalog-browser'
 import { type CatalogEntry, parseCatalog } from '../catalog/catalog-data'
 import { CatalogSwitch } from '../catalog/catalog-switch'
 
+import { DesktopHalfMismatchNotice, DesktopHalfRefusalNotice } from './desktop-half-mismatch'
 import { useDesktopPluginToggle } from './desktop-toggle'
 import { curatedAgentPluginDescription, curatedAgentPluginName, type CuratedPluginCopy } from './plugin-copy'
 import { PluginFolderAccess } from './plugin-folder-access'
@@ -634,6 +635,15 @@ function PackageRow({
             <Dash />
           )}
         </HalfCell>
+
+        <DesktopHalfMismatchNotice
+          agent={agent}
+          agentLabel={scopeLabel}
+          desktop={desktop}
+          profile={scope}
+        />
+
+        <DesktopHalfRefusalNotice agent={agent} desktop={desktop} />
 
         {restartNotice}
 

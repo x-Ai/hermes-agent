@@ -9202,6 +9202,12 @@
   "api_mode": "codex_responses",
   "base_url": "https://chatgpt.com/backend-api/codex",
   "high": {
+   "context_management": [
+    {
+     "compact_threshold": 223008,
+     "type": "compaction"
+    }
+   ],
    "extra_headers": {
     "session_id": "wire-snapshot",
     "x-client-request-id": "pck_f6d11aab44ec88459ba6fe2e"
@@ -9275,6 +9281,12 @@
   },
   "model": "gpt-5.5",
   "off": {
+   "context_management": [
+    {
+     "compact_threshold": 223008,
+     "type": "compaction"
+    }
+   ],
    "extra_headers": {
     "session_id": "wire-snapshot",
     "x-client-request-id": "pck_f6d11aab44ec88459ba6fe2e"
@@ -9344,6 +9356,12 @@
    ]
   },
   "unset": {
+   "context_management": [
+    {
+     "compact_threshold": 223008,
+     "type": "compaction"
+    }
+   ],
    "extra_headers": {
     "session_id": "wire-snapshot",
     "x-client-request-id": "pck_f6d11aab44ec88459ba6fe2e"

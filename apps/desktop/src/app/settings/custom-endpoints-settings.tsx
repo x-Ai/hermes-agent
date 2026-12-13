@@ -882,7 +882,7 @@ export function CustomEndpointsSettings({ header, onConfigSaved, onMainModelChan
       <SettingsContent>
         {header}
         <SettingsProfileScope className="mb-5" />
-        <SettingsSkeleton sections={[{ heading: true, rows: 3 }]} />
+        <SettingsSkeleton inline sections={[{ heading: true, rows: 3 }]} />
       </SettingsContent>
     )
   }

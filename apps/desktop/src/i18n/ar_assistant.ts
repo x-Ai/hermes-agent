@@ -158,6 +158,13 @@ export const arAssistant = {
       activityWorked: 'عمل',
       activityWorkedFor: duration => `عمل لمدة ${duration}`,
       turnDuration: duration => `استغرق هذا الدور ${duration}`,
+      reviewGroup: count =>
+        AR_PLURAL(count, {
+          one: 'مراجعة تحسين ذاتي واحدة',
+          two: 'مراجعتا تحسين ذاتي',
+          few: `${count} مراجعات للتحسين الذاتي`,
+          many: `${count} مراجعة للتحسين الذاتي`
+        }),
       today: time => `اليوم، ${time}`,
       yesterday: time => `أمس، ${time}`,
       copy: 'نسخ',
@@ -386,6 +393,8 @@ export const arAssistant = {
         }),
       reviewChanges: 'مراجعة',
       readAloudFailed: 'تعذّرت القراءة بصوت عالٍ',
+      saidAloud: 'قيل بصوت عالٍ',
+      youSaid: 'قلت:',
       preparingAudio: 'جارٍ تجهيز الصوت...',
       stopReading: 'إيقاف القراءة',
       readAloud: 'القراءة بصوت عالٍ',

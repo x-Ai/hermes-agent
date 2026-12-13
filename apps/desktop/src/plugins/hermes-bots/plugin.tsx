@@ -120,8 +120,14 @@ interface MentionCompletionItem {
  *  cancels, or — once routed into a group chat — reports consumed. */
 interface ComposerDraftPayload {
   attachments?: unknown[]
+  /** What the agent receives. */
   text: string
+  /** What the user typed, when `text` carries agent-only context: the chat shows and stores it. */
+  userText?: string
 }
+
+/** How Bot Mode's @-mention note opens (the agent-only context it adds to a send). */
+const MENTION_NOTE_LEAD = '[@mentions resolved from the Bot Mode roster'
 
 type ComposerMiddlewareVerdict = ComposerDraftPayload | null | { consumed: true }
 
@@ -967,7 +973,9 @@ export default {
             return routed === 'consumed' ? { consumed: true } : null
           }
 
-          if (!/(^|\s)@[a-z0-9][a-z0-9_-]*/i.test(text)) {
+          // A message that already carries a note (one stored before the note stayed agent-only, or by a
+          // backend that predates api_text) is resent as it is: a second note would only repeat it.
+          if (!/(^|\s)@[a-z0-9][a-z0-9_-]*/i.test(text) || text.includes(MENTION_NOTE_LEAD)) {
             return draft
           }
 
@@ -1050,13 +1058,15 @@ export default {
           })
 
           const note =
-            '\n\n[@mentions resolved from the Bot Mode roster — the user is referring to: ' +
+            `\n\n${MENTION_NOTE_LEAD} — the user is referring to: ` +
             lines.join('; ') +
             '. If they want one of these agents contacted, compose your own message and send it with your message_agent tool (agents on other connected machines are reachable too — the Desktop relays it); never forward the user\u2019s text verbatim. If this session has no message_agent tool, agent messaging is unavailable here — say so.]'
 
+          // The note is for the agent only: the user's bubble and stored message keep what they typed.
           return {
             ...draft,
-            text: text + note
+            text: text + note,
+            userText: draft.userText ?? text
           }
         }
       }

@@ -206,16 +206,18 @@ interface EnvVarFieldProps {
   onSaved: (key: string) => void
   onCleared: (key: string) => void
   profile?: ProfileScope
+  /** Open the key input straight away (a provider the user just picked that still needs it). */
+  defaultEditing?: boolean
 }
 
-function EnvVarField({ envVar, isSet, onSaved, onCleared, profile }: EnvVarFieldProps) {
+export function EnvVarField({ envVar, isSet, onSaved, onCleared, profile, defaultEditing = false }: EnvVarFieldProps) {
   const { t } = useI18n()
   const copy = t.settings.toolsets
   const envCopy = t.settings.envKeys[envVar.key]
   const promptText = envCopy?.prompt || envCopy?.description || envVar.prompt
   const navigate = useOptionalNavigate()
   const owner = useSettingsOwner()
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(defaultEditing)
   const [value, setValue] = useState('')
   const [revealed, setRevealed] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -370,7 +372,13 @@ interface PostSetupRunnerProps {
  * "Installed" pill plus a small "Re-run setup" text button, so clicking
  * around the panel doesn't look like it keeps reinstalling.
  */
-function PostSetupRunner({ toolset, postSetupKey, installed = false, onComplete, profile }: PostSetupRunnerProps) {
+export function PostSetupRunner({
+  toolset,
+  postSetupKey,
+  installed = false,
+  onComplete,
+  profile
+}: PostSetupRunnerProps) {
   const { t } = useI18n()
   const copy = t.settings.toolsets
   const [running, setRunning] = useState(false)

@@ -103,7 +103,6 @@ export const FORK_REDESIGN_KEEPS: Record<string, string> = {
     'settings.fieldDescriptions.terminal.containerPersistent',
     'settings.fieldDescriptions.terminal.dockerWorkspacePerSession',
     'settings.fieldDescriptions.terminal.singularityWorkspacePerSession',
-    'settings.fieldDescriptions.voice.clientDirect',
     'settings.mcp.serverEnabled',
     'settings.uninstall.options.full.description',
     'skills.toolsetDescriptions.stt',

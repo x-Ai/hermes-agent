@@ -1,3 +1,4 @@
+import { arDesktopHalf } from './ar_desktop_half'
 import { arPluginUpdateAll } from './ar_plugin_update_all'
 import { AR_PLURAL } from './ar_plural'
 import type { TranslationOverrides } from './define-locale'
@@ -107,6 +108,7 @@ export const arCapabilities = {
       pinInspectionFailed: (pin, reason) => `تعذر فحص الإيداع ${pin}: ${reason}`,
       pinInspectionMismatch: pin => `لم يتم فحص الإيداع ${pin}. أعد المراجعة قبل التثبيت.`,
       ...arPluginUpdateAll,
+      ...arDesktopHalf,
       agentTitle: 'إضافات الوكيل',
       agentBlurb:
         'وسّع قدرات الوكيل في الملف الشخصي المحدد — أدوات وخطافات ومزوّدون. تسري التغييرات بعد إعادة تشغيل البوابة.',
