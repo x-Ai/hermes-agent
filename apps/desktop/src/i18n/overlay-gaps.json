@@ -44,6 +44,7 @@
   "assistant.thread.emojiEmpty": ["de", "es", "fr"],
   "assistant.thread.emojiLoading": ["de", "es", "fr"],
   "assistant.thread.emojiSearch": ["de", "es", "fr"],
+  "assistant.thread.emptyResponseNotice": ["de", "es", "fr"],
   "assistant.thread.errorCodes.SESSION_OWNER_BUSY.body": ["de", "es", "fr", "ja"],
   "assistant.thread.errorCodes.SESSION_OWNER_BUSY.title": ["de", "es", "fr", "ja"],
   "assistant.thread.errorCodes.SESSION_OWNER_UNCONFIRMED.body": ["de", "es", "fr", "ja"],

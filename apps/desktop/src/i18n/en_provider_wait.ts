@@ -8,6 +8,8 @@ export const enProviderWait: ProviderWaitThreadCopy = {
     'Gateway restarting: this turn was interrupted and will not be run again. Send your message again once Hermes reconnects.',
   failedTurnShutdownNotice:
     'Gateway shutting down: this turn was interrupted and will not be run again. Send your message again once Hermes is back.',
+  emptyResponseNotice:
+    "The model didn't produce a reply this time, even after retries. Send `continue` to try again, or switch models with /model.",
   failedTurnAutomationNotice:
     'An automated delivery was interrupted and was not run again. Some actions may already have run; verify their effects.',
   failedTurnPartialNotice:

@@ -116,6 +116,12 @@ const FAILED_TURN_TRANSCRIPT_PATTERNS: TranscriptLocalizationPattern[] = [
     pattern:
       /^Gateway shutting down: this turn was interrupted and will not be run again\. Send your message again once Hermes is back\.$/,
     format: (_match, copy) => copy.failedTurnShutdownNotice
+  },
+  // The agent loop's terminal sentinel when the model stays silent after every retry
+  // (`agent/turn_empty_response.py`). It is stored and compared as-is, so only the render changes.
+  {
+    pattern: /^\(empty\)$/,
+    format: (_match, copy) => copy.emptyResponseNotice
   }
 ]
 

@@ -261,6 +261,7 @@
     "assistant.thread.emojiEmpty",
     "assistant.thread.emojiLoading",
     "assistant.thread.emojiSearch",
+    "assistant.thread.emptyResponseNotice",
     "assistant.thread.errorAddCredits",
     "assistant.thread.errorAuthKinds.api_key.body",
     "assistant.thread.errorAuthKinds.api_key.title",

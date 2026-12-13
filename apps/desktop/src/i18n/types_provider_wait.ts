@@ -23,6 +23,8 @@ export interface ProviderWaitThreadCopy {
   failedTurnAutomationNotice: string
   failedTurnRestartNotice: string
   failedTurnShutdownNotice: string
+  /** The agent loop's stored `(empty)` sentinel (`empty_response_exhausted`). */
+  emptyResponseNotice: string
   modelContinuing: (attempt: string, maxAttempts: string) => string
   providerReconnecting: (elapsedSeconds: string, kind: 'output' | 'response') => string
   providerRetrying: (retrySeconds: string, attempt: string, maxAttempts: string) => string

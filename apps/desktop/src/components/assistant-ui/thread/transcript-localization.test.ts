@@ -32,6 +32,19 @@ describe('localizeAssistantTranscriptText', () => {
     }
   })
 
+  it('renders the empty-response sentinel as an explanation, and only the bare sentinel', () => {
+    for (const locale of ['en', 'zh', 'zh-hant', 'ja', 'ru', 'ar'] as const) {
+      const copy = TRANSLATIONS[locale].assistant.thread
+
+      expect(localizeAssistantTranscriptText('(empty)', copy, locale)).toBe(copy.emptyResponseNotice)
+      expect(copy.emptyResponseNotice).not.toBe('(empty)')
+    }
+
+    const zh = TRANSLATIONS.zh.assistant.thread
+
+    expect(localizeAssistantTranscriptText('The list is (empty) now.', zh, 'zh')).toBe('The list is (empty) now.')
+  })
+
   it('keeps English and a reply that merely quotes the notice verbatim', () => {
     const copy = TRANSLATIONS.en.assistant.thread
 
