@@ -13,7 +13,12 @@ export const ruPortalUi: PortalUiCopy = {
     artworkDescription: 'Выберите для этого агента одну из 256 цианотипий и режим маски.',
     removePhoto: 'Удалить фото',
     invert: 'Инвертировать',
-    randomArtwork: 'Случайное изображение'
+    randomArtwork: 'Случайное изображение',
+    chooseArtwork: 'Выбрать изображение',
+    done: 'Готово',
+    uploadPhoto: 'Загрузить фото',
+    uploading: 'Загрузка…',
+    couldNotSavePhoto: 'Не удалось сохранить это фото.'
   },
   sidebar: {
     activityNotifications: 'Уведомления об активности',

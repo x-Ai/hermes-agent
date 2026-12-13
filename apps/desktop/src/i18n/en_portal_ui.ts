@@ -12,7 +12,12 @@ export const enPortalUi: PortalUiCopy = {
     artworkDescription: 'Pick one of 256 cyanotype artworks and mask mode for this agent.',
     removePhoto: 'Remove photo',
     invert: 'Invert',
-    randomArtwork: 'Random artwork'
+    randomArtwork: 'Random artwork',
+    chooseArtwork: 'Choose artwork',
+    done: 'Done',
+    uploadPhoto: 'Upload photo',
+    uploading: 'Uploading…',
+    couldNotSavePhoto: 'Could not save that photo.'
   },
   sidebar: {
     activityNotifications: 'Activity notifications',

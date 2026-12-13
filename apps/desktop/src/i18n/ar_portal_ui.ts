@@ -13,7 +13,12 @@ export const arPortalUi: PortalUiCopy = {
     artworkDescription: 'اختر لهذا الوكيل واحدًا من 256 عملًا فنيًا بتقنية السيانوتايب ووضع القناع.',
     removePhoto: 'إزالة الصورة',
     invert: 'عكس',
-    randomArtwork: 'عمل فني عشوائي'
+    randomArtwork: 'عمل فني عشوائي',
+    chooseArtwork: 'اختيار عمل فني',
+    done: 'تم',
+    uploadPhoto: 'رفع صورة',
+    uploading: 'جارٍ الرفع…',
+    couldNotSavePhoto: 'تعذّر حفظ هذه الصورة.'
   },
   sidebar: {
     activityNotifications: 'إشعارات النشاط',

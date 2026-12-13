@@ -5256,6 +5256,13 @@ export const esOverrides = {
   },
   // Only the keys added after this overlay's portalUi gaps were baselined (overlay-gaps.json).
   portalUi: {
+    avatar: {
+      chooseArtwork: 'Elegir ilustración',
+      done: 'Listo',
+      uploadPhoto: 'Subir foto',
+      uploading: 'Subiendo…',
+      couldNotSavePhoto: 'No se pudo guardar la foto.'
+    },
     overview: {
       status: {
         background: 'En segundo plano',

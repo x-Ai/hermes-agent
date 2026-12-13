@@ -12,7 +12,12 @@ export const zhPortalUi: PortalUiCopy = {
     artworkDescription: '为此智能体从 256 幅蓝晒艺术图中选择一幅，并选择遮罩模式',
     removePhoto: '移除照片',
     invert: '反转',
-    randomArtwork: '随机图案'
+    randomArtwork: '随机图案',
+    chooseArtwork: '选择艺术图案',
+    done: '完成',
+    uploadPhoto: '上传照片',
+    uploading: '正在上传…',
+    couldNotSavePhoto: '无法保存这张照片'
   },
   sidebar: {
     activityNotifications: '活动通知',

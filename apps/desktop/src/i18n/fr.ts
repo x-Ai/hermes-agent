@@ -5283,6 +5283,13 @@ export const frOverrides = {
   },
   // Only the keys added after this overlay's portalUi gaps were baselined (overlay-gaps.json).
   portalUi: {
+    avatar: {
+      chooseArtwork: 'Choisir une illustration',
+      done: 'Terminé',
+      uploadPhoto: 'Importer une photo',
+      uploading: 'Importation…',
+      couldNotSavePhoto: 'Impossible d’enregistrer cette photo.'
+    },
     overview: {
       status: {
         background: 'Exécution en arrière-plan',

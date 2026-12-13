@@ -12,7 +12,12 @@ export const jaPortalUi: PortalUiCopy = {
     artworkDescription: 'このエージェントに使う 256 点のサイアノタイプ作品から 1 つと、マスクモードを選びます。',
     removePhoto: '写真を削除',
     invert: '反転',
-    randomArtwork: 'ランダムなアートワーク'
+    randomArtwork: 'ランダムなアートワーク',
+    chooseArtwork: 'アートワークを選ぶ',
+    done: '完了',
+    uploadPhoto: '写真をアップロード',
+    uploading: 'アップロード中…',
+    couldNotSavePhoto: 'この写真を保存できませんでした。'
   },
   sidebar: {
     activityNotifications: 'アクティビティ通知',

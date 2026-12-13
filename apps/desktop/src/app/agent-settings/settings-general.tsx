@@ -446,7 +446,7 @@ export function PortalAvatarRow({ owner, label }: PortalAppearanceProps) {
       const image = await normalizeAvatarPhoto(file)
       await applyAppearance({ image })
     } catch (error) {
-      notifyError(error, 'Could not save that photo.')
+      notifyError(error, t.portalUi.avatar.couldNotSavePhoto)
     } finally {
       setUploading(false)
 
@@ -469,7 +469,7 @@ export function PortalAvatarRow({ owner, label }: PortalAppearanceProps) {
               type="button"
               variant="secondary"
             >
-              {picker === 'artwork' ? 'Done' : 'Choose artwork'}
+              {picker === 'artwork' ? t.portalUi.avatar.done : t.portalUi.avatar.chooseArtwork}
             </Button>
             <Button
               aria-expanded={picker === 'pet'}
@@ -478,7 +478,7 @@ export function PortalAvatarRow({ owner, label }: PortalAppearanceProps) {
               type="button"
               variant="secondary"
             >
-              {picker === 'pet' ? 'Done' : t.settings.appearance.pet.chooseTitle}
+              {picker === 'pet' ? t.portalUi.avatar.done : t.settings.appearance.pet.chooseTitle}
             </Button>
             <Button
               disabled={uploading}
@@ -487,7 +487,7 @@ export function PortalAvatarRow({ owner, label }: PortalAppearanceProps) {
               type="button"
               variant="secondary"
             >
-              {uploading ? 'Uploading…' : 'Upload photo'}
+              {uploading ? t.portalUi.avatar.uploading : t.portalUi.avatar.uploadPhoto}
             </Button>
             {resolved.image ? (
               <Button

@@ -10,6 +10,11 @@ export interface PortalUiCopy {
     removePhoto: string
     invert: string
     randomArtwork: string
+    chooseArtwork: string
+    done: string
+    uploadPhoto: string
+    uploading: string
+    couldNotSavePhoto: string
   }
   sidebar: {
     activityNotifications: string

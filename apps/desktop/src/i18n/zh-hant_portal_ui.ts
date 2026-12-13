@@ -12,7 +12,12 @@ export const zhHantPortalUi: PortalUiCopy = {
     artworkDescription: '為此智慧體從 256 幅藍曬藝術圖中選擇一幅，並選擇遮罩模式。',
     removePhoto: '移除照片',
     invert: '反轉',
-    randomArtwork: '隨機圖案'
+    randomArtwork: '隨機圖案',
+    chooseArtwork: '選擇藝術圖案',
+    done: '完成',
+    uploadPhoto: '上傳照片',
+    uploading: '正在上傳…',
+    couldNotSavePhoto: '無法儲存這張照片。'
   },
   sidebar: {
     activityNotifications: '活動通知',

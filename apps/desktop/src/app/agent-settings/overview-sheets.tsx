@@ -21,6 +21,7 @@ import { SearchField } from '@/components/ui/search-field'
 import { Sheet, SheetCloseButton, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { getGlobalModelOptions } from '@/hermes'
 import { useI18n } from '@/i18n'
+import { displayEntityName } from '@/lib/display-name'
 import { PORTAL_AGENT_MASKS } from '@/lib/portal-profile-color'
 import { useRootAttribute } from '@/lib/root-attribute'
 import { asText } from '@/lib/text'
@@ -448,7 +449,7 @@ export function NameColorSheet({
         <div className="agent-name-row">
           <span className="agent-choice-text">
             <span className="agent-choice-title">{profile ? profileLabel(profile) : owner.profile}</span>
-            <span className="agent-choice-description">{owner.profile}</span>
+            <span className="agent-choice-description">{displayEntityName(owner.profile, t)}</span>
           </span>
           <Button
             disabled={!profile}

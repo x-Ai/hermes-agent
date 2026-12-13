@@ -5275,6 +5275,13 @@ export const deOverrides = {
   },
   // Only the keys added after this overlay's portalUi gaps were baselined (overlay-gaps.json).
   portalUi: {
+    avatar: {
+      chooseArtwork: 'Artwork wählen',
+      done: 'Fertig',
+      uploadPhoto: 'Foto hochladen',
+      uploading: 'Wird hochgeladen…',
+      couldNotSavePhoto: 'Das Foto konnte nicht gespeichert werden.'
+    },
     overview: {
       status: {
         background: 'Läuft im Hintergrund',
