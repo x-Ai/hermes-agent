@@ -597,7 +597,7 @@ def _(rid, params: dict) -> dict:
             hint = silent_audio_hint(input_device)
         failing = engine_error() if listening else ""
         if failing and not hint:
-            hint = f"The wake engine fails on every frame, so the phrase cannot be detected: {failing}"
+            hint = _t("tui_gateway.voice.wake_engine_failing", detail=failing)  # ty: ignore[unresolved-reference]  # rebound onto server.py globals
         # Effective capture: prefer the *armed* detector over config/auto, else with capture:auto
         # a bare status probe reports "local" and the desktop never reattaches the PCM feeder.
         frame = detector_frame_info()

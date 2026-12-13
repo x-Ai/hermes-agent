@@ -11,6 +11,7 @@ idle (two input streams on one device is unreliable cross-platform).
 from __future__ import annotations
 
 from pm import install_hint
+from agent.i18n import t
 import logging
 import os
 import queue
@@ -254,19 +255,18 @@ def _resample_audio_frame(np, frame, output_length: int):
     return np.rint(values).clip(-32768, 32767).astype(np.int16)
 
 
-def silent_audio_hint(details: dict[str, Any]) -> str:
-    """Platform-specific remediation for an armed stream delivering silence."""
+def silent_audio_hint(details: dict[str, Any], lang: str | None = None) -> str:
+    """Platform-specific remediation for an armed stream delivering silence, in the reader's
+    language (``wake.status`` runs inside the client's language scope; the log passes ``en``)."""
     if sys.platform == "darwin":
-        return ("Microphone delivers only silence. Grant the Hermes backend "
-                "microphone access in System Settings > Privacy & Security > "
-                "Microphone, then toggle the wake word.")
-    fix = ("Set wake_word.input_device to a different PortAudio input device"
-           if sys.platform == "win32" else "Check the selected input device")
+        return t("speech.wake_word.silent_macos", lang)
     selector = details.get("selector")
-    label = str(details.get("name") or "").strip() or ("system default" if selector is None else str(selector))
+    label = (str(details.get("name") or "").strip()
+             or (t("speech.wake_word.system_default", lang) if selector is None else str(selector)))
     hostapi = str(details.get("hostapi") or "").strip()
     label = f"{label} ({hostapi})" if hostapi else label
-    return f"Microphone delivers only silence from {label}. {fix}, then toggle the wake word."
+    key = "silent_windows" if sys.platform == "win32" else "silent_device"
+    return t(f"speech.wake_word.{key}", lang, device=label)
 
 
 def _build_engine(cfg: dict[str, Any]) -> _Engine:
@@ -365,22 +365,18 @@ def check_wake_word_requirements(cfg: Optional[dict[str, Any]] = None, *,
     if not platform_ok:
         alternatives = [name for name in ("sherpa", "porcupine")
                         if supported(_PROVIDERS[name][1])]
-        hint = f"The {provider} wake engine is not supported on this platform."
-        if alternatives:
-            hint += f" Set wake_word.provider to {' or '.join(alternatives)}."
+        hint = (t("speech.wake_word.platform_alternatives", provider=provider,
+                  alternatives=t("speech.wake_word.joiner_or").join(alternatives))
+                if alternatives else t("speech.wake_word.platform_unsupported", provider=provider))
     elif provider == "porcupine" and not (os.getenv("PORCUPINE_ACCESS_KEY") or "").strip():
         key_ok = False
-        hint = "Set PORCUPINE_ACCESS_KEY (free key at https://console.picovoice.ai)."
+        hint = t("speech.wake_word.porcupine_key")
     elif not deps_ok and not lazy_ok:
         hint = install_hint(feature)
     elif deps_ok and not audio_ok and resolve_capture_mode(cfg) == "local":
-        hint = "Microphone capture needs sounddevice + numpy and a working audio device."
+        hint = t("speech.wake_word.mic_capture")
     elif not stt_ok or not tts_ok:
-        missing = " and ".join(
-            name for name, ok in (("speech-to-text", stt_ok), ("text-to-speech", tts_ok)) if not ok
-        )
-        hint = (f"Wake word needs {missing} configured — run `hermes tools` "
-                f"(Voice section) or see the voice-mode docs.")
+        hint = t("speech.wake_word." + ("needs_stt" if tts_ok else "needs_tts" if stt_ok else "needs_stt_tts"))
 
     capture_mode = resolve_capture_mode(cfg)
 
@@ -390,9 +386,7 @@ def check_wake_word_requirements(cfg: Optional[dict[str, Any]] = None, *,
     else:
         mic_ok = (deps_ok and audio_ok) or (not deps_ok and lazy_ok)
         if deps_ok and not audio_ok and not hint:
-            hint = ("No local microphone on this backend. Remote desktop can stream "
-                    "the client mic — set wake_word.capture: client or use a desktop "
-                    "build with client-capture wake support.")
+            hint = t("speech.wake_word.no_local_mic")
 
     return {
         "available": platform_ok and key_ok and stt_ok and tts_ok and mic_ok, "provider": provider,
@@ -640,7 +634,7 @@ class WakeWordDetector:
                 if frame is not None:
                     logger.warning("wake word: mic delivers only silence (peak<=%d for %ds); %s",
                                    _SILENCE_PEAK, _SILENCE_ALERT_SECONDS,
-                                   silent_audio_hint(self.input_device_details))
+                                   silent_audio_hint(self.input_device_details, "en"))
         elif self._silent_frames:
             if self.audio_silent:
                 logger.info("wake word: mic audio detected — stream healthy")

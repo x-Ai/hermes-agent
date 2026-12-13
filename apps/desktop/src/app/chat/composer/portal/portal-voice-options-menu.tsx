@@ -18,10 +18,10 @@ import { cn } from '@/lib/utils'
 import { $activeConnectionId } from '@/store/connections'
 import { DESKTOP_BUTTON_ACTIONS, recordAction, recordFeatureToggle, recordFeatureUse } from '@/store/desktop-metrics'
 import { $activeGatewayProfile } from '@/store/profile'
-import { $wakeWord, toggleWakeWord, wakeWordProblem } from '@/store/wake-word'
+import { $wakeWord, toggleWakeWord } from '@/store/wake-word'
 
 import { GHOST_ICON_BTN } from '../control-classes'
-import { titleCasePhrase, useWakeUnheardNotice } from '../wake-unheard'
+import { titleCasePhrase, useWakeProblem } from '../wake-unheard'
 
 import { PORTAL_TIP_DELAY } from './tip'
 
@@ -48,8 +48,7 @@ export function PortalVoiceOptionsMenu({ autoSpeak, disabled, onToggleAutoSpeak,
   // On means the ear really listens. A wake word config has on but that could not arm (mic
   // refused, engine unavailable) reads off and says why, as the classic ear does.
   const wakeOn = wake.listening
-  const unheard = useWakeUnheardNotice()
-  const wakeProblem = unheard || wakeWordProblem(wake)
+  const wakeProblem = useWakeProblem()
 
   return (
     <DropdownMenu

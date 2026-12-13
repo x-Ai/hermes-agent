@@ -4314,6 +4314,7 @@ tui_gateway:
     capture_busy: "voice capture is busy in another session"
     wake_unavailable: "wake module unavailable: {detail}"
     wake_device_unresolved: "Wake-word input device could not be resolved: {detail}"
+    wake_engine_failing: "The wake engine fails on every frame, so the phrase cannot be detected: {detail}"
     enable_first: "enable voice mode first: /voice on"
     mode_off: "voice mode is off — enable with /voice on"
     module_missing_deps: "voice module not available — install audio dependencies"
@@ -5198,3 +5199,19 @@ commands:
   platforms_messaging_only: "`/platforms {action}` acts on a running gateway's adapter: send it from a messaging chat."
   backup_usage: "Usage: /backup <subcommand>\n/backup snapshot [list|create [label]|restore <id>|prune [N]] — state snapshots of Hermes config/state\n/backup export [profile] [-o output.tar.gz] — export a profile to a shareable archive\n/backup import <archive.tar.gz> [--name <name>] — import a shared profile archive as a new profile"
   reload_usage: "Usage: /reload <mcp|skills>\n/reload mcp — Reload MCP servers from config\n/reload skills — Re-scan ~/.hermes/skills/ for newly installed or removed skills"
+# Wake-word remediation hints (speech/wake_word/listener.py), shown by /wake status and the Desktop wake switches.
+speech:
+  wake_word:
+    platform_unsupported: "The {provider} wake engine is not supported on this platform."
+    platform_alternatives: "The {provider} wake engine is not supported on this platform. Set wake_word.provider to {alternatives}."
+    joiner_or: " or "
+    porcupine_key: "Set PORCUPINE_ACCESS_KEY (free key at https://console.picovoice.ai)."
+    mic_capture: "Microphone capture needs sounddevice + numpy and a working audio device."
+    needs_stt: "Wake word needs speech-to-text configured — run `hermes tools` (Voice section) or see the voice-mode docs."
+    needs_tts: "Wake word needs text-to-speech configured — run `hermes tools` (Voice section) or see the voice-mode docs."
+    needs_stt_tts: "Wake word needs speech-to-text and text-to-speech configured — run `hermes tools` (Voice section) or see the voice-mode docs."
+    no_local_mic: "No local microphone on this backend. Remote desktop can stream the client mic — set wake_word.capture: client or use a desktop build with client-capture wake support."
+    silent_macos: "Microphone delivers only silence. Grant the Hermes backend microphone access in System Settings > Privacy & Security > Microphone, then toggle the wake word."
+    silent_device: "Microphone delivers only silence from {device}. Check the selected input device, then toggle the wake word."
+    silent_windows: "Microphone delivers only silence from {device}. Set wake_word.input_device to a different PortAudio input device, then toggle the wake word."
+    system_default: "system default"

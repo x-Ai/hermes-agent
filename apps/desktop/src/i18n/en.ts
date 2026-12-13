@@ -4927,7 +4927,14 @@ export const en: Translations = {
     wakeWordHint: phrase => `Say "${phrase}" to start`,
     wakeWordUnspellable: phrases => `The wake model can't recognise ${phrases}; pick a phrase in plain letters`,
     wakeWordPhraseTaken: (phrase, agent, winner) => `${phrase} is also set for ${agent}; it opens ${winner}`,
-    wakeWordNotSaved: reason => `Wake word is on for now but couldn't be saved: ${reason}`
+    wakeWordNotSaved: reason => `Wake word is on for now but couldn't be saved: ${reason}`,
+    wakeWordReasons: {
+      disabledForSurface: 'scoped to another surface (config wake_word.surface)',
+      owned: 'another surface owns the listener',
+      disabledElsewhere: 'turned off on another surface',
+      unheard: 'no wake phrase can be heard',
+      unavailable: 'unavailable'
+    }
   },
   statusStack: {
     agents: 'Agents',

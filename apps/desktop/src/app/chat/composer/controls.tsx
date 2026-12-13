@@ -32,6 +32,7 @@ import type { ChatBarState, VoiceStatus } from './types'
 import { VoiceFan } from './voice-fan'
 import { VoiceMenu } from './voice-menu'
 import { VoiceSpeechFailureNotice } from './voice-speech-failure-notice'
+import { localizeWakeNotice } from './wake-unheard'
 import { ComposerWorkspaceControls } from './workspace-controls'
 // Re-exported: `context-menu.tsx` and other row neighbours have always reached
 // for these here, and the row is where they read as belonging.
@@ -574,7 +575,7 @@ function WakeWordButton({ disabled, pausedForVoice = false }: { disabled: boolea
       ? c.wakeWordListening(phrase)
       : c.wakeWordOff(phrase)
 
-  const notice = wake.notice === 'click to enable' ? c.wakeWordClickToEnable : wake.notice
+  const notice = localizeWakeNotice(wake.notice, c)
   const tooltip = !pausedForVoice && notice ? `${label} — ${notice}` : label
 
   return (

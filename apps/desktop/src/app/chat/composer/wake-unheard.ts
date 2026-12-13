@@ -1,8 +1,9 @@
 import { useStore } from '@nanostores/react'
 
 import { useI18n } from '@/i18n'
+import type { Translations } from '@/i18n/types'
 import { defaultAgentDisplayName } from '@/store/profile'
-import { $wakeWord, wakeWordUnheard } from '@/store/wake-word'
+import { $wakeWord, wakeNoticeReason, wakeWordProblem, wakeWordUnheard } from '@/store/wake-word'
 
 /** "hey josé" -> "Hey José": how the wake switches print a phrase. Words start after whitespace,
  *  not at `\b` (ASCII-only, so it would also capitalise the é in "josé"). */
@@ -34,9 +35,38 @@ export function useWakeUnheardNotice(): string {
   return [...unsaved, ...(unspelled.length ? [c.wakeWordUnspellable(unspelled.join(', '))] : []), ...taken].join(' · ')
 }
 
+type ComposerCopy = Translations['composer']
+
+const WAKE_REASON_COPY: Record<string, (c: ComposerCopy) => string> = {
+  disabled: c => c.wakeWordClickToEnable,
+  disabled_for_surface: c => c.wakeWordReasons.disabledForSurface,
+  not_owner: c => c.wakeWordReasons.owned,
+  owned: c => c.wakeWordReasons.owned,
+  disabled_elsewhere: c => c.wakeWordReasons.disabledElsewhere,
+  unheard: c => c.wakeWordReasons.unheard,
+  unavailable: c => c.wakeWordReasons.unavailable
+}
+
+/** A wake notice in the reader's language: refusal codes from the copy, anything else (the backend's
+ *  hints, already in the client's language) as is. */
+export function localizeWakeNotice(notice: string, c: ComposerCopy): string {
+  const code = wakeNoticeReason(notice)
+  const copy = code ? WAKE_REASON_COPY[code] : undefined
+
+  return copy ? copy(c) : notice
+}
+
 /** A wake switch's notice: which agent phrases it will not answer to, else why it is not listening. */
 export function useWakeNotice(notice: string): string {
+  const { t } = useI18n()
   const unheard = useWakeUnheardNotice()
 
-  return unheard || notice
+  return unheard || localizeWakeNotice(notice, t.composer)
+}
+
+/** Why a wake switch is off or deaf, in the reader's language; '' while it listens fine. */
+export function useWakeProblem(): string {
+  const wake = useStore($wakeWord)
+
+  return useWakeNotice(wakeWordProblem(wake))
 }

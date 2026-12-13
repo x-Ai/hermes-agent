@@ -36,6 +36,13 @@ export const portalComposerCopy: Record<
       wakeWordUnspellable: phrases => `لا يستطيع نموذج التنبيه التعرّف على ${phrases}؛ اختر عبارة بأحرف لاتينية بسيطة`,
       wakeWordPhraseTaken: (phrase, agent, winner) => `العبارة ${phrase} مضبوطة أيضًا لـ ${agent}؛ وهي تفتح ${winner}`,
       wakeWordNotSaved: reason => `كلمة التنبيه مفعّلة الآن لكن تعذّر حفظها: ${reason}`,
+      wakeWordReasons: {
+        disabledForSurface: 'مخصّصة لواجهة أخرى (الإعداد wake_word.surface)',
+        owned: 'واجهة أخرى تملك المستمع',
+        disabledElsewhere: 'أُوقفت من واجهة أخرى',
+        unheard: 'لا يمكن سماع أي عبارة تنبيه',
+        unavailable: 'غير متاحة'
+      },
       addFilesOrLinks: 'إضافة ملفات أو روابط',
       filesAndPhotos: 'ملفات وصور',
       link: 'رابط',
@@ -75,6 +82,13 @@ export const portalComposerCopy: Record<
       wakeWordUnspellable: phrases => `Das Weckwort-Modell erkennt ${phrases} nicht; wähle eine Phrase aus einfachen Buchstaben`,
       wakeWordPhraseTaken: (phrase, agent, winner) => `${phrase} ist auch für ${agent} eingestellt; es öffnet ${winner}`,
       wakeWordNotSaved: reason => `Das Weckwort ist vorerst an, konnte aber nicht gespeichert werden: ${reason}`,
+      wakeWordReasons: {
+        disabledForSurface: 'auf eine andere Oberfläche beschränkt (Einstellung wake_word.surface)',
+        owned: 'eine andere Oberfläche belegt den Listener',
+        disabledElsewhere: 'auf einer anderen Oberfläche ausgeschaltet',
+        unheard: 'kein Weckwort kann gehört werden',
+        unavailable: 'nicht verfügbar'
+      },
       addFilesOrLinks: 'Dateien oder Links hinzufügen',
       filesAndPhotos: 'Dateien und Fotos',
       link: 'Link',
@@ -114,6 +128,13 @@ export const portalComposerCopy: Record<
       wakeWordUnspellable: phrases => `El modelo de activación no reconoce ${phrases}; elige una frase con letras simples`,
       wakeWordPhraseTaken: (phrase, agent, winner) => `${phrase} también está configurada para ${agent}; abre ${winner}`,
       wakeWordNotSaved: reason => `La palabra de activación está activa por ahora, pero no se pudo guardar: ${reason}`,
+      wakeWordReasons: {
+        disabledForSurface: 'limitada a otra superficie (ajuste wake_word.surface)',
+        owned: 'otra superficie controla la escucha',
+        disabledElsewhere: 'desactivada desde otra superficie',
+        unheard: 'no se puede oír ninguna frase de activación',
+        unavailable: 'no disponible'
+      },
       addFilesOrLinks: 'Añadir archivos o enlaces',
       filesAndPhotos: 'Archivos y fotos',
       link: 'Enlace',
@@ -153,6 +174,13 @@ export const portalComposerCopy: Record<
       wakeWordUnspellable: phrases => `Le modèle de réveil ne reconnaît pas ${phrases} ; choisissez une phrase en lettres simples`,
       wakeWordPhraseTaken: (phrase, agent, winner) => `${phrase} est aussi définie pour ${agent} ; elle ouvre ${winner}`,
       wakeWordNotSaved: reason => `Le mot de réveil est activé pour l’instant, mais n’a pas pu être enregistré : ${reason}`,
+      wakeWordReasons: {
+        disabledForSurface: 'réservé à une autre surface (réglage wake_word.surface)',
+        owned: 'une autre surface détient l’écoute',
+        disabledElsewhere: 'désactivé depuis une autre surface',
+        unheard: 'aucune phrase de réveil ne peut être entendue',
+        unavailable: 'indisponible'
+      },
       addFilesOrLinks: 'Ajouter des fichiers ou liens',
       filesAndPhotos: 'Fichiers et photos',
       link: 'Lien',
@@ -192,6 +220,13 @@ export const portalComposerCopy: Record<
       wakeWordUnspellable: phrases => `ウェイクワードモデルは ${phrases} を認識できません。アクセントのない英字のフレーズを選んでください`,
       wakeWordPhraseTaken: (phrase, agent, winner) => `${phrase} は ${agent} にも設定されています。開くのは ${winner} です`,
       wakeWordNotSaved: reason => `ウェイクワードは今のところオンですが、保存できませんでした: ${reason}`,
+      wakeWordReasons: {
+        disabledForSurface: '別の画面に限定されています（設定 wake_word.surface）',
+        owned: '別の画面がリスナーを使用中です',
+        disabledElsewhere: '別の画面でオフにされました',
+        unheard: '聞き取れるウェイクフレーズがありません',
+        unavailable: '利用できません'
+      },
       addFilesOrLinks: 'ファイルまたはリンクを追加',
       filesAndPhotos: 'ファイルと写真',
       link: 'リンク',
@@ -231,6 +266,13 @@ export const portalComposerCopy: Record<
       wakeWordUnspellable: phrases => `Модель пробуждения не распознаёт ${phrases}; выберите фразу из простых латинских букв`,
       wakeWordPhraseTaken: (phrase, agent, winner) => `${phrase} также задана для ${agent}; она открывает ${winner}`,
       wakeWordNotSaved: reason => `Слово пробуждения пока включено, но сохранить настройку не удалось: ${reason}`,
+      wakeWordReasons: {
+        disabledForSurface: 'закреплено за другим интерфейсом (настройка wake_word.surface)',
+        owned: 'прослушиванием владеет другой интерфейс',
+        disabledElsewhere: 'выключено в другом интерфейсе',
+        unheard: 'ни одну фразу пробуждения не слышно',
+        unavailable: 'недоступно'
+      },
       addFilesOrLinks: 'Добавить файлы или ссылки',
       filesAndPhotos: 'Файлы и фото',
       link: 'Ссылка',
@@ -270,6 +312,13 @@ export const portalComposerCopy: Record<
       wakeWordUnspellable: phrases => `唤醒模型无法识别 ${phrases}，请改用不带重音的英文字母短语`,
       wakeWordPhraseTaken: (phrase, agent, winner) => `${phrase} 也设置给了 ${agent}，它会打开 ${winner}`,
       wakeWordNotSaved: reason => `唤醒词暂时已开启，但无法保存：${reason}`,
+      wakeWordReasons: {
+        disabledForSurface: '仅限另一个界面使用（配置 wake_word.surface）',
+        owned: '另一个界面正在占用监听',
+        disabledElsewhere: '已在另一个界面关闭',
+        unheard: '没有可识别的唤醒短语',
+        unavailable: '不可用'
+      },
       addFilesOrLinks: '添加文件或链接',
       filesAndPhotos: '文件和照片',
       link: '链接',
@@ -309,6 +358,13 @@ export const portalComposerCopy: Record<
       wakeWordUnspellable: phrases => `喚醒模型無法辨識 ${phrases}；請改用不帶重音的英文字母短語`,
       wakeWordPhraseTaken: (phrase, agent, winner) => `${phrase} 也設定給了 ${agent}；它會開啟 ${winner}`,
       wakeWordNotSaved: reason => `喚醒詞暫時已開啟，但無法儲存：${reason}`,
+      wakeWordReasons: {
+        disabledForSurface: '僅限另一個介面使用（設定 wake_word.surface）',
+        owned: '另一個介面正在佔用監聽',
+        disabledElsewhere: '已在另一個介面關閉',
+        unheard: '沒有可辨識的喚醒短語',
+        unavailable: '無法使用'
+      },
       addFilesOrLinks: '加入檔案或連結',
       filesAndPhotos: '檔案與照片',
       link: '連結',

@@ -404,6 +404,12 @@ const REASON_TEXT: Record<string, string> = {
   unavailable: 'unavailable'
 }
 
+/** The refusal code a notice was built from, so a switch can show it in the reader's language;
+ *  undefined for a backend hint (the backend renders those in the client's language already). */
+export function wakeNoticeReason(notice: string): string | undefined {
+  return Object.keys(REASON_TEXT).find(code => REASON_TEXT[code] === notice)
+}
+
 const noticeFrom = (result: { hint?: string; reason?: string | null } | null | undefined): string => {
   const hint = result?.hint?.trim()
 

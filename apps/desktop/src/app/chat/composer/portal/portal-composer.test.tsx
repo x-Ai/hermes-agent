@@ -201,6 +201,24 @@ describe('simplified composer (HADESK-378)', () => {
     expect(wake.textContent).not.toContain('to start')
   })
 
+  it("says a gateway refusal code's reason in the reader's language", async () => {
+    // What applyWakeStartResult stores for reason 'owned'; the backend's own hints arrive localized.
+    $wakeWord.set({ ...WAKE, notice: 'another surface owns the listener' })
+    render(
+      <MemoryRouter>
+        <I18nProvider configClient={null} initialLocale="zh">
+          <PortalVoiceOptionsMenu autoSpeak={false} disabled={false} onToggleAutoSpeak={() => {}} />
+        </I18nProvider>
+      </MemoryRouter>
+    )
+
+    fireEvent.pointerDown(screen.getByRole('button', { name: '语音选项' }))
+    const wake = await screen.findByRole('menuitemcheckbox', { name: /唤醒词/ })
+
+    expect(wake.textContent).toContain('另一个界面正在占用监听')
+    expect(wake.textContent).not.toContain('another surface')
+  })
+
   it('a listening ear that cannot hear an agent phrase says which, instead of "say the phrase"', async () => {
     // The keyword model has no pieces for É: Hermes's "Hey José" is never heard. The switch is on
     // (other phrases still work), but it must not stay silent about the deaf one.

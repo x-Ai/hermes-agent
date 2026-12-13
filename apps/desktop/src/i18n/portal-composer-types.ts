@@ -29,6 +29,14 @@ export interface PortalComposerCopy {
   wakeWordPhraseTaken: (phrase: string, agent: string, winner: string) => string
   /** Armed, but `wake_word.enabled` could not be written. */
   wakeWordNotSaved: (reason: string) => string
+  /** Why the ear is off, for the gateway's refusal codes (`disabled` reads wakeWordClickToEnable). */
+  wakeWordReasons: {
+    disabledForSurface: string
+    owned: string
+    disabledElsewhere: string
+    unheard: string
+    unavailable: string
+  }
   addFilesOrLinks: string
   filesAndPhotos: string
   link: string
