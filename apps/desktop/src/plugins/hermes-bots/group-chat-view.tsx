@@ -139,6 +139,8 @@ import {
 } from './group-workspace-settings'
 import { botsText, useBots } from './i18n'
 import { displayName, slugifyProfileName } from './labels'
+import { useRoomComposerClaim } from './room-composer-claim'
+import { useRoomEscapeStop } from './room-escape-stop'
 import { botRosterMeta, groupTranscriptSpeaker, groupTranscriptSpeakerMeta, setBotsWorkspaceOwner } from './routing'
 import { bumpBotOpenGeneration, ID } from './shared'
 import type { Attachment, BotMeta, GroupChat, GroupMember, GroupMessage, RosterRow } from './types'
@@ -769,12 +771,21 @@ export function GroupChatWorkspace(props: GroupChatWorkspaceProps) {
 
   return (
     <HostedRoomMethods binding={binding} visible={props.visible !== false}>
-      <LegacyGroupChatWorkspace {...props} group={group} origin={owner ? 'key' : origin} />
+      <LegacyGroupChatWorkspace {...props} group={group} origin={owner ? 'key' : origin} route={binding} />
     </HostedRoomMethods>
   )
 }
 
-function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: GroupChatWorkspaceProps) {
+function LegacyGroupChatWorkspace({
+  group,
+  members,
+  onBack,
+  route,
+  visible = true
+}: GroupChatWorkspaceProps & {
+  /** A hosted room's gateway route; a Desktop room has none and follows the window's. */
+  route?: { connectionId: string; profile: string }
+}) {
   const { locale, t } = useI18n()
   const b = useBots()
   const rooms: Record<string, GroupChatRoom> = useValue($groupChats)
@@ -1125,6 +1136,29 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
       message: b.group.stopped(group)
     })
   }
+
+  const roomSurface = useRef<HTMLDivElement>(null)
+  // The room holds the active-composer key while the user works in it, so a busy chat beside it
+  // in a split neither stops on Escape here nor takes the room's inserts and dictation (#168618).
+  const dictation = useRoomComposerClaim(roomSurface, {
+    composer: mainComposerInput,
+    draft,
+    // Sends clear the draft at once and roll back on failure: the composer never locks.
+    locked: false,
+    // An empty half resolves to the window's own connection and profile (resolveOwnerNow).
+    owner: { connectionId: route?.connectionId ?? '', profile: route?.profile ?? '' },
+    send: () => submit(),
+    setDraft,
+    target: `group-room:${group}`,
+    upload: files => void filesToGroupAttachments(files).then(picked => addImages(null, picked)),
+    uploads: true
+  })
+  useRoomEscapeStop(roomSurface, mainComposerInput, {
+    canStop: visible && Boolean(room.running),
+    dictating: dictation.status === 'recording',
+    needsYou: roomClarifies.length > 0,
+    onStop: () => void stopRoomRun()
+  })
 
   const submit = () => {
     const text = draft.trim()
@@ -1524,6 +1558,7 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
         }
       }}
       onDrop={dropFiles}
+      ref={roomSurface}
     >
       {dragOver ? (
         <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center border-2 border-dashed border-(--ui-accent) text-sm font-medium text-(--ui-accent)" key={'dropzone'}>
@@ -1580,7 +1615,19 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
       </div>
       <div className="px-4">
         <RoomComposer
-          above={attachmentRow(null)}
+          above={
+            <>
+              {attachmentRow(null)}
+              {dictation.status !== 'idle' && (
+                <sdk.DictationStrip
+                  activity={dictation.activity}
+                  cancel={dictation.cancel}
+                  onStop={dictation.dictate}
+                  onStopAndSend={dictation.stopAndSend}
+                />
+              )}
+            </>
+          }
           attach={<div className={ROOM_COMPOSER_AREAS.button}>{attachButton(null)}</div>}
           canSend={Boolean(draft.trim() || imagesFor(null).length)}
           className="mx-auto w-full max-w-[var(--portal-conversation-column,48rem)]"
