@@ -46,8 +46,10 @@ import type { PluginWorkspaceOptions, WorkspaceMode } from '@/contrib/types'
 import { deleteProfile, getLogs, getStatus, hermesApi, type HermesGateway } from '@/hermes'
 import { translateNow as translateDesktop } from '@/i18n/runtime'
 import { selectDesktopPaths } from '@/lib/desktop-fs'
+import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import { traceIdentityChange } from '@/lib/identity-trace'
 import { completeMcpOAuth as completeMcpOAuthForHost } from '@/lib/mcp-oauth-host'
+import { stableRecord } from '@/lib/stable-array'
 import { beginHydrationBackgroundSync } from '@/sdk/hydration-badge'
 import { $focusedAgentOwner, $focusedAgentProfile, type FocusedAgentOwner } from '@/store/focused-agent'
 import {
@@ -164,7 +166,10 @@ const $focusedAwaitingResponse = focusedTurnFlag(
  *  (`@/store/focused-agent`, ENGINEERING.md § Plugin scoping). */
 export type PluginFocusedSessionOwner = FocusedAgentOwner
 
-/** Runtime session id → mid-turn. Not gateway socket state. */
+/** Runtime session id → mid-turn. Not gateway socket state. `$sessionStates` republishes per
+ *  streamed delta, so keep the reference until a flag flips. */
+let busyBySession: Readonly<Record<string, boolean>> = {}
+
 const $busyBySession = computed($sessionStates, states => {
   const map: Record<string, boolean> = {}
 
@@ -172,7 +177,7 @@ const $busyBySession = computed($sessionStates, states => {
     map[id] = Boolean(state.busy)
   }
 
-  return map
+  return (busyBySession = stableRecord(busyBySession, map))
 })
 
 /** Live usage of the FOCUSED session, projected out of the streamed session
@@ -650,6 +655,11 @@ export const host = {
    *  active gateway is a registered remote. Re-read per use — it changes on
    *  profile/agent swaps. */
   activeConnectionId: (): null | string => activeGatewayConnectionId(),
+
+  /** True when this is a browser-hosted Webapp tab served BY a Hermes Cloud agent: its own
+   *  (`local`) agents are then Hermes Cloud machines the platform manages, even though the
+   *  roster tags them `local`. False in native Desktop and on a self-hosted Webapp. */
+  servedByHermesCloud: (): boolean => servedByHermesCloud(),
 
   /** The registered connection list (labels, kinds, primary) — token bytes
    *  never included. Rejects on Desktop builds without the registry. */

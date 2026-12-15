@@ -105,6 +105,7 @@ vi.mock('@/store/profile', async () => {
 
   return {
     $activeGatewayProfile: atom('remote-worker'),
+    $freshSessionRequest: atom(0),
     $newChatConnectionId: atom(null),
     $newChatProfile: atom(null),
     $newChatRoute: atom(null),

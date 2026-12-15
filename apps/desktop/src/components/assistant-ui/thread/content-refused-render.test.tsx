@@ -2,7 +2,9 @@ import { AssistantRuntimeProvider, type ThreadMessage, useExternalStoreRuntime }
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 
+import { I18nProvider } from '@/i18n'
 import { en } from '@/i18n/en'
+import { zh } from '@/i18n/zh'
 
 import { stubThreadEnvironment } from '../test-utils'
 
@@ -58,4 +60,18 @@ it('falls back to the i18n notice when the backend sent none', () => {
   expect(block).toBeTruthy()
   expect(block?.textContent).toContain('blocked text')
   expect(block?.textContent).toContain(en.assistant.thread.contentRefusedNotice)
+})
+
+it('localizes the stock English backend refusal notice when the UI language is not English', () => {
+  const { container } = render(
+    <I18nProvider initialLocale="zh">
+      <Harness notice={en.assistant.thread.contentRefusedNotice} userText="被拦截的请求" />
+    </I18nProvider>
+  )
+
+  const block = container.querySelector('[data-slot="aui_content-refused"]')
+  expect(block).toBeTruthy()
+  expect(block?.textContent).toContain('被拦截的请求')
+  expect(block?.textContent).toContain(zh.assistant.thread.contentRefusedNotice)
+  expect(block?.textContent).not.toContain(en.assistant.thread.contentRefusedNotice)
 })

@@ -14,13 +14,19 @@ import {
   providerTitle,
   sortProviders
 } from '@/components/onboarding'
-import { connectedAccountEmail } from '@/components/onboarding/providers'
+import { connectedAccountEmail, providerSignedIn } from '@/components/onboarding/providers'
 import { Button } from '@/components/ui/button'
 import { RowButton } from '@/components/ui/row-button'
 import { SearchField } from '@/components/ui/search-field'
 import { Tip } from '@/components/ui/tooltip'
 import { disconnectOAuthProvider, listOAuthProviders, type ProfileScope } from '@/hermes'
 import { useI18n } from '@/i18n'
+import {
+  handleExternalAnchorAuxClick,
+  handleExternalAnchorClick,
+  hasExternalOpener,
+  openExternalLink
+} from '@/lib/external-open'
 import { Check, ChevronDown, ChevronRight, KeyRound, Loader2, Terminal, Trash2 } from '@/lib/icons'
 import { queryClient } from '@/lib/query-client'
 import { normalize } from '@/lib/text'
@@ -35,6 +41,7 @@ import { $settingsRequestProfile } from '@/store/settings-scope'
 import { usePortalShell } from '@/store/shell-variant'
 import type { EnvVarInfo, OAuthProvider } from '@/types/hermes'
 
+import { CliLoginAccounts } from './cli-login-accounts'
 import { isKeyVar, type KeyRowProps, ProviderKeyRows } from './credential-key-ui'
 import { CustomEndpointsSettings } from './custom-endpoints-settings'
 import { SettingsCategoryHeading, useEnvCredentials } from './env-credentials'
@@ -281,6 +288,7 @@ function PortalOAuthPicker({
             onRemove={onRemove}
             onSelect={select}
             onTerminalDisconnect={onTerminalDisconnect}
+            profile={profile}
             provider={provider}
           />
         </div>
@@ -294,7 +302,7 @@ function PortalOAuthPicker({
           )}
           {others.map(provider => (
             <div className="portal-provider-row" key={provider.id}>
-              <ProviderRow onSelect={select} provider={provider} />
+              <OtherProviderRow onSelect={select} profile={profile} provider={provider} />
             </div>
           ))}
           <div className="portal-provider-row">
@@ -376,7 +384,7 @@ function OAuthPicker({
 
   // The free tier holds a token but no account: it is never "connected"; the featured Nous row
   // names it (Nous · free tier) and offers the sign-in that keeps its connectors.
-  const isConnected = (p: OAuthProvider) => Boolean(p.status?.logged_in) && p.status?.free_tier !== true
+  const isConnected = providerSignedIn
   const featured = ordered.find(p => p.id === FEATURED_ID && !isConnected(p)) ?? null
   const rest = featured ? ordered.filter(p => p.id !== FEATURED_ID) : ordered
   // Keep connected accounts grouped and always visible; only the unconnected
@@ -441,6 +449,7 @@ function OAuthPicker({
               onRemove={onRemove}
               onSelect={select}
               onTerminalDisconnect={onTerminalDisconnect}
+              profile={profile}
               provider={p}
             />
           ))}
@@ -450,7 +459,7 @@ function OAuthPicker({
         <>
           {connected.length > 0 && <GroupLabel>{p.otherProviders}</GroupLabel>}
           {others.map(p => (
-            <ProviderRow key={p.id} onSelect={select} provider={p} />
+            <OtherProviderRow key={p.id} onSelect={select} profile={profile} provider={p} />
           ))}
           <FireworksProviderRow onClick={onWantApiKey} />
           <OpenRouterProviderRow onClick={onWantApiKey} />
@@ -469,6 +478,33 @@ function OAuthPicker({
         </Button>
       )}
     </section>
+  )
+}
+
+/** A provider not connected here. A CLI provider that pools accounts still lists the ones it holds (all signed
+ *  out, say), so each keeps its Sign in again and Remove. */
+function OtherProviderRow({
+  onSelect,
+  profile,
+  provider
+}: {
+  onSelect: (provider: OAuthProvider) => void
+  profile?: ProfileScope
+  provider: OAuthProvider
+}) {
+  const redesign = usePortalShell()
+
+  if (!provider.cli_login?.accounts) {
+    return <ProviderRow onSelect={onSelect} provider={provider} />
+  }
+
+  return (
+    <div>
+      <ProviderRow onSelect={onSelect} provider={provider} />
+      <div className={cn(!redesign && 'px-3')}>
+        <CliLoginAccounts hideWhenEmpty profile={profile} provider={provider} />
+      </div>
+    </div>
   )
 }
 
@@ -529,6 +565,8 @@ function ProviderAccountFooter({
           className="underline underline-offset-2 hover:text-foreground"
           href={link.url}
           key={link.url}
+          onAuxClick={event => handleExternalAnchorAuxClick(event, link.url)}
+          onClick={event => handleExternalAnchorClick(event, link.url)}
           rel="noopener noreferrer"
           target="_blank"
         >
@@ -539,18 +577,39 @@ function ProviderAccountFooter({
   )
 }
 
-// How a connected row can be cleared. A `borrowed` row is the main profile's sign-in, read through the
-// global-root fallback: nothing of this profile's to clear (the backend refuses), and signing in here
-// gives the profile an account of its own.
-function disconnectAffordance(provider: OAuthProvider, canRunInTerminal: boolean) {
+/** What a connected provider row shows and does, from what the backend says it supports.
+ *  A `borrowed` row is the main profile's sign-in, read through the global-root fallback:
+ *  nothing of this profile's to clear (the backend refuses), and signing in here gives the
+ *  profile an account of its own. */
+function connectedRowModel(
+  provider: OAuthProvider,
+  canRunInTerminal: boolean,
+  copy: ReturnType<typeof useI18n>['t']['settings']['providers'],
+  onboarding: ReturnType<typeof useI18n>['t']['onboarding'],
+  title: string
+) {
   const borrowed = provider.status?.borrowed_from_root === true
+  // A CLI the app signs in itself opens the sign-in card, not a terminal.
+  const Trail = provider.flow === 'external' && !provider.cli_login ? Terminal : ChevronRight
   // Hermes can clear this provider's creds via the API.
   const canDisconnect = !borrowed && (provider.disconnectable ?? provider.flow !== 'external')
   // External (CLI-managed) provider Hermes can't clear via the API, but ships a
   // command we can run in the embedded terminal (Electron shell only).
   const terminalDisconnect = !borrowed && !canDisconnect && Boolean(provider.disconnect_command) && canRunInTerminal
+  // An API-key-configured account is managed on the Keys page; an inherited
+  // login belongs to the default profile and must never be deleted from here.
+  const keyConfigured = provider.status?.source === 'env_var'
+  // Only fall back to a static hint when the backend supplies none.
+  const hint =
+    provider.disconnect_hint?.trim() ||
+    (provider.flow === 'external' ? copy.removeExternalGeneric(title) : copy.removeKeyManaged(title))
+  // The accounts list below carries its own Remove; "remove it there" would contradict it.
+  const showHint = !borrowed && !canDisconnect && !terminalDisconnect && !provider.cli_login?.accounts
+  const subtitle =
+    provider.subtitle ||
+    (provider.cli_login ? onboarding.cliSignIn.rowSubtitle : onboarding.flowSubtitles[provider.flow])
 
-  return { borrowed, canDisconnect, showHint: !borrowed && !canDisconnect && !terminalDisconnect, terminalDisconnect }
+  return { borrowed, canDisconnect, hint, keyConfigured, showHint, subtitle, terminalDisconnect, Trail }
 }
 
 function ConnectedProviderRow({
@@ -559,6 +618,7 @@ function ConnectedProviderRow({
   onRemove,
   onSelect,
   onTerminalDisconnect,
+  profile,
   provider
 }: {
   disconnecting: boolean
@@ -566,6 +626,7 @@ function ConnectedProviderRow({
   onRemove: (provider: OAuthProvider, mode?: RemoveMode) => void
   onSelect: (provider: OAuthProvider) => void
   onTerminalDisconnect: (provider: OAuthProvider) => void
+  profile?: ProfileScope
   provider: OAuthProvider
 }) {
   const { t } = useI18n()
@@ -573,15 +634,8 @@ function ConnectedProviderRow({
   const title = providerTitle(provider)
   const canRunInTerminal = useCanRunInTerminal()
   const connectedEmail = connectedAccountEmail(provider)
-  const Trail = provider.flow === 'external' ? Terminal : ChevronRight
-  const { borrowed, canDisconnect, showHint, terminalDisconnect } = disconnectAffordance(provider, canRunInTerminal)
-  // An API-key-configured account is managed on the Keys page; an inherited
-  // login belongs to the default profile and must never be deleted from here.
-  const keyConfigured = provider.status?.source === 'env_var'
-  // Only fall back to a static hint when the backend supplies none.
-  const hint =
-    provider.disconnect_hint?.trim() ||
-    (provider.flow === 'external' ? copy.removeExternalGeneric(title) : copy.removeKeyManaged(title))
+  const { borrowed, canDisconnect, hint, keyConfigured, showHint, subtitle, terminalDisconnect, Trail } =
+    connectedRowModel(provider, canRunInTerminal, copy, t.onboarding, title)
   const open = () => {
     if (terminalDisconnect) {
       onTerminalDisconnect(provider)
@@ -621,9 +675,7 @@ function ConnectedProviderRow({
           {connectedEmail ? (
             <p className="mt-0.5 truncate text-xs font-medium text-foreground/85">{connectedEmail}</p>
           ) : null}
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            {provider.subtitle || t.onboarding.flowSubtitles[provider.flow]}
-          </p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">{subtitle}</p>
           {borrowed && (
             <p className="mt-0.5 text-[0.68rem] leading-5 text-muted-foreground/70">{t.sharedProviders.accountHint}</p>
           )}
@@ -678,6 +730,11 @@ function ConnectedProviderRow({
         onRemove={onRemove}
         provider={provider}
       />
+      {provider.cli_login?.accounts ? (
+        <div className={cn(!redesign && 'px-3')}>
+          <CliLoginAccounts profile={profile} provider={provider} />
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -932,7 +989,10 @@ export function ProvidersSettings({
       action: connectionsUrl
         ? {
             label: provider.connections_label || copy.manageConnections,
-            onClick: () => window.open(connectionsUrl, '_blank', 'noopener,noreferrer')
+            onClick: () =>
+              hasExternalOpener()
+                ? openExternalLink(connectionsUrl)
+                : window.open(connectionsUrl, '_blank', 'noopener,noreferrer')
           }
         : undefined,
       detail: result.revoke_error || undefined,

@@ -125,6 +125,23 @@ const FAILED_TURN_TRANSCRIPT_PATTERNS: TranscriptLocalizationPattern[] = [
   }
 ]
 
+// persistence/conversation/messages.py::CONTENT_REFUSED_NOTICE — stored in
+// English in display_metadata.content_refused.notice so cross-locale replays
+// stay uniform; map the stock English notice to the active UI language while
+// preserving any custom backend notice verbatim.
+const STOCK_CONTENT_REFUSED_NOTICE_RE =
+  /^This message was refused by the model's safety filter — try a different query\.$/
+
+export function localizeContentRefusedNotice(notice: string | undefined, copy: AssistantThreadCopy): string {
+  const trimmed = notice?.trim()
+
+  if (!trimmed || STOCK_CONTENT_REFUSED_NOTICE_RE.test(trimmed)) {
+    return copy.contentRefusedNotice
+  }
+
+  return trimmed
+}
+
 export function localizeAssistantTranscriptText(text: string, copy: AssistantThreadCopy, locale: Locale): string {
   const trimmed = text.trim()
 

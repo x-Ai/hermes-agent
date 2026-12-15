@@ -2,8 +2,6 @@ import type { TranslationOverrides } from './define-locale'
 
 export const zhHantDiagnostics = {
   notifications: {
-    sharedProfileWarning:
-      '另一個已安裝的 Hermes 正在使用此設定檔。兩者共用此設定檔的設定和資料，因此變更可能互相衝突。你可以繼續使用，或在進行變更前先關閉另一個 Hermes。',
     region: '通知',
     hide: '隱藏',
     show: '顯示',
@@ -150,6 +148,10 @@ export const zhHantDiagnostics = {
         `你的 ${account} 語音額度已用完，因此這次 ${engine} 通話使用你的 ${vendor} API 金鑰（按分鐘計費）。`,
       authFallbackRefused: (engine, account, vendor) =>
         `你的 ${account} 方案拒絕了 ${engine}，因此這次通話使用你的 ${vendor} API 金鑰（按分鐘計費）。`,
+      authFallbackToNous: (engine, account, vendor, fromKey) =>
+        fromKey
+          ? `你的 ${vendor} API 金鑰無法接通這次 ${engine} 通話，因此改用你的 Nous 額度（按秒計費）。`
+          : `你的 ${account} 方案無法接通這次 ${engine} 通話，因此改用你的 Nous 額度（按秒計費）。`,
       subscriptionRefused: (engine, account, vendor, hasKey) =>
         hasKey
           ? `${engine} 無法使用你的 ${account} 方案啟動：語音額度已用完或方案不含語音。將 ${engine} 切換到你的 ${vendor} API 金鑰即可繼續。`
@@ -184,6 +186,7 @@ export const zhHantDiagnostics = {
       speechFailed: p => `無法朗讀回覆：${p} 發生錯誤。回覆仍保留在聊天中；請檢查 設定 > 語音。`,
       speechKeyRejected: p => `無法朗讀回覆：${p} 拒絕了金鑰。請在 設定 > 語音 中修復。`,
       speechProviderUnknown: '語音服務商',
+      speechUnavailable: '無法朗讀回覆：此代理程式未設定語音。回覆會保留在聊天中。',
       recordingFailed: '語音錄製失敗',
       sayStopToEnd: phrase => `說「${phrase}」即可結束語音對話。`,
       transcriptionFailed: '語音轉寫失敗',

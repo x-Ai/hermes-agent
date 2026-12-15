@@ -37,6 +37,7 @@ import { useI18n } from '@/i18n'
 import { detectArtifact } from '@/lib/artifact-detect'
 import { renderMediaTags } from '@/lib/chat-messages/parts'
 import { ExternalLink, normalizeExternalUrl, PrettyLink } from '@/lib/external-link'
+import { handleExternalAnchorAuxClick, handleExternalAnchorClick } from '@/lib/external-open'
 import { parseGithubPrUrl } from '@/lib/github-pr-links'
 import { createMemoizedMathPlugin } from '@/lib/katex-memo'
 import { parseLinearIssueUrl } from '@/lib/linear-issue-links'
@@ -382,13 +383,29 @@ function MarkdownLink({ children, className, href, ...props }: ComponentProps<'a
       )
     }
 
+    const externalNonHttp = Boolean(href && !href.startsWith('#'))
+
     return (
       <a
         className={cn('ref wrap-anywhere', className)}
         href={href}
-        rel="noopener noreferrer"
-        target="_blank"
+        rel={externalNonHttp ? 'noopener noreferrer' : undefined}
+        target={externalNonHttp ? '_blank' : undefined}
         {...props}
+        onAuxClick={event => {
+          props.onAuxClick?.(event)
+
+          if (externalNonHttp) {
+            handleExternalAnchorAuxClick(event, href)
+          }
+        }}
+        onClick={event => {
+          props.onClick?.(event)
+
+          if (externalNonHttp) {
+            handleExternalAnchorClick(event, href)
+          }
+        }}
       >
         {children}
       </a>
@@ -887,11 +904,10 @@ function MarkdownTextSurface({
     // block structure), so pathological content can still throw
     // `RangeError: Maximum call stack size exceeded` from inside Streamdown's
     // render. `clampHtmlNestingDepth` removes the reachable cause we found;
-    // this catches whatever we haven't. Without it the throw unwinds past
-    // MessageRenderBoundary — which deliberately re-throws anything that isn't
-    // the transient assistant-ui lookup race — and blanks the entire workspace
-    // behind "workspace failed to render", on every reload, because the
-    // offending message is replayed from the session each time.
+    // this catches whatever we haven't. Without it the throw reaches
+    // MessageRenderBoundary, which replaces the whole turn with an error card
+    // on every reload, because the offending message is replayed from the
+    // session each time.
     //
     // Degrading to HugeTextFallback keeps the text readable and the rest of
     // the transcript alive. The error stays latched for this surface: content

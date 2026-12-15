@@ -11,6 +11,7 @@ import { isProviderSetupErrorMessage } from '@/lib/provider-setup-errors'
 import { shellCopy } from '@/lib/shell-copy'
 import type { VoiceAside } from '@/lib/voice-aside'
 import type { ComposerAttachment } from '@/store/composer'
+import { isSessionNotFoundError } from '@/store/session-gone-latch'
 
 import { registerRecoveredRuntime, singleFlightSessionResume, takeRecoveredRuntime } from './single-flight-resume'
 import type { SubmissionDestination } from './submission-destination'
@@ -56,12 +57,6 @@ export function inlineErrorMessage(error: unknown, fallback: string): string {
 
   // The gateway client's transport errors keep main's English; the error card reads the UI language.
   return isGatewayTransportLoss(message) ? translateNow('prompts.gatewayDisconnected') : message
-}
-
-export function isSessionNotFoundError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error)
-
-  return /session not found/i.test(message)
 }
 
 /**

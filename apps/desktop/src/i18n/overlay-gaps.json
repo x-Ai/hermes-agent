@@ -994,7 +994,6 @@
   "notifications.errors.unknownProvider": ["de", "es", "fr"],
   "notifications.gatewayErrorFallback": ["de", "es", "fr"],
   "notifications.gatewayErrorTitle": ["de", "es", "fr"],
-  "notifications.sharedProfileWarning": ["de", "es", "fr"],
   "notifications.toast.artifactPartialLoad": ["de", "es", "fr"],
   "notifications.toast.artifactSafeLimitExceeded": ["de", "es", "fr"],
   "notifications.toast.artifactUnreadable": ["de", "es", "fr"],

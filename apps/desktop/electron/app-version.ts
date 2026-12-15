@@ -92,14 +92,15 @@ export function nativeAboutBuild(bundleVersion: string, stamp: Readonly<InstallS
   return commit && !/^0+$/.test(commit) ? commit.slice(0, 7) : ''
 }
 
-/** The backend may live on another machine and run a different release. */
+/** `clientVersion` is THIS machine's install (the launcher's `--version`), never
+ *  the connected backend's: a remote may run a different release. */
 export function appVersionInfo(
   stamp: Readonly<InstallStamp> | null,
-  runtimeVersion: string,
+  clientVersion: string,
   packageVersion: string
 ): AppVersionInfo {
   if (!stamp) {
-    return { appVersion: firstRealVersion([runtimeVersion, packageVersion]), baseVersion: packageVersion }
+    return { appVersion: firstRealVersion([clientVersion, packageVersion]), baseVersion: packageVersion }
   }
 
   const build = stamp.channelBuild
@@ -108,8 +109,8 @@ export function appVersionInfo(
     appVersion: build
       ? `${build.sourceVersion} (${build.channel} #${build.sequence}, ${build.commit.slice(0, 8)})`
       : stamp.payload === 'bootstrap'
-        ? firstRealVersion([runtimeVersion, stamp.displayVersion, stamp.baseVersion, packageVersion])
-        : firstRealVersion([stamp.displayVersion, stamp.baseVersion, packageVersion, runtimeVersion]),
+        ? firstRealVersion([clientVersion, stamp.displayVersion, stamp.baseVersion, packageVersion])
+        : firstRealVersion([stamp.displayVersion, stamp.baseVersion, packageVersion, clientVersion]),
     baseVersion: build?.sourceVersion ?? stamp.baseVersion ?? undefined,
     sequence: build?.sequence,
     buildId: build?.buildId,
@@ -122,6 +123,20 @@ export function appVersionInfo(
     updateMechanism: stamp.updateMechanism,
     payload: stamp.payload,
     dirty: stamp.dirty
+  }
+}
+
+/** The `hermes:version` reply: the app labels itself with its own install in every
+ *  topology, and the active connection's runtime rides beside it as `backendVersion`. */
+export function desktopVersionInfo(
+  stamp: Readonly<InstallStamp> | null,
+  versions: { backend: string; client: string },
+  packageVersion: string
+): AppVersionInfo & { backendVersion: string; clientVersion: string } {
+  return {
+    ...appVersionInfo(stamp, versions.client, packageVersion),
+    backendVersion: versions.backend,
+    clientVersion: versions.client
   }
 }
 

@@ -414,8 +414,8 @@ export const zhHantAssistant = {
       readAloudFullResponseHint: '按住 Shift 點擊：朗讀完整回覆',
       contentRefusedNotice: '此訊息遭模型的安全篩選器拒絕——請換個問題再試。',
       failedTurnRetry: {
-        before: '你的請求未被處理。如果仍希望我執行，請',
-        action: '再次傳送',
+        before: '你的請求未被處理。如果你仍希望我執行，請',
+        action: '重新傳送',
         after: '。'
       },
       editMessage: '編輯訊息',
@@ -509,13 +509,8 @@ export const zhHantAssistant = {
         alwaysDescription: '此網站將加入此設定檔的允許網站。Hermes 在任何對話中都不會再詢問。'
       },
       device: {
-        title: '在你的電腦上執行？',
-        allowOnce: '允許一次',
-        allowSession: '在此對話中允許',
-        deny: '拒絕',
         badge: '你的電腦',
-        badgeHint: '此操作在你的電腦上執行，而不是在代理的機器上。',
-        sendFailed: '無法傳送你的回答'
+        badgeHint: '此操作在你的電腦上執行，而不是在代理的機器上。'
       }
     },
     clarify: {

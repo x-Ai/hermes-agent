@@ -177,8 +177,6 @@ export const jaOverrides = {
   boot: jaBoot.boot,
 
   notifications: {
-    sharedProfileWarning:
-      '別の Hermes インストールがこのプロファイルを使用しています。両方が設定とデータを共有しているため、変更が競合する可能性があります。このまま続けるか、変更する前にもう一方を終了してください。',
     region: '通知',
     hide: '非表示',
     show: '表示',
@@ -342,6 +340,10 @@ export const jaOverrides = {
         `${account} の音声枠を使い切ったため、この ${engine} 通話は ${vendor} API キーで行います（分単位で課金）。`,
       authFallbackRefused: (engine, account, vendor) =>
         `${account} プランで ${engine} が拒否されたため、この通話は ${vendor} API キーで行います（分単位で課金）。`,
+      authFallbackToNous: (engine, account, vendor, fromKey) =>
+        fromKey
+          ? `${vendor} API キーではこの ${engine} 通話を受けられなかったため、Nous クレジットで通話します（秒単位で課金）。`
+          : `${account} プランではこの ${engine} 通話を受けられなかったため、Nous クレジットで通話します（秒単位で課金）。`,
       subscriptionRefused: (engine, account, vendor, hasKey) =>
         hasKey
           ? `${account} プランで ${engine} を開始できませんでした。音声枠を使い切ったか、プランに音声が含まれていません。続けるには ${engine} を ${vendor} API キーに切り替えてください。`
@@ -378,6 +380,7 @@ export const jaOverrides = {
       speechKeyRejected: p =>
         `返答を読み上げられません: ${p} がキーを拒否しました。「設定 → 音声」で修正してください。`,
       speechProviderUnknown: '音声プロバイダー',
+      speechUnavailable: '返答を読み上げられません: このエージェントには音声が設定されていません。返答はチャットに残ります。',
       recordingFailed: '音声録音に失敗しました',
       sayStopToEnd: phrase => `「${phrase}」と言うと音声チャットを終了できます。`,
       transcriptionFailed: '音声文字起こしに失敗しました',
@@ -1203,7 +1206,7 @@ export const jaOverrides = {
       chatFontReset: 'テーマのフォントを使用'
     },
     fieldLabels: defineFieldCopy({
-      'voice.voiceChatMode': '音声チャットモード',
+      'voice.voiceChatMode': '通話の種類',
       'voice.gptLive.voice': 'GPT-Live の音声',
       'voice.gptLive.instructions': 'GPT-Live ペルソナ',
       'voice.clientDirect': '音声プロバイダーに直接接続',
@@ -1678,6 +1681,10 @@ export const jaOverrides = {
       updateAllConfirmTitle: 'すべての場所で Hermes を更新しますか？',
       updateAllConfirmDesc: 'これらすべてで Hermes が更新・再起動されます。実行中のターンは復帰するまで停止します。',
       updateSkippedTargetChanged: '更新されていません: 確認したアドレスとは別のアドレスを指しています',
+      updateUpToDate: '最新',
+      updateAvailableShort: 'アップデートあり',
+      updateAllNothing: 'すべてのインスタンスが最新です。',
+      updateAllUnknown: '確認できないため、そのままにします',
       title: '登録済みゲートウェイ',
       intro:
         'このデバイスと、リモート、SSH、またはクラウド接続を通じて到達できるすべての Hermes ゲートウェイを管理します。',
@@ -1945,7 +1952,7 @@ export const jaOverrides = {
         title: 'リモート実行',
         description:
           '別のマシンで動くこのエージェントが、このコンピューターでコマンドの実行、ファイルの読み取りと編集、アプリの操作を行えるようにします。設定はエージェントごとです。Hermes のコマンド承認は引き続き適用されます。',
-        modes: { off: 'オフ', ask: '毎回確認する', always: '常に許可' },
+        overviewDescription: 'このコンピューターでコマンドの実行、ファイルの編集、アプリの操作',
         status: (os, shell) => `${os} · ${shell}`,
         noGitBash:
           'ここでコマンドを実行するには Git for Windows が必要です。git-scm.com からインストールし、Hermes を再起動してください。',
@@ -4243,6 +4250,9 @@ export const jaOverrides = {
     noMatch: query => `「${query}」に一致するセッションがありません。`,
     results: '結果',
     pinned: 'ピン留め',
+    resizePinned: 'ピン留めのサイズを変更（ダブルクリックでリセット）',
+    hidePinnedDetails: 'プロファイルとゲートウェイを隠す',
+    showPinnedDetails: 'プロファイルとゲートウェイを表示',
     sessions: 'セッション',
     cronJobs: 'Cronジョブ',
     groupAriaGrouped: 'セッションを単一リストとして表示',
@@ -4460,27 +4470,36 @@ export const jaOverrides = {
     voiceEngine: 'ボイスチャットエンジン',
     voiceEngineChained: '音声テキスト変換 + Hermes 音声',
     voiceEngineLive: 'GPT-Live (全二重、Hermes に委任)',
-    voiceEngineLiveNeedsKey: 'GPT-Live: サインインするか OpenAI API キーを追加してください',
+    voiceEngineLiveNeedsKey: 'GPT-Live: Nous か ChatGPT にサインインするか、OpenAI API キーを追加してください',
     voiceEngineGeminiLive: 'Gemini Live (全二重、Hermes に委任)',
     voiceEngineGeminiLiveNeedsKey: 'Gemini Live: Gemini API キーを追加してください',
     voiceEngineNotInNous:
-      'ライブ音声はご自身の OpenAI・xAI・Google・ElevenLabs アカウントで動作し、Nous のサブスクリプションでは動作しません。音声テキスト変換 + Hermes 音声は Nous で使えます。',
+      'GPT-Live は Nous アカウント（有料アクセス）、ChatGPT へのサインイン、または OpenAI キーで動作します。その他のライブ音声はご自身の xAI・Google・ElevenLabs アカウントで動作します。音声認識 + Hermes の音声は Nous で使えます。',
     voiceAccessDescription:
-      'ライブ音声はサブスクリプションのサインインかご自身の API キーで動作します。両方ある場合はサブスクリプションを先に使い、プランの音声枠を使い切ると API キーに切り替わります。',
+      'ライブ音声はサブスクリプションのサインイン、ご自身の API キー、または（GPT-Live）Nous アカウントで動作します。自動では、まずご自身のサインイン、次に API キー、最後に Nous クレジットを使い、前のものが通話を受けられないときに次へ移ります。',
     voiceAccessUse: engine => `${engine} の接続方法`,
     voiceAccessAuto: 'サブスクリプション優先、次に API キー',
+    voiceAccessAutoNous: 'サブスクリプション優先、次に API キー、最後に Nous',
     voiceAccessSubscriptionOnly: 'サブスクリプションのみ',
     voiceAccessApiKeyOnly: vendor => `${vendor} API キーのみ`,
+    voiceAccessNousOnly: 'Nous クレジットのみ',
     voiceAccessSignedIn: account => `${account} サインイン: 接続済み`,
     voiceAccessNotSignedIn: account => `${account} サインイン: 未接続`,
     voiceAccessNoSubscription: (engine, vendor) =>
       `${engine} にはサインインの選択肢がありません。${vendor} API キーで動作します。`,
     voiceAccessKeyAdded: vendor => `${vendor} API キー: 追加済み`,
     voiceAccessKeyMissing: vendor => `${vendor} API キー: 未追加`,
+    voiceAccessNous: held => (held ? 'Nous クレジット: 利用可能（有料 Nous アカウント）' : 'Nous クレジット: 利用不可（有料 Nous アカウントが必要）'),
+    voiceAccessNousRefresh: 'Nous クレジット: 通話開始時に Nous のログインが更新されます',
     voiceAccessAddKey: 'API キーを追加',
-    voiceAccessNextSubscription: (account, fallsBack) =>
-      fallsBack ? `次の通話: ${account} プラン（使い切ったら API キー）` : `次の通話: ${account} プラン`,
+    voiceAccessNextSubscription: account => `次の通話: ${account} プラン`,
+    voiceAccessNextChain: steps => `次の通話: ${steps}（前のものが通話を受けられないときに次を使用）`,
+    voiceAccessThen: (before, after) => `${before} → ${after}`,
+    voiceAccessStepPlan: account => `${account} プラン`,
+    voiceAccessStepApiKey: vendor => `${vendor} API キー`,
+    voiceAccessStepNous: 'Nous クレジット',
     voiceAccessNextApiKey: vendor => `次の通話: ${vendor} API キー（分単位で課金）`,
+    voiceAccessNextNous: '次の通話: Nous クレジット（秒単位で課金）',
     voiceAccessNextNone: '次の通話: まだ利用できません。',
     voiceAccessNextPinned: '次の通話: この設定では利用できません。サインインするか、上で別の項目を選んでください。',
     voiceEngineChangeFailed: 'ボイスチャットエンジンを変更できませんでした',
@@ -4740,6 +4759,7 @@ export const jaOverrides = {
       criterionLabel: '基準',
       pauseGoal: 'ゴールを一時停止',
       resumeGoal: 'ゴールを再開',
+      continueGoal: turns => `さらに ${turns} ターン続ける`,
       resumeNow: '今すぐ再開',
       clearGoal: 'ゴールをクリア',
       clearGoalConfirmTitle: 'ゴールをクリアしますか？',
@@ -4787,6 +4807,9 @@ export const jaOverrides = {
       stopLoopConfirmTitle: 'ループを停止しますか？',
       stopLoopConfirmBody: 'このループを停止してもよろしいですか？',
       dismissLoop: 'ループを閉じる',
+      dismissGoal: 'ゴールを閉じる',
+      goalIdleHours: hours => `${hours}時間アイドル`,
+      goalIdleDays: days => `${days}日間アイドル`,
       loopPromptLabel: 'プロンプト',
       loopCadenceLabel: 'ペース',
       loopUntilLabel: '終了条件',

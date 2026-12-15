@@ -60,7 +60,7 @@ export const arFieldLabels: TranslationOverride<Translations['settings']['fieldL
   'voice.recordKey': 'اختصار الصوت',
   'voice.maxRecordingSeconds': 'أقصى مدة للتسجيل',
   'voice.clientDirect': 'الاتصال بمزوّدي الصوت مباشرة',
-  'voice.voiceChatMode': 'نمط المحادثة الصوتية',
+  'voice.voiceChatMode': 'نوع المكالمة',
   'voice.gptLive.voice': 'صوت GPT-Live',
   'voice.gptLive.instructions': 'شخصية GPT-Live',
   'voice.instructions': 'تعليمات الصوت',

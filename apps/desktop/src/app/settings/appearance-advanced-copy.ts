@@ -156,7 +156,7 @@ const COPY: Record<BundledLocale, AppearanceAdvancedCopy> = {
     density: ['间距', '列表和侧边栏中每行占用的空间'],
     readingWidth: ['阅读宽度', '在大屏幕上对话消息与输入框可展开的宽度'],
     timeline: ['对话时间线', '对话右侧边缘的导航条'],
-    pricing: ['模型价格', '在模型选择器中显示每百万 token 的价格'],
+    pricing: ['模型价格', '在模型选择器中显示每百万 Token 的价格'],
     welcome: ['欢迎界面', '空白对话中的标志和提示']
   },
   'zh-hant': {

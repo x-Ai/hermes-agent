@@ -28,43 +28,43 @@ export const ja: ConnectionsCopy = {
   categories: {
     google: {
       name: 'Google',
-      subtitle: 'Gmail、カレンダー、ドライブなど Google アカウントのアプリ。'
+      subtitle: 'Gmail、カレンダー、ドライブなど Google アカウントのアプリ'
     },
     'model-providers': {
       name: 'モデルプロバイダー',
-      subtitle: 'AI サブスクリプションにサインインして、そのモデルを Hermes で使います。'
+      subtitle: 'AI サブスクリプションにサインインして、そのモデルを Hermes で使います'
     },
     'customers-growth': {
       name: '顧客と成長',
-      subtitle: 'マーケティング、営業、サポート。'
+      subtitle: 'マーケティング、営業、サポート'
     },
     'data-analytics': {
       name: 'データと分析',
-      subtitle: 'プロダクトとデータを理解する。'
+      subtitle: 'プロダクトとデータを理解する'
     },
     'design-content': {
       name: 'デザインとコンテンツ',
-      subtitle: '作成、デザイン、公開。'
+      subtitle: '作成、デザイン、公開'
     },
     engineering: {
       name: 'エンジニアリング',
-      subtitle: '構築、ホスティング、監視。'
+      subtitle: '構築、ホスティング、監視'
     },
     money: {
       name: 'お金',
-      subtitle: '支払い、銀行、投資。'
+      subtitle: '支払い、銀行、投資'
     },
     reference: {
       name: 'リファレンス',
-      subtitle: 'チャットを離れずに調べる。'
+      subtitle: 'チャットを離れずに調べる'
     },
     'travel-fitness': {
       name: '旅行とフィットネス',
-      subtitle: '旅行の計画とトレーニングの記録。'
+      subtitle: '旅行の計画とトレーニングの記録'
     },
     'work-productivity': {
       name: '仕事と生産性',
-      subtitle: '書類、プロジェクト、会議、チームのアプリ。'
+      subtitle: '書類、プロジェクト、会議、チームのアプリ'
     }
   },
   disconnect: {
@@ -74,17 +74,17 @@ export const ja: ConnectionsCopy = {
     title: name => `${name} を切断しますか？`
   },
   errors: {
-    connectBody: 'サインインを完了したか確認して、もう一度お試しください。',
+    connectBody: 'サインインを完了したか確認して、もう一度お試しください',
     connectTitle: name => `${name} に接続できませんでした`,
     dismiss: '閉じる',
-    loadBody: 'アプリを確認できませんでした。以前に読み込まれた内容はそのまま表示されています。',
+    loadBody: 'アプリを確認できませんでした。以前に読み込まれた内容はそのまま表示されています',
     loadTitle: '接続を読み込めませんでした',
     tryAgain: '再試行'
   },
   facetTooltips: {
-    destructive: '破壊的：データを削除したり、作業を取り消したりできます。',
-    read: '読み取り：データを見るだけで、変更はできません。',
-    write: '書き込み：データを作成・変更できます。'
+    destructive: '破壊的：データを削除したり、作業を取り消したりできます',
+    read: '読み取り：データを見るだけで、変更はできません',
+    write: '書き込み：データを作成・変更できます'
   },
   filters: {
     activeFilters: count => `${count} 個のフィルター`,
@@ -100,7 +100,7 @@ export const ja: ConnectionsCopy = {
     clear: 'すべてクリア',
     close: '閉じる',
     findCategory: 'カテゴリを検索',
-    noResultsBody: 'このフィルターに一致するものはありません。クリアするとすべてのアプリが表示されます。',
+    noResultsBody: 'このフィルターに一致するものはありません。クリアするとすべてのアプリが表示されます',
     noResultsQuery: query => `「${query}」に一致するものはありません。別の検索語を試すか、フィルターをクリアしてください。`,
     noResultsTitle: '一致する接続がありません',
     resultCount: count => `${count} 件の接続`,
@@ -116,7 +116,7 @@ export const ja: ConnectionsCopy = {
   },
   page: {
     appsTab: 'アプリ',
-    subtitle: 'Hermes があなたの代わりに使えるアプリとツール。',
+    subtitle: 'Hermes があなたの代わりに使えるアプリとツール',
     title: '接続'
   },
   provider: {
@@ -146,12 +146,12 @@ export const ja: ConnectionsCopy = {
     accounts: 'アカウント',
     addAnAccount: '＋ アカウントを追加',
     addAnotherAccount: '＋ 別のアカウントを追加',
-    availableLocalSubtitle: 'オフにすると、このエージェントはサーバーのツールを使えなくなります。インストールと設定はそのまま残ります。',
+    availableLocalSubtitle: 'オフにすると、このエージェントはサーバーのツールを使えなくなります。インストールと設定はそのまま残ります',
     availableLocalTitle: 'このエージェントで利用可能',
-    availableSubtitle: 'オフにすると、このアカウントでサインインしているエージェントはアプリのツールを使えなくなります。アカウントは接続されたままです。',
+    availableSubtitle: 'オフにすると、このアカウントでサインインしているエージェントはアプリのツールを使えなくなります。アカウントは接続されたままです',
     availableToAgents: 'エージェントで利用可能',
     cancelConnection: '接続をキャンセル',
-    changeAfterConnect: '接続後に変更できます。',
+    changeAfterConnect: '接続後に変更できます',
     close: '閉じる',
     connected: '接続済み',
     connectedOn: date => `${date} に接続`,
@@ -235,15 +235,15 @@ export const ja: ConnectionsCopy = {
   tools: {
     allAreas: 'すべての領域',
     areaChipLabel: '領域',
-    emptyBody: 'このアプリはツールを公開していません。',
+    emptyBody: 'このアプリはツールを公開していません',
     emptyTitle: 'ツールはまだありません',
-    errorBody: 'ツール一覧を読み取れませんでした。もう一度お試しください。',
+    errorBody: 'ツール一覧を読み取れませんでした。もう一度お試しください',
     errorTitle: 'ツールを読み込めませんでした',
     filter: 'フィルター',
     findArea: '領域を検索',
     loading: 'ツールを読み込み中',
     lockedByOrg: '組織によってオフ',
-    noResultsBody: 'この検索やフィルターに一致するものはありません。',
+    noResultsBody: 'この検索やフィルターに一致するものはありません',
     noResultsTitle: '一致するツールがありません',
     off: 'オフ',
     on: 'オン',
@@ -259,7 +259,7 @@ export const ja: ConnectionsCopy = {
     title: 'すべてのツール',
     toolNamePrefix: 'ツール名:',
     whatItDoes: 'できること',
-    whatItDoesHint: '1つ以上選択してください。「すべて」を選ぶと他の選択は解除されます。'
+    whatItDoesHint: '1つ以上選択してください。「すべて」を選ぶと他の選択は解除されます'
   }
 }
 
@@ -292,11 +292,11 @@ export const zh: ConnectionsCopy = {
   categories: {
     google: {
       name: 'Google',
-      subtitle: 'Gmail、日历、云端硬盘以及你 Google 账号中的其他应用。'
+      subtitle: 'Gmail、日历、云端硬盘以及你 Google 账号中的其他应用'
     },
     'model-providers': {
       name: '模型提供商',
-      subtitle: '登录 AI 订阅，在 Hermes 中使用它的模型。'
+      subtitle: '登录 AI 订阅，在 Hermes 中使用它的模型'
     },
     'customers-growth': {
       name: '客户与增长',
@@ -554,43 +554,43 @@ export const zhHant: ConnectionsCopy = {
   categories: {
     google: {
       name: 'Google',
-      subtitle: 'Gmail、日曆、雲端硬碟以及你 Google 帳號中的其他應用程式。'
+      subtitle: 'Gmail、日曆、雲端硬碟以及你 Google 帳號中的其他應用程式'
     },
     'model-providers': {
       name: '模型供應商',
-      subtitle: '登入 AI 訂閱，在 Hermes 中使用它的模型。'
+      subtitle: '登入 AI 訂閱，在 Hermes 中使用它的模型'
     },
     'customers-growth': {
       name: '客戶與成長',
-      subtitle: '行銷、銷售與支援。'
+      subtitle: '行銷、銷售與支援'
     },
     'data-analytics': {
       name: '資料與分析',
-      subtitle: '了解你的產品與資料。'
+      subtitle: '了解你的產品與資料'
     },
     'design-content': {
       name: '設計與內容',
-      subtitle: '創作、設計並發布。'
+      subtitle: '創作、設計並發布'
     },
     engineering: {
       name: '工程',
-      subtitle: '建置、託管與監控。'
+      subtitle: '建置、託管與監控'
     },
     money: {
       name: '財務',
-      subtitle: '付款、銀行與投資。'
+      subtitle: '付款、銀行與投資'
     },
     reference: {
       name: '參考',
-      subtitle: '不必離開對話即可查閱。'
+      subtitle: '不必離開對話即可查閱'
     },
     'travel-fitness': {
       name: '旅行與健身',
-      subtitle: '規劃行程、記錄訓練。'
+      subtitle: '規劃行程、記錄訓練'
     },
     'work-productivity': {
       name: '工作與效率',
-      subtitle: '文件、專案、會議，以及團隊日常使用的應用程式。'
+      subtitle: '文件、專案、會議，以及團隊日常使用的應用程式'
     }
   },
   disconnect: {
@@ -600,17 +600,17 @@ export const zhHant: ConnectionsCopy = {
     title: name => `中斷 ${name} 的連線？`
   },
   errors: {
-    connectBody: '請確認已完成登入，然後再試一次。',
+    connectBody: '請確認已完成登入，然後再試一次',
     connectTitle: name => `無法連線至 ${name}`,
     dismiss: '關閉',
-    loadBody: '無法檢查你的應用程式。先前載入的內容仍會保留。',
+    loadBody: '無法檢查你的應用程式。先前載入的內容仍會保留',
     loadTitle: '無法載入連線',
     tryAgain: '重試'
   },
   facetTooltips: {
-    destructive: '破壞性：可以刪除資料或復原操作。',
-    read: '讀取：可以查看你的資料，但不能變更。',
-    write: '寫入：可以建立與變更資料。'
+    destructive: '破壞性：可以刪除資料或復原操作',
+    read: '讀取：可以查看你的資料，但不能變更',
+    write: '寫入：可以建立與變更資料'
   },
   filters: {
     activeFilters: count => `${count} 個篩選條件`,
@@ -626,7 +626,7 @@ export const zhHant: ConnectionsCopy = {
     clear: '清除全部',
     close: '關閉',
     findCategory: '尋找類別',
-    noResultsBody: '沒有符合這些篩選條件的內容。清除篩選即可查看所有應用程式。',
+    noResultsBody: '沒有符合這些篩選條件的內容。清除篩選即可查看所有應用程式',
     noResultsQuery: query => `沒有符合「${query}」的內容。請嘗試其他搜尋，或清除篩選條件。`,
     noResultsTitle: '沒有符合的連線',
     resultCount: count => `${count} 個連線`,
@@ -642,7 +642,7 @@ export const zhHant: ConnectionsCopy = {
   },
   page: {
     appsTab: '應用程式',
-    subtitle: 'Hermes 可以為你使用的應用程式與工具。',
+    subtitle: 'Hermes 可以為你使用的應用程式與工具',
     title: '連線'
   },
   provider: {
@@ -672,12 +672,12 @@ export const zhHant: ConnectionsCopy = {
     accounts: '帳戶',
     addAnAccount: '＋ 新增帳戶',
     addAnotherAccount: '＋ 新增其他帳戶',
-    availableLocalSubtitle: '關閉後：目前智慧代理的工具清單中不再出現該伺服器；它仍保持安裝與設定。',
+    availableLocalSubtitle: '關閉後：目前智慧代理的工具清單中不再出現該伺服器；它仍保持安裝與設定',
     availableLocalTitle: '對目前智慧代理啟用',
-    availableSubtitle: '關閉後：登入此帳號的智慧代理不再看到該應用程式的工具；帳號與授權保持連線。',
+    availableSubtitle: '關閉後：登入此帳號的智慧代理不再看到該應用程式的工具；帳號與授權保持連線',
     availableToAgents: '可供所有智慧代理使用',
     cancelConnection: '取消連線',
-    changeAfterConnect: '連線後可以變更這些設定。',
+    changeAfterConnect: '連線後可以變更這些設定',
     close: '關閉',
     connected: '已連線',
     connectedOn: date => `已於 ${date} 連線`,
@@ -759,15 +759,15 @@ export const zhHant: ConnectionsCopy = {
   tools: {
     allAreas: '所有領域',
     areaChipLabel: '領域',
-    emptyBody: '此應用程式尚未提供任何工具。',
+    emptyBody: '此應用程式尚未提供任何工具',
     emptyTitle: '尚無工具',
-    errorBody: '無法讀取工具清單。請再試一次。',
+    errorBody: '無法讀取工具清單。請再試一次',
     errorTitle: '無法載入工具',
     filter: '篩選',
     findArea: '尋找領域',
     loading: '正在載入工具',
     lockedByOrg: '已被你的組織關閉',
-    noResultsBody: '沒有符合此搜尋或篩選條件的內容。',
+    noResultsBody: '沒有符合此搜尋或篩選條件的內容',
     noResultsTitle: '沒有符合的工具',
     off: '已關閉',
     on: '已開啟',
@@ -783,7 +783,7 @@ export const zhHant: ConnectionsCopy = {
     title: '所有工具',
     toolNamePrefix: '工具名稱：',
     whatItDoes: '功能',
-    whatItDoesHint: '選擇一或多個。「全部」會清除其他選擇。'
+    whatItDoesHint: '選擇一或多個。「全部」會清除其他選擇'
   }
 }
 

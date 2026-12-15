@@ -40,3 +40,12 @@ export function groupChatSyncEntryKey(entry: GroupMessage) {
 export function groupChatSyncMemberKey(member: GroupMember) {
   return botRosterKey(member)
 }
+
+/** Keys of the members this Desktop seated itself (never copied in). */
+export function groupChatSeatedHere(members: GroupMember[] | undefined) {
+  return new Set((Array.isArray(members) ? members : []).filter(member => !member?.mirrored).map(groupChatSyncMemberKey))
+}
+
+export function mirroredMark(seatedHere: Set<string>, member: GroupMember) {
+  return seatedHere.has(groupChatSyncMemberKey(member)) ? {} : { mirrored: true as const }
+}

@@ -115,13 +115,6 @@ export type {
   SessionRuntimeInfo,
   SessionSearchResponse,
   SessionSearchResult,
-  SkillHubInstalledEntry,
-  SkillHubPreview,
-  SkillHubResult,
-  SkillHubScanResult,
-  SkillHubSearchResponse,
-  SkillHubSource,
-  SkillHubSourcesResponse,
   SkillInfo,
   StaleAuxAssignment,
   StarmapGraph,
@@ -144,6 +137,15 @@ export type {
   CustomEndpointValidationResponse
 } from '@/types/hermes_custom_endpoint'
 
+export type {
+  SkillHubInstalledEntry,
+  SkillHubPreview,
+  SkillHubResult,
+  SkillHubScanResult,
+  SkillHubSearchResponse,
+  SkillHubSource,
+  SkillHubSourcesResponse
+} from '@/types/skill-hub'
 export type {
   WebhookCreatePayload,
   WebhookCreateResponse,

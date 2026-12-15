@@ -28,6 +28,7 @@ import { isWatchWindow } from '@/store/windows'
 import { ChatMarkdownText } from './chat-markdown-text'
 import { localizeReviewSummaryDetail } from './review-summary-localization'
 import { localizeSlashOutput } from './slash-output-localization'
+import { localizeContentRefusedNotice } from './transcript-localization'
 
 const SLASH_STATUS_RE = /^slash:(?<command>\/[^\n]+)\n(?<output>[\s\S]*)$/
 const STEER_NOTE_RE = /^steer:(?<text>[\s\S]+)$/
@@ -231,7 +232,10 @@ const SystemMessageBody: FC = () => {
   // and non-interactive, with a short notice. Not a user bubble, not a reply.
   if (contentRefused) {
     return (
-      <ContentRefusedNote notice={contentRefused.notice ?? t.assistant.thread.contentRefusedNotice} userText={text} />
+      <ContentRefusedNote
+        notice={localizeContentRefusedNotice(contentRefused.notice, t.assistant.thread)}
+        userText={text}
+      />
     )
   }
 

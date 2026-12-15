@@ -52,8 +52,6 @@ export const zhRedesign: RedesignOverlay = {
     }
   },
   notifications: {
-    sharedProfileWarning:
-      '另一个 Hermes 实例也在使用此智能体，两者共享设置和数据，更改可能冲突，可以继续使用，或在更改前关闭另一个实例',
     errors: {
       gatewayAuthFailed: '此 Hermes 不再接受你保存的登录信息，请打开"机器"重新登录（或粘贴新的访问令牌），然后重试'
     },
@@ -393,9 +391,6 @@ export const zhRedesign: RedesignOverlay = {
         }
       }
     },
-    fieldLabels: {
-      'voice.voiceChatMode': '语音对话模式'
-    },
     fieldDescriptions: {
       'display.personality': '新对话的默认助手风格',
       'memory.memoryEnabled': '保存有助于未来对话的持久记忆',
@@ -661,6 +656,8 @@ export const zhRedesign: RedesignOverlay = {
       grouping: '机器与智能体',
       aliasHint: '仅更改显示名称；机器和智能体名称保持不变'
     },
+    hidePinnedDetails: '隐藏智能体和机器',
+    showPinnedDetails: '显示智能体和机器',
     profileRail: '智能体栏',
     nav: {
       cron: '例行任务',

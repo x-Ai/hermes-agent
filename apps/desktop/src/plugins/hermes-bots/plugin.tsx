@@ -61,6 +61,7 @@ import {
   $groupChats,
   $groupChatWorkspace,
   assignLegacyThreads,
+  dropForeignGroupChats,
   handleSessionsGatewayTransition,
   hydrateGroupChatTombstones,
   pullGroupChatServerState,
@@ -415,6 +416,7 @@ export default {
           // empty overwrite and then rendering an empty conversation.
           await tombstonesHydrated
           await pullGroupChatServerState().catch(() => false)
+          await dropForeignGroupChats()
           scheduleGroupChatServerSync($groupChats.get())
         })
         .catch(() => undefined)

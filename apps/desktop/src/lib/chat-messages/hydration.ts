@@ -11,6 +11,7 @@ import { extractImageRefs } from '@/lib/embedded-images'
 import { parseErrorSurface } from '@/lib/error-surface'
 import { dedupeGeneratedImageEchoesInParts } from '@/lib/generated-images'
 import { splitFencedCode } from '@/lib/markdown-preprocess'
+import { liftMediaHints } from '@/lib/media-attachments'
 import { isTodoToolName } from '@/lib/todos'
 import type { MessageReaction, SessionMessage } from '@/types/hermes'
 
@@ -25,11 +26,12 @@ import {
 } from './parts'
 import { parsePluginCard } from './plugin-card'
 import { localizedProcessTitle } from './process-title'
+import { storedRendererId, storedRowId } from './stored-ids'
+import { textFromUnknown } from './text-coerce'
 import {
   applyStoredToolResult,
   applyStoredToolResultToParts,
   storedToolMessagePart,
-  textFromUnknown,
   toolPartFromStoredCall,
   withUniqueToolCallIds
 } from './tool-parts'
@@ -115,10 +117,11 @@ function persistedMediaRefs(text: string) {
 /** A stored user prompt's text minus the refs its bubble shows in the attachment row below it:
  *  the leading `@file:` block, voice notes and other `MEDIA:` files, then `@image:` refs. */
 function userTurnAttachmentRefs(text: string) {
-  const images = persistedImageRefs(text)
+  const clips = liftMediaHints(text, formatRefValue)
+  const images = persistedImageRefs(clips.text)
   const media = persistedMediaRefs(images.cleanedText)
   const files = splitLeadingAttachmentRefs(media?.cleanedText ?? images.cleanedText)
-  const refs = [...files.refs, ...(media?.refs ?? []), ...images.refs]
+  const refs = [...files.refs, ...(media?.refs ?? []), ...images.refs, ...clips.refs]
 
   return { refs: refs.length ? refs : undefined, text: files.text }
 }
@@ -315,6 +318,40 @@ function failedTurnError(
 
 const FAILED_TURN_RETRY_PHRASE_RE = /\bSend it again\b/
 
+// Exact localized `core.failed_turn.notice` sentences written by the backend
+// (`locales/*.yaml`) and Desktop's `failedTurnNotice` overrides. Partial,
+// automation, restart and shutdown notices are deliberately excluded because
+// they warn the user to verify side effects before resending.
+const LOCALIZED_RETRYABLE_FAILED_TURN_NOTICES = new Set([
+  'Jou versoek is nie verwerk nie. Stuur dit weer as jy steeds wil hê ek moet dit uitvoer.',
+  'لم تتم معالجة طلبك. أرسله مرة أخرى إذا كنت لا تزال تريد مني تنفيذه.',
+  'Deine Anfrage wurde nicht bearbeitet. Sende sie erneut, wenn ich sie noch ausführen soll.',
+  'Tu solicitud no se procesó. Envíala de nuevo si todavía quieres que la lleve a cabo.',
+  "Votre demande n'a pas été traitée. Renvoyez-la si vous souhaitez toujours que je l'exécute.",
+  "Níor próiseáladh d'iarratas. Seol arís é más mian leat fós go gcuirfinn i gcrích é.",
+  'A kérésed nem lett feldolgozva. Küldd el újra, ha még mindig szeretnéd, hogy végrehajtsam.',
+  'La tua richiesta non è stata elaborata. Inviala di nuovo se vuoi ancora che la esegua.',
+  'リクエストは処理されませんでした。引き続き実行を希望する場合は、もう一度送信してください',
+  '요청이 처리되지 않았습니다. 계속 진행하길 원하면 다시 보내 주세요.',
+  'Seu pedido não foi processado. Envie-o novamente se ainda quiser que eu o execute.',
+  'Ваш запрос не был обработан. Отправьте его снова, если всё ещё хотите, чтобы я его выполнил.',
+  'Запрос не был обработан. Отправьте его снова, если всё ещё хотите, чтобы я его выполнил.',
+  'İsteğiniz işlenmedi. Hâlâ yerine getirmemi istiyorsanız yeniden gönderin.',
+  'Ваш запит не було оброблено. Надішліть його знову, якщо все ще хочете, щоб я його виконав.',
+  '你的請求未被處理。如果你仍希望我執行，請重新傳送。',
+  '你的请求未被处理，如果你仍希望我执行，请重新发送'
+])
+
+function isRetryableFailedTurnNotice(notice: string | null | undefined): boolean {
+  const trimmed = notice?.trim()
+
+  if (!trimmed) {
+    return false
+  }
+
+  return FAILED_TURN_RETRY_PHRASE_RE.test(trimmed) || LOCALIZED_RETRYABLE_FAILED_TURN_NOTICES.has(trimmed)
+}
+
 // The notice's own resend invitation is the phrase the inline button replaces.
 // Only the failed-turn boundary carries it, and only when the prompt it closes
 // is still on the transcript (the previous user row), so the retry can resubmit
@@ -326,7 +363,7 @@ function failedTurnRetryField(
   messages: SessionMessage[],
   index: number
 ): Pick<ChatMessage, 'failedTurnRetry'> | Record<string, never> {
-  if (message.display_kind !== 'failed_turn' || !notice?.trim() || !FAILED_TURN_RETRY_PHRASE_RE.test(notice)) {
+  if (message.display_kind !== 'failed_turn' || !isRetryableFailedTurnNotice(notice)) {
     return {}
   }
 
@@ -379,7 +416,7 @@ function appendFailedTurnCard(result: ChatMessage[], message: SessionMessage, in
   // card followed by a contradictory generic "send it again" notice.
   const replacesNotice = failure.errorSurface?.code === 'free_plan_limit'
   result.push({
-    id: `${message.timestamp || Date.now()}-${index}-failed-turn-error`,
+    id: storedRendererId(message, 'error') ?? `${message.timestamp || Date.now()}-${index}-failed-turn-error`,
     role: 'assistant',
     parts: [],
     pending: false,
@@ -589,6 +626,7 @@ export function toChatMessages(messages: SessionMessage[]): ChatMessage[] {
   const result: ChatMessage[] = []
   let pendingToolParts: ChatMessagePart[] = []
   let pendingToolTimestamp: number | undefined
+  let pendingToolId: string | undefined
   // Backend rows the pending batch stands for. The fold merges a turn's tool
   // rows into one message, and the store's older-page offset is counted in
   // backend rows, so the folded message has to report how many it covers
@@ -627,9 +665,18 @@ export function toChatMessages(messages: SessionMessage[]): ChatMessage[] {
     })
   }
 
+  // A tool-only bubble keeps its first row's identity when the answer joins it.
+  const queueTools = (message: SessionMessage, parts: ChatMessagePart[]) => {
+    pendingToolId ??= storedRendererId(message, 'assistant')
+    pendingToolTimestamp ??= message.timestamp
+    pendingToolParts.push(...parts)
+    pendingToolRows += 1
+  }
+
   const clearPendingTools = () => {
     pendingToolParts = []
     pendingToolTimestamp = undefined
+    pendingToolId = undefined
     pendingToolRows = 0
   }
 
@@ -721,7 +768,7 @@ export function toChatMessages(messages: SessionMessage[]): ChatMessage[] {
 
     if (!appendPartsToActiveAssistant(pendingToolParts, pendingToolTimestamp)) {
       result.push({
-        id: `${pendingToolTimestamp || Date.now()}-${index}-tools`,
+        id: pendingToolId ?? `${pendingToolTimestamp || Date.now()}-${index}-tools`,
         role: 'assistant',
         parts: pendingToolParts,
         durableComplete: false,
@@ -752,7 +799,7 @@ export function toChatMessages(messages: SessionMessage[]): ChatMessage[] {
     }
   }
 
-  // `index` stays the stored row position (it keys tool-part and message ids), so skipped merges shift nothing.
+  // Keep the original index for tool parts and legacy rows with no durable identity.
   const painted = messages.flatMap((message, index) => (isPainted(message) ? [{ index, message }] : []))
 
   painted.forEach(({ message, index }) => {
@@ -764,9 +811,7 @@ export function toChatMessages(messages: SessionMessage[]): ChatMessage[] {
 
     if (message.role === 'tool') {
       if (isTodoToolName(message.tool_name) && !pairedTodoResult(message)) {
-        pendingToolParts = [...pendingToolParts, storedToolMessagePart(message, index)]
-        pendingToolTimestamp ??= message.timestamp
-        pendingToolRows += 1
+        queueTools(message, [storedToolMessagePart(message, index)])
 
         return
       }
@@ -784,9 +829,7 @@ export function toChatMessages(messages: SessionMessage[]): ChatMessage[] {
         return
       }
 
-      pendingToolParts = [...pendingToolParts, storedToolMessagePart(message, index)]
-      pendingToolTimestamp ??= message.timestamp
-      pendingToolRows += 1
+      queueTools(message, [storedToolMessagePart(message, index)])
 
       return
     }
@@ -817,7 +860,7 @@ export function toChatMessages(messages: SessionMessage[]): ChatMessage[] {
     const extractedAttachmentRefs = userRefs?.refs
 
     const parts: ChatMessagePart[] = []
-    const rowId = message.row_id ?? (typeof message.id === 'number' ? message.id : undefined)
+    const rowId = storedRowId(message)
     const sourceHasTools = Array.isArray(message.tool_calls) && message.tool_calls.length > 0
     const durableComplete = sourceHasTools ? false : rowId !== undefined ? true : undefined
 
@@ -829,7 +872,10 @@ export function toChatMessages(messages: SessionMessage[]): ChatMessage[] {
     const rawReasoning =
       message.reasoning || message.reasoning_content || reasoningTextFromDetails(message.reasoning_details)
 
-    const reasoning = message.display_reasoning !== undefined ? message.display_reasoning : rawReasoning
+    // The gateway passes stored reasoning through as it was written, so it is made text here.
+    const reasoning = textFromUnknown(
+      message.display_reasoning !== undefined ? message.display_reasoning : rawReasoning
+    )
 
     if (reasoning && message.role === 'assistant') {
       parts.push(reasoningPart(reasoning, message.timestamp))
@@ -881,14 +927,13 @@ export function toChatMessages(messages: SessionMessage[]): ChatMessage[] {
       message.role === 'assistant' && parts.length > 0 && parts.every(part => part.type === 'tool-call')
 
     if (isToolOnlyAssistant) {
-      pendingToolParts = [...pendingToolParts, ...parts]
-      pendingToolTimestamp ??= message.timestamp
-      pendingToolRows += 1
+      queueTools(message, parts)
 
       return
     }
 
     let pendingAbsorbedRows = 0
+    let foldedId: string | undefined
 
     // A machine notice stored as an assistant row (the failed-turn boundary) is
     // Hermes speaking: it must not join the tool-call reply it follows.
@@ -897,6 +942,7 @@ export function toChatMessages(messages: SessionMessage[]): ChatMessage[] {
         if (!appendPartsToActiveAssistant(pendingToolParts, message.timestamp ?? pendingToolTimestamp)) {
           parts.unshift(...pendingToolParts)
           pendingAbsorbedRows = pendingToolRows
+          foldedId = pendingToolId
         }
 
         clearPendingTools()
@@ -936,11 +982,9 @@ export function toChatMessages(messages: SessionMessage[]): ChatMessage[] {
 
     const contentRefused = contentRefusedField(message)
 
-    // Gateway resume names the durable row id `row_id`; the REST transcript
-    // prefetch ships the same messages.id as a numeric `id`. Either one lets
-    // reactions address this exact row later.
     result.push({
-      id: `${message.timestamp || Date.now()}-${index}-${displayRole}`,
+      id:
+        foldedId ?? storedRendererId(message, displayRole) ?? `${message.timestamp || Date.now()}-${index}-${displayRole}`,
       role: displayRole,
       parts,
       ...(message.role === 'assistant' && durableComplete !== undefined ? { durableComplete } : {}),

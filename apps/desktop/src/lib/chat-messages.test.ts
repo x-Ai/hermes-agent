@@ -667,6 +667,66 @@ describe('toChatMessages', () => {
     expect(messages[1].failedTurnRetry).toBeUndefined()
   })
 
+  it('attaches failedTurnRetry for localized backend failed-turn notices and skips partial notices', () => {
+    for (const notice of [
+      '你的请求未被处理，如果你仍希望我执行，请重新发送',
+      '你的請求未被處理。如果你仍希望我執行，請重新傳送。',
+      'リクエストは処理されませんでした。引き続き実行を希望する場合は、もう一度送信してください',
+      'Ваш запрос не был обработан. Отправьте его снова, если всё ещё хотите, чтобы я его выполнил.',
+      'لم تتم معالجة طلبك. أرسله مرة أخرى إذا كنت لا تزال تريد مني تنفيذه.'
+    ]) {
+      const messages = toChatMessages([
+        { role: 'user', content: '帮我总结一下', timestamp: 1 },
+        { role: 'assistant', content: notice, display_kind: 'failed_turn', timestamp: 2 }
+      ])
+
+      expect(messages[1].failedTurnRetry).toEqual({ prompt: '帮我总结一下' })
+    }
+
+    const partial = toChatMessages([
+      { role: 'user', content: '帮我部署', timestamp: 1 },
+      {
+        role: 'assistant',
+        content: '本轮未完成，部分操作可能已经执行，请先核实其效果再重新发送',
+        display_kind: 'failed_turn',
+        timestamp: 2
+      }
+    ])
+
+    expect(partial[1].failedTurnRetry).toBeUndefined()
+  })
+
+  it('keeps the first tool row’s id as its result and final answer arrive on a shifted page', () => {
+    const call: SessionMessage = {
+      id: 40,
+      role: 'assistant',
+      content: '',
+      tool_calls: [{ id: 'call', type: 'function', function: { name: 'terminal', arguments: '{}' } }]
+    }
+    const [pending] = toChatMessages([call])
+    const messages = toChatMessages([
+      { role: 'user', content: 'check', id: 39 },
+      call,
+      { role: 'tool', tool_call_id: 'call', tool_name: 'terminal', content: 'ok', id: 41 },
+      { role: 'assistant', content: 'done', id: 42 }
+    ])
+
+    expect(messages).toHaveLength(2)
+    expect(messages[1].id).toBe(pending.id)
+    expect(messages[1].rowId).toBe(42)
+    expect(chatMessageText(messages[1])).toContain('done')
+  })
+
+  it('keeps uid-only rows stable without merging distinct physical copies of a message', () => {
+    const reply = { role: 'assistant', content: 'answer', message_uid: 'agent:main\t1\n2' } as const
+    const [original] = toChatMessages([reply])
+    const [first, second, last] = toChatMessages([{ ...reply, id: 1 }, { ...reply, id: 2 }, reply])
+
+    expect(last.id).toBe(original.id)
+    expect(last.id).not.toMatch(/[:\t\n]/)
+    expect(first.id).not.toBe(second.id)
+  })
+
   it('redraws the failed turn error card kept on the boundary row', () => {
     const messages = toChatMessages([
       { role: 'user', content: 'do the thing', timestamp: 1 },
@@ -674,6 +734,7 @@ describe('toChatMessages', () => {
         role: 'assistant',
         content: 'Your request was not processed.',
         display_kind: 'failed_turn',
+        row_id: 22,
         display_metadata: {
           error: 'Connection error.',
           error_surface: { code: 'timeout', layer: 'provider', provider: 'opencode-go', retryable: true }
@@ -683,6 +744,7 @@ describe('toChatMessages', () => {
     ])
 
     expect(messages.map(message => message.role)).toEqual(['user', 'assistant', 'system'])
+    expect(messages[1].id).not.toBe(messages[2].id)
     expect(messages[1]).toMatchObject({
       error: 'Connection error.',
       errorSurface: { code: 'timeout', layer: 'provider', provider: 'opencode-go' },

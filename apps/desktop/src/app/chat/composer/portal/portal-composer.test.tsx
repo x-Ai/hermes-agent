@@ -300,6 +300,8 @@ describe('simplified composer (HADESK-378)', () => {
     const conversation = {
       active: true,
       levelStore: atom(0),
+      micLevelStore: atom(0),
+      wordsStore: atom(''),
       muted: false,
       onEnd,
       onStart: vi.fn(),
@@ -333,6 +335,8 @@ describe('PortalVoiceStrip state and identity', () => {
   const conversation = (status: 'listening' | 'speaking' | 'thinking' | 'transcribing') => ({
     active: true,
     levelStore: atom(0),
+    micLevelStore: atom(0),
+    wordsStore: atom(''),
     muted: false,
     onEnd: vi.fn(),
     onStart: vi.fn(),
@@ -391,6 +395,8 @@ describe('PortalComposerHost', () => {
       active: false,
       end: rawEnd,
       levelStore: atom(0),
+      micLevelStore: atom(0),
+      wordsStore: atom(''),
       muted: false,
       start: rawStart,
       status: 'idle' as const,

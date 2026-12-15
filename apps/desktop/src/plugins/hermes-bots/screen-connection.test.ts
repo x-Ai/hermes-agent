@@ -15,7 +15,11 @@ vi.mock('@hermes/plugin-sdk', async () => {
   // shared.ts, behind the plugin ctx botsText() reads, builds a nanostores atom at load.
   const { atom } = await import('nanostores')
 
-  return { atom, host: { requestProfile: vi.fn(), retainProfile: vi.fn() }, resolveSiblingWsUrl: vi.fn() }
+  return {
+    atom,
+    host: { requestProfile: vi.fn(), retainProfile: vi.fn(), servedByHermesCloud: vi.fn(() => false) },
+    resolveSiblingWsUrl: vi.fn()
+  }
 })
 
 vi.mock('./routing', async importOriginal => {
@@ -53,6 +57,7 @@ import {
   displayRequest,
   isEventForBotScreen,
   isEventFromBotConnection,
+  isManagedBackend,
   isStatusEventForBotScreen,
   resolveScreenWsUrl,
   tryRetainBotScreen
@@ -245,5 +250,40 @@ describe('resolveScreenWsUrl', () => {
     expect(message).toContain('ops')
     // No English sentence around the name.
     expect(message.replace('ops', '')).not.toMatch(/[A-Za-z]/)
+  })
+})
+
+describe('isManagedBackend', () => {
+  const servedByCloud = (value: boolean) => vi.mocked(host.servedByHermesCloud).mockReturnValue(value)
+
+  it('a relayed Hermes Cloud connection is managed wherever it is viewed from', () => {
+    const cloud = { name: 'ops', connectionId: 'cloud-a', connectionKind: 'cloud' } as RosterRow
+
+    servedByCloud(false)
+    expect(isManagedBackend(cloud)).toBe(true)
+    servedByCloud(true)
+    expect(isManagedBackend(cloud)).toBe(true)
+  })
+
+  it("the Webapp's own bots are managed when a Hermes Cloud agent serves the tab", () => {
+    servedByCloud(true)
+
+    expect(isManagedBackend({ name: 'ops', connectionId: 'local', connectionKind: 'local' } as RosterRow)).toBe(true)
+    expect(isManagedBackend({ name: 'ops' } as RosterRow)).toBe(true)
+  })
+
+  it('a self-managed remote or SSH bot relayed through a Cloud-served Webapp stays self-managed', () => {
+    servedByCloud(true)
+
+    expect(isManagedBackend({ name: 'ops', connectionId: 'host-a', connectionKind: 'remote' } as RosterRow)).toBe(false)
+    expect(isManagedBackend({ name: 'ops', connectionId: 'box', connectionKind: 'ssh' } as RosterRow)).toBe(false)
+    expect(isManagedBackend({ name: 'ops', connectionId: 'host-a' } as RosterRow)).toBe(false)
+  })
+
+  it('local bots are self-managed off Hermes Cloud (native Desktop, self-hosted Webapp)', () => {
+    servedByCloud(false)
+
+    expect(isManagedBackend({ name: 'ops', connectionId: 'local', connectionKind: 'local' } as RosterRow)).toBe(false)
+    expect(isManagedBackend({ name: 'ops' } as RosterRow)).toBe(false)
   })
 })

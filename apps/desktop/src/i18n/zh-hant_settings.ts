@@ -585,7 +585,7 @@ export const zhHantSettings = {
         maxRecordingSeconds: '最長錄音時間',
         clientDirect: '直接呼叫語音服務商',
         autoTts: '朗讀回覆',
-        voiceChatMode: '語音聊天模式',
+        voiceChatMode: '通話類型',
         gptLive: {
           voice: 'GPT-Live 語音',
           instructions: 'GPT-Live 人設'
@@ -811,7 +811,7 @@ export const zhHantSettings = {
           '本應用程式連線到遠端機器時，會使用該機器的設定與金鑰直接呼叫語音轉文字和文字轉語音服務商，而不是透過該機器轉送音訊。關閉後，所有音訊都經由該機器轉送。',
         autoTts: '自動朗讀助手回覆。',
         voiceChatMode:
-          '自動：依序嘗試下方的即時語音（GPT-Live、Grok Voice、Gemini Live），使用第一個能啟動的，都不行則使用 Chained。Chained 會把你的語音轉成文字交給 Hermes，再用下方的提供方朗讀回覆。GPT-Live、Grok Voice 與 Gemini Live 由一個即時語音模型與你交談，並把實際任務交給 Hermes。GPT-Live 可使用 ChatGPT 登入或 OpenAI API 金鑰（語音層每分鐘 $0.05），Grok Voice 可使用 SuperGrok / X Premium+ 登入或 xAI API 金鑰，Gemini Live 使用 Gemini API 金鑰；由下方的帳戶設定決定各自使用哪一個。ElevenLabs Realtime 只在你手動選擇時使用，會使用你的 ElevenLabs API 金鑰與方案額度（每分鐘 $0.08，另加模型 token）。',
+          '自動：依序嘗試下方的即時語音（GPT-Live、Grok Voice、Gemini Live），使用第一個能啟動的，都不行則使用 Chained。Chained 會把你的語音轉成文字交給 Hermes，再用下方的提供方朗讀回覆。GPT-Live、Grok Voice 與 Gemini Live 由一個即時語音模型與你交談，並把實際任務交給 Hermes。GPT-Live 可使用 ChatGPT 登入、OpenAI API 金鑰（語音層每分鐘 $0.05）或付費 Nous 帳戶額度（自動模式下先使用登入，再使用金鑰，最後使用 Nous 額度，按秒計費），Grok Voice 可使用 SuperGrok / X Premium+ 登入或 xAI API 金鑰，Gemini Live 使用 Gemini API 金鑰；由下方的帳戶設定決定各自使用哪一個。ElevenLabs Realtime 只在你手動選擇時使用，會使用你的 ElevenLabs API 金鑰與方案額度（每分鐘 $0.08，另加模型 Token）。',
         gptLive: {
           voice: 'GPT-Live 模式使用的語音，可填寫自訂語音 ID',
           instructions: '附加到即時語音人設的句子（語氣、語速、語言）。Hermes 保留自己的系統提示詞'
@@ -1031,6 +1031,10 @@ export const zhHantSettings = {
       updateAllConfirmTitle: '要在所有地方更新 Hermes 嗎？',
       updateAllConfirmDesc: 'Hermes 會在以下每一項上更新並重新啟動。正在執行的回合會停止，直到它恢復。',
       updateSkippedTargetChanged: '未更新：它現在指向的位址與你確認的不同',
+      updateUpToDate: '已是最新',
+      updateAvailableShort: '有可用更新',
+      updateAllNothing: '所有實例都已是最新。',
+      updateAllUnknown: '無法檢查，維持不變',
       thisDevice: '此裝置',
       kindLocal: '本機',
       kindRemote: '遠端閘道',
@@ -1240,10 +1244,11 @@ export const zhHantSettings = {
         multiAccountDocs: '每個 Hermes 只有一個擁有者'
       },
       userDevice: {
-        section: '這台電腦',
-        title: '遠端執行',
-        description: '允許這個在另一台機器上執行的代理在這台電腦上執行指令、讀取和編輯檔案以及使用應用程式。每個代理各自設定。Hermes 的指令核准仍然適用。',
-        modes: { off: '關閉', ask: '每次詢問', always: '一律允許' },
+        section: '你的電腦',
+        title: '在此電腦上執行',
+        description:
+          '允許這個在另一台機器上執行的代理在這台電腦上執行指令、讀取和編輯檔案以及使用應用程式。每個代理各自設定。Hermes 的指令核准仍然適用。',
+        overviewDescription: '在這台電腦上執行指令、編輯檔案和使用應用程式',
         status: (os, shell) => `${os} · ${shell}`,
         noGitBash: '需要 Git for Windows 才能在此執行命令。請從 git-scm.com 安裝，然後重新啟動 Hermes。',
         computerUseOn: '電腦操控可用',

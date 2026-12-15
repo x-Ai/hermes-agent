@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { TRANSLATIONS } from '@/i18n'
 
-import { localizeAssistantTranscriptText } from './transcript-localization'
+import { localizeAssistantTranscriptText, localizeContentRefusedNotice } from './transcript-localization'
 
 const NOTICE = 'Your request was not processed. Send it again if you still want me to carry it out.'
 const PARTIAL = 'This turn did not complete. Some actions may already have run; verify their effects before resending.'
@@ -53,5 +53,25 @@ describe('localizeAssistantTranscriptText', () => {
     const quoted = `Earlier you saw "${NOTICE}" — that was a provider outage.`
 
     expect(localizeAssistantTranscriptText(quoted, TRANSLATIONS.zh.assistant.thread, 'zh')).toBe(quoted)
+  })
+})
+
+describe('localizeContentRefusedNotice', () => {
+  const STOCK = "This message was refused by the model's safety filter — try a different query."
+
+  it('localizes the stock English backend notice and missing notices into the active UI language', () => {
+    for (const locale of ['zh', 'zh-hant', 'ja', 'ru', 'ar', 'de', 'es', 'fr'] as const) {
+      const copy = TRANSLATIONS[locale].assistant.thread
+
+      expect(localizeContentRefusedNotice(STOCK, copy)).toBe(copy.contentRefusedNotice)
+      expect(localizeContentRefusedNotice(undefined, copy)).toBe(copy.contentRefusedNotice)
+      expect(copy.contentRefusedNotice).not.toBe(STOCK)
+    }
+  })
+
+  it('preserves a custom non-stock backend notice verbatim', () => {
+    const custom = 'Safety filter refused this — ask something else.'
+
+    expect(localizeContentRefusedNotice(custom, TRANSLATIONS.zh.assistant.thread)).toBe(custom)
   })
 })
