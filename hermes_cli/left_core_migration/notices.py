@@ -7,8 +7,69 @@ from __future__ import annotations
 import logging
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
+
+
+class DeferredNotice(str):
+    """A localized notice string that also carries its i18n catalog key and format kwargs so
+    :func:`_queue_notice` can store the key on disk and :func:`_claim_notices` can render it in
+    the claiming turn's bound language (e.g. a Desktop client's OS locale when ``display.language``
+    is unset). Behaves as an ordinary rendered ``str`` everywhere else (logs, CLI ``say()``)."""
+
+    __slots__ = ("i18n_key", "i18n_kwargs", "i18n_prefix")
+
+    def __new__(cls, key: str, *, _prefix: str = "", **kwargs: Any):
+        from agent.i18n import t
+
+        rendered = _prefix + t(key, **kwargs)
+        obj = str.__new__(cls, rendered)
+        obj.i18n_key = key
+        obj.i18n_kwargs = kwargs
+        obj.i18n_prefix = _prefix
+        return obj
+
+    def strip(self, chars: str | None = None) -> str:
+        if chars is None:
+            return DeferredNotice(self.i18n_key, **self.i18n_kwargs)
+        return str.strip(self, chars)
+
+
+def _encode_value(value: Any) -> Any:
+    if isinstance(value, DeferredNotice):
+        return {"__i18n__": _encode_deferred(value)}
+    if isinstance(value, (str, int, float, bool)) or value is None:
+        return value
+    return str(value)
+
+
+def _encode_deferred(notice: DeferredNotice) -> dict[str, Any]:
+    spec: dict[str, Any] = {
+        "k": notice.i18n_key,
+        "a": {k: _encode_value(v) for k, v in notice.i18n_kwargs.items()},
+    }
+    if notice.i18n_prefix:
+        spec["p"] = notice.i18n_prefix
+    return spec
+
+
+def _decode_value(value: Any) -> Any:
+    if isinstance(value, dict) and isinstance(value.get("__i18n__"), dict):
+        return _render_deferred(value["__i18n__"])
+    return value
+
+
+def _render_deferred(spec: dict[str, Any]) -> str:
+    from agent.i18n import t
+
+    key = spec.get("k")
+    if not isinstance(key, str) or not key:
+        return str(spec)
+    raw_args = spec.get("a")
+    kwargs = {k: _decode_value(v) for k, v in raw_args.items()} if isinstance(raw_args, dict) else {}
+    prefix = spec.get("p")
+    return (prefix if isinstance(prefix, str) else "") + t(key, **kwargs)
 
 
 def defer_startup_notice(message: str, *, log: bool = True, home: Path | None = None) -> None:
@@ -50,7 +111,10 @@ def _queue_notice(home: Path, message: str) -> bool:
     produced it (a CLI resolving the provider, a gateway start) often runs no agent for that home itself.
     A line already kept is not kept again: every start with ``allow_lazy_installs`` off reports the same row."""
     import json
-    line = json.dumps(message)
+    if isinstance(message, DeferredNotice):
+        line = json.dumps({"i18n": _encode_deferred(message)}, sort_keys=True, ensure_ascii=False)
+    else:
+        line = json.dumps(message)
     try:
         with _notices_locked(home) as path:
             if path.exists() and line in path.read_text(encoding="utf-8-sig").splitlines():
@@ -79,9 +143,13 @@ def _claim_notices(home: Path) -> list[str]:
     messages = []
     for line in dict.fromkeys(lines):
         try:
-            messages.append(str(json.loads(line)))
+            parsed = json.loads(line)
         except ValueError:  # a line from outside Hermes: skip it only
             continue
+        if isinstance(parsed, dict) and isinstance(parsed.get("i18n"), dict):
+            messages.append(_render_deferred(parsed["i18n"]))
+        else:
+            messages.append(str(parsed))
     return messages
 
 

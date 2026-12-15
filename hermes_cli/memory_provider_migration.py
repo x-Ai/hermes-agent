@@ -47,11 +47,15 @@ _LEFT_CORE = frozenset({"hindsight", "honcho", "mem0", "supermemory", "openvikin
 
 # Providers that left core for the Hermes Labs repo rather than a maintained home: the one install
 # that moves a home onto the plugin also says, once, that nobody supports it any more.
-_LABS_NOTICES = {
-    name: (f" {label} is now a Hermes Labs plugin: built by Nous Research, not supported, and likely not "
-           f"maintained going forward. Fixes from the community are welcome.")
-    for name, label in (("byterover", "ByteRover"), ("retaindb", "RetainDB"))
-}
+_LABS_LABELS = {"byterover": "ByteRover", "retaindb": "RetainDB"}
+
+
+def _labs_notice(name: str) -> str:
+    label = _LABS_LABELS.get(name)
+    if not label:
+        return ""
+    from hermes_cli.left_core_migration.notices import DeferredNotice
+    return DeferredNotice("cli.memory_migration.labs_notice", label=label)
 
 # The startup retry window doubles with each consecutive failure, up to a week: a flat window had a
 # home whose install can never succeed (a version gate, a root-owned plugins dir, no route to GitHub)
@@ -199,19 +203,20 @@ def catalog_install_hint(name: str, *, category: Optional[str] = None) -> Option
 def _pending_provider(home: Path, *, say: Callable[[str], None]) -> Optional[str]:
     """The provider *home* needs from the catalog, or None (nothing to do, or a catalog miss already
     reported through *say*). Read-only."""
+    from hermes_cli.left_core_migration.notices import DeferredNotice
+
     choice = _plugin_choice(home)  # one read: the provider and the off switch agree
     name = choice.selected
     from agent.memory_provider import is_core_memory_provider
     if is_core_memory_provider(name) or provider_present(name, home):
         return None
     if name in choice.disabled:
-        say(f"  ⚠ Memory provider '{name}' is turned off: plugins.disabled lists it, so Hermes did not install "
-            f"its plugin and external memory is off (built-in memory still works). To use it, run "
-            f"`{_install_command(name, home)}`." + _LABS_NOTICES.get(name, ""))
+        say(DeferredNotice("cli.memory_migration.disabled", _prefix="  ",
+                           name=name, command=_install_command(name, home), labs=_labs_notice(name)))
         return None
     if catalog_source(name) is None:
-        say(f"  ⚠ Memory provider '{name}' is configured but not installed and not in the plugin catalog. "
-            f"Install it with `{_profile_command('plugins install <source>', home)}` or change memory.provider.")
+        say(DeferredNotice("cli.memory_migration.not_in_catalog", _prefix="  ",
+                           name=name, command=_profile_command("plugins install <source>", home)))
         return None
     return name
 
@@ -246,8 +251,10 @@ def kept_off_parts(name: str, home: Path) -> tuple[str, str]:
 def kept_off_sentence(name: str, home: Path) -> str:
     """Why an automatic install left *name* off in *home*, and the command that turns it on
     (:func:`kept_off_parts`)."""
+    from hermes_cli.left_core_migration.notices import DeferredNotice
+
     listed, enable = kept_off_parts(name, home)
-    return f"plugins.disabled lists '{listed}', so it is installed but off: run `{enable}` to turn it on."
+    return DeferredNotice("cli.memory_migration.kept_off", listed=listed, command=enable)
 
 
 def _install_pending(home: Path, name: str, *, install: Callable[[str], dict],
@@ -284,32 +291,38 @@ def _install_pending(home: Path, name: str, *, install: Callable[[str], dict],
         aside(_busy_line(name, home))
         return _Outcome.BUSY
     except OSError as exc:  # the lock file cannot be opened or locked: report it, never end the update loop
-        aside(f"  ⚠ Memory provider '{name}': the plugin installer lock could not be taken ({exc}), so its "
-              f"plugin was not installed. Run `{_install_command(name, home)}`." + _LABS_NOTICES.get(name, ""))
+        from hermes_cli.left_core_migration.notices import DeferredNotice
+
+        aside(DeferredNotice("cli.memory_migration.lock_error", _prefix="  ",
+                             name=name, error=str(exc), command=_install_command(name, home),
+                             labs=_labs_notice(name)))
         return _Outcome.BUSY
 
 
 def _install_locked(home: Path, name: str, *, install: Callable[[str], dict],
                     say: Callable[[str], None]) -> bool:
+    from hermes_cli.left_core_migration.notices import DeferredNotice
+
     try:
         result = install(name)
     except Exception as exc:  # health: allow BLE001 -- network, uv, kill list: reported to the user, never raised
         result = {"ok": False, "error": str(exc)}
     if result.get("kept_disabled"):
-        say(f"  ⚠ Memory provider '{name}' moved out of core — installed its plugin from the catalog, but "
-            f"{kept_off_sentence(name, home)}")
+        say(DeferredNotice("cli.memory_migration.installed_kept_off", _prefix="  ",
+                           name=name, kept_off=kept_off_sentence(name, home)))
         return True
     if result.get("ok"):
         _note_success(home, name)
-        say(f"  ✓ Memory provider '{name}' moved out of core — installed its plugin from the catalog "
-            f"(memory.provider and your stored memories are unchanged; check its settings with "
-            f"`{_profile_command('memory status', home)}`)." + _LABS_NOTICES.get(name, ""))
+        say(DeferredNotice("cli.memory_migration.installed", _prefix="  ",
+                           name=name, status_command=_profile_command("memory status", home),
+                           labs=_labs_notice(name)))
         return True
     if not result.get("raced"):  # an enable that only lost to other selection writers waits out no backoff
         _note_failure(home, name)
     error = str(result.get("error") or "unknown error").rstrip(". ")
-    say(f"  ⚠ Memory provider '{name}' moved out of core and could not be installed automatically: "
-        f"{error}. Run `{_install_command(name, home)}`." + _LABS_NOTICES.get(name, ""))
+    say(DeferredNotice("cli.memory_migration.install_failed", _prefix="  ",
+                       name=name, error=error, command=_install_command(name, home),
+                       labs=_labs_notice(name)))
     return False
 
 
@@ -364,14 +377,15 @@ def _update_may_install(home: Path, name: str, *, say: Callable[[str], None]) ->
     and is asked about dependencies). The dependency-consent flag is not this gate: a plugin that
     declares no dependencies (ByteRover) is placed and enabled whatever it says, so without this a
     stale ``memory.provider`` alone would fetch and activate code."""
+    from hermes_cli.left_core_migration.notices import DeferredNotice
+
     if name not in _LEFT_CORE:
-        say(f"  ⚠ Memory provider '{name}' is configured but not installed. It never shipped with Hermes, so "
-            f"`hermes update` does not install it: run `{_install_command(name, home)}`.")
+        say(DeferredNotice("cli.memory_migration.update_not_left_core", _prefix="  ",
+                           name=name, command=_install_command(name, home)))
         return False
     if not _interactive() and not _home_allows_lazy_installs(home):
-        say(f"  ⚠ Memory provider '{name}' moved out of core and is not installed. security.allow_lazy_installs "
-            f"is off, so `hermes update` did not fetch it: run `{_install_command(name, home)}`."
-            + _LABS_NOTICES.get(name, ""))
+        say(DeferredNotice("cli.memory_migration.update_lazy_off", _prefix="  ",
+                           name=name, command=_install_command(name, home), labs=_labs_notice(name)))
         return False
     return True
 
@@ -430,11 +444,12 @@ def migrate_all_homes(*, say: Callable[[str], None] = print) -> list[str]:
 
     installed: list[str] = []
     try:
+        from agent.i18n import t as _t
+
         for (name, _consent), homes in pending.items():
             if len(homes) > 1 and _interactive():
-                say(f"  Memory provider '{name}' is configured in {len(homes)} profiles "
-                    f"({', '.join(_home_label(h) for h in homes)}); your answers to its dependency "
-                    f"questions apply to all of them.")
+                say(_t("cli.memory_migration.shared_profiles",
+                       name=name, count=len(homes), homes=", ".join(_home_label(h) for h in homes)))
             with shared_dependency_answers():
                 for index, home in enumerate(homes):
                     outcome = _install_pending(home, name, install=_install_into(home), say=labelled(home),
@@ -445,29 +460,37 @@ def migrate_all_homes(*, say: Callable[[str], None] = print) -> list[str]:
                         continue
                     rest = homes[index + 1:]
                     if rest:
-                        say(f"  ⚠ Memory provider '{name}' was not installed for "
-                            f"{', '.join(_home_label(h) for h in rest)} either. Run "
-                            + ", ".join(f"`{_install_command(name, h)}`" for h in rest) + ".")
+                        say(_t("cli.memory_migration.rest_not_installed",
+                               name=name,
+                               homes=", ".join(_home_label(h) for h in rest),
+                               commands=", ".join(f"`{_install_command(name, h)}`" for h in rest)))
                     break
     except KeyboardInterrupt:
-        say("  ⚠ Memory provider migration cancelled. Profiles already migrated keep their plugin; "
-            "run `hermes plugins install <name>` (with `-p <profile>`) for the rest.")
+        from agent.i18n import t as _t
+
+        say(_t("cli.memory_migration.cancelled"))
     return installed
 
 
 def _lazy_installs_off_line(name: str, home: Path) -> str:
-    return (f"  ⚠ Memory provider '{name}' is not installed: security.allow_lazy_installs is off, so Hermes did "
-            f"not fetch it. Run `{_install_command(name, home)}`." + _LABS_NOTICES.get(name, ""))
+    from hermes_cli.left_core_migration.notices import DeferredNotice
+
+    return DeferredNotice("cli.memory_migration.lazy_off", _prefix="  ",
+                          name=name, command=_install_command(name, home), labs=_labs_notice(name))
 
 
 def _busy_line(name: str, home: Path) -> str:
-    return (f"  ⚠ Memory provider '{name}': another Hermes process is still installing plugins, so its "
-            f"plugin was not installed now. Run `{_install_command(name, home)}`." + _LABS_NOTICES.get(name, ""))
+    from hermes_cli.left_core_migration.notices import DeferredNotice
+
+    return DeferredNotice("cli.memory_migration.busy", _prefix="  ",
+                          name=name, command=_install_command(name, home), labs=_labs_notice(name))
 
 
 def _failed_recently_line(name: str, home: Path) -> str:
-    return (f"⚠ Memory provider '{name}' is not installed, so external memory is off for this session. "
-            f"Its automatic install failed recently: run `{_install_command(name, home)}`.")
+    from hermes_cli.left_core_migration.notices import DeferredNotice
+
+    return DeferredNotice("cli.memory_migration.failed_recently",
+                          name=name, command=_install_command(name, home))
 
 
 def _claim_attempt(key: tuple[str, str]) -> bool:
@@ -506,11 +529,11 @@ def recover_at_startup(name: str, *, say: Optional[Callable[[str], None]] = None
             except Exception:
                 logger.debug("Memory migration notification failed", exc_info=True)
 
+    from hermes_cli.left_core_migration.notices import DeferredNotice
     from pm.install import lazy_installs_allowed
     if not lazy_installs_allowed():
-        report(f"⚠ Memory provider '{name}' is not installed, so external memory is off for this session. "
-               f"security.allow_lazy_installs is off, so Hermes did not fetch it: "
-               f"run `{_install_command(name, home)}`." + _LABS_NOTICES.get(name, ""))
+        report(DeferredNotice("cli.memory_migration.startup_lazy_off",
+                              name=name, command=_install_command(name, home), labs=_labs_notice(name)))
         return False
     # Agent init cannot answer a dependency prompt: under the CLI the prompt_toolkit input owns the
     # terminal (the question hangs the turn), elsewhere there is no terminal (the install is refused,
@@ -518,9 +541,8 @@ def recover_at_startup(name: str, *, say: Optional[Callable[[str], None]] = None
     # carries the consent its built-in had; any other one needs the user's own install.
     if name not in _LEFT_CORE:
         if _pending_provider(home, say=report) == name:
-            report(f"⚠ Memory provider '{name}' is not installed, so external memory is off for this session. "
-                   f"It never shipped with Hermes, so Hermes installs it only when you ask: "
-                   f"run `{_install_command(name, home)}`.")
+            report(DeferredNotice("cli.memory_migration.startup_not_left_core",
+                                  name=name, command=_install_command(name, home)))
         return False
     if _failed_recently(home, name):
         report(_failed_recently_line(name, home))

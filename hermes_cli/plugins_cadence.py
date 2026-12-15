@@ -212,7 +212,7 @@ def _auto_apply(updates: list, checked_installs: dict, apply_updates_fn: Callabl
     / ``needs_review`` (a widened plugin, new dependencies or a caution scan: never decided on the
     user's behalf) / ``failed``. A pending review is one line naming the command that walks it, no
     traceback every tick; other refusals are one line too."""
-    from hermes_cli.plugins_auto_update import HELD_WITH_REF, HeldWithRef, held_with_ref
+    from hermes_cli.plugins_auto_update import HeldWithRef, held_with_ref, held_with_ref_message
     from hermes_cli.plugins_cmd import PluginOperationError
     from hermes_cli.plugins_cmd_catalog import RepinConsentRequired
     from hermes_cli.plugins_updates import held_for_newer_hermes
@@ -222,7 +222,7 @@ def _auto_apply(updates: list, checked_installs: dict, apply_updates_fn: Callabl
         if getattr(r, "klass", "") not in ("git", "catalog"):
             continue
         row = {"name": r.name, "detail": "", "current": str(r.current or ""), "latest": str(r.latest or "")}
-        held = (HELD_WITH_REF.format(name=r.name) if held_with_ref(checked_installs.get(r.name))
+        held = (held_with_ref_message(r.name) if held_with_ref(checked_installs.get(r.name))
                 else held_for_newer_hermes(r))
         if held:
             log.info("plugin %s not auto-updated: %s", r.name, held)
@@ -269,6 +269,8 @@ def _notice_lines(outcomes: list[dict], already_told: dict) -> list[tuple[Option
     """What the user is told about one auto-apply pass, as ``(outcome told once or None, line)``: every
     update applied, and each review or failure not already reported for that same target revision (a
     pending review is not repeated every day)."""
+    from hermes_cli.left_core_migration.notices import DeferredNotice
+
     updated = [o for o in outcomes if o["status"] == "updated"]
     pending = [o for o in outcomes if o["status"] in _TOLD_ONCE
                and already_told.get(o["name"]) != [o["status"], o["latest"]]]
@@ -276,22 +278,18 @@ def _notice_lines(outcomes: list[dict], already_told: dict) -> list[tuple[Option
     if updated:
         names = ", ".join(f"{o['name']} ({_short(o['current'])} → {_short(o['latest'])})"
                           if o["current"] and o["latest"] else o["name"] for o in updated)
-        lines.append((None, f"✓ Plugins updated automatically: {names}. "
-                            "Turn this off with `hermes plugins auto-update off`."))
+        lines.append((None, DeferredNotice("cli.plugins.auto_updated", names=names)))
     for o in pending:
-        lines.append((o, _TOLD_ONCE[o["status"]].format(name=o["name"], detail=_clip(o["detail"]))))
+        lines.append((o, DeferredNotice(_TOLD_ONCE[o["status"]], name=o["name"], detail=_clip(o["detail"]))))
     return lines
 
 
 # Outcomes told once per target revision. "nothing was changed" only where the refusal comes before the
 # new tree is published (consent, scan, requires_hermes); a failure may have stopped after it.
 _TOLD_ONCE = {
-    "needs_review": ("Plugin update for {name} needs your review; nothing was changed. "
-                     "Run `hermes plugins update {name}` in a terminal. ({detail})"),
-    "needs_hermes": ("Plugin update for {name} needs a newer Hermes; nothing was changed. "
-                     "Run `hermes update`, and it applies on the next check. ({detail})"),
-    "failed": ("Plugin update for {name} could not be applied automatically. "
-               "Run `hermes plugins update {name}` in a terminal to see why. ({detail})"),
+    "needs_review": "cli.plugins.auto_update_needs_review",
+    "needs_hermes": "cli.plugins.auto_update_needs_hermes",
+    "failed": "cli.plugins.auto_update_failed",
 }
 
 

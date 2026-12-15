@@ -45,12 +45,12 @@ def _warn_memory_provider_unavailable(name: str, reason: str = "", say=None) -> 
     can only reach the user here, so it is appended when present. *say* is the agent's
     user-facing sink: a log line alone leaves the user running without memory unaware.
     """
-    _warn_once(name, (
-        f"⚠ Memory provider {name!r} is selected but reports unavailable — external memory "
-        "is disabled for this session (built-in memory still works). Check the "
-        "provider's credentials/config with 'hermes memory status'. Note: "
-        "systemd/gateway services do not inherit ~/.hermes/.env automatically; set "
-        f"any required variables in the service environment.{f' {reason}' if reason else ''}"
+    from agent.i18n import t as _t
+
+    _warn_once(name, _t(
+        "display.notice.memory_provider_unavailable",
+        name=name,
+        reason=f" {reason}" if reason else "",
     ), say=say)
 
 
@@ -77,9 +77,11 @@ def resolve_memory_provider(name: str, say=None, *, agent=None):
                 provider = load_memory_provider(name)
         # Installed (now or before) yet not loading: neither "not installed" nor an install notice explains that.
         if provider is None and find_provider_dir(name) is not None:
-            fix = missing_dependencies_notice(name) or "The log names the error; `hermes memory status` shows the plugin's state."
-            _warn_once(name, f"⚠ Memory provider '{name}' is installed but failed to load, so external memory is off "
-                             f"for this session (built-in memory still works). {fix}", say=say, kind="load")
+            from agent.i18n import t as _t
+
+            fix = missing_dependencies_notice(name) or _t("display.notice.memory_provider_load_failed_log_hint")
+            _warn_once(name, _t("display.notice.memory_provider_load_failed", name=name, fix=fix),
+                       say=say, kind="load")
     if provider is None or provider.is_available():
         return provider
     if _unavailable_warning_key(name) not in _warned_unavailable_providers:

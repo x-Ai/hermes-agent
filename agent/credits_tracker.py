@@ -192,6 +192,41 @@ _TOP_TIER_LIMIT = "You've hit your monthly large-model limit"
 _AUTO_TOP_UP_SUFFIX = " · auto top-up is on"
 
 
+_KNOWN_LIMIT_KEYS = {
+    "day": "display.notice.credits_limit_day",
+    "week": "display.notice.credits_limit_week",
+    "month": "display.notice.credits_limit_month",
+    "top_tier": "display.notice.credits_limit_top_tier",
+}
+
+
+def _localized_limit_name(g: WindowGauge) -> str:
+    from agent.i18n import t as _t
+
+    key = _KNOWN_LIMIT_KEYS.get(g.id)
+    return _t(key) if key else gauge_limit_name(g)
+
+
+def _depleted_text() -> str:
+    from agent.i18n import t as _t
+    return _t("display.notice.credits_depleted")
+
+
+def _paused_text() -> str:
+    from agent.i18n import t as _t
+    return _t("display.notice.credits_paused")
+
+
+def _paused_other_text() -> str:
+    from agent.i18n import t as _t
+    return _t("display.notice.credits_paused_other")
+
+
+def _auto_top_up_suffix() -> str:
+    from agent.i18n import t as _t
+    return _t("display.notice.credits_auto_top_up_suffix")
+
+
 def new_credits_latch() -> dict:
     """Fresh notice latch for :func:`evaluate_credits_notices`; every producer builds it here so a new gate key lands everywhere."""
     return {"active": set(), "seen_below_90": False, "usage_band": None, "seen_grant_unspent": False, "texts": {}}
@@ -201,15 +236,17 @@ def format_window_reset(resets_at_ms: Optional[int], now_ms: Optional[int] = Non
     """Local-time reset for notices: ``HH:MM`` within 24h, ``Tue HH:MM`` within a week, ``Nov 3`` beyond (the
     monthly large-model allowance), ``shortly`` once passed (the server rolls the clock on the next request, so a stale
     stamp is never contradicted)."""
+    from agent.i18n import t as _t
+
     if not isinstance(resets_at_ms, int) or resets_at_ms <= 0:
-        return "the next reset"
+        return _t("display.notice.credits_reset_next")
     now = int(time.time() * 1000) if now_ms is None else now_ms
     if resets_at_ms <= now:
-        return "shortly"
+        return _t("display.notice.credits_reset_shortly")
     try:
         stamp = time.localtime(resets_at_ms / 1000)
     except (ValueError, OverflowError, OSError):
-        return "the next reset"
+        return _t("display.notice.credits_reset_next")
     left = resets_at_ms - now
     if left >= 7 * 24 * 3600 * 1000:
         return f"{time.strftime('%b', stamp)} {stamp.tm_mday}"
@@ -218,13 +255,18 @@ def format_window_reset(resets_at_ms: Optional[int], now_ms: Optional[int] = Non
 
 def _resets(resets_at_ms: Optional[int]) -> str:
     """`` · resets 15:56``; empty when the instant is unknown."""
-    return f" · resets {format_window_reset(resets_at_ms)}" if isinstance(resets_at_ms, int) and resets_at_ms > 0 else ""
+    from agent.i18n import t as _t
+
+    return (_t("display.notice.credits_resets_suffix", when=format_window_reset(resets_at_ms))
+            if isinstance(resets_at_ms, int) and resets_at_ms > 0 else "")
 
 
 def _spent_window(state: CreditsState) -> tuple[str, Optional[int]]:
     """The binding allowance's limit name (``daily``; an unknown id: the server's label) and its reset."""
+    from agent.i18n import t as _t
+
     g = state.binding_gauge
-    return (gauge_limit_name(g), g.resets_at_ms) if g is not None else ("daily", None)
+    return (_localized_limit_name(g), g.resets_at_ms) if g is not None else (_t("display.notice.credits_limit_day"), None)
 
 
 # A window plan's approach warning: once per allowance per reset, at this fraction (the 50 / 75 bands are
@@ -241,8 +283,11 @@ def window_approach_key(gauge_id: str) -> str:
 
 def _window_approach_text(g: WindowGauge) -> str:
     """``⚠ 90% of your weekly limit used · resets Thu 09:00``."""
+    from agent.i18n import t as _t
+
     pct = min(99, int(g.used_fraction * 100))
-    return f"⚠ {pct}% of your {gauge_limit_name(g)} limit used{_resets(g.resets_at_ms)}"
+    return _t("display.notice.credits_window_approach",
+              pct=pct, limit_name=_localized_limit_name(g), resets=_resets(g.resets_at_ms))
 
 
 def _stop_gauge(state: CreditsState) -> Optional[WindowGauge]:
@@ -260,30 +305,40 @@ def _stop_gauge(state: CreditsState) -> Optional[WindowGauge]:
     return g
 
 
+def _window_hard_stop_classified(state: CreditsState, *, model_is_free: bool) -> tuple[bool, Optional[str]]:
+    """``(is_window_limit, copy)`` for a usage-window account, or ``(False, None)``."""
+    from agent.i18n import t as _t
+
+    purchased = state.purchased_micros
+    if state.paused_reason and purchased <= 0:
+        return (False, _paused_text() if paused_for_payment(state.paused_reason) else _paused_other_text())
+    if not state.paid_access:
+        return (False, None if model_is_free else _depleted_text())
+    if model_is_free or state.credits_pay:
+        return (False, None)
+    if state.unmetered:
+        return (False, None)
+    from agent.plan_limits import credits_action
+    action_id = credits_action(state.keep_going_on_credits, purchased)
+    action = _t(_CREDITS_STEP_KEYS[action_id])
+    g = _stop_gauge(state)
+    if g is None:
+        return (False, None)
+    if g.scope == SCOPE_TOP_TIER:
+        auto = _auto_top_up_suffix() if state.auto_top_up_enabled and action_id == "add_credits" else ""
+        return (True, _t("display.notice.credits_top_tier_hit",
+                         resets=_resets(g.resets_at_ms), action=action, auto=auto))
+    return (True, _t("display.notice.credits_window_hit",
+                     limit_name=_localized_limit_name(g), resets=_resets(g.resets_at_ms), action=action))
+
+
 def _window_hard_stop(state: CreditsState, *, model_is_free: bool) -> Optional[str]:
     """Blocking copy for a usage-window account, or None. ``paid_access`` is the portal's word (dunning);
     then: payment paused with no credits (credits keep a paused plan going whatever the setting says; a
     card update restores included usage), the large-model allowance used with no pay path, the window used with no
     pay path. A free model keeps inferencing, so only the payment-paused line survives it.
     The credits step comes from :func:`agent.plan_limits.credits_action`, the rule every limit surface reads."""
-    purchased = state.purchased_micros
-    if state.paused_reason and purchased <= 0:
-        return _PAUSED_TEXT if paused_for_payment(state.paused_reason) else _PAUSED_OTHER_TEXT
-    if not state.paid_access:
-        return None if model_is_free else _DEPLETED_TEXT
-    if model_is_free or state.credits_pay:
-        return None
-    if state.unmetered:
-        return None
-    from agent.plan_limits import credits_action
-    action = _CREDITS_STEP[credits_action(state.keep_going_on_credits, purchased)]
-    g = _stop_gauge(state)
-    if g is None:
-        return None
-    if g.scope == SCOPE_TOP_TIER:
-        auto = _AUTO_TOP_UP_SUFFIX if state.auto_top_up_enabled and action == _ADD_CREDITS_ACTION else ""
-        return f"✕ {_TOP_TIER_LIMIT}{_resets(g.resets_at_ms)} · {action}{auto}"
-    return f"✕ You've hit your {gauge_limit_name(g)} limit{_resets(g.resets_at_ms)} · {action}"
+    return _window_hard_stop_classified(state, model_is_free=model_is_free)[1]
 
 
 def window_stop_resets_at_ms(state: CreditsState) -> Optional[int]:
@@ -295,26 +350,27 @@ def window_stop_resets_at_ms(state: CreditsState) -> Optional[int]:
 
 
 # "Keep going on credits": the account setting (/billing topup or Portal billing), off by default on a window plan.
-_ADD_CREDITS_ACTION = "/billing topup to add credits"
-_CREDITS_STEP = {  # keyed by agent.plan_limits.credits_action
-    "use_credits": "turn on Keep going in /billing topup",
-    "add_credits": _ADD_CREDITS_ACTION,
-    "add_credits_and_keep_going": "add credits and turn on Keep going in /billing topup",
+_CREDITS_STEP_KEYS = {  # keyed by agent.plan_limits.credits_action
+    "use_credits": "display.notice.credits_action_use",
+    "add_credits": "display.notice.credits_action_add",
+    "add_credits_and_keep_going": "display.notice.credits_action_add_and_use",
 }
 
 
 def _window_payg_text(state: CreditsState) -> Optional[str]:
     """The one-shot PAYG line: the last request drew on top-up credits instead of the window. None otherwise."""
+    from agent.i18n import t as _t
+
     if not (state.spend_source == "payg" and state.purchased_micros > 0):
         return None
+    auto = _auto_top_up_suffix() if state.auto_top_up_enabled else ""
     if state.window_exhausted:
         name, resets = _spent_window(state)
-        text = f"• You've hit your {name} limit{_resets(resets)} · now using credits"
-    elif state.top_tier_exhausted:
-        text = f"• {_TOP_TIER_LIMIT}{_resets(state.top_tier_resets_at_ms)} · large models now use credits"
-    else:
-        text = "• Now using credits"
-    return text + (_AUTO_TOP_UP_SUFFIX if state.auto_top_up_enabled else "")
+        return _t("display.notice.credits_window_payg_hit", limit_name=name, resets=_resets(resets), auto=auto)
+    if state.top_tier_exhausted:
+        return _t("display.notice.credits_top_tier_payg_hit",
+                  resets=_resets(state.top_tier_resets_at_ms), auto=auto)
+    return _t("display.notice.credits_now_using_credits", auto=auto)
 
 
 def _reconcile_sticky(key: str, text: Optional[str], level: str, latch: dict, to_show: list, to_clear: list) -> None:
@@ -359,14 +415,15 @@ def _evaluate_window_notices(state: CreditsState, latch: dict, *, model_is_free:
         to_clear.append(CREDITS_GRANT_SPENT_KEY)
         active.discard(CREDITS_GRANT_SPENT_KEY)
 
-    stop = _window_hard_stop(state, model_is_free=model_is_free)
-    limit = stop is not None and stop not in (_PAUSED_TEXT, _PAUSED_OTHER_TEXT, _DEPLETED_TEXT)
+    limit, stop = _window_hard_stop_classified(state, model_is_free=model_is_free)
     was_stopped = CREDITS_DEPLETED_KEY in active or CREDITS_WINDOW_LIMIT_KEY in active
     _reconcile_sticky(CREDITS_WINDOW_LIMIT_KEY, stop if limit else None, "error", latch, to_show, to_clear)
     _reconcile_sticky(CREDITS_DEPLETED_KEY, None if limit else stop, "error", latch, to_show, to_clear)
     if was_stopped and stop is None and state.paid_access and not model_is_free:
+        from agent.i18n import t as _t
+
         # Genuine recovery (a reset, a top-up, a paid renewal) — a free-model switch is not "restored".
-        to_show.append(AgentNotice(text="✓ Credit access restored", level="success", kind="ttl",
+        to_show.append(AgentNotice(text=_t("display.notice.credits_restored"), level="success", kind="ttl",
                                    ttl_ms=CREDITS_RESTORED_TTL_MS, key=CREDITS_RESTORED_KEY, id=CREDITS_RESTORED_KEY))
     _reconcile_sticky(CREDITS_WINDOW_PAYG_KEY, None if stop else _window_payg_text(state), "warn", latch, to_show, to_clear)
     return (to_show, to_clear)
@@ -482,12 +539,17 @@ def evaluate_credits_notices(state: CreditsState, latch: dict, *, model_is_free:
             to_clear.append(CREDITS_USAGE_KEY)
             active.discard(CREDITS_USAGE_KEY)
         if target_band is not None and current_band is not None:
+            from agent.i18n import t as _t
+
             # Absolute dollars used (a bare "N%" is only meaningful against a Nous cap): cap − remaining,
             # clamped [0, cap]; "$?" if a producer set the limit without its *_usd. Re-emits on band change only.
             level = current_band[1]
             lim = state.subscription_limit_micros or 0
             used_usd = f"{max(0, min(lim, lim - state.subscription_micros)) / 1_000_000:.2f}" if lim else "?"
-            text = f"{'⚠' if level == 'warn' else '•'} You've used ${used_usd} of your ${state.subscription_limit_usd or '?'} cap"
+            text = _t("display.notice.credits_usage",
+                      glyph="⚠" if level == "warn" else "•",
+                      used_usd=used_usd,
+                      cap_usd=state.subscription_limit_usd or "?")
             to_show.append(_sticky_notice(text, level, CREDITS_USAGE_KEY))
             active.add(CREDITS_USAGE_KEY)
         latch["usage_band"] = target_band
@@ -500,7 +562,12 @@ def evaluate_credits_notices(state: CreditsState, latch: dict, *, model_is_free:
         state.denominator_kind == "subscription_cap" and uf is not None and uf >= 1.0 and state.purchased_micros > 0
     )
     if grant_cond and "credits.grant_spent" not in active and latch.get("seen_grant_unspent", False):
-        to_show.append(_sticky_notice(f"• Grant spent · ${state.purchased_usd} top-up left", "info", "credits.grant_spent"))
+        from agent.i18n import t as _t
+
+        to_show.append(_sticky_notice(
+            _t("display.notice.credits_grant_spent", purchased_usd=state.purchased_usd),
+            "info", "credits.grant_spent",
+        ))
         active.add("credits.grant_spent")
         latch["seen_grant_unspent"] = False
     elif "credits.grant_spent" in active and not grant_cond:
@@ -511,14 +578,16 @@ def evaluate_credits_notices(state: CreditsState, latch: dict, *, model_is_free:
     depleted_cond = not state.paid_access
     show_depleted = depleted_cond and not model_is_free
     if show_depleted and "credits.depleted" not in active:
-        to_show.append(_sticky_notice(_DEPLETED_TEXT, "error", "credits.depleted"))
+        to_show.append(_sticky_notice(_depleted_text(), "error", "credits.depleted"))
         active.add("credits.depleted")
     elif "credits.depleted" in active and not show_depleted:
         to_clear.append("credits.depleted")
         active.discard("credits.depleted")
         if not depleted_cond:  # genuine recovery only — a free-model switch while depleted is NOT "restored"
+            from agent.i18n import t as _t
+
             to_show.append(AgentNotice(
-                text="✓ Credit access restored", level="success", kind="ttl",
+                text=_t("display.notice.credits_restored"), level="success", kind="ttl",
                 ttl_ms=CREDITS_RESTORED_TTL_MS, key="credits.restored", id="credits.restored",
             ))
     return (to_show, to_clear)

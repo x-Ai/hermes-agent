@@ -587,17 +587,18 @@ def parked_provider_notice(name: str) -> Optional[str]:
     provider_dir = find_provider_dir(name)
     if provider_dir is None or not _explicitly_disabled(name, provider_dir):
         return None
+    from agent.i18n import t as _t
     from hermes_cli.config import load_config
     from pm.plugins_state import RECORD
     config = load_config()
     record = cfg_get(config, "plugins", RECORD)
     recorded = record.get(name) if isinstance(record, dict) else None
-    why = (f" An update turned it off ({recorded.get('reason')}) and a later update retries it."
+    why = (_t("display.notice.memory_provider_parked_update_reason", reason=recorded.get("reason"))
            if isinstance(recorded, dict) and recorded.get("reason") else "")
-    effect = (", so external memory is off (built-in memory still works)"
+    effect = (_t("display.notice.memory_provider_parked_effect")
               if cfg_get(config, "memory", "provider") == name else "")
-    return (f"⚠ Memory provider '{name}' is turned off: plugins.disabled lists it{effect}.{why} "
-            f"Turn it back on with {_loader.enable_command(name)}.")
+    return _t("display.notice.memory_provider_parked",
+              name=name, effect=effect, why=why, command=_loader.enable_command(name))
 
 
 def missing_dependencies_notice(name: str) -> str:
@@ -606,6 +607,7 @@ def missing_dependencies_notice(name: str) -> str:
     or "". Only those are PM members (``pm.plugins_state.enabled_selection`` adds the active
     provider of the home's plugins dir), so only for them does ``hermes pm repair`` restore the
     packages; bundled, project-local and pip providers keep the generic notice."""
+    from agent.i18n import t as _t
     from hermes_cli.plugins_loader import installed_in_selected_environment, missing_dependencies_in
     provider_dir, user_dir = find_provider_dir(name), _get_user_plugins_dir()
     # Lexical: a provider dir symlinked into the user plugins dir is still one PM builds.
@@ -616,13 +618,10 @@ def missing_dependencies_notice(name: str) -> str:
         return ""
     deps = ", ".join(missing)
     if unfit := _hermes_fit_error(provider_dir):  # PM's build leaves it out; no repair installs them
-        return (f"Its Python dependencies ({deps}) are left out of the environment because it does not support "
-                f"this Hermes ({unfit}): update Hermes, or install a version of the provider that supports this one.")
+        return _t("display.notice.memory_provider_deps_unfit", deps=deps, unfit=unfit)
     if installed_in_selected_environment(missing):  # activation is a boot decision
-        return (f"Its Python dependencies ({deps}) were installed after this process started, and a running "
-                "process never switches dependency environments: restart Hermes to load them.")
-    return (f"Its Python dependencies are missing from the environment Hermes runs in ({deps}): "
-            "run `hermes pm repair`, then restart Hermes.")
+        return _t("display.notice.memory_provider_deps_restart", deps=deps)
+    return _t("display.notice.memory_provider_deps_missing", deps=deps)
 
 
 def _hermes_fit_error(provider_dir: Path) -> Optional[str]:

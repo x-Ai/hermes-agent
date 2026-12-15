@@ -59,6 +59,10 @@ def plugin_update_lock(target: Path) -> Iterator[None]:
 HELD_WITH_REF = "held with --ref (installed off the catalog pin); `hermes plugins update {name}` moves it"
 
 
+def held_with_ref_message(name: str) -> str:
+    return _t("cli.plugins.held_with_ref", name=name)
+
+
 class HeldWithRef(Exception):
     """An unattended update found the plugin held with ``--ref`` once it owned the plugin's update lock
     (the hold was recorded after the check that offered the update). Nothing was changed."""
@@ -81,7 +85,7 @@ def unattended_gate(name: str, target: Path):
     from hermes_cli.plugins_cmd_catalog import RepinConsentRequired, plugin_surface, surface_delta
     pc = _pc()
     if held_with_ref(pc._read_install_metadata().get(target.name)):
-        raise HeldWithRef(HELD_WITH_REF.format(name=name))
+        raise HeldWithRef(held_with_ref_message(name))
     installed = plugin_surface(pc._read_manifest(target), target)
 
     def gate(manifest: dict, tree: Path) -> None:
@@ -100,7 +104,7 @@ def apply_unattended(name: str) -> bool:
     pc = _pc()
     target = pc._user_installed_plugin_dir(name)
     if target is None:
-        raise pc.PluginOperationError(f"Plugin '{name}' is no longer installed.")
+        raise pc.PluginOperationError(_t("cli.plugins.no_longer_installed", name=name))
     if not update_one(name, target, pc._console(), interactive=False, unattended=True):
         return False
     # The tick runs in the gateway: reload the plugin here, or the gateway keeps serving the old
@@ -132,8 +136,7 @@ def set_auto_update(enabled: bool) -> dict[str, Any]:
     from hermes_constants import get_hermes_home
 
     if is_managed():
-        raise _pc().PluginOperationError(
-            "This Hermes install's configuration is managed by a package manager; set plugins.auto_apply there.")
+        raise _pc().PluginOperationError(_t("cli.plugins.managed_auto_apply"))
     write_config_key(get_config_path(), "plugins.auto_apply", bool(enabled))
     if enabled:
         _clear_check_marker(get_hermes_home())
@@ -192,21 +195,25 @@ def update_all_unattended() -> dict[str, Any]:
             "current": plan.current}
 
 
-_STATUS_MARKS = {"updated": "✓ updated", "current": "= already current", "failed": "✗ failed",
-                 "needs_review": "! needs review"}
+_STATUS_MARK_KEYS = {
+    "updated": "cli.plugins.status_updated",
+    "current": "cli.plugins.status_current",
+    "failed": "cli.plugins.status_failed",
+    "needs_review": "cli.plugins.status_needs_review",
+}
 
 
 def summary_lines(outcome: dict[str, Any]) -> list[str]:
     """Plain-text lines for an :func:`update_all_unattended` result (``/plugins update``)."""
-    lines = [f"  {_STATUS_MARKS[r['status']]}  {r['name']}" + (f"  ({r['detail']})" if r["detail"] else "")
+    lines = [f"  {_t(_STATUS_MARK_KEYS[r['status']])}  {r['name']}" + (f"  ({r['detail']})" if r["detail"] else "")
              for r in outcome["results"]]
-    lines += [f"  - skipped {s['name']}: {s['reason']}" for s in outcome["skipped"]]
+    lines += [_t("cli.plugins.update_all_skipped", name=s["name"], reason=s["reason"]) for s in outcome["skipped"]]
     if not outcome["results"]:
-        lines.append("  No plugin updates to apply.")
+        lines.append(_t("cli.plugins.update_all_none"))
     if any(r["status"] == "needs_review" for r in outcome["results"]):
-        lines.append("  Review those with `hermes plugins update <name>` in a terminal.")
+        lines.append(_t("cli.plugins.update_all_review_hint"))
     if any(r["status"] == "updated" for r in outcome["results"]):
-        lines.append("  Updated plugins were reloaded: MCP servers and skills are live now, Python tools load in new sessions.")
+        lines.append(_t("cli.plugins.update_all_reloaded"))
     return lines
 
 
@@ -216,19 +223,17 @@ def plugins_slash_action(parts: list[str]) -> list[str]:
     ``/plugins update`` to ``plugins.manage update_all`` instead: the batch outlives the worker's 45 s."""
     if parts[0] == "update":
         if len(parts) > 1:  # not `hermes plugins update <name>`: this form updates every plugin
-            return ["Usage: /plugins update (updates every plugin that has an update; "
-                    "update one with `hermes plugins update <name>` in a terminal)"]
-        return ["Plugin updates:", *summary_lines(update_all_unattended())]
+            return [_t("cli.plugins.slash_update_usage")]
+        return [_t("cli.plugins.slash_update_header"), *summary_lines(update_all_unattended())]
     arg = parts[1].lower() if len(parts) > 1 else ""
     if arg not in ("", "on", "off"):
-        return ["Usage: /plugins auto-update [on|off]"]
+        return [_t("cli.plugins.slash_auto_update_usage")]
     try:
         state = auto_update_state() if not arg else set_auto_update(arg == "on")
     except _pc().PluginOperationError as exc:
         return [f"  {exc}"]
-    word = "on" if state["auto_apply"] else "off"
-    return [f"Plugin auto-update: {word} (gateway check every {state['check_hours']:g}h; "
-            "updates load in new sessions)"]
+    word = _t("cli.plugins.slash_auto_update_on") if state["auto_apply"] else _t("cli.plugins.slash_auto_update_off")
+    return [_t("cli.plugins.slash_auto_update_status", state=word, hours=f"{state['check_hours']:g}")]
 
 
 # ── after `hermes update` ─────────────────────────────────────────────────────────────────────
@@ -256,11 +261,10 @@ def report_catalog_updates_after_hermes_update(home: Path, sibling_homes: list[t
     """An update can move catalog pins; installed plugins stay on their old pin until updated. Name
     them per profile, and clear that profile's check marker so its gateway re-checks on the next tick
     (which applies them unless that profile turned ``plugins.auto_apply`` off)."""
-    for label, profile_home in [("this profile", home), *sibling_homes]:
+    for label, profile_home in [(_t("cli.plugins.this_profile"), home), *sibling_homes]:
         behind = catalog_pins_behind(profile_home)
         if not behind:
             continue
         _clear_check_marker(profile_home)
-        print(f"  → {len(behind)} plugin update(s) from the new catalog in {label}: {', '.join(behind)}")
-        print("    the gateway applies them on its next plugin check unless auto-update is off; "
-              "now: hermes plugins update")
+        print(_t("cli.plugins.catalog_updates_after_update", count=len(behind), label=label, names=", ".join(behind)))
+        print(_t("cli.plugins.catalog_updates_after_update_hint"))

@@ -27,12 +27,11 @@ def offer_codex_native_compaction(agent: Any) -> None:
         (get_hermes_home() / ".codex_native_compaction_notice").touch(exist_ok=False)
     except OSError:
         return
-    host = "" if agent.platform == "cli" else " on the gateway host"
-    agent._emit_startup_warning(
-        "This profile has Codex native compaction turned off. To let OpenAI compact long chats, "
-        f"run `hermes config set compression.codex_responses_native auto` for this profile{host}. "
-        "To keep Hermes summaries, leave the setting off."
-    )
+    from agent.i18n import t as _t
+
+    key = ("display.notice.codex_native_compaction_cli" if agent.platform == "cli"
+           else "display.notice.codex_native_compaction_gateway")
+    agent._emit_startup_warning(_t(key))
 
 
 def _build_codex_gpt5_autoraise_notice(
@@ -44,6 +43,8 @@ def _build_codex_gpt5_autoraise_notice(
     banner reports what this session got. Printed for CLI and replayed via status_callback for
     gateway users, so it must be self-contained and include the exact opt-back-out command.
     """
+    from agent.i18n import t as _t
+
     model = str(autoraise.get("model") or "gpt-5.4/5.5").strip().lower().rsplit("/", 1)[-1]
     if isinstance(context_length, int) and context_length > 0:
         cap = f"{round(context_length / 1000)}K"
@@ -52,12 +53,7 @@ def _build_codex_gpt5_autoraise_notice(
         cap = "128K" if model.startswith("gpt-5.3-codex-spark") else "272K"
     from_pct = round(autoraise["from"] * 100)
     to_pct = round(autoraise["to"] * 100)
-    return (
-        f"ℹ Codex {model} caps context at {cap}, so auto-compaction was raised "
-        f"to {to_pct}% (from {from_pct}%) to use more of the window before "
-        f"summarizing.\n"
-        f"  Opt back out: hermes config set compression.codex_gpt55_autoraise false"
-    )
+    return _t("display.notice.codex_gpt5_autoraise", model=model, cap=cap, to_pct=to_pct, from_pct=from_pct)
 
 
 def _codex_gpt55_autoraise_notice_marker():

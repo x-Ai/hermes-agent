@@ -146,10 +146,11 @@ def held_for_newer_hermes(result: CheckResult) -> Optional[str]:
     such an update, so listings name it as waiting on a Hermes update instead of offering it."""
     if not result.min_hermes:
         return None
+    from hermes_cli.left_core_migration.notices import DeferredNotice
     from hermes_cli.plugins_manifest import requires_hermes_error, running_hermes_version
     if not requires_hermes_error({"requires_hermes": result.min_hermes}):
         return None
-    return f"needs Hermes {result.min_hermes}; this is {running_hermes_version()}"
+    return DeferredNotice("cli.plugins.held_for_newer_hermes", spec=result.min_hermes, version=running_hermes_version())
 
 
 def check_provenanced(

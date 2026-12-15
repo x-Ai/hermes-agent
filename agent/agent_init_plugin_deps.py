@@ -44,8 +44,9 @@ def warn_dependency_blocked_plugins(say=None) -> None:
             loaded.missing_dependencies = tuple(missing_python_dependencies(loaded.manifest))
             loaded.dependencies_read_on = environment
         if missing := loaded.missing_dependencies:
-            state = "is enabled but failed to load" if loaded.load_failed else "is loaded but will fail when used"
-            _warn_once(key, (
-                f"⚠ Plugin '{loaded.manifest.name or key}' {state}: its Python "
-                f"dependencies are missing from the environment Hermes runs in ({', '.join(missing)}). "
-                "Run `hermes pm repair`, then restart Hermes."), say=say, kind=kind)
+            from agent.i18n import t as _t
+
+            msg_key = ("display.notice.plugin_deps_missing_load_failed" if loaded.load_failed
+                       else "display.notice.plugin_deps_missing_will_fail")
+            _warn_once(key, _t(msg_key, name=loaded.manifest.name or key, missing=", ".join(missing)),
+                       say=say, kind=kind)

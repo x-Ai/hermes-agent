@@ -111,6 +111,8 @@ def move_agent_browser_env(home, browser: dict, *, env_values: dict[str, str] | 
     """Move *home*'s AGENT_BROWSER_* settings into *browser* (its raw ``browser:`` section), never over a
     value that already won over them (:func:`_config_decided`). Returns the ``NAME → browser.key`` moves and
     the notes for a relative profile pinned to an absolute directory, which the user must read."""
+    from hermes_cli.left_core_migration.notices import DeferredNotice
+
     moved, pinned = [], []
     source = _agent_browser_env(home) if env_values is None else _normalize_agent_browser_env(env_values)
     for name, value in source.items():
@@ -124,8 +126,10 @@ def move_agent_browser_env(home, browser: dict, *, env_values: dict[str, str] | 
         moved.append(f"{name} → browser.{key}")
         if key == "user_data_dir" and new != value:
             # Resolved against this process's cwd, which need not be where Hermes ran before.
-            pinned.append(f"pinned browser.user_data_dir to {new}: {name}={value} was relative to the directory "
-                          f"Hermes ran in; check that the browser logins are there")
+            pinned.append(DeferredNotice(
+                "cli.config_migration.browser_user_data_dir_pinned",
+                path=new, env_name=name, value=value,
+            ))
     return moved, pinned
 
 
@@ -150,14 +154,13 @@ def adopt_agent_browser_env(home, config: dict, *, pinned_out: list[str] | None 
     if moved:
         config["browser"] = browser
     if pinned:
-        formatted = [f"{note[0].upper()}{note[1:]}." for note in pinned]
         if pinned_out is not None:
-            pinned_out.extend(formatted)
+            pinned_out.extend(pinned)
         else:
             from pathlib import Path
 
             from hermes_cli.left_core_migration import defer_startup_notice
-            for note in formatted:
+            for note in pinned:
                 defer_startup_notice(note, home=Path(home))
     return moved
 
@@ -175,6 +178,7 @@ def migrate_to_52(config: dict[str, Any], results: dict[str, Any], quiet: bool) 
 
     from hermes_cli.config_migrations import _PLAN_INPUTS, _keep, _print
     from hermes_cli.left_core_migration import record_core_use
+    from hermes_cli.left_core_migration.notices import DeferredNotice
     from hermes_constants import get_hermes_home
 
     plan_inputs = _PLAN_INPUTS.get()
@@ -188,11 +192,10 @@ def migrate_to_52(config: dict[str, Any], results: dict[str, Any], quiet: bool) 
         # YAML 1.1 reads an unquoted `off` as False; core treated that as off too.
         if backend is False or (isinstance(backend, str) and backend.strip().lower() == "off"):
             # config_added is what `hermes update` re-surfaces on its quiet path, so the notice rides in it.
-            note = ("removed browser.backend: off — the built-in browser tools are gone and browser_exec is the "
-                    "browser now; to turn browsing off, disable the `browser` toolset in `hermes tools`")
+            note = DeferredNotice("cli.config_migration.browser_backend_off_removed")
             added.append(note)
-            messages.append(f"  ✓ {note[0].upper()}{note[1:]}.")
-            notices.append(f"{note[0].upper()}{note[1:]}.")
+            messages.append(f"  ✓ {note}")
+            notices.append(note)
         else:
             added.append(_backend_removed_note(backend))
     if "extension_control" in browser:
@@ -207,8 +210,8 @@ def migrate_to_52(config: dict[str, Any], results: dict[str, Any], quiet: bool) 
         used = record_core_use(home, config, 52)
     for note in pinned:
         added.append(note)
-        messages.append(f"  ✓ {note[0].upper()}{note[1:]}.")
-        notices.append(f"{note[0].upper()}{note[1:]}.")
+        messages.append(f"  ✓ {note}")
+        notices.append(note)
     if moved:
         added.append(f"browser: {', '.join(moved)}")
         messages.append(f"  ✓ Moved agent-browser settings from .env to config.yaml: {', '.join(moved)}")

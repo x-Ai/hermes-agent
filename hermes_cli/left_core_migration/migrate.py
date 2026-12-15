@@ -22,7 +22,7 @@ from hermes_cli.left_core_migration.homes import (
 from hermes_cli.left_core_migration.rows import LeftCoreFeature, feature_in_use
 from hermes_cli.left_core_migration.hints import _platform_feature, _provider_feature
 from hermes_cli.left_core_migration.locks import _installs_held, startup_lock_wait
-from hermes_cli.left_core_migration.notices import _claim_notices, _queue_notice
+from hermes_cli.left_core_migration.notices import DeferredNotice, _claim_notices, _queue_notice
 
 logger = logging.getLogger(__name__)
 
@@ -313,24 +313,33 @@ def _pending(home: Path, *, say: Callable[[str], None], process_env: bool = Fals
             _record_migration(home, feature)
         except Exception as exc:
             state = "kept-off" if kept_off else "present" if present else "absent"  # a new state is said anew
-            _say_once(home, feature, f"unscoped-{state}", say, f"  ⚠ {feature.label} moved out of core into the "
-                      f"'{feature.plugin}' plugin: its per-platform toolset selection could not be kept ({exc}). "
-                      "Check `hermes tools`" + (f"; {kept_off_sentence(feature.plugin, home)}" if kept_off else
-                                                "." if present else
-                                                f" and run `{_install_command(feature.plugin, home)}`."))
+            if kept_off:
+                msg = DeferredNotice("cli.left_core.unscoped_kept_off", _prefix="  ",
+                                     label=feature.label, plugin=feature.plugin, error=str(exc),
+                                     kept_off=kept_off_sentence(feature.plugin, home))
+            elif present:
+                msg = DeferredNotice("cli.left_core.unscoped_present", _prefix="  ",
+                                     label=feature.label, plugin=feature.plugin, error=str(exc))
+            else:
+                msg = DeferredNotice("cli.left_core.unscoped_absent", _prefix="  ",
+                                     label=feature.label, plugin=feature.plugin, error=str(exc),
+                                     command=_install_command(feature.plugin, home))
+            _say_once(home, feature, f"unscoped-{state}", say, msg)
             continue
         if converting and (once := feature.converted_notice(home, process_env=process_env)):
             say(f"  ⚠ {once}")
         if kept_off:  # the row is marked installed now, so the home is told once
             say(_noticed(
-                f"  ⚠ {feature.label} moved out of core into the '{feature.plugin}' plugin, which this profile has, "
-                f"but {kept_off_sentence(feature.plugin, home)}", home, feature, process_env))
+                DeferredNotice("cli.left_core.has_kept_off", _prefix="  ",
+                               label=feature.label, plugin=feature.plugin,
+                               kept_off=kept_off_sentence(feature.plugin, home)),
+                home, feature, process_env))
         if present or placed_by_default or _placed_copy_removed(home, feature.plugin):
             # Whoever placed the plugin, what changed for this profile (host isolation, a re-login) is said on
             # this, the pass that marks the row installed; one the disabled line above carried is not repeated.
             if present and not kept_off and (extra := feature.notice(home, process_env=process_env)):
-                say(f"  ⚠ {feature.label} moved out of core into the '{feature.plugin}' plugin, which this "
-                    f"profile has. {extra}")
+                say(DeferredNotice("cli.left_core.has_extra", _prefix="  ",
+                                   label=feature.label, plugin=feature.plugin, extra=extra))
             continue
         if backoff and _failed_recently(home, feature.plugin):
             logger.info("%s plugin install failed recently for %s; retrying later or on `hermes update`",
@@ -338,9 +347,11 @@ def _pending(home: Path, *, say: Callable[[str], None], process_env: bool = Fals
             continue
         if catalog_source(feature.plugin) is None:
             _note_failure(home, feature.plugin)
-            say(_noticed(f"  ⚠ {feature.label} moved out of core into the '{feature.plugin}' plugin, which this "
-                         f"Hermes cannot find in the plugin catalog yet. Run "
-                         f"`{_install_command(feature.plugin, home)}` once it is listed.", home, feature, process_env))
+            say(_noticed(
+                DeferredNotice("cli.left_core.catalog_missing", _prefix="  ",
+                               label=feature.label, plugin=feature.plugin,
+                               command=_install_command(feature.plugin, home)),
+                home, feature, process_env))
             continue
         out.append(feature)
     return out
@@ -376,15 +387,22 @@ def _say_post_split(home: Path, feature: LeftCoreFeature, *, say: Callable[[str]
     if plugin_present(feature.plugin, home) or (backoff and _failed_recently(home, feature.plugin)):
         return
     _note_failure(home, feature.plugin)
-    say(_noticed(f"  ⚠ {feature.label} moved out of core into the '{feature.plugin}' plugin, which this profile "
-                 f"does not have, so it is off. Run `{_install_command(feature.plugin, home)}`.",
-                 home, feature, process_env))
+    say(_noticed(
+        DeferredNotice("cli.left_core.post_split_missing", _prefix="  ",
+                       label=feature.label, plugin=feature.plugin,
+                       command=_install_command(feature.plugin, home)),
+        home, feature, process_env))
 
 
 def _noticed(message: str, home: Path, feature: LeftCoreFeature, process_env: bool) -> str:
     """*message* with *feature*'s :attr:`~LeftCoreFeature.notice` for *home* appended."""
     extra = feature.notice(home, process_env=process_env)
-    return f"{message} {extra}" if extra else message
+    if not extra:
+        return message
+    if isinstance(message, DeferredNotice):
+        return DeferredNotice("cli.left_core.with_extra", _prefix=message.i18n_prefix,
+                              message=message.strip(), extra=extra)
+    return f"{message} {extra}"
 
 
 def _install_into(home: Path, *, consent: Optional[bool] = None) -> Callable[[str], dict]:
@@ -459,14 +477,15 @@ def _install_one(home: Path, feature: LeftCoreFeature, *, install: Callable[[str
     except TimeoutError:  # never stamped a failure: nothing was tried
         from hermes_cli.default_plugins import installing_in_background
         if installing_in_background(home, feature.plugin):
-            then = ("a running gateway connects it once it is ready (no restart needed)" if feature.platform
-                    else "new sessions pick it up once it lands")
-            say(_noticed(f"  ℹ {feature.label}: the '{feature.plugin}' plugin is being installed in the background "
-                         f"now; {then}.", home, feature, process_env))
+            key = ("cli.left_core.installing_background_platform" if feature.platform
+                   else "cli.left_core.installing_background_other")
+            say(_noticed(DeferredNotice(key, _prefix="  ", label=feature.label, plugin=feature.plugin),
+                         home, feature, process_env))
             return False
-        say(_noticed(f"  ⚠ {feature.label}: another Hermes process is still installing plugins, so the "
-                     f"'{feature.plugin}' plugin was not installed now. Hermes retries at the next start; "
-                     f"`{_install_command(feature.plugin, home)}` installs it now.", home, feature, process_env))
+        say(_noticed(DeferredNotice("cli.left_core.busy", _prefix="  ",
+                                    label=feature.label, plugin=feature.plugin,
+                                    command=_install_command(feature.plugin, home)),
+                     home, feature, process_env))
         return False
 
 
@@ -490,25 +509,30 @@ def _install_locked(home: Path, feature: LeftCoreFeature, *, install: Callable[[
         forget_unfinished(home, feature.plugin)  # under the installer lock: an interrupted default install of it is done
         _record_installed(home, feature)
         if result.get("kept_disabled"):
-            say(_noticed(f"  ⚠ {feature.label}: installed the '{feature.plugin}' plugin from the catalog "
-                         f"({feature.unchanged}), but {kept_off_sentence(feature.plugin, home)}",
+            say(_noticed(DeferredNotice("cli.left_core.installed_kept_off", _prefix="  ",
+                                        label=feature.label, plugin=feature.plugin,
+                                        unchanged=feature.unchanged,
+                                        kept_off=kept_off_sentence(feature.plugin, home)),
                          home, feature, process_env))
             return True
-        say(_noticed(f"  ✓ Installed the '{feature.plugin}' plugin from the catalog for {feature.label}, which this "
-                     f"profile is set up for ({feature.unchanged})." if default else
-                     f"  ✓ {feature.label} moved out of core — installed the '{feature.plugin}' plugin from the "
-                     f"catalog ({feature.unchanged}).", home, feature, process_env))
+        ok_key = "cli.left_core.installed_default" if default else "cli.left_core.installed_moved"
+        say(_noticed(DeferredNotice(ok_key, _prefix="  ",
+                                    label=feature.label, plugin=feature.plugin,
+                                    unchanged=feature.unchanged),
+                     home, feature, process_env))
         return True
     if not result.get("raced"):  # an enable that only lost to other selection writers waits out no backoff
         _note_failure(home, feature.plugin)
     error = _first_cause(str(result.get("error") or ""))
-    subject = (f"{feature.label} is set up in this profile, but its" if default
-               else f"{feature.label} moved out of core and its")
-    say(_noticed(f"  ⚠ {subject} '{feature.plugin}' plugin could not be installed automatically: {error}. "
-                 f"Hermes retries at the next gateway start; `{_install_command(feature.plugin, home)}` installs "
-                 "it now." if feature.platform else
-                 f"  ⚠ {subject} '{feature.plugin}' plugin could not be installed automatically: {error}. "
-                 f"Run `{_install_command(feature.plugin, home)}`.", home, feature, process_env))
+    fail_key = (
+        ("cli.left_core.failed_default_platform" if feature.platform else "cli.left_core.failed_default_other")
+        if default else
+        ("cli.left_core.failed_moved_platform" if feature.platform else "cli.left_core.failed_moved_other")
+    )
+    say(_noticed(DeferredNotice(fail_key, _prefix="  ",
+                                label=feature.label, plugin=feature.plugin,
+                                error=error, command=_install_command(feature.plugin, home)),
+                 home, feature, process_env))
     return False
 
 
@@ -549,11 +573,13 @@ def migrate_all_homes(*, say: Callable[[str], None] = print) -> list[str]:
 
     installed: list[str] = []
     try:
+        from agent.i18n import t as _t
+
         for feature, homes in pending.values():
             if len(homes) > 1 and _interactive():
-                say(f"  {feature.label} is used in {len(homes)} profiles "
-                    f"({', '.join(_home_label(h) for h in homes)}); your answers to its dependency "
-                    f"questions apply to all of them.")
+                say(_t("cli.left_core.shared_profiles",
+                       label=feature.label, count=len(homes),
+                       homes=", ".join(_home_label(h) for h in homes)))
             with shared_dependency_answers():
                 for index, home in enumerate(homes):
                     if _install_one(home, feature, install=_install_into(home), say=labelled(home),
@@ -564,13 +590,15 @@ def migrate_all_homes(*, say: Callable[[str], None] = print) -> list[str]:
                         continue  # placed by the default installer and removed since: skipped, not failed
                     rest = homes[index + 1:]
                     if rest:
-                        say(f"  ⚠ The '{feature.plugin}' plugin was not installed for "
-                            f"{', '.join(_home_label(h) for h in rest)} either. Run "
-                            + ", ".join(f"`{_install_command(feature.plugin, h)}`" for h in rest) + ".")
+                        say(_t("cli.left_core.rest_not_installed",
+                               plugin=feature.plugin,
+                               homes=", ".join(_home_label(h) for h in rest),
+                               commands=", ".join(f"`{_install_command(feature.plugin, h)}`" for h in rest)))
                     break
     except KeyboardInterrupt:
-        say("  ⚠ Plugin migration cancelled. Profiles already migrated keep their plugin; run "
-            "`hermes plugins install <name>` (with `-p <profile>`) for the rest.")
+        from agent.i18n import t as _t
+
+        say(_t("cli.left_core.cancelled"))
     return installed
 
 
@@ -688,11 +716,11 @@ def _attempt(home: Path, *, deliver: Callable[[str], None], gateway_start: bool,
         from pm.install import lazy_installs_allowed
         if not lazy_installs_allowed():
             for feature in features:
-                subject = (f"{feature.label} is set up in this profile, but its" if _ships_by_default(feature)
-                           else f"{feature.label} moved out of core and its")
-                report(_noticed(f"⚠ {subject} '{feature.plugin}' plugin is not installed, so it is off. "
-                                f"security.allow_lazy_installs is off, so Hermes did not fetch it: run "
-                                f"`{_install_command(feature.plugin, home)}`.", home, feature, True))
+                key = ("cli.left_core.lazy_off_default" if _ships_by_default(feature)
+                       else "cli.left_core.lazy_off_moved")
+                report(_noticed(DeferredNotice(key, label=feature.label, plugin=feature.plugin,
+                                               command=_install_command(feature.plugin, home)),
+                                home, feature, True))
             return []
         installed = []
         # Agent init cannot answer a dependency prompt: under the CLI the chat input owns the terminal,
@@ -705,7 +733,7 @@ def _attempt(home: Path, *, deliver: Callable[[str], None], gateway_start: bool,
                 # A plugin the install kept off (plugins.disabled) is served by no restart: its notice said so.
                 if not gateway_start and feature.platform and not _plugin_lists(home, feature.plugin)[1] \
                         and _gateway_serves(home) and not _running_gateway_serves(home, feature.platform):
-                    report(f"Restart the gateway (`hermes gateway restart`) so it serves {feature.label}.")
+                    report(DeferredNotice("cli.left_core.restart_gateway", label=feature.label))
         return installed
     except Exception as exc:  # never take agent/gateway start down
         logger.warning("left-core plugin migration failed: %s", exc, exc_info=True)
@@ -734,8 +762,8 @@ def recover_for_platform(name: Optional[str]) -> None:
     try:
         _recover_platform_plugin(home, feature, say=say)
     except OSError as exc:  # the shared installer lock or its cache dir is unreadable: the send still answers
-        say(f"  ⚠ {feature.label}: could not check on the '{feature.plugin}' plugin install ({exc}); "
-            "sending without it.")
+        say(DeferredNotice("cli.left_core.platform_check_failed", _prefix="  ",
+                           label=feature.label, plugin=feature.plugin, error=str(exc)))
 
 
 def _recover_platform_plugin(home: Path, feature: LeftCoreFeature, *, say: Callable[[str], None]) -> None:
@@ -747,14 +775,15 @@ def _recover_platform_plugin(home: Path, feature: LeftCoreFeature, *, say: Calla
             with installer_lock(startup_lock_wait(gateway_start=False)):
                 pass  # the lock only says that installer stopped: the recheck below says whether it placed it
         except TimeoutError:
-            say("  ⚠ Another Hermes process is installing plugins right now; retry in a minute, once it finishes.")
+            say(DeferredNotice("cli.left_core.platform_busy", _prefix="  "))
             return
     if not _pending(home, say=say, process_env=True, backoff=True, rows=(feature,)):
         return  # ready, removed after its install, or backed off
     from pm.install import lazy_installs_allowed
     if not lazy_installs_allowed():
-        say(f"  ⚠ {feature.label}: security.allow_lazy_installs is off, so Hermes did not fetch its "
-            f"'{feature.plugin}' plugin: run `{_install_command(feature.plugin, home)}`.")
+        say(DeferredNotice("cli.left_core.platform_lazy_off", _prefix="  ",
+                           label=feature.label, plugin=feature.plugin,
+                           command=_install_command(feature.plugin, home)))
         return
     _install_one(home, feature, install=_install_into(home, consent=True), say=say, process_env=True,
                  wait=startup_lock_wait(gateway_start=False))

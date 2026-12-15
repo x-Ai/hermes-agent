@@ -905,14 +905,18 @@ _countdown_shown: dict[tuple[str, Any], str] = {}
 
 def note_free_messages(agent: Any, headers: Any) -> None:
     """Show, update or clear the countdown notice from a Nous response's *headers*."""
+    from agent.i18n import t as _t
+
     raw = str(headers.get("x-nous-free-messages-remaining") or "").strip()
     left = int(raw) if raw.isdigit() else None
     if left is None or left > 10:
         text = None
     elif left == 0:
-        text = "That was your last free message. Sign in to keep going, it's free."
+        text = _t("display.notice.free_messages_last")
+    elif left == 1:
+        text = _t("display.notice.free_messages_left_one", count=left)
     else:
-        text = f"{left} free message{'' if left == 1 else 's'} left before you need to sign in. Signing in is free."
+        text = _t("display.notice.free_messages_left_other", count=left)
     if text is None and not _countdown_shown:
         return
     slot = (str(get_hermes_home()), getattr(agent, "session_id", None) or id(agent))
