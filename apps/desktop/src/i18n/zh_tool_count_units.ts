@@ -30,5 +30,6 @@ export const TOOL_COUNT_UNITS: Record<string, string> = {
   todo: '个待办',
   token: '个 Token',
   tool: '个工具',
+  total: '项',
   warning: '个警告'
 }

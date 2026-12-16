@@ -656,6 +656,29 @@ describe('buildToolView memory status', () => {
     expect(memory(saved).countLabel).toBe('13 entries')
   })
 
+  it('maps generic total_count keys to the tool fallback noun instead of "totals"', () => {
+    const searchResult = part({
+      result: { matches_text: 'a.ts\n  1: hit', total_count: 51 },
+      toolName: 'search_files'
+    })
+    const genericResult = part({
+      result: { total_count: 51 },
+      toolName: 'custom_tool'
+    })
+
+    setRuntimeI18nLocale('zh')
+    expect(buildToolView(searchResult, '').countLabel).toBe('51 个结果')
+    expect(buildToolView(genericResult, '').countLabel).toBe('51 项')
+
+    setRuntimeI18nLocale('zh-hant')
+    expect(buildToolView(searchResult, '').countLabel).toBe('51 個結果')
+    expect(buildToolView(genericResult, '').countLabel).toBe('51 項')
+
+    setRuntimeI18nLocale('en')
+    expect(buildToolView(searchResult, '').countLabel).toBe('51 results')
+    expect(buildToolView(genericResult, '').countLabel).toBe('51 items')
+  })
+
   it('uses soft warning copy for over-budget refusals, not "Saved"', () => {
     const view = memory({
       result: {

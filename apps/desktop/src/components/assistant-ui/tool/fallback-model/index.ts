@@ -451,6 +451,10 @@ function dynamicCountNounFromKey(key: string, fallbackNoun: string): string {
 
   const stripped = normalized.replace(/_(count|total)$/i, '').replace(/^num_/, '')
 
+  if (!stripped || stripped === 'count' || stripped === 'total') {
+    return fallbackNoun
+  }
+
   return singularizeNoun(stripped) || fallbackNoun
 }
 
