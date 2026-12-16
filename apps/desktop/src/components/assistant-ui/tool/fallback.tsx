@@ -828,7 +828,7 @@ function ToolEntry({ part }: ToolEntryProps) {
                 {view.durationLabel}
               </span>
             )}
-            <UserDeviceBadge args={stablePart.args} />
+            <UserDeviceBadge args={stablePart.args} innerToolName={innerToolName} toolName={toolName} />
           </span>
         </DisclosureRow>
       </div>
@@ -1324,7 +1324,7 @@ function useToolRun(startIndex: number, endIndex: number): ToolRunState {
             undefined
           ),
           summary: summarizeToolRun(tools, live),
-          userDevice: tools.some(tool => ranOnUserDevice(tool.args))
+          userDevice: tools.some(ranOnUserDevice)
         }
       }
     }

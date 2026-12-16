@@ -61,5 +61,8 @@ export const jaBackupTransfer: BackupTransferTranslations = {
   startAgain: 'もう一度始める',
   errorTitle: '移行が中断されました',
   partialHelp: agent => `${agent} は一部だけ置き換えられている可能性があります。元に戻すと、移行前の状態に戻ります。`,
-  retry: '再試行'
+  retry: '再試行',
+  restoreUnknown:
+    '復元が完了したか確認できませんでした。エージェントは引き続き予約されています。「再確認」では復元を再開せず、状態のみを確認します。',
+  sourceChanged: '転送元のアドレスが変更されたか、確認できませんでした。最初からやり直して、転送前に転送元を確認してください。'
 }

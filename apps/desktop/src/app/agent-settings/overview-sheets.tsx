@@ -22,6 +22,7 @@ import { Sheet, SheetCloseButton, SheetContent, SheetTitle } from '@/components/
 import { getGlobalModelOptions } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { displayEntityName } from '@/lib/display-name'
+import { catalogProviderMatches } from '@/lib/model-options'
 import { PORTAL_AGENT_MASKS } from '@/lib/portal-profile-color'
 import { useRootAttribute } from '@/lib/root-attribute'
 import { asText } from '@/lib/text'
@@ -31,7 +32,7 @@ import { persistPortalAgentAppearance } from '@/store/portal-agent-avatar-sync'
 import { $profileColors, profileLabel } from '@/store/profile'
 import type { ProfileInfo } from '@/types/hermes'
 
-import { enumOptionsFor, getNested } from '../settings/helpers'
+import { enumOptionsFor } from '../settings/helpers'
 
 import { useAgentDialogs } from './agent-dialogs'
 import { agentPageHref } from './agent-page-route'
@@ -559,9 +560,11 @@ export function ModelSheet({
     queryKey: ['agent-model-options', owner.connectionId, owner.profile],
     queryFn: () => getGlobalModelOptions({}, owner)
   })
-  const currentModel = asText(getNested(config.data ?? {}, 'model.default') || getNested(config.data ?? {}, 'model'))
-  const currentProvider = asText(getNested(config.data ?? {}, 'model.provider'))
+  // /api/config flattens `model` to its name, so the saved provider comes from the options payload.
   const providers = models.data?.providers
+  const currentModel = models.data?.model ?? ''
+  const currentSlug =
+    providers?.find(provider => catalogProviderMatches(provider, models.data?.provider ?? ''))?.slug ?? ''
   const options = useMemo(
     () =>
       providers?.flatMap(provider =>
@@ -590,7 +593,7 @@ export function ModelSheet({
       },
       owner
     )
-    await config.refetch()
+    await Promise.all([config.refetch(), models.refetch()])
     onMainModelChanged?.(provider, model)
   }
 
@@ -639,7 +642,7 @@ export function ModelSheet({
       options={options}
       searchPlaceholder={t.modelPicker.search}
       title={copy.aiModel}
-      value={`${currentProvider}\u0000${currentModel}`}
+      value={`${currentSlug}\u0000${currentModel}`}
     />
   )
 }

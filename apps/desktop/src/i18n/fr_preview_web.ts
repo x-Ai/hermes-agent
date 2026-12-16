@@ -21,6 +21,7 @@ export const frPreviewWeb: TranslationOverride<Translations['preview']['web']> =
   restartFailed: 'Échec du redémarrage du serveur',
   hideConsole: "Masquer la console d'aperçu",
   showConsole: "Afficher la console d'aperçu",
+  developer: 'Développeur',
   hideDevTools: "Masquer les outils de développement d'aperçu",
   openDevTools: "Ouvrir les outils de développement d'aperçu",
   goBack: 'Retour',

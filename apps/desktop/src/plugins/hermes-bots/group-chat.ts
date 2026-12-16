@@ -53,7 +53,7 @@ import { groupMemberReferencesConnection, markOrphanedGroupMemberDescriptor } fr
 import { botsText } from './i18n'
 import { botGatewayLabel, displayName, gatewayDisplayLabel } from './labels'
 import { botRosterMeta } from './routing'
-import { getPluginCtx } from './shared'
+import { getPluginCtx, isRelayedBrowserSecondaryWindow } from './shared'
 import type {
   Attachment,
   DurableGroupChat,
@@ -1254,14 +1254,8 @@ function mergeGroupChatSyncJobs(existing: GroupChatSyncJob | undefined, incoming
   }
 }
 
-function groupChatSyncPayloadEqual(
-  left: GroupChatSyncSnapshot | null | undefined,
-  right: GroupChatSyncSnapshot | null | undefined
-) {
-  return (
-    JSON.stringify(left?.rooms || {}) === JSON.stringify(right?.rooms || {}) &&
-    JSON.stringify(left?.deleted || {}) === JSON.stringify(right?.deleted || {})
-  )
+function groupChatSyncPayloadEqual(left: GroupChatSyncSnapshot | null | undefined, right: GroupChatSyncSnapshot | null | undefined) {
+  return JSON.stringify(left?.rooms || {}) === JSON.stringify(right?.rooms || {}) && JSON.stringify(left?.deleted || {}) === JSON.stringify(right?.deleted || {})
 }
 
 /** Every default-profile gateway route this Desktop can currently reach.
@@ -1276,11 +1270,14 @@ async function groupChatSyncTargetConnections(complete = false) {
   const active = groupChatSyncConnectionId()
   targets.add(String(active || ''))
 
-  if (complete && (typeof host.profileRoutes !== 'function' || typeof host.requestProfile !== 'function')) {
+  // A relayed Webapp pop-out reaches only its pinned gateway: the opener tab syncs the others.
+  const routed = !isRelayedBrowserSecondaryWindow() && typeof host.profileRoutes === 'function' && typeof host.requestProfile === 'function'
+
+  if (complete && !routed) {
     throw new Error('Gateway route inventory unavailable')
   }
 
-  if (typeof host.profileRoutes === 'function' && typeof host.requestProfile === 'function') {
+  if (routed) {
     try {
       const routes = await host.profileRoutes()
 

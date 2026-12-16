@@ -58,5 +58,7 @@ export const zhBackupTransfer: BackupTransferTranslations = {
   startAgain: '重新开始',
   errorTitle: '迁移已中止',
   partialHelp: agent => `${agent} 可能已被部分替换，撤销可将其恢复到迁移之前的状态`,
-  retry: '重试'
+  retry: '重试',
+  restoreUnknown: '无法确认恢复是否完成，此智能体仍被占用；"重新检查"只会查询状态，不会重新启动恢复',
+  sourceChanged: '源地址已更改或无法验证，请重新开始并在迁移前确认来源'
 }

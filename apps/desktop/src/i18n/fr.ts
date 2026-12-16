@@ -26,7 +26,9 @@ import { frOnboarding } from './fr_onboarding'
 import { frPersonalities } from './fr_personalities'
 import { frPluginUpdate } from './fr_plugin_update'
 import { frPluginUpdateAll } from './fr_plugin_update_all'
+import { frPreviewWeb } from './fr_preview_web'
 import { frProjects } from './fr_projects'
+import { frReportExport } from './fr_report_export'
 import { frRuntime } from './fr_runtime'
 import { frSharedMetrics } from './fr_shared_metrics'
 import { frThemePicker } from './fr_theme_picker'
@@ -1007,6 +1009,7 @@ export const frOverrides = {
       saving: 'Enregistrement…',
       updated: 'Élément enregistré mis à jour',
       keepSecretPlaceholder: 'Laisser vide pour conserver',
+      editOutdated: 'Cet élément a changé. Fermez-le et rouvrez-le pour modifier la dernière version.',
       editUnsupported:
         'Cette version de Hermes ne peut pas encore modifier les éléments enregistrés. Mettez Hermes à jour, ou supprimez cet élément et ajoutez-le de nouveau.',
       otpField: "Clé d'authentificateur",
@@ -1159,6 +1162,8 @@ export const frOverrides = {
       },
       backdropTitle: 'Arrière-plan de la conversation',
       backdropDesc: "L'image de statue discrète derrière la conversation.",
+      edgeHoverRevealTitle: 'Afficher les barres latérales masquées au survol du bord',
+      edgeHoverRevealDesc: "Survoler le bord de la fenêtre fait glisser la barre latérale ou le panneau de fichiers masqué. Désactivé, ils restent fermés jusqu'au bouton ou au raccourci.",
       userBubbleTitle: 'Bulle des messages',
       userBubbleDesc: 'Transparence de vos messages : fond opaque à 0 ; seul le contour reste visible à 100.',
       textDirectionTitle: 'Sens du texte',
@@ -1761,7 +1766,29 @@ export const frOverrides = {
       shortcutDesc: 'Nécessite au moins un modificateur, par ex. CommandOrControl+Shift+Espace.',
       active: 'Le raccourci est actif.',
       takenBy: 'Une autre application utilise déjà ce raccourci — choisissez-en un autre.',
-      invalidShortcut: 'Raccourci invalide. Incluez au moins une touche modificateur.'
+      invalidShortcut: 'Raccourci invalide. Incluez au moins une touche modificateur.',
+      ask: 'Demander à Hermes…',
+      disconnected: 'Hors ligne — ouvrez Hermes pour vous reconnecter',
+      sendTo: 'Envoyer à',
+      targetSession: 'Session cible',
+      currentChat: 'Discussion actuelle',
+      newSession: 'Nouvelle session',
+      captureExpired: 'Cette capture de fenêtre a expiré.',
+      unconfirmed: 'Envoi non confirmé. Vérifiez la discussion avant de renvoyer. Échap pour fermer.',
+      sendFailed: 'Impossible d’envoyer le message.',
+      wrongChat: 'Le message a peut-être été envoyé dans une autre discussion. Vérifiez avant de le renvoyer.',
+      attachWindow: 'Fenêtre…',
+      windowSearch: 'Chercher une fenêtre par nom',
+      windowNone: 'Aucune fenêtre ouverte ne correspond.',
+      windowRemove: 'Retirer la fenêtre',
+      windowCaptureFailed: 'Cette fenêtre est fermée ou n’a pas pu être capturée. Rien n’a été joint.',
+      windowExpired: 'Cette liste de fenêtres est périmée. Relancez la recherche.',
+      windowPermission: 'Autorisez l’enregistrement de l’écran pour Hermes afin de capturer la fenêtre d’une autre app.',
+      windowOwnerUnavailable: 'Impossible de vérifier à quelle application appartiennent ces fenêtres. Essayez une fenêtre d’une autre application.',
+      windowX11FrameUnavailable: 'Impossible de vérifier les cadres X11. Utilisez un gestionnaire qui attribue un cadre à chaque fenêtre ou envoyez seulement le texte.',
+      windowX11Unavailable: 'Liste des fenêtres indisponible. Vérifiez que X11 ou XWayland fonctionne et que xprop et xwininfo sont installés.',
+      windowListFailed: 'Impossible de lister les fenêtres ouvertes.',
+      windowReattach: 'L’image de la fenêtre n’a pas été envoyée. Joignez de nouveau la fenêtre pour l’inclure.'
     },
     credentials: {
       pasteKey: 'Coller la clé',
@@ -2546,6 +2573,9 @@ export const frOverrides = {
       clearDirFailed: 'Impossible de vider le répertoire par défaut'
     },
     backup: {
+      restoreUnknown:
+        'Impossible de savoir si la restauration est terminée. L’agent reste réservé. « Vérifier à nouveau » consulte l’état sans relancer la restauration.',
+      sourceChanged: 'L’adresse source a changé ou n’a pas pu être vérifiée. Recommencez pour confirmer la source avant le transfert.',
       unavailableHere:
         'Indisponible pour cet agent : ses réglages sont stockés dans une configuration distante plutôt que dans un fichier de réglages sur sa machine, et la sauvegarde comme le transfert copient ce fichier.'
     },
@@ -2997,7 +3027,7 @@ export const frOverrides = {
     agentsCount: count => `${count} ${count === 1 ? 'agent' : 'agents'}`,
     activeCount: count => `${count} actifs`,
     failedCount: count => `${count} échoués`,
-    toolsCount: count => `${count} outils`,
+    toolsCount: count => `${count} outil${count > 1 ? 's' : ''}`,
     filesCount: count => `${count} fichiers`,
     updatedAgo: age => `mis à jour il y a ${age}`,
     ageNow: 'maintenant',
@@ -5100,6 +5130,7 @@ export const frOverrides = {
       machineStatus: (machine, status) => `État de ${machine} : ${status}`,
 
       address: 'Adresse',
+      cloudMachine: 'Machine Hermes Cloud',
       deviceActions: device => `Détails et actions de l’appareil : ${device}`,
       expandAgentsFor: device => `Développer les agents de ${device}`,
       collapseAgentsFor: device => `Réduire les agents de ${device}`,
@@ -5211,6 +5242,16 @@ export const frOverrides = {
         toggle: 'Ressources système'
       },
       contextUsagePanel: {
+        allowance: {
+          failed: when => `L’usage n’a pas pu être actualisé (prochain essai ${when})`,
+          freshChat: 'Tous les chats de ce forfait le partagent. Un nouveau chat libère du contexte, pas du quota.',
+          lastRead: ago => `Dernière lecture ${ago}, pas en direct.`,
+          resetsIn: when => `réinitialisé dans ${when}`,
+          throttled: when => `Les lectures d’usage sont limitées (prochain essai ${when})`,
+          title: 'Quota du forfait',
+          unavailable: 'Utilisation indisponible pour le moment',
+          used: percent => `${percent} utilisé`
+        },
         categories: {
           conversation: 'Conversation',
           mcp: 'MCP',
@@ -5349,9 +5390,9 @@ export const frOverrides = {
     binaryTitle: 'Cela ressemble à un fichier binaire',
     binaryBody: label => `L'aperçu de ${label} peut afficher du texte illisible.`,
     largeTitle: 'Ce fichier est volumineux',
-    largeBody: (label, size) => `${label} fait ${size}. Hermes n'affichera que les 512 Ko premiers.`,
+    largeBody: (label, size) => `${label} fait ${size}. Les fichiers volumineux peuvent mettre un instant à charger.`,
     previewAnyway: 'Aperçu quand même',
-    truncated: 'Affichage des 512 Ko premiers.',
+    truncated: 'Aperçu tronqué à la limite de taille.',
     noInlineTitle: 'Aucun aperçu en ligne',
     noInlineBody: mimeType => `${mimeType || 'Ce type de fichier'} peut tout de même être joint en tant que contexte.`,
     edit: 'Modifier',
@@ -5384,74 +5425,8 @@ export const frOverrides = {
       sentTitle: 'Envoyé à la conversation',
       sentMessage: count => `Ajout au compositeur : ${count} message${count === 1 ? '' : 's'} de console`
     },
-    web: {
-      appFailedToBoot: "Échec du démarrage de l'application d'aperçu",
-      serverNotFound: 'Serveur non trouvé',
-      remoteLoopback:
-        "Cette adresse pointe vers la machine qui exécute votre agent, pas vers celle-ci. Le panneau du navigateur charge les pages localement ; un serveur de développement distant nécessite donc une redirection de port ou un nom d'hôte accessible.",
-      failedToLoad: "Échec du chargement de l'aperçu",
-      tryAgain: 'Réessayer',
-      restarting: 'Hermes redémarre...',
-      askRestart: 'Demander à Hermes de redémarrer le serveur',
-      lookingRestart: taskId => `Hermes recherche un serveur d'aperçu à redémarrer (${taskId})`,
-      restartingTitle: "Redémarrage du serveur d'aperçu",
-      restartingMessage: "Hermes travaille en arrière-plan. Surveillez la console d'aperçu pour suivre la progression.",
-      startRestartFailed: message => `Impossible de démarrer le redémarrage du serveur : ${message}`,
-      restartFailed: 'Échec du redémarrage du serveur',
-      hideConsole: "Masquer la console d'aperçu",
-      showConsole: "Afficher la console d'aperçu",
-      developer: 'Développeur',
-      hideDevTools: "Masquer les outils de développement d'aperçu",
-      openDevTools: "Ouvrir les outils de développement d'aperçu",
-      goBack: 'Retour',
-      goForward: 'Suivant',
-      reload: 'Recharger la page',
-      address: 'Adresse',
-      addressPlaceholder: 'Saisir une adresse',
-      blankPageBody: "Saisissez une adresse ci-dessus pour naviguer, ou demandez à Hermes d'ouvrir une page.",
-      finishedRestarting: message =>
-        `Hermes a terminé le redémarrage du serveur d'aperçu${message ? `: ${message}` : ''}`,
-      failedRestarting: message => `Échec du redémarrage du serveur : ${message}`,
-      unknownError: 'erreur inconnue',
-      restartedTitle: "Serveur d'aperçu redémarré",
-      reloadingNow: "Rechargement de l'aperçu maintenant.",
-      restartFailedTitle: "Échec du redémarrage de l'aperçu",
-      restartFailedMessage: "Hermes n'a pas pu redémarrer le serveur.",
-      stillWorking:
-        "Hermes travaille toujours, mais aucun résultat de redémarrage n'est arrivé. La commande du serveur peut être en cours d'exécution au premier plan.",
-      workspaceReloading: "Espace de travail modifié, rechargement de l'aperçu",
-      fileChanged: url => `Fichier modifié, rechargement de l'aperçu : ${url}`,
-      filesChanged: (count, url) => `${count} modifications de fichier, rechargement de l'aperçu : ${url}`,
-      watchFailed: message => `Impossible de surveiller le fichier d'aperçu : ${message}`,
-      moduleMimeDescription:
-        "Les scripts de module sont servis avec le mauvais type MIME. Cela signifie généralement qu'un serveur de fichiers statiques sert une application Vite/React au lieu du serveur de développement du projet.",
-      loadFailedConsole: (code, message) => `Échec du chargement${code ? ` (${code})` : ''} : ${message}`,
-      unreachableDescription: "La page d'aperçu n'a pas pu être atteinte.",
-      openTarget: url => `Ouvrir ${url}`,
-      fallbackTitle: 'Aperçu',
-      annotate: 'Annoter',
-      annotateOn: "Arrêter l'annotation",
-      annotateNeedPage: "Ouvrez d'abord une page dans le navigateur intégré.",
-      annotateFailed: "Impossible de démarrer le mode d'annotation",
-      commenting: 'Ajout de commentaires',
-      addComments: count => (count === 1 ? 'Ajouter 1 commentaire' : `Ajouter ${count} commentaires`),
-      commentPlaceholder: 'Ajouter un commentaire...',
-      commentTitle: n => `Commentaire ${n}`,
-      saveComment: 'Enregistrer',
-      cancelComment: 'Annuler le commentaire',
-      embeddedPreviewHint:
-        "Certains sites bloquent les aperçus intégrés. Ouvrez la page d'origine dans un onglet du navigateur.",
-      vaultFill: 'Remplir un identifiant enregistré',
-      vaultTitle: site => `Identifiants enregistrés pour ${site}`,
-      vaultLoading: 'Chargement des identifiants enregistrés…',
-      vaultEmpty: 'Aucun identifiant enregistré pour ce site',
-      vaultUnlock: name => `Déverrouiller ${name}`,
-      vaultOpenSettings: 'Ouvrir les réglages du coffre d’identifiants',
-      vaultFilled: label => `${label} rempli. Vérifiez le formulaire, puis connectez-vous.`,
-      vaultFillFailed: 'Impossible de remplir l’identifiant',
-      vaultLoadFailed: 'Impossible de charger les identifiants enregistrés',
-      vaultPageNotReady: 'La page est encore en cours de chargement. Réessayez une fois terminée.'
-    }
+    web: frPreviewWeb,
+    reportExport: frReportExport
   },
   interfaceMode: {
     title: 'Mode d’interface',
@@ -5752,6 +5727,10 @@ export const frOverrides = {
         }
       },
       errorDetails: "Voir les détails de l'erreur",
+      errorRateLimitQuotaTitle: provider => `Limite d'utilisation de ${provider} atteinte`,
+      errorRateLimitQuotaResetBody: provider =>
+        `Votre limite d'utilisation de ${provider} a été réinitialisée. Réessayez pour l'envoyer à nouveau.`,
+      errorResolvedNote: title => `${title} · Résolu, une réponse suivante est arrivée.`,
       errorGenericProvider: "Le service d'IA",
       errorToastTitle: "Hermes n'a pas pu terminer la réponse",
       errorRetry: 'Réessayer',
@@ -6162,6 +6141,7 @@ export const frOverrides = {
     newChatsProfile: name => `Les nouvelles conversations utiliseront le profil ${name}.`,
     setProfileFailed: 'Échec de la définition du profil',
     sttDisabled: 'La reconnaissance vocale est désactivée dans les paramètres.',
+    sttCheckFailed: 'Impossible de vérifier si la reconnaissance vocale est activée pour cet agent. Réessayez.',
     stopFailed: "Échec de l'arrêt",
     stopRetry: 'Réessayer',
     regenerateFailed: 'Échec de la régénération',

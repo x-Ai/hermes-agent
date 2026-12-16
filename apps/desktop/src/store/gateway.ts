@@ -48,11 +48,12 @@ import type { RegistryConfig } from '@/store/gateway-registry-config'
 import { gatewayState } from '@/store/gateway-registry-state'
 import { publishRequestConnection } from '@/store/gateway-request-scope'
 import {
+  forgetPrimaryRiders,
   isPrimaryRegistryRoute,
   isPrimaryRider,
   notePrimaryRider,
   primaryBackendRoute,
-  type PrimaryIdentity,
+  primaryIdentity,
   ridesPrimaryBackend,
   sharedPrimaryConnection,
   sharedPrimaryRoute
@@ -76,7 +77,12 @@ import {
   wakingDial
 } from '@/store/gateway-socket-entry'
 import { noteGatewaySocketState } from '@/store/gateway-socket-states'
-import { cancelTurnLeaseRelease, releaseTurnLeasesForScope, turnLeaseKey } from '@/store/gateway-turn-leases'
+import {
+  cancelTurnLeaseRelease,
+  releaseTurnLeasesForScope,
+  retainGatewayForSessionTurnNow,
+  turnLeaseKey
+} from '@/store/gateway-turn-leases'
 import { notifyError, RECOVERY_ACTIONS } from '@/store/notifications'
 import { markNativeNotifyBaseline } from '@/store/notify-baseline'
 import { refreshServedAgent } from '@/store/served-agent-refresh'
@@ -100,6 +106,11 @@ export { useGatewayActivationEpoch } from '@/store/gateway-activation-epoch'
 // Settings scopes and session creation pass so an explicit user gesture stays
 // distinguishable from ambient hydration at the call site.
 export type SpawnPriority = 'foreground' | 'background'
+
+export interface GatewayRequestOptions {
+  onServed?: (gateway: HermesGateway) => void
+  spawnPriority?: SpawnPriority
+}
 
 // ── Secondary (pool) backends ──────────────────────────────────────────────
 // All mutable singletons live in one HMR-stable container (gateway-registry-state.ts).
@@ -138,7 +149,7 @@ export function gatewayRouteState(
   const key = normKey(profile)
   const scope = registryBackendScopeKey(connectionId, key)
   const onPrimary = key === g.primaryProfile && (scope === key || isPrimaryRegistryRoute(connectionId, key))
-  const primary = onPrimary || isPrimaryRider(scope, primaryIdentity())
+  const primary = onPrimary || isPrimaryRider(scope)
   const gateway = primary ? g.primaryGateway : (g.secondaries.get(scope)?.gateway ?? null)
 
   return { gateway: isOpen(gateway) ? gateway : null, key: primary ? `primary:${key}` : scope, open: isOpen(gateway) }
@@ -194,10 +205,6 @@ export const dispatchPrimaryServerRequest = (request: ServerRequest, profile: st
 function primaryConnectionId(): null | string {
   return $primaryGatewayRoute.get().connectionId
 }
-
-// Taken BEFORE a route await, so a hint learned across a re-home stays bound
-// to the primary the route was resolved against.
-const primaryIdentity = (): PrimaryIdentity => ({ connectionId: primaryConnectionId(), gateway: g.primaryGateway })
 
 export function setPrimaryGateway(gateway: HermesGateway | null, profile = 'default'): void {
   const next = normKey(profile)
@@ -281,16 +288,17 @@ async function requestOnPrimaryGateway<T>(
   params: Record<string, unknown>,
   timeoutMs?: number,
   signal?: AbortSignal
-): Promise<T> {
+): Promise<{ gateway: HermesGateway; result: T }> {
   const gateway = g.primaryGateway
 
   if (!gateway || !isOpen(gateway)) {
     throw new Error(translateNow('runtimeErrors.gatewayUnavailable'))
   }
 
-  return timeoutMs === undefined && signal === undefined
+  const result = await (timeoutMs === undefined && signal === undefined
     ? gateway.request<T>(method, params)
-    : gateway.request<T>(method, params, timeoutMs, signal)
+    : gateway.request<T>(method, params, timeoutMs, signal))
+  return { gateway, result }
 }
 
 export function isActivePrimary(): boolean {
@@ -866,11 +874,17 @@ function createSecondary(profile: string, connectionId: null | string = null): S
 // Resolve and open `profile`'s socket WITHOUT changing the active gateway.
 // Shared global-remote profiles intentionally return the primary socket plus a
 // request-scope flag; dedicated local/remote profiles use their pooled socket.
+type ProfileRoute = { gateway: HermesGateway | null; key: string; release: () => void; scopeProfile: boolean }
+
+// The primary profile's route needs no lookup: answered without an await (see retainGatewayForSessionTurnNow).
+const primaryProfileRoute = (key: string): null | ProfileRoute =>
+  key === g.primaryProfile ? { gateway: g.primaryGateway, key, release: () => undefined, scopeProfile: false } : null
+
 async function gatewayForProfile(
   profile: string,
   leaseRequest = false,
   spawnPriority: SpawnPriority = 'background'
-): Promise<{ gateway: HermesGateway | null; key: string; release: () => void; scopeProfile: boolean }> {
+): Promise<ProfileRoute> {
   const key = normKey(profile)
   const noRelease = () => undefined
 
@@ -889,12 +903,13 @@ async function gatewayForProfile(
 
   // A failed route lookup is this scope's failed dial: it opens the same cooldown a refused
   // secondary would, so a background poller cannot re-probe a booting gateway every tick.
+  const owner = primaryIdentity(key)
   const rides = await sharedPrimaryRoute(key).catch((error: unknown) => {
     recordDialFailure({ connectionId: null, scope: key }, error)
     throw error
   })
 
-  if (notePrimaryRider(primaryIdentity(), key, rides)) {
+  if (notePrimaryRider(owner, key, rides)) {
     return { gateway: g.primaryGateway, key, release: noRelease, scopeProfile: true }
   }
 
@@ -963,9 +978,9 @@ export async function requestGatewayForProfile<T>(
   params: Record<string, unknown> = {},
   timeoutMs?: number,
   signal?: AbortSignal,
-  { spawnPriority = 'background' }: { spawnPriority?: SpawnPriority } = {}
+  { spawnPriority = 'background', onServed }: GatewayRequestOptions = {}
 ): Promise<T> {
-  const route = await gatewayForProfile(profile, true, spawnPriority)
+  const route = primaryProfileRoute(normKey(profile)) ?? (await gatewayForProfile(profile, true, spawnPriority))
 
   try {
     if (!route.gateway) {
@@ -974,9 +989,7 @@ export async function requestGatewayForProfile<T>(
 
     const routedParams = route.scopeProfile ? { ...params, profile: route.key } : params
 
-    // Same arity contract as the ambient path in session-request-router: only
-    // pass the deadline args through when the caller set them, so a plain
-    // profile-routed RPC keeps its two-argument call shape.
+    // Preserve the two-argument call shape for requests without a deadline.
     const result = await (timeoutMs === undefined && signal === undefined
       ? route.gateway.request<T>(method, routedParams)
       : route.gateway.request<T>(method, routedParams, timeoutMs, signal))
@@ -984,6 +997,7 @@ export async function requestGatewayForProfile<T>(
     // A served RPC proves the backend answers, not just accepts, so it clears the dial history.
     // Lease requests dispose their entry right after, before a close could prove the socket stable.
     g.dialFailures.delete(route.key)
+    onServed?.(route.gateway)
 
     return result
   } finally {
@@ -1004,8 +1018,7 @@ async function probePrimaryRider(
     throw new Error(translateNow('runtimeErrors.backendReconnecting', key))
   }
 
-  const owner = primaryIdentity() // before the await: a stale answer must not bind to a newer primary
-
+  const owner = primaryIdentity(scope)
   const rides = await ridesPrimaryBackend(connectionId, key).catch((error: unknown) => {
     recordDialFailure({ connectionId, scope }, error, true)
     throw error
@@ -1019,11 +1032,6 @@ async function probePrimaryRider(
  * composite (connectionId, profile) pool key prevents same-named agents on two
  * sources from sharing a socket. Only null/empty ids retain the v1 profile
  * resolver; explicit `local` is a registry source and must use getConnectionFor.
- *
- * `spawnPriority` marks a user gesture that reaches this RPC path (first send on
- * a fresh chat, "New session", an explicit Bot Chat open) as 'foreground'
- * (#102281 primitive; #105104 symptom). The canonical ensure dial has no slot
- * to reserve, so the tag is carried, not acted on.
  */
 export async function requestGatewayForAgent<T>(
   connectionId: null | string,
@@ -1032,13 +1040,13 @@ export async function requestGatewayForAgent<T>(
   params: Record<string, unknown> = {},
   timeoutMs?: number,
   signal?: AbortSignal,
-  { spawnPriority = 'background' }: { spawnPriority?: SpawnPriority } = {}
+  { spawnPriority = 'background', onServed }: GatewayRequestOptions = {}
 ): Promise<T> {
   const key = normKey(profile)
   const scope = registryBackendScopeKey(connectionId, key)
 
   if (scope === key) {
-    return requestGatewayForProfile<T>(key, method, params, timeoutMs, signal, { spawnPriority })
+    return requestGatewayForProfile<T>(key, method, params, timeoutMs, signal, { spawnPriority, onServed })
   }
 
   // The exact primary owner already has a socket; different sources/profiles
@@ -1046,7 +1054,7 @@ export async function requestGatewayForAgent<T>(
   if (isPrimaryRegistryRoute(connectionId, key)) {
     traceAgentRoute(scope, 'primary')
 
-    return requestGatewayForProfile<T>(key, method, params, timeoutMs, signal, { spawnPriority })
+    return requestGatewayForProfile<T>(key, method, params, timeoutMs, signal, { spawnPriority, onServed })
   }
 
   await refreshServedAgent(connectionId, key, spawnPriority)
@@ -1054,8 +1062,9 @@ export async function requestGatewayForAgent<T>(
   if (await probePrimaryRider(connectionId, key, scope, spawnPriority)) {
     traceAgentRoute(scope, 'primary-shared')
 
-    const result = await requestOnPrimaryGateway<T>(method, { ...params, profile: key }, timeoutMs, signal)
+    const { gateway, result } = await requestOnPrimaryGateway<T>(method, { ...params, profile: key }, timeoutMs, signal)
     g.dialFailures.delete(scope)
+    onServed?.(gateway)
 
     return result
   }
@@ -1088,6 +1097,7 @@ export async function requestGatewayForAgent<T>(
       : entry.gateway.request<T>(method, params, timeoutMs, signal))
 
     g.dialFailures.delete(entry.scope)
+    onServed?.(entry.gateway)
 
     return result
   } finally {
@@ -1365,25 +1375,14 @@ export async function retainGatewayForSessionTurn(
   profile: string,
   sessionId: string
 ): Promise<() => void> {
-  // Primary events do not flow through a Secondary's terminal-event listener.
-  // Registering a no-op lease here would leave a phantom key that can suppress
-  // the real hold if this route is later re-homed as a secondary.
-  if (isPrimaryRegistryRoute(connectionId, normKey(profile))) {
-    return () => undefined
+  const held = retainGatewayForSessionTurnNow(connectionId, profile, sessionId)
+
+  if (held) {
+    return held
   }
 
   const scope = registryBackendScopeKey(connectionId, normKey(profile))
   const key = turnLeaseKey(scope, sessionId)
-
-  cancelTurnLeaseRelease(key)
-
-  // A busy-session redirect/queue can submit again while the original turn is
-  // still retained. The existing lease owns that turn; the extra submit must
-  // not replace or release it. The no-op means "another caller owns the
-  // shared lease", not "this caller acquired a separately releasable lease".
-  if (g.turnLeases.has(key)) {
-    return () => undefined
-  }
 
   const releaseRoute = await retainGatewayForAgent(connectionId, profile, { userTurn: true })
 
@@ -2085,8 +2084,9 @@ export async function redialProfileGateway(profile: string, { shown = false } = 
   const key = normKey(profile)
   // Whether the window shows the profile without a socket of its own.
   let rides = shown
-
-  for (const scope of [registryBackendScopeKey('local', key), key]) {
+  const scopes = [registryBackendScopeKey('local', key), key]
+  forgetPrimaryRiders(scopes)
+  for (const scope of scopes) {
     const entry = g.secondaries.get(scope)
 
     // What failed on the route the profile left says nothing about its new one.

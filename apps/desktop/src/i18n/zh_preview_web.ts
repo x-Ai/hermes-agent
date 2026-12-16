@@ -20,6 +20,7 @@ export const zhPreviewWeb: TranslationOverride<Translations['preview']['web']> =
   restartFailed: '服务器重启失败',
   hideConsole: '隐藏预览控制台',
   showConsole: '显示预览控制台',
+  developer: '开发者',
   hideDevTools: '隐藏预览 DevTools',
   openDevTools: '打开预览 DevTools',
   goBack: '后退',

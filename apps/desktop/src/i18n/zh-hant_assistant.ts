@@ -185,6 +185,10 @@ export const zhHantAssistant = {
       responseContinuing: '正在繼續…',
       responseStopped: '回應已停止',
       errorGenericProvider: 'AI 服務',
+      errorRateLimitQuotaTitle: provider => `已達到 ${provider} 使用上限`,
+      errorRateLimitQuotaResetBody: provider =>
+        `你的 ${provider} 使用上限已重設，重試即可再次傳送`,
+      errorResolvedNote: title => `${title} · 已解決，後續回覆已成功送達`,
       errorLayerBodies: {
         auth: 'AI 服務拒絕了你的登入。請檢查此供應商的憑證，然後重新傳送訊息。',
         billing: '此供應商帳戶的額度已用盡。請儲值或切換供應商，然後重新傳送。',

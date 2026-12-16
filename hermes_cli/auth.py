@@ -32,6 +32,7 @@ from urllib.parse import urlparse
 
 from agent.auxiliary_unavailable import no_provider_message_for_profile
 from agent.i18n import t as _i18n_t
+from hermes_cli._subprocess_compat import pid_exists_stdlib
 from hermes_constants import OPENROUTER_BASE_URL, display_hermes_home, hermes_home_key, mkdir_under_hermes_home, secure_parent_dir
 from agent.credential_persistence import sanitize_borrowed_credential_payload
 from hermes_cli.auth_store_paths import _resolved_key, open_lock_file, store_lock_path
@@ -606,13 +607,8 @@ def _lock_holder_hint(lock_path: Path) -> str:
         return ""
     if pid <= 0 or pid == os.getpid():
         return ""
-    if os.name == "posix":
-        try:
-            os.kill(pid, 0)  # windows-footgun: ok — inside `if os.name == "posix"` gate
-        except ProcessLookupError:
-            return ""
-        except OSError:
-            pass  # exists but is not signalable (e.g. EPERM): still a live holder
+    if not pid_exists_stdlib(pid):
+        return ""
     # No example holder: many stores use this lock; the caller's timeout_message names which one.
     return f"another hermes process (pid {pid}) probably still holds it"
 
@@ -640,7 +636,7 @@ def _clear_stamped_lock_holder_pid(lock_file: Any) -> None:
 @contextmanager
 def _file_lock(
     lock_path: Path, holder: threading.local, timeout_seconds: float, timeout_message: str):
-    """Cross-process advisory flock helper, reentrant per-thread via ``holder.depth``.
+    """Yield the locked file (or None), reentrant per-thread via ``holder.depth``.
 
     Falls back to a depth-only guard when neither ``fcntl`` nor ``msvcrt`` is available. Callers
     supply their own ``threading.local`` so independent locks (profile store vs global root vs the
@@ -648,7 +644,7 @@ def _file_lock(
     if getattr(holder, "depth", 0) > 0:
         holder.depth += 1
         try:
-            yield
+            yield holder.lock_file
         finally:
             holder.depth -= 1
         return
@@ -683,13 +679,13 @@ def _file_lock(
                         raise TimeoutError(f"{timeout_message}; {hint}" if hint else timeout_message)
                     time.sleep(0.05)
 
-        holder.depth = 1
+        holder.depth, holder.lock_file = 1, lock_file
         try:
             if lock_file is not None:
                 _stamp_lock_holder_pid(lock_file)
-            yield
+            yield lock_file
         finally:
-            holder.depth = 0
+            holder.depth, holder.lock_file = 0, None
             if lock_file is not None:
                 _clear_stamped_lock_holder_pid(lock_file)
                 try:

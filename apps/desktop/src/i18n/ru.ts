@@ -32,8 +32,10 @@ import { ruPersonalities } from './ru_personalities'
 import { ruPluginUpdateAll } from './ru_plugin_update_all'
 import { ruPluginSettings } from './ru_plugins'
 import { ruPortalUi } from './ru_portal_ui'
+import { ruPreviewWeb } from './ru_preview_web'
 import { ruProjects } from './ru_projects'
 import { ruProviderWait } from './ru_provider_wait'
+import { ruReportExport } from './ru_report_export'
 import { ruRuntime } from './ru_runtime'
 import { ruSharedMetrics } from './ru_shared_metrics'
 import { ruThemePicker } from './ru_theme_picker'
@@ -1009,6 +1011,7 @@ export const ruOverrides = {
       saving: 'Сохранение…',
       updated: 'Сохранённый элемент обновлён',
       keepSecretPlaceholder: 'Оставьте пустым, чтобы не менять',
+      editOutdated: 'Запись изменилась. Закройте и снова откройте её, чтобы изменить последнюю версию.',
       editUnsupported:
         'Эта версия Hermes пока не умеет изменять сохранённые элементы. Обновите Hermes или удалите элемент и добавьте его заново.',
       sources: {
@@ -1174,6 +1177,9 @@ export const ruOverrides = {
       },
       backdropTitle: 'Фон чата',
       backdropDesc: 'Едва заметное изображение статуи за перепиской.',
+      edgeHoverRevealTitle: 'Показывать скрытые боковые панели при наведении на край',
+      edgeHoverRevealDesc:
+        'Наведение на край окна выдвигает скрытую боковую панель или панель файлов. Если выключено, они остаются закрытыми до нажатия кнопки или сочетания клавиш.',
       userBubbleTitle: 'Облачко сообщения',
       userBubbleDesc: 'Насколько прозрачны ваши сообщения. 0 — сплошная заливка, 100 — остаётся только контур.',
       textDirectionTitle: 'Направление текста',
@@ -1774,7 +1780,29 @@ export const ruOverrides = {
       shortcutDesc: 'Нужен хотя бы один модификатор, например CommandOrControl+Shift+Space.',
       active: 'Сочетание клавиш активно.',
       takenBy: 'Это сочетание уже занято другим приложением — выберите другое.',
-      invalidShortcut: 'Недопустимое сочетание. Добавьте хотя бы одну клавишу-модификатор.'
+      invalidShortcut: 'Недопустимое сочетание. Добавьте хотя бы одну клавишу-модификатор.',
+      ask: 'Спросите Hermes…',
+      disconnected: 'Нет подключения. Откройте Hermes, чтобы подключиться снова.',
+      sendTo: 'Куда отправить',
+      targetSession: 'Целевой сеанс',
+      currentChat: 'Текущий чат',
+      newSession: 'Новый сеанс',
+      captureExpired: 'Срок действия снимка окна истёк.',
+      unconfirmed: 'Отправка не подтверждена. Проверьте чат перед повторной отправкой. Esc — закрыть.',
+      sendFailed: 'Не удалось отправить запрос.',
+      wrongChat: 'Запрос мог попасть в другой чат. Проверьте перед повторной отправкой.',
+      attachWindow: 'Окно…',
+      windowSearch: 'Найти окно по названию',
+      windowNone: 'Нет подходящих открытых окон.',
+      windowRemove: 'Убрать окно',
+      windowCaptureFailed: 'Это окно закрыто или его не удалось снять. Ничего не прикреплено.',
+      windowExpired: 'Список окон устарел. Повторите поиск.',
+      windowPermission: 'Разрешите Hermes запись экрана, чтобы снимать окно другого приложения.',
+      windowOwnerUnavailable: 'Не удалось определить, какому приложению принадлежат окна. Попробуйте окно другого приложения.',
+      windowX11FrameUnavailable: 'Не удалось проверить рамки окон X11. Используйте оконный менеджер с отдельной рамкой для каждого окна или отправьте только текст.',
+      windowX11Unavailable: 'Не удалось получить список окон. Проверьте, что запущен X11 или XWayland и установлены xprop и xwininfo.',
+      windowListFailed: 'Не удалось получить список открытых окон.',
+      windowReattach: 'Изображение окна не отправлено. Прикрепите окно снова, чтобы включить его.'
     },
     credentials: {
       pasteKey: 'Вставить ключ',
@@ -5263,6 +5291,7 @@ export const ruOverrides = {
       inferenceLabel: 'Инференс',
       machineStatus: (machine, status) => `Состояние ${machine}: ${status}`,
       address: 'Адрес',
+      cloudMachine: 'Машина Hermes Cloud',
       deviceActions: device => `Действия и сведения об устройстве: ${device}`,
       expandAgentsFor: device => `Развернуть агентов устройства ${device}`,
       collapseAgentsFor: device => `Свернуть агентов устройства ${device}`,
@@ -5379,6 +5408,16 @@ export const ruOverrides = {
       },
       compressions: count => `Сжатий: ${count}`,
       contextUsagePanel: {
+        allowance: {
+          failed: when => `Не удалось обновить расход (следующая попытка ${when})`,
+          freshChat: 'Общий для всех чатов этого тарифа. Новый чат освобождает контекст, а не лимит.',
+          lastRead: ago => `Последнее чтение ${ago}, не в реальном времени.`,
+          resetsIn: when => `сброс через ${when}`,
+          throttled: when => `Запросы расхода ограничены (следующая попытка ${when})`,
+          title: 'Лимит тарифа',
+          unavailable: 'Данные об использовании сейчас недоступны',
+          used: percent => `использовано ${percent}`
+        },
         categories: {
           conversation: 'Диалог',
           mcp: 'MCP',
@@ -5502,9 +5541,9 @@ export const ruOverrides = {
     binaryTitle: 'Похоже на бинарный файл',
     binaryBody: label => `Предпросмотр ${label} может показать нечитаемый текст.`,
     largeTitle: 'Этот файл большой',
-    largeBody: (label, size) => `${label} — ${size}. Hermes покажет только первые 512 КБ.`,
+    largeBody: (label, size) => `${label} — ${size}. Загрузка больших файлов может занять некоторое время.`,
     previewAnyway: 'Всё равно показать',
-    truncated: 'Показаны первые 512 КБ.',
+    truncated: 'Предпросмотр обрезан по лимиту размера.',
     noInlineTitle: 'Нет встроенного предпросмотра',
     noInlineBody: mimeType => `${mimeType || 'Этот тип файла'} всё равно можно прикрепить как контекст.`,
     edit: 'Изменить',
@@ -5539,74 +5578,8 @@ export const ruOverrides = {
       sentMessage: count =>
         `${count} ${RU_PLURAL(count, 'запись журнала', 'записи журнала', 'записей журнала')} ${RU_PLURAL(count, 'добавлена', 'добавлены', 'добавлено')} в композер`
     },
-    web: {
-      appFailedToBoot: 'Приложение предпросмотра не запустилось',
-      serverNotFound: 'Сервер не найден',
-      remoteLoopback:
-        'Этот адрес указывает на компьютер, на котором работает агент, а не на этот. Панель браузера загружает страницы локально, поэтому удалённому dev-серверу нужен проброс порта или доступное имя хоста.',
-      failedToLoad: 'Не удалось загрузить предпросмотр',
-      tryAgain: 'Попробовать снова',
-      restarting: 'Hermes перезапускает сервер...',
-      askRestart: 'Попросить Hermes перезапустить сервер',
-      lookingRestart: taskId => `Hermes ищет сервер предпросмотра для перезапуска (${taskId})`,
-      restartingTitle: 'Перезапуск сервера предпросмотра',
-      restartingMessage: 'Hermes работает в фоне. Следите за прогрессом в консоли предпросмотра.',
-      startRestartFailed: message => `Не удалось запустить перезапуск сервера: ${message}`,
-      restartFailed: 'Не удалось перезапустить сервер',
-      hideConsole: 'Скрыть консоль предпросмотра',
-      showConsole: 'Показать консоль предпросмотра',
-      developer: 'Разработчик',
-      hideDevTools: 'Скрыть DevTools предпросмотра',
-      openDevTools: 'Открыть DevTools предпросмотра',
-      goBack: 'Назад',
-      goForward: 'Вперёд',
-      reload: 'Перезагрузить страницу',
-      address: 'Адрес',
-      addressPlaceholder: 'Введите адрес',
-      blankPageBody: 'Чтобы начать просмотр, введите адрес выше или попросите Hermes открыть страницу.',
-      finishedRestarting: message => `Hermes завершил перезапуск сервера предпросмотра${message ? `: ${message}` : ''}`,
-      failedRestarting: message => `Не удалось перезапустить сервер: ${message}`,
-      unknownError: 'неизвестная ошибка',
-      restartedTitle: 'Сервер предпросмотра перезапущен',
-      reloadingNow: 'Перезагружаем предпросмотр.',
-      restartFailedTitle: 'Не удалось перезапустить предпросмотр',
-      restartFailedMessage: 'Hermes не смог перезапустить сервер.',
-      stillWorking:
-        'Hermes всё ещё работает, но результата перезапуска пока нет. Возможно, команда сервера выполняется на переднем плане.',
-      workspaceReloading: 'Рабочее пространство изменилось, перезагружаем предпросмотр',
-      fileChanged: url => `Файл изменился, перезагружаем предпросмотр: ${url}`,
-      filesChanged: (count, url) =>
-        `${count} ${RU_PLURAL(count, 'изменение', 'изменения', 'изменений')} в файлах, перезагружаем предпросмотр: ${url}`,
-      watchFailed: message => `Не удалось отслеживать файл предпросмотра: ${message}`,
-      moduleMimeDescription:
-        'Модульные скрипты раздаются с неверным MIME-типом. Обычно это значит, что статический файловый сервер раздаёт Vite/React-приложение вместо dev-сервера проекта.',
-      loadFailedConsole: (code, message) => `Не удалось загрузить${code ? ` (${code})` : ''}: ${message}`,
-      unreachableDescription: 'Страница предпросмотра недоступна.',
-      openTarget: url => `Открыть ${url}`,
-      fallbackTitle: 'Предпросмотр',
-      annotate: 'Комментировать',
-      annotateOn: 'Завершить комментирование',
-      annotateNeedPage: 'Сначала откройте страницу во встроенном браузере.',
-      annotateFailed: 'Не удалось включить режим комментариев',
-      commenting: 'Комментирование',
-      addComments: count => `Добавить ${count} ${RU_PLURAL(count, 'комментарий', 'комментария', 'комментариев')}`,
-      commentPlaceholder: 'Добавьте комментарий...',
-      commentTitle: n => `Комментарий ${n}`,
-      saveComment: 'Сохранить',
-      cancelComment: 'Отменить комментарий',
-      embeddedPreviewHint:
-        'Некоторые сайты блокируют встроенный предпросмотр. Откройте исходную страницу во вкладке браузера.',
-      vaultFill: 'Подставить сохранённый вход',
-      vaultTitle: site => `Сохранённые входы для ${site}`,
-      vaultLoading: 'Загрузка сохранённых входов…',
-      vaultEmpty: 'Для этого сайта нет сохранённого входа',
-      vaultUnlock: name => `Разблокировать ${name}`,
-      vaultOpenSettings: 'Открыть настройки хранилища учётных данных',
-      vaultFilled: label => `${label}: данные подставлены. Проверьте форму и войдите.`,
-      vaultFillFailed: 'Не удалось подставить вход',
-      vaultLoadFailed: 'Не удалось загрузить сохранённые входы',
-      vaultPageNotReady: 'Страница ещё загружается. Повторите, когда загрузка завершится.'
-    }
+    web: ruPreviewWeb,
+    reportExport: ruReportExport
   },
   interfaceMode: {
     title: 'Режим интерфейса',
@@ -5738,6 +5711,10 @@ export const ruOverrides = {
       errorUseCreditsFailed: 'Не удалось включить «Продолжать за кредиты»',
       errorAddCredits: 'Пополнить кредиты',
       errorOpenBillingSettings: 'Открыть настройки оплаты',
+      errorRateLimitQuotaTitle: provider => `Лимит использования ${provider} исчерпан`,
+      errorRateLimitQuotaResetBody: provider =>
+        `Лимит использования ${provider} сброшен. Повторите, чтобы отправить сообщение снова.`,
+      errorResolvedNote: title => `${title} · Решено: следующий ответ прошёл.`,
       loadingSession: 'Загрузка сеанса',
       openSessionFailed: 'Не удалось открыть этот сеанс',
       showEarlier: 'Показать более ранние сообщения',
@@ -6588,6 +6565,7 @@ export const ruOverrides = {
     newChatsProfile: name => `Новые чаты будут использовать профиль ${name}.`,
     setProfileFailed: 'Не удалось сменить профиль',
     sttDisabled: 'Распознавание речи отключено в настройках.',
+    sttCheckFailed: 'Не удалось проверить, включено ли распознавание речи для этого агента. Попробуйте ещё раз.',
     stopFailed: 'Не удалось остановить',
     stopRetry: 'Повторить',
     regenerateFailed: 'Не удалось сгенерировать ответ заново',

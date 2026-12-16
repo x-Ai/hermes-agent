@@ -1,6 +1,6 @@
 import type { TranslationOverride } from '@hermes/shared/i18n'
 
-import { RU_NOUN } from './ru_plural'
+import { RU_NOUN, RU_PLURAL } from './ru_plural'
 import type { Translations } from './types'
 
 // The in-app browser pane's copy (`preview.web`), composed by ru.ts.
@@ -22,6 +22,7 @@ export const ruPreviewWeb: TranslationOverride<Translations['preview']['web']> =
   restartFailed: 'Перезапуск сервера не удался',
   hideConsole: 'Скрыть консоль предпросмотра',
   showConsole: 'Показать консоль предпросмотра',
+  developer: 'Разработчик',
   hideDevTools: 'Скрыть DevTools предпросмотра',
   openDevTools: 'Открыть DevTools предпросмотра',
   goBack: 'Назад',
@@ -50,6 +51,16 @@ export const ruPreviewWeb: TranslationOverride<Translations['preview']['web']> =
   unreachableDescription: 'Страница предпросмотра недоступна.',
   openTarget: url => `Открыть ${url}`,
   fallbackTitle: 'Предпросмотр',
+  annotate: 'Комментировать',
+  annotateOn: 'Завершить комментирование',
+  annotateNeedPage: 'Сначала откройте страницу во встроенном браузере.',
+  annotateFailed: 'Не удалось включить режим комментариев',
+  commenting: 'Комментирование',
+  addComments: count => `Добавить ${count} ${RU_PLURAL(count, 'комментарий', 'комментария', 'комментариев')}`,
+  commentPlaceholder: 'Добавьте комментарий...',
+  commentTitle: n => `Комментарий ${n}`,
+  saveComment: 'Сохранить',
+  cancelComment: 'Отменить комментарий',
   vaultFill: 'Подставить сохранённый вход',
   vaultTitle: site => `Сохранённые входы для ${site}`,
   vaultLoading: 'Загрузка сохранённых входов…',

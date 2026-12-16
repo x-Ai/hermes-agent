@@ -656,6 +656,7 @@ export const arChat = {
     newChatsProfile: name => `ستستخدم المحادثات الجديدة الملف الشخصي ${name}.`,
     setProfileFailed: 'تعذّر تعيين الملف الشخصي',
     sttDisabled: 'تحويل الكلام إلى نص معطّل في الإعدادات.',
+    sttCheckFailed: 'تعذر التحقق مما إذا كان تحويل الكلام إلى نص مفعّلًا لهذا الوكيل. حاول مرة أخرى.',
     stopFailed: 'فشل الإيقاف',
     stopRetry: 'إعادة المحاولة',
     regenerateFailed: 'فشلت إعادة التوليد',

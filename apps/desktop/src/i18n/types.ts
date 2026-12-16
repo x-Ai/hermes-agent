@@ -943,6 +943,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       saving: string
       updated: string
       keepSecretPlaceholder: string
+      editOutdated: string
       editUnsupported: string
       otpField: string
       otpPlaceholder: string
@@ -1046,6 +1047,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       }
       backdropTitle: string
       backdropDesc: string
+      edgeHoverRevealTitle: string
+      edgeHoverRevealDesc: string
       userBubbleTitle: string
       userBubbleDesc: string
       textDirectionTitle: string
@@ -1258,6 +1261,28 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       active: string
       takenBy: string
       invalidShortcut: string
+      ask: string
+      disconnected: string
+      sendTo: string
+      targetSession: string
+      currentChat: string
+      newSession: string
+      captureExpired: string
+      unconfirmed: string
+      sendFailed: string
+      wrongChat: string
+      attachWindow: string
+      windowSearch: string
+      windowNone: string
+      windowRemove: string
+      windowCaptureFailed: string
+      windowExpired: string
+      windowPermission: string
+      windowOwnerUnavailable: string
+      windowX11FrameUnavailable: string
+      windowX11Unavailable: string
+      windowListFailed: string
+      windowReattach: string
     }
     credentials: {
       pasteKey: string
@@ -3371,6 +3396,12 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
         errorChooseModelLink: string
         errorRetryAtResetShort: (time: string) => string
         errorRateLimitResetBody: (provider: string, time: string) => string
+        /** A rate limit that names its reset (Retry-After / resets_at) is a usage quota, not a busy moment. */
+        errorRateLimitQuotaTitle: (provider: string) => string
+        /** Quota card once its named reset has already passed: Retry works now. */
+        errorRateLimitQuotaResetBody: (provider: string) => string
+        /** One muted line for an error a later reply in the same chat already got past (history, not a live card). */
+        errorResolvedNote: (title: string) => string
       }
     tool: {
       copyCode: string
@@ -3549,6 +3580,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     newChatsProfile: (name: string) => string
     setProfileFailed: string
     sttDisabled: string
+    sttCheckFailed: string
     stopFailed: string
     stopRetry: string
     regenerateFailed: string
@@ -4832,6 +4864,16 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
         toggle: string
       }
       contextUsagePanel: {
+        allowance: {
+          failed: (when: string) => string
+          freshChat: string
+          lastRead: (ago: string) => string
+          resetsIn: (when: string) => string
+          throttled: (when: string) => string
+          title: string
+          unavailable: string
+          used: (percent: string) => string
+        }
         categories: {
           conversation: string
           mcp: string
@@ -5054,6 +5096,35 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       vaultFillFailed: string
       vaultLoadFailed: string
       vaultPageNotReady: string
+    }
+    /** The Markdown preview's Export menu (one approved snapshot to Markdown, Word and PDF). */
+    reportExport: {
+      button: string
+      tip: string
+      title: string
+      snapshotNote: string
+      checking: string
+      formats: { md: string; docx: string; pdf: string }
+      reasons: {
+        documents_env_missing: string
+        python_docx_missing: string
+        needs_word: string
+        libreoffice_missing: string
+        remote_workspace: string
+        not_written: string
+      }
+      unsupported: string
+      preflightFailed: string
+      exportAction: (count: number) => string
+      exporting: string
+      doneTitle: string
+      doneMessage: (files: string, folder: string) => string
+      skipped: (items: string) => string
+      unverified: (formats: string) => string
+      openPdf: string
+      openCopy: string
+      showInFolder: string
+      failedTitle: string
     }
   }
   interfaceMode: {

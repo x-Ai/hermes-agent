@@ -32,6 +32,7 @@ export const jaModelMenu = {
   allowanceRemaining: (percent: string) => `残り ${percent}%`,
   modelShares: 'モデル別の使用量の割合',
   usageUnavailable: '使用量を一時的に取得できません',
+  usageLastKnown: (percent: number, ago: string) => `残り ${percent}%（${ago}時点）`,
   usageLeft: (percent: number, time: null | string) =>
     time ? `残り ${percent}% · ${time} にリセット` : `残り ${percent}%`,
   poolAccounts: (count: number) => `${count} アカウント`,

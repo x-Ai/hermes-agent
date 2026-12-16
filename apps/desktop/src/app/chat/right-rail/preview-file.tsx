@@ -64,9 +64,10 @@ import { notifyWorkspaceChanged } from '@/store/workspace-events'
 
 import { resolveBinaryPreviewDataUrl, useLocalFileAutoRefresh } from './preview-file-watch'
 import { usePdfObjectUrl } from './preview-pdf-url'
+import { ReportExportMenu } from './report-export-menu'
 
 const SHIKI_THEME = { dark: 'github-dark-default', light: 'github-light-default' } as const
-const TEXT_PREVIEW_MAX_BYTES = 512 * 1024
+const TEXT_PREVIEW_MAX_BYTES = 8 * 1024 * 1024
 const SOURCE_CHUNK_LINES = 200
 const SOURCE_LINE_PX = 20
 const SOURCE_OVERSCAN_LINES = 400
@@ -254,9 +255,9 @@ function looksBinaryBytes(bytes: Uint8Array) {
   return suspicious / Math.min(bytes.length, 4096) > 0.12
 }
 
-async function readTextPreview(filePath: string, sessionId?: string) {
+async function readTextPreview(filePath: string, sessionId?: string, full?: boolean) {
   try {
-    return await readDesktopFileText(filePath, { sessionId })
+    return await readDesktopFileText(filePath, { sessionId }, full ? { full: true } : undefined)
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
 
@@ -799,7 +800,7 @@ function useInPlaceRenameReset(
   filePath: string,
   reloadKey: number,
   target: PreviewTarget,
-  onReset: () => void,
+  onReset: (fileChanged: boolean) => void,
   onInPlaceRename: () => void
 ) {
   const prevFilePathRef = useRef(filePath)
@@ -813,9 +814,10 @@ function useInPlaceRenameReset(
 
   // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- tracks previous filePath/reloadKey props (not an atom) to detect in-place renames
   useEffect(() => {
+    const fileChanged = prevFilePathRef.current !== filePath
     const isInPlaceRename =
       prevReloadKeyRef.current === reloadKey &&
-      prevFilePathRef.current !== filePath &&
+      fileChanged &&
       isRenamedPreviewTarget(targetRef.current, prevFilePathRef.current)
     prevFilePathRef.current = filePath
     prevReloadKeyRef.current = reloadKey
@@ -823,13 +825,127 @@ function useInPlaceRenameReset(
     if (isInPlaceRename) {
       onInPlaceRenameRef.current()
     } else {
-      onResetRef.current()
+      onResetRef.current(fileChanged)
     }
   }, [filePath, reloadKey])
 }
 
-export function LocalFilePreview({ autoReloadKey = 0, onClose, onSelectRendered, reloadKey, sessionId, target }: {
+function PreviewTrailingActions({ canEdit, filePath, isMarkdown, mode, onEdit, sessionId, text, truncated }: {
+  canEdit: boolean
+  filePath: string
+  isMarkdown: boolean
+  mode: PreviewViewMode
+  onEdit: () => void
+  sessionId?: string
+  text: string
+  truncated?: boolean
+}) {
+  const { t } = useI18n()
+  // Export works on the whole rendered report, never a truncated read.
+  const exportable = isMarkdown && mode === 'rendered' && !truncated
+
+  if (!canEdit && !exportable) {
+    return null
+  }
+
+  return (
+    <>
+      {exportable && <ReportExportMenu filePath={filePath} sessionId={sessionId} text={text} />}
+      {canEdit && (
+        <Tip label={`${t.preview.edit} (e)`}>
+          <button
+            className="flex items-center gap-1 text-[0.625rem] font-bold text-muted-foreground underline-offset-4 transition-colors hover:text-foreground"
+            onClick={onEdit}
+            type="button"
+          >
+            <Pencil className="size-3" />
+            {t.preview.edit}
+          </button>
+        </Tip>
+      )}
+    </>
+  )
+}
+
+function FilePreviewWarning({ target, state, onSelectRendered, showSource }: {
+  target: PreviewTarget
+  state: LocalPreviewState
+  onSelectRendered?: () => void
+  showSource: () => void
+}) {
+  const { t } = useI18n()
+  const binary = target.binary || state.binary
+  const size = target.byteSize || state.byteSize
+
+  if (!binary && target.transient && !target.dataUrl && onSelectRendered) {
+    return (
+      <PreviewEmptyState
+        body={`${target.label} · ${formatBytes(size)}`}
+        primaryAction={{ label: t.preview.previewAnyway, onClick: onSelectRendered }}
+        secondaryAction={{ label: t.preview.source, onClick: showSource }}
+        title={t.preview.largeTitle}
+        tone="warning"
+      />
+    )
+  }
+
+  return (
+    <PreviewEmptyState
+      body={binary ? t.preview.binaryBody(target.label) : t.preview.largeBody(target.label, formatBytes(size))}
+      primaryAction={{ label: t.preview.previewAnyway, onClick: showSource }}
+      title={binary ? t.preview.binaryTitle : t.preview.largeTitle}
+      tone="warning"
+    />
+  )
+}
+
+// Editing is only offered for whole, readable text within the save cap (8 MB) —
+// never images, binaries, or files whose tail was truncated.
+function canEditTextPreview(isText: boolean, isImage: boolean, blockedByTarget: boolean | undefined, state: LocalPreviewState) {
+  return (
+    isText &&
+    !isImage &&
+    !blockedByTarget &&
+    state.text !== undefined &&
+    !state.truncated &&
+    !state.binary &&
+    (state.byteSize ?? 0) <= TEXT_PREVIEW_MAX_BYTES
+  )
+}
+
+function buildTextPreviewState(
+  result: Awaited<ReturnType<typeof readTextPreview>>,
+  fallbackLanguage: string | undefined,
+  forcePreview: boolean
+): { shouldBlock: boolean; state: LocalPreviewState } {
+  const shouldBlock = !forcePreview && (result.binary || (result.byteSize ?? 0) > TEXT_PREVIEW_MAX_BYTES)
+
+  return {
+    shouldBlock,
+    state: {
+      binary: result.binary,
+      byteSize: result.byteSize,
+      language: result.language || fallbackLanguage || 'text',
+      loading: false,
+      text: shouldBlock ? undefined : result.text,
+      truncated: result.truncated
+    }
+  }
+}
+
+async function loadOptionalFileDiff(filePath: string): Promise<string> {
+  try {
+    const root = await desktopGitRoot(filePath)
+
+    return root ? await desktopFileDiff(root, filePath) : ''
+  } catch {
+    return ''
+  }
+}
+
+export function LocalFilePreview({ autoReloadKey = 0, initialSource = false, onClose, onSelectRendered, reloadKey, sessionId, target }: {
   autoReloadKey?: number
+  initialSource?: boolean
   onClose?: () => void
   onSelectRendered?: () => void
   reloadKey: number
@@ -838,7 +954,7 @@ export function LocalFilePreview({ autoReloadKey = 0, onClose, onSelectRendered,
 }) {
   const { t } = useI18n()
   const [state, setState] = useState<LocalPreviewState>({ loading: true })
-  const [forcePreview, setForcePreview] = useState(false)
+  const [forcedPath, setForcedPath] = useState<string | null>(initialSource ? filePathForTarget(target) : null)
   // User-picked view; null = auto (diff when changed, else rendered markdown,
   // else source). Reset when the previewed file changes.
   const [userMode, setUserMode] = useState<null | PreviewViewMode>(null)
@@ -867,6 +983,7 @@ export function LocalFilePreview({ autoReloadKey = 0, onClose, onSelectRendered,
   const connection = useStore($connection)
   const fsCacheKey = desktopFsCacheKey(connection)
   const filePath = filePathForTarget(target)
+  const forcePreview = forcedPath === filePath
   const filePathRef = useRef(filePath)
   filePathRef.current = filePath
   const renameAbortErrorRef = useRef(false)
@@ -880,7 +997,11 @@ export function LocalFilePreview({ autoReloadKey = 0, onClose, onSelectRendered,
     filePath,
     reloadKey,
     target,
-    () => {
+    fileChanged => {
+      if (fileChanged) {
+        setForcedPath(null)
+      }
+
       setUserMode(null)
       setEditing(false)
       setDirty(false)
@@ -892,6 +1013,7 @@ export function LocalFilePreview({ autoReloadKey = 0, onClose, onSelectRendered,
       baselineRef.current = ''
     },
     () => {
+      setForcedPath(previous => (previous === null ? null : filePath))
       if (renameAbortErrorRef.current) {
         renameAbortErrorRef.current = false
       } else {
@@ -941,50 +1063,42 @@ export function LocalFilePreview({ autoReloadKey = 0, onClose, onSelectRendered,
           return
         }
 
-        const result = await readTextPreview(filePath, sessionId)
+        const result = await readTextPreview(filePath, sessionId, forcePreview)
 
-        if (active) {
-          const shouldBlock = !forcePreview && (result.binary || (result.byteSize ?? 0) > TEXT_PREVIEW_MAX_BYTES)
+        if (!active) {
+          return
+        }
 
-          setState({
-            binary: result.binary,
-            byteSize: result.byteSize,
-            language: result.language || target.language || 'text',
-            loading: false,
-            text: shouldBlock ? undefined : result.text,
-            truncated: result.truncated
-          })
+        const { shouldBlock, state: nextState } = buildTextPreviewState(result, target.language, forcePreview)
+        setState(nextState)
 
-          // Best-effort: fetch the file's working-tree-vs-HEAD diff so the
-          // preview can offer a DIFF view when there are uncommitted changes.
-          // Empty (clean file / not a repo / remote) just hides the option.
-          if (!shouldBlock) {
-            try {
-              const root = await desktopGitRoot(filePath)
-              const diff = root ? await desktopFileDiff(root, filePath) : ''
+        if (!shouldBlock) {
+          const diff = await loadOptionalFileDiff(filePath)
 
-              if (active && diff.trim()) {
-                setState(prev => (prev.text === result.text ? { ...prev, diff } : prev))
-              }
-            } catch {
-              // No diff available; the preview just shows source.
-            }
+          if (active && diff.trim()) {
+            setState(prev => (prev.text === result.text ? { ...prev, diff } : prev))
           }
         }
       } catch (error) {
-        if (active) {
-          // Expected absence (deleted / moved / cleared /tmp): tombstone the
-          // tab so the next launch drops it instead of re-probing the dead
-          // path, and show the explicit "file no longer exists" state.
-          const missing = error instanceof DesktopFileMissingError
-
-          if (missing) {
-            markPreviewTabMissing(target.url)
-          }
-
-          const message = error instanceof Error ? error.message : String(error)
-          setState({ error: readableError(message, message).message, loading: false, missing })
+        if (!active) {
+          return
         }
+
+        // Expected absence (deleted / moved / cleared /tmp): tombstone the
+        // tab so the next launch drops it instead of re-probing the dead
+        // path, and show the explicit "file no longer exists" state.
+        const missing = error instanceof DesktopFileMissingError
+
+        if (missing) {
+          markPreviewTabMissing(target.url)
+        }
+
+        const message = error instanceof Error ? error.message : String(error)
+        setState({
+          error: readableError(message, message).message,
+          loading: false,
+          missing
+        })
       }
     }
 
@@ -1009,10 +1123,7 @@ export function LocalFilePreview({ autoReloadKey = 0, onClose, onSelectRendered,
     target.url
   ])
 
-  // Editing is only offered for whole, readable text — never images, binaries,
-  // or files we only loaded the first 512 KB of (saving would drop the tail).
-  const canEdit =
-    isText && !isImage && !blockedByTarget && state.text !== undefined && !state.truncated && !state.binary
+  const canEdit = canEditTextPreview(isText, isImage, blockedByTarget, state)
 
   // Per-keystroke: update the draft ref (no render) and only set `dirty` when it
   // actually changes — React bails on an identical value, so a long typing run
@@ -1235,15 +1346,12 @@ export function LocalFilePreview({ autoReloadKey = 0, onClose, onSelectRendered,
     !forcePreview &&
     (target.binary || target.large || state.binary || (state.byteSize ?? 0) > TEXT_PREVIEW_MAX_BYTES)
   ) {
-    const binary = target.binary || state.binary
-    const size = target.byteSize || state.byteSize
-
     return (
-      <PreviewEmptyState
-        body={binary ? t.preview.binaryBody(target.label) : t.preview.largeBody(target.label, formatBytes(size))}
-        primaryAction={{ label: t.preview.previewAnyway, onClick: () => setForcePreview(true) }}
-        title={binary ? t.preview.binaryTitle : t.preview.largeTitle}
-        tone="warning"
+      <FilePreviewWarning
+        onSelectRendered={onSelectRendered}
+        showSource={() => setForcedPath(filePath)}
+        state={state}
+        target={target}
       />
     )
   }
@@ -1298,7 +1406,6 @@ export function LocalFilePreview({ autoReloadKey = 0, onClose, onSelectRendered,
     // The pane hands an HTML file over only once Source was picked; that pick
     // outranks the diff-first default.
     const mode = userMode && modes.includes(userMode) ? userMode : onSelectRendered ? 'source' : autoMode
-
     const selectMode = (next: PreviewViewMode) => {
       if (next === 'rendered' && onSelectRendered) {
         onSelectRendered()
@@ -1328,18 +1435,16 @@ export function LocalFilePreview({ autoReloadKey = 0, onClose, onSelectRendered,
           modes={modes}
           onSelect={selectMode}
           trailing={
-            canEdit ? (
-              <Tip label={`${t.preview.edit} (e)`}>
-                <button
-                  className="flex items-center gap-1 text-[0.625rem] font-bold text-muted-foreground underline-offset-4 transition-colors hover:text-foreground"
-                  onClick={beginEdit}
-                  type="button"
-                >
-                  <Pencil className="size-3" />
-                  {t.preview.edit}
-                </button>
-              </Tip>
-            ) : null
+            <PreviewTrailingActions
+              canEdit={canEdit}
+              filePath={filePath}
+              isMarkdown={isMarkdown}
+              mode={mode}
+              onEdit={beginEdit}
+              sessionId={sessionId}
+              text={state.text}
+              truncated={state.truncated}
+            />
           }
         />
         <div className="min-h-0 flex-1 overflow-auto">

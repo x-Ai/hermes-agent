@@ -59,5 +59,7 @@ export const zhHantBackupTransfer: BackupTransferTranslations = {
   startAgain: '重新開始',
   errorTitle: '移轉已中止',
   partialHelp: agent => `${agent} 可能已被部分取代。復原會把它恢復成移轉之前的狀態。`,
-  retry: '重試'
+  retry: '重試',
+  restoreUnknown: '無法確認還原是否完成，此代理仍被占用；「重新檢查」只會查詢狀態，不會重新啟動還原',
+  sourceChanged: '來源位址已變更或無法驗證，請重新開始並在移轉前確認來源'
 }

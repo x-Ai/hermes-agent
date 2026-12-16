@@ -38,9 +38,11 @@ import { zhPluginManifests } from './zh_plugin_manifests'
 import { zhPluginUpdate } from './zh_plugin_update'
 import { zhPluginUpdateAll } from './zh_plugin_update_all'
 import { zhPortalUi } from './zh_portal_ui'
+import { zhPreviewWeb } from './zh_preview_web'
 import { zhProjects } from './zh_projects'
 import { zhProviderDescriptions, zhProviderEnvKeys, zhProviderLabels } from './zh_provider_catalog'
 import { zhProviderWait } from './zh_provider_wait'
+import { zhReportExport } from './zh_report_export'
 import { zhRuntime } from './zh_runtime'
 import { zhSharedMetrics } from './zh_shared_metrics'
 import { zhTerminalBackend } from './zh_terminal_backend'
@@ -1347,6 +1349,7 @@ export const zhOverrides = {
       saving: '正在保存…',
       updated: '已更新保存项',
       keepSecretPlaceholder: '留空则保持不变',
+      editOutdated: '此项已更改，请关闭后重新打开以编辑最新版本',
       editUnsupported: '此版本的 Hermes 尚不能编辑已保存项，请更新 Hermes，或删除此项后重新添加',
       otpField: '验证器密钥',
       otpPlaceholder: 'Base32 密钥或 otpauth:// 链接',
@@ -1504,6 +1507,8 @@ export const zhOverrides = {
         window: '整个窗口',
         sidebar: '仅侧边栏'
       },
+      edgeHoverRevealTitle: '悬停窗口边缘时展开隐藏侧边栏',
+      edgeHoverRevealDesc: '将指针移到窗口边缘时会滑出隐藏的侧边栏或文件面板，关闭后只有使用切换按钮或快捷键才会打开',
       textDirectionTitle: '文本方向',
       textDirectionDesc:
         '设置对话消息和输入框的文字方向，自动模式会根据每段的首个字符判断，混合文字对齐不正确时可手动选择，代码始终从左向右显示',
@@ -2082,7 +2087,29 @@ export const zhOverrides = {
       shortcutDesc: '至少需要一个修饰键，例如 CommandOrControl+Shift+Space',
       active: '快捷键已生效',
       takenBy: '此快捷键已被其他应用占用，请换一个',
-      invalidShortcut: '不是有效的快捷键，请至少包含一个修饰键'
+      invalidShortcut: '不是有效的快捷键，请至少包含一个修饰键',
+      ask: '询问 Hermes…',
+      disconnected: '未连接，请打开 Hermes 重新连接',
+      sendTo: '发送至',
+      targetSession: '目标会话',
+      currentChat: '当前聊天',
+      newSession: '新建会话',
+      captureExpired: '窗口截图已过期',
+      unconfirmed: '发送状态未确认，请先检查聊天再重发，按 Esc 关闭',
+      sendFailed: '无法发送提示',
+      wrongChat: '提示可能已发送到其他聊天，重发前请先确认',
+      attachWindow: '窗口…',
+      windowSearch: '按名称查找窗口',
+      windowNone: '没有匹配的已打开窗口',
+      windowRemove: '移除窗口',
+      windowCaptureFailed: '该窗口已关闭或无法截取，未附加任何内容',
+      windowExpired: '窗口列表已过期，请重新搜索',
+      windowPermission: '请允许 Hermes 录制屏幕，以截取其他应用的窗口',
+      windowOwnerUnavailable: '无法确认这些窗口属于哪个应用，请尝试其他应用的窗口',
+      windowX11FrameUnavailable: '无法验证 X11 窗口边框，请使用为每个窗口提供独立边框的窗口管理器，或仅发送文本',
+      windowX11Unavailable: '无法列出窗口，请确认 X11 或 XWayland 正在运行，且已安装 xprop 和 xwininfo',
+      windowListFailed: '无法列出已打开的窗口',
+      windowReattach: '窗口图像未发送，请重新附加该窗口以包含它'
     },
     credentials: {
       pasteKey: '粘贴密钥',
@@ -5992,6 +6019,7 @@ export const zhOverrides = {
       inferenceLabel: '推理',
       machineStatus: (machine, status) => `${machine} 状态：${status}`,
       address: '地址',
+      cloudMachine: 'Hermes Cloud 机器',
       deviceActions: device => `${device} 的设备详情和操作`,
       expandAgentsFor: device => `展开 ${device} 的智能体`,
       collapseAgentsFor: device => `收起 ${device} 的智能体`,
@@ -6107,6 +6135,16 @@ export const zhOverrides = {
         toggle: '系统资源'
       },
       contextUsagePanel: {
+        allowance: {
+          failed: when => `无法刷新用量（下次尝试${when}）`,
+          freshChat: '此套餐下的所有对话共享该额度，新对话只会腾出上下文，不会恢复额度',
+          lastRead: ago => `上次读取于 ${ago}，非实时`,
+          resetsIn: when => `${when}后重置`,
+          throttled: when => `用量读取受到限流（下次尝试${when}）`,
+          title: '套餐额度',
+          unavailable: '暂时无法获取用量',
+          used: percent => `已用 ${percent}`
+        },
         categories: {
           conversation: '对话',
           mcp: 'MCP',
@@ -6231,9 +6269,9 @@ export const zhOverrides = {
     binaryTitle: '这看起来像二进制文件',
     binaryBody: label => `预览 ${label} 可能会显示不可读文本`,
     largeTitle: '此文件较大',
-    largeBody: (label, size) => `${label} 大小为 ${size}，Hermes 只会显示前 512 KB`,
+    largeBody: (label, size) => `${label} 大小为 ${size}，加载大文件可能需要片刻`,
     previewAnyway: '仍然预览',
-    truncated: '显示前 512 KB',
+    truncated: '预览已按大小上限截断',
     noInlineTitle: '没有内联预览',
     noInlineBody: mimeType => `${mimeType || '此文件类型'} 仍可作为上下文附件`,
     edit: '编辑',
@@ -6265,71 +6303,8 @@ export const zhOverrides = {
       sentTitle: '已发送到对话',
       sentMessage: count => `已将 ${count} 条日志添加到输入框`
     },
-    web: {
-      appFailedToBoot: '预览应用启动失败',
-      serverNotFound: '未找到服务器',
-      remoteLoopback:
-        '该地址指向运行代理的那台机器，而不是本机，浏览器面板在本地加载页面，因此远程开发服务器需要端口转发或可访问的主机名',
-      failedToLoad: '预览加载失败',
-      tryAgain: '重试',
-      restarting: 'Hermes 正在重启...',
-      askRestart: '让 Hermes 重启服务器',
-      lookingRestart: taskId => `Hermes 正在查找要重启的预览服务器 (${taskId})`,
-      restartingTitle: '正在重启预览服务器',
-      restartingMessage: 'Hermes 正在后台工作，可在预览控制台查看进度',
-      startRestartFailed: message => `无法启动服务器重启：${message}`,
-      restartFailed: '服务器重启失败',
-      hideConsole: '隐藏预览控制台',
-      showConsole: '显示预览控制台',
-      developer: '开发者',
-      hideDevTools: '隐藏预览 DevTools',
-      openDevTools: '打开预览 DevTools',
-      goBack: '后退',
-      goForward: '前进',
-      reload: '重新加载页面',
-      address: '地址',
-      addressPlaceholder: '输入地址',
-      blankPageBody: '在上方输入地址开始浏览，或让 Hermes 打开一个页面',
-      finishedRestarting: message => `Hermes 已完成预览服务器重启${message ? `: ${message}` : ''}`,
-      failedRestarting: message => `服务器重启失败：${message}`,
-      unknownError: '未知错误',
-      restartedTitle: '预览服务器已重启',
-      reloadingNow: '正在重新加载预览',
-      restartFailedTitle: '预览重启失败',
-      restartFailedMessage: 'Hermes 无法重启服务器',
-      stillWorking: 'Hermes 仍在工作，但还没有收到重启结果，服务器命令可能正在前台运行',
-      workspaceReloading: '工作区已变更，正在重新加载预览',
-      fileChanged: url => `文件已变更，正在重新加载预览：${url}`,
-      filesChanged: (count, url) => `${count} 个文件变更，正在重新加载预览：${url}`,
-      watchFailed: message => `无法监听预览文件：${message}`,
-      moduleMimeDescription:
-        '模块脚本使用了错误的 MIME 类型，这通常表示静态文件服务器正在服务 Vite/React 应用，而不是项目开发服务器',
-      loadFailedConsole: (code, message) => `加载失败${code ? ` (${code})` : ''}: ${message}`,
-      unreachableDescription: '无法访问预览页面',
-      openTarget: url => `打开 ${url}`,
-      fallbackTitle: '预览',
-      annotate: '标注',
-      annotateOn: '停止标注',
-      annotateNeedPage: '请先在内置浏览器中打开页面',
-      annotateFailed: '无法开始标注',
-      commenting: '标注中',
-      addComments: count => (count === 1 ? '添加 1 条批注' : `添加 ${count} 条批注`),
-      commentPlaceholder: '添加批注…',
-      commentTitle: n => `批注 ${n}`,
-      saveComment: '保存',
-      cancelComment: '取消批注',
-      embeddedPreviewHint: '部分网站不允许嵌入式预览，请在浏览器标签页中打开原始页面',
-      vaultFill: '填充已保存的登录信息',
-      vaultTitle: site => `${site} 的已保存登录信息`,
-      vaultLoading: '正在加载已保存的登录信息…',
-      vaultEmpty: '此网站没有已保存的登录信息',
-      vaultUnlock: name => `解锁 ${name}`,
-      vaultOpenSettings: '打开凭据保险库设置',
-      vaultFilled: label => `已填充 ${label}，请检查表单，然后登录`,
-      vaultFillFailed: '无法填充登录信息',
-      vaultLoadFailed: '无法加载已保存的登录信息',
-      vaultPageNotReady: '页面仍在加载，加载完成后请重试'
-    }
+    web: zhPreviewWeb,
+    reportExport: zhReportExport
   },
   interfaceMode: {
     title: '界面模式',
@@ -6615,6 +6590,10 @@ export const zhOverrides = {
           body: '连接在回复完成前已中断，请重试以重新发送'
         }
       },
+      errorRateLimitQuotaTitle: provider => `已达到 ${provider} 使用上限`,
+      errorRateLimitQuotaResetBody: provider =>
+        `你的 ${provider} 使用上限已重置，重试即可再次发送`,
+      errorResolvedNote: title => `${title} · 已解决，后续回复已成功送达`,
       errorRetry: '重试',
       errorSwitchToModel: (model, note) => (note ? `切换到 ${model}（${note}）` : `切换到 ${model}`),
       errorSwitchModelFailed: '无法切换模型',
@@ -7115,6 +7094,7 @@ export const zhOverrides = {
     newChatsProfile: name => `新对话将使用配置档案 ${name}`,
     setProfileFailed: '设置配置档案失败',
     sttDisabled: '设置中已禁用语音转文字',
+    sttCheckFailed: '无法确认此智能体是否已启用语音转文字，请重试',
     stopFailed: '停止失败',
     stopRetry: '重试',
     regenerateFailed: '重新生成失败',

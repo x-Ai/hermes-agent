@@ -21,6 +21,7 @@ export const dePreviewWeb: TranslationOverride<Translations['preview']['web']> =
   restartFailed: 'Server-Neustart fehlgeschlagen',
   hideConsole: 'Vorschau-Konsole ausblenden',
   showConsole: 'Vorschau-Konsole anzeigen',
+  developer: 'Entwickler',
   hideDevTools: 'Vorschau-DevTools ausblenden',
   openDevTools: 'Vorschau-DevTools öffnen',
   goBack: 'Zurück',

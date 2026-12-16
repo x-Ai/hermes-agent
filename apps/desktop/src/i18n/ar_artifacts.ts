@@ -1,4 +1,5 @@
 import { AR_PLURAL } from './ar_plural'
+import { arReportExport } from './ar_report_export'
 import type { TranslationOverrides } from './define-locale'
 
 export const arArtifacts = {
@@ -92,9 +93,9 @@ export const arArtifacts = {
     binaryTitle: 'يبدو أن هذا ملف ثنائي',
     binaryBody: label => `قد تعرض معاينة ${label} نصًا غير مقروء.`,
     largeTitle: 'هذا الملف كبير',
-    largeBody: (label, size) => `حجم ${label}: ${size}. سيعرض Hermes أول 512 KB فقط.`,
+    largeBody: (label, size) => `حجم ${label} هو ${size}. قد يستغرق تحميل الملفات الكبيرة لحظة.`,
     previewAnyway: 'المعاينة على أي حال',
-    truncated: 'يُعرض أول 512 KB فقط.',
+    truncated: 'تم اقتطاع المعاينة عند الحد الأقصى للحجم.',
     noInlineTitle: 'لا توجد معاينة مضمّنة',
     noInlineBody: mimeType => `لا يزال بالإمكان إرفاق ${mimeType || 'هذا النوع من الملفات'} كسياق.`,
     edit: 'تحرير',
@@ -224,6 +225,7 @@ export const arArtifacts = {
       vaultFillFailed: 'تعذّر ملء بيانات الدخول',
       vaultLoadFailed: 'تعذّر تحميل بيانات الدخول المحفوظة',
       vaultPageNotReady: 'لا تزال الصفحة قيد التحميل. أعد المحاولة عند اكتمالها.'
-    }
+    },
+    reportExport: arReportExport
   }
 } satisfies Pick<TranslationOverrides, 'media' | 'artifacts' | 'artifactCard' | 'artifactPreview' | 'preview'>

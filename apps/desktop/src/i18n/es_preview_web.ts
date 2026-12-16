@@ -21,6 +21,7 @@ export const esPreviewWeb: TranslationOverride<Translations['preview']['web']> =
   restartFailed: 'Falló el reinicio del servidor',
   hideConsole: 'Ocultar consola de vista previa',
   showConsole: 'Mostrar consola de vista previa',
+  developer: 'Desarrollador',
   hideDevTools: 'Ocultar DevTools de vista previa',
   openDevTools: 'Abrir DevTools de vista previa',
   goBack: 'Atrás',

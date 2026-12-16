@@ -22,6 +22,7 @@ export const enGatewayMenu: GatewayMenuTranslations = {
   inferenceLabel: 'Inference',
   machineStatus: (machine, status) => `${machine} status: ${status}`,
   address: 'Address',
+  cloudMachine: 'Hermes Cloud Machine',
   deviceActions: device => `Device details and actions: ${device}`,
   expandAgentsFor: device => `Expand agents for ${device}`,
   collapseAgentsFor: device => `Collapse agents for ${device}`,

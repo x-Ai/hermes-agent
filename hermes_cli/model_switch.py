@@ -23,7 +23,7 @@ from utils import base_url_host_matches, base_url_hostname, base_url_origin
 # Re-exported: callers/tests patch hermes_cli.model_switch.<name>.
 from hermes_cli.model_switch_providers import (
     _extra_headers_from_config, _saved_entry_on_other_origin, alias_credential_on_disk, alias_route_provider,
-    list_authenticated_providers, user_alias_table)
+    list_authenticated_providers, named_alias_needs_custom_route, user_alias_table)
 from hermes_cli.route_identity import normalize_route_base_url
 
 
@@ -1852,14 +1852,19 @@ def model_selection_config_updates(result: ModelSwitchResult, current_model_cfg:
     target = str(result.target_provider or "").strip().lower()
     route_changed = selection_route_changed(model_cfg, result)
     from hermes_cli.runtime_provider import _resolves_to_custom  # ollama / vllm aliases keep their key pointer too
-    alias_credential = (alias_credential or {}) if target.startswith("custom") or _resolves_to_custom(target) else {}
+    alias_target = result.target_provider
+    if alias_credential and not (target.startswith("custom") or _resolves_to_custom(target)):
+        if named_alias_needs_custom_route(target, result.base_url, alias_credential):
+            alias_target = "custom"
+        else:
+            alias_credential = None
     stale = list(ENDPOINT_CREDENTIAL_KEYS) if (not target.startswith("custom") or route_changed or alias_credential) else []
     stale += list(ENDPOINT_KEY_POINTER_KEYS) if (route_changed or alias_credential) else []
     for key in stale:
         if key in model_cfg:
             updates[key] = None
     if alias_credential:  # its key on a named entry's route would lose to that entry's at relaunch
-        updates.update(alias_credential, provider=alias_route_provider(result.target_provider, None))
+        updates.update(alias_credential, provider=alias_route_provider(alias_target, None))
     return updates
 
 
@@ -1974,15 +1979,8 @@ def persist_model_selection(result: ModelSwitchResult, config_path: Any = None) 
 
 
 def _scoped_key_env(name: str) -> str:
-    """Read a provider key env var the way the chat path does, honouring the per-profile scope.
-
-    With a secret scope installed (multiplexed gateway turn, dashboard/kanban workers) the scope's
-    verdict is authoritative: a hit is this profile's key, a miss must not borrow another profile's
-    value from the process env or the default ``.env``. Multiplexing on with no scope fails closed
-    (``UnscopedSecretError`` -> ""). Otherwise resolve through ``get_env_prefer_dotenv`` — the
-    chain ``client_lifecycle`` uses for the actual request — so a ``key_env`` that lives only in
-    ``$HERMES_HOME/.env`` authenticates the ``/model`` verification probe (#109315) and a rotated
-    ``.env`` beats a stale value inherited from the parent shell."""
+    """Read a provider key env var honouring per-profile scope: authoritative secret scope (fail-closed
+    under multiplexing), else ``get_env_prefer_dotenv`` with ``${VAR}`` expansion (#109315)."""
     if not name:
         return ""
     try:
