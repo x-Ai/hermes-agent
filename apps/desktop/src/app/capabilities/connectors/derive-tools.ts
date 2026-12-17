@@ -44,17 +44,33 @@ export function toolInCategory(tool: ToolRowModel, category: string): boolean {
   return category === UNCATEGORISED ? tool.categories.length === 0 : tool.categories.includes(category)
 }
 
-export function toolMatchesQuery(tool: ToolRowModel, query: string): boolean {
+export function toolMatchesQuery(
+  tool: ToolRowModel,
+  query: string,
+  extraFields?: readonly string[]
+): boolean {
   const needle = query.trim().toLowerCase()
 
-  return needle.length === 0 || tool.slug.toLowerCase().includes(needle) || tool.name.toLowerCase().includes(needle)
+  if (needle.length === 0) {
+    return true
+  }
+
+  if (tool.slug.toLowerCase().includes(needle) || tool.name.toLowerCase().includes(needle)) {
+    return true
+  }
+
+  return extraFields?.some(field => field.toLowerCase().includes(needle)) ?? false
 }
 
-export function filterTools(tools: readonly ToolRowModel[], filter: ToolsFilter): ToolRowModel[] {
+export function filterTools(
+  tools: readonly ToolRowModel[],
+  filter: ToolsFilter,
+  extraSearchFields?: (tool: ToolRowModel) => readonly string[]
+): ToolRowModel[] {
   return tools.filter(
     tool =>
       (filter.showDeprecated || !tool.deprecated) &&
-      toolMatchesQuery(tool, filter.query) &&
+      toolMatchesQuery(tool, filter.query, extraSearchFields?.(tool)) &&
       (filter.facet === null || tool.facet === filter.facet) &&
       (filter.hint === null || tool.hints.includes(filter.hint)) &&
       (filter.category === null || toolInCategory(tool, filter.category))
@@ -180,7 +196,7 @@ export function facetSummary(tools: readonly ToolRowModel[], isOn: (slug: string
 const plainWords = (value: string) =>
   value
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
 
 export function describesNothingNew(tool: ToolRowModel): boolean {

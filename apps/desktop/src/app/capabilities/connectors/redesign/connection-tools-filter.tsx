@@ -7,11 +7,11 @@ import { Codicon } from '@/components/ui/codicon'
 import { Kbd } from '@/components/ui/kbd'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
-import { categoryLabel, UNCATEGORISED } from '../derive-tools'
 import type { ToolRowModel } from '../types'
 
 import { type ConnectionsCopy, useConnectionsCopy } from './connections-copy'
 import { onFilterGroupKeyDown, useSlashShortcut } from './connections-filter'
+import { type ConnectorToolsLocalePack, localizeToolArea } from './connector-tool-locales'
 import {
   activeToolsChipCount,
   CONNECTION_TOOL_FACETS,
@@ -52,6 +52,7 @@ export interface ConnectionToolsToolbarProps {
   appName: string
   filter: ConnectionToolsFilterState
   onFilterChange: (patch: FilterPatch) => void
+  toolPack?: ConnectorToolsLocalePack | null
   tools: readonly ToolRowModel[]
 }
 
@@ -59,6 +60,7 @@ export function ConnectionToolsToolbar({
   appName,
   filter,
   onFilterChange,
+  toolPack = null,
   tools
 }: ConnectionToolsToolbarProps) {
   const copy = useConnectionsCopy()
@@ -66,9 +68,9 @@ export function ConnectionToolsToolbar({
 
   useSlashShortcut(field)
 
-  const filteredCount = useMemo(() => filterConnectionTools(tools, filter).length, [filter, tools])
+  const filteredCount = useMemo(() => filterConnectionTools(tools, filter, toolPack).length, [filter, toolPack, tools])
   const chipCount = activeToolsChipCount(filter)
-  const areas = useAreaOptions(copy, tools)
+  const areas = useAreaOptions(copy, tools, toolPack)
   const clearChips = () => onFilterChange({ areas: [], facets: [], status: 'any' })
 
   return (
@@ -117,6 +119,7 @@ export function ConnectionToolsToolbar({
         filter={filter}
         filteredCount={filteredCount}
         onFilterChange={onFilterChange}
+        toolPack={toolPack}
         tools={tools}
       />
 
@@ -127,35 +130,45 @@ export function ConnectionToolsToolbar({
           filter={filter}
           onClear={clearChips}
           onFilterChange={onFilterChange}
+          toolPack={toolPack}
         />
       ) : null}
     </div>
   )
 }
 
-function useAreaOptions(copy: ConnectionsCopy, tools: readonly ToolRowModel[]): AreaOption[] {
+function useAreaOptions(
+  copy: ConnectionsCopy,
+  tools: readonly ToolRowModel[],
+  toolPack: ConnectorToolsLocalePack | null
+): AreaOption[] {
   return useMemo(
     () =>
       groupToolsByArea(tools).map(group => ({
         area: group.area,
         count: group.tools.length,
-        label: areaName(group.area, copy)
+        label: areaName(group.area, copy, toolPack)
       })),
-    [copy, tools]
+    [copy, toolPack, tools]
   )
 }
 
-function areaName(area: string, copy: ConnectionsCopy): string {
-  return area === UNCATEGORISED ? copy.toolFilters.uncategorised : categoryLabel(area)
+function areaName(area: string, copy: ConnectionsCopy, toolPack: ConnectorToolsLocalePack | null): string {
+  return localizeToolArea(area, toolPack, copy.toolFilters.uncategorised)
 }
 
-function areaSummary(filter: ConnectionToolsFilterState, areas: readonly AreaOption[], copy: ConnectionsCopy): string {
+function areaSummary(
+  filter: ConnectionToolsFilterState,
+  areas: readonly AreaOption[],
+  copy: ConnectionsCopy,
+  toolPack: ConnectorToolsLocalePack | null
+): string {
   if (filter.areas.length === 0) {
     return copy.tools.allAreas
   }
 
   return filter.areas
-    .map(area => areas.find(option => option.area === area)?.label ?? areaName(area, copy))
+    .map(area => areas.find(option => option.area === area)?.label ?? areaName(area, copy, toolPack))
     .join(', ')
 }
 
@@ -182,17 +195,18 @@ interface ToolFilterPopoverProps {
   filter: ConnectionToolsFilterState
   filteredCount: number
   onFilterChange: (patch: FilterPatch) => void
+  toolPack: ConnectorToolsLocalePack | null
   tools: readonly ToolRowModel[]
 }
 
-function ToolFilterPopover({ copy, filter, filteredCount, onFilterChange, tools }: ToolFilterPopoverProps) {
+function ToolFilterPopover({ copy, filter, filteredCount, onFilterChange, toolPack, tools }: ToolFilterPopoverProps) {
   const [open, setOpen] = useState(false)
   const [areaOpen, setAreaOpen] = useState(false)
   const [areaQuery, setAreaQuery] = useState('')
 
   const facetCounts = useMemo(() => countFacets(tools), [tools])
   const statusCounts = useMemo(() => countStatus(tools), [tools])
-  const areas = useAreaOptions(copy, tools)
+  const areas = useAreaOptions(copy, tools, toolPack)
   const chipCount = activeToolsChipCount(filter)
   const clearAll = () => onFilterChange({ areas: [], facets: [], status: 'any' })
 
@@ -305,7 +319,7 @@ function ToolFilterPopover({ copy, filter, filteredCount, onFilterChange, tools 
               }}
               type="button"
             >
-              <span className="conn-filter-area-summary">{areaSummary(filter, areas, copy)}</span>
+              <span className="conn-filter-area-summary">{areaSummary(filter, areas, copy, toolPack)}</span>
               {filter.areas.length > 0 ? (
                 <span className="conn-filter-area-meta">{copy.filters.selectedCount(filter.areas.length)}</span>
               ) : null}
@@ -404,7 +418,12 @@ interface AreaPickerProps {
 function AreaPicker({ areas, copy, filter, onFilterChange, onQueryChange, query }: AreaPickerProps) {
   const available = areas.map(option => option.area)
   const needle = query.trim().toLowerCase()
-  const visible = needle === '' ? areas : areas.filter(option => option.label.toLowerCase().includes(needle))
+  const visible =
+    needle === ''
+      ? areas
+      : areas.filter(
+          option => option.label.toLowerCase().includes(needle) || option.area.toLowerCase().includes(needle)
+        )
 
   return (
     <div className="conn-filter-area">
@@ -492,9 +511,10 @@ interface ActiveToolsChipsProps {
   filter: ConnectionToolsFilterState
   onClear: () => void
   onFilterChange: (patch: FilterPatch) => void
+  toolPack: ConnectorToolsLocalePack | null
 }
 
-function ActiveToolsChips({ areas, copy, filter, onClear, onFilterChange }: ActiveToolsChipsProps) {
+function ActiveToolsChips({ areas, copy, filter, onClear, onFilterChange, toolPack }: ActiveToolsChipsProps) {
   const showDivider = filter.facets.length > 0 && filter.areas.length > 0
   const statusLabel = filter.status === 'on' ? copy.tools.on : copy.tools.off
 
@@ -527,7 +547,7 @@ function ActiveToolsChips({ areas, copy, filter, onClear, onFilterChange }: Acti
         <FilterChip
           copy={copy}
           key={area}
-          label={areas.find(option => option.area === area)?.label ?? areaName(area, copy)}
+          label={areas.find(option => option.area === area)?.label ?? areaName(area, copy, toolPack)}
           onRemove={() =>
             onFilterChange({ areas: toggleToolAreaFilter(filter.areas, area, areas.map(option => option.area)) })
           }

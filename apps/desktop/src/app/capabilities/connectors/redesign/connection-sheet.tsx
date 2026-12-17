@@ -32,6 +32,7 @@ import {
 } from './connection-sheet-parts'
 import { useRemovalIntents } from './connection-sheet-removal'
 import { useConnectionsCopy } from './connections-copy'
+import { loadConnectorToolsLocalePack } from './connector-tool-locales'
 
 const NO_ACCOUNTS: readonly AccountRow[] = []
 
@@ -114,7 +115,13 @@ export function ConnectionSheet({
   togglePending
 }: ConnectionSheetProps) {
   const copy = useConnectionsCopy()
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
+
+  useEffect(() => {
+    if (open) {
+      void loadConnectorToolsLocalePack(locale)
+    }
+  }, [locale, open])
   // The drawer owns the window while it is open: its scrim covers the whole window and the band's
   // fixed chrome stands down, exactly as it does under a shell sheet (portal-shell.css,
   // data-portal-sheet). The drawer's own header keeps the top-right corner — close, and its menu

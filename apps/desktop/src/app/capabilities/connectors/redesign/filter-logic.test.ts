@@ -364,4 +364,59 @@ describe('tools grouping', () => {
 
     expect(groupToolsByArea(filtered).map(group => group.area)).toEqual(['notes', 'search'])
   })
+
+  it('matches localized Unicode queries across connector cards and tools', () => {
+    const sheets = hosted('googlesheets', 'Google Sheets', false, '读取和编辑电子表格')
+    const gmail = hosted('gmail', 'Gmail', true, '读取、搜索、起草和发送邮件')
+
+    expect(
+      filterConnectionCards([sheets, gmail], { ...EMPTY_CONNECTIONS_FILTER, query: '电子表格' }).map(
+        entry => entry.slug
+      )
+    ).toEqual(['googlesheets'])
+
+    const batchDelete = tool('GMAIL_BATCH_DELETE_MESSAGES', {
+      categories: ['messages'],
+      description: 'Permanently deletes multiple Gmail messages by ID.',
+      facet: 'destructive',
+      name: 'Batch delete Gmail messages'
+    })
+    const getDraft = tool('GMAIL_GET_DRAFT', {
+      categories: ['drafts'],
+      description: 'Retrieves a single Gmail draft by its ID.',
+      facet: 'read',
+      name: 'Get Draft'
+    })
+    const zhPack = {
+      areas: { drafts: '草稿', messages: '消息' },
+      tools: {
+        GMAIL_BATCH_DELETE_MESSAGES: ['批量删除 Gmail 邮件', '按 ID 永久删除多封 Gmail 邮件。'] as const,
+        GMAIL_GET_DRAFT: ['获取草稿', '按 ID 获取单封 Gmail 草稿。'] as const
+      }
+    }
+
+    expect(
+      filterConnectionTools(
+        [batchDelete, getDraft],
+        { ...EMPTY_CONNECTION_TOOLS_FILTER, query: '批量删除' },
+        zhPack
+      ).map(entry => entry.slug)
+    ).toEqual(['GMAIL_BATCH_DELETE_MESSAGES'])
+
+    expect(
+      filterConnectionTools(
+        [batchDelete, getDraft],
+        { ...EMPTY_CONNECTION_TOOLS_FILTER, query: '草稿' },
+        zhPack
+      ).map(entry => entry.slug)
+    ).toEqual(['GMAIL_GET_DRAFT'])
+
+    expect(
+      filterConnectionTools(
+        [batchDelete, getDraft],
+        { ...EMPTY_CONNECTION_TOOLS_FILTER, query: 'GMAIL_GET_DRAFT' },
+        zhPack
+      ).map(entry => entry.slug)
+    ).toEqual(['GMAIL_GET_DRAFT'])
+  })
 })

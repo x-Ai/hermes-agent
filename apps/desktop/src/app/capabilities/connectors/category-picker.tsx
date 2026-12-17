@@ -15,7 +15,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
 
-import { categoryLabel, type CountedValue, UNCATEGORISED } from './derive-tools'
+import type { CountedValue } from './derive-tools'
+import { localizeToolArea, useConnectorToolsLocalePack } from './redesign/connector-tool-locales'
 
 export interface CategoryPickerProps {
   categories: CountedValue[]
@@ -24,9 +25,10 @@ export interface CategoryPickerProps {
 }
 
 export function CategoryPicker({ categories, onChange, value }: CategoryPickerProps) {
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
   const copy = t.connectorsPage
-  const labelFor = (name: string) => (name === UNCATEGORISED ? copy.uncategorised : categoryLabel(name))
+  const toolPack = useConnectorToolsLocalePack(locale)
+  const labelFor = (name: string) => localizeToolArea(name, toolPack, copy.uncategorised)
   const selected = value === null ? null : categories.find(entry => entry.value === value)
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)

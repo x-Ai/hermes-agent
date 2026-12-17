@@ -25,7 +25,6 @@ import { connectorToolRows, memberDisabledTools, memberRevision } from '../data/
 import { useConnectorToolsSave } from '../data/mutations'
 import { type HostedConnectorsView, useConnectorTools } from '../data/queries'
 import { localServerName } from '../derive'
-import { categoryLabel, toolDisplayName, UNCATEGORISED } from '../derive-tools'
 import type { ConnectorCardModel, ToolRowModel, ToolsEditorStatus } from '../types'
 
 import { canReauthenticateLocal, useLocalTools } from './connection-sheet-parts'
@@ -36,6 +35,13 @@ import {
 } from './connection-tools-editor'
 import { ConnectionToolsToolbar } from './connection-tools-filter'
 import { type ConnectionsCopy, useConnectionsCopy } from './connections-copy'
+import {
+  type ConnectorToolsLocalePack,
+  localizeToolArea,
+  localizeToolDescription,
+  localizeToolName,
+  useConnectorToolsLocalePack
+} from './connector-tool-locales'
 import {
   type ConnectionToolAreaGroup,
   type ConnectionToolsFilterState,
@@ -127,7 +133,8 @@ export function ConnectionToolsPage({
   profile
 }: ConnectionToolsPageProps) {
   const copy = useConnectionsCopy()
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
+  const toolPack = useConnectorToolsLocalePack(locale)
   const { canEdit, connected, editor, localMode, name, rows, status, tools } = useConnectionToolsSource(
     copy,
     card,
@@ -211,6 +218,7 @@ export function ConnectionToolsPage({
               appName={card.name}
               filter={filter}
               onFilterChange={patchFilter}
+              toolPack={toolPack}
               tools={rows}
             />
             <ConnectionToolsBody
@@ -220,6 +228,7 @@ export function ConnectionToolsPage({
               filter={filter}
               onClearFilter={() => setFilter(EMPTY_CONNECTION_TOOLS_FILTER)}
               rows={rows}
+              toolPack={toolPack}
             />
           </>
         )
@@ -382,6 +391,7 @@ interface ConnectionToolsBodyProps {
   filter: ConnectionToolsFilterState
   onClearFilter: () => void
   rows: readonly ToolRowModel[]
+  toolPack: ConnectorToolsLocalePack | null
 }
 
 function ConnectionToolsBody({
@@ -390,9 +400,10 @@ function ConnectionToolsBody({
   editor,
   filter,
   onClearFilter,
-  rows
+  rows,
+  toolPack
 }: ConnectionToolsBodyProps) {
-  const filtered = useMemo(() => filterConnectionTools(rows, filter), [filter, rows])
+  const filtered = useMemo(() => filterConnectionTools(rows, filter, toolPack), [filter, rows, toolPack])
   const groups = useMemo(() => groupToolsByArea(filtered), [filtered])
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
 
@@ -436,6 +447,7 @@ function ConnectionToolsBody({
           group={group}
           key={group.area}
           onToggleExpanded={toggleExpanded}
+          toolPack={toolPack}
         />
       ))}
     </div>
@@ -448,7 +460,8 @@ function AreaGroup({
   editor,
   expanded,
   group,
-  onToggleExpanded
+  onToggleExpanded,
+  toolPack
 }: {
   canEdit: boolean
   copy: ConnectionsCopy
@@ -456,8 +469,9 @@ function AreaGroup({
   expanded: ReadonlySet<string>
   group: ConnectionToolAreaGroup
   onToggleExpanded: (slug: string) => void
+  toolPack: ConnectorToolsLocalePack | null
 }) {
-  const area = group.area === UNCATEGORISED ? copy.toolFilters.uncategorised : categoryLabel(group.area)
+  const area = localizeToolArea(group.area, toolPack, copy.toolFilters.uncategorised)
   const mutable = group.tools.filter(tool => tool.lockedBy === null)
   const onCount = mutable.filter(tool => editor.isOn(tool.slug)).length
   const allOn = mutable.length > 0 && onCount === mutable.length
@@ -493,6 +507,7 @@ function AreaGroup({
             key={tool.slug}
             onToggleExpanded={() => onToggleExpanded(tool.slug)}
             tool={tool}
+            toolPack={toolPack}
           />
         ))}
       </div>
@@ -512,7 +527,8 @@ function ToolRowItem({
   editor,
   expanded,
   onToggleExpanded,
-  tool
+  tool,
+  toolPack
 }: {
   canEdit: boolean
   copy: ConnectionsCopy
@@ -520,10 +536,12 @@ function ToolRowItem({
   expanded: boolean
   onToggleExpanded: () => void
   tool: ToolRowModel
+  toolPack: ConnectorToolsLocalePack | null
 }) {
   const { t } = useI18n()
   const strings = t.connectorsPage.tools
-  const name = toolDisplayName(tool.name || tool.slug)
+  const name = localizeToolName(tool, toolPack)
+  const description = localizeToolDescription(tool, toolPack)
   const on = editor.isOn(tool.slug)
   const badge =
     on && isKnownFacet(tool.facet)
@@ -562,13 +580,13 @@ function ToolRowItem({
           )}
         </span>
 
-        <ToolSwitch canEdit={canEdit} copy={copy} editor={editor} tool={tool} />
+        <ToolSwitch canEdit={canEdit} copy={copy} displayName={toolPack ? name : tool.name} editor={editor} tool={tool} />
       </div>
 
       {expanded ? (
         <div className="conn-tool-details">
-          {tool.description.trim() === '' ? null : (
-            <p className="conn-tool-description">{tool.description}</p>
+          {description.trim() === '' ? null : (
+            <p className="conn-tool-description">{description}</p>
           )}
           <code className="conn-tool-slug">
             {copy.tools.toolNamePrefix} {tool.slug}
@@ -582,11 +600,13 @@ function ToolRowItem({
 function ToolSwitch({
   canEdit,
   copy,
+  displayName,
   editor,
   tool
 }: {
   canEdit: boolean
   copy: ConnectionsCopy
+  displayName: string
   editor: ConnectionToolsEditor
   tool: ToolRowModel
 }) {
@@ -597,7 +617,7 @@ function ToolSwitch({
   const control = (
     <Switch
       aria-disabled={editor.pending || undefined}
-      aria-label={on ? strings.turnToolOff(tool.name) : strings.turnToolOn(tool.name)}
+      aria-label={on ? strings.turnToolOff(displayName) : strings.turnToolOn(displayName)}
       checked={on}
       disabled={!canEdit || locked}
       onCheckedChange={() => editor.toggle(tool.slug)}

@@ -9,6 +9,11 @@ import { cn } from '@/lib/utils'
 
 import { describesNothingNew } from './derive-tools'
 import { hintTags, tagCopy, vocabularyTag, type VocabularyTone } from './hint-vocabulary'
+import {
+  type ConnectorToolsLocalePack,
+  localizeToolDescription,
+  localizeToolName
+} from './redesign/connector-tool-locales'
 import type { ToolRowModel } from './types'
 
 export const TOOL_ROW_HEIGHT = 30
@@ -30,9 +35,19 @@ export interface ToolRowProps {
   preview?: boolean
   readOnly?: boolean
   tool: ToolRowModel
+  toolPack?: ConnectorToolsLocalePack | null
 }
 
-export function ToolRow({ expanded, on, onExpand, onToggle, preview = false, readOnly = false, tool }: ToolRowProps) {
+export function ToolRow({
+  expanded,
+  on,
+  onExpand,
+  onToggle,
+  preview = false,
+  readOnly = false,
+  tool,
+  toolPack = null
+}: ToolRowProps) {
   const { t } = useI18n()
   const copy = t.connectorsPage.tools
   const locked = tool.lockedBy !== null
@@ -40,7 +55,9 @@ export function ToolRow({ expanded, on, onExpand, onToggle, preview = false, rea
   const facet = vocabularyTag(tool.facet)
   const facetCopy = tagCopy(facet, t.connectorsPage.vocabulary)
   const hints = hintTags(tool.hints, tool.facet)
-  const expandable = !describesNothingNew(tool)
+  const displayName = localizeToolName(tool, toolPack, tool.name)
+  const description = localizeToolDescription(tool, toolPack)
+  const expandable = !describesNothingNew({ ...tool, description, name: displayName })
 
   const line = (
     <>
@@ -50,7 +67,7 @@ export function ToolRow({ expanded, on, onExpand, onToggle, preview = false, rea
           struck ? 'text-(--ui-text-quaternary) line-through' : 'text-(--ui-text-primary)'
         )}
       >
-        {tool.name}
+        {displayName}
       </span>
 
       <span className="flex shrink-0 items-center gap-1.5 text-[0.65rem] text-(--ui-text-quaternary)">
@@ -85,7 +102,7 @@ export function ToolRow({ expanded, on, onExpand, onToggle, preview = false, rea
             <Lock aria-hidden className="size-3 text-(--ui-text-quaternary)" />
           ) : (
             <Switch
-              aria-label={on ? copy.turnToolOff(tool.name) : copy.turnToolOn(tool.name)}
+              aria-label={on ? copy.turnToolOff(displayName) : copy.turnToolOn(displayName)}
               checked={on}
               disabled={readOnly}
               onCheckedChange={onToggle}
@@ -102,14 +119,14 @@ export function ToolRow({ expanded, on, onExpand, onToggle, preview = false, rea
             type="button"
           >
             {line}
-            <span className="sr-only">{expanded ? copy.hideDetails(tool.name) : copy.showDetails(tool.name)}</span>
+            <span className="sr-only">{expanded ? copy.hideDetails(displayName) : copy.showDetails(displayName)}</span>
           </button>
         ) : (
           <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5">{line}</div>
         )}
       </div>
 
-      {expanded ? <ToolDetail hints={hints} tool={tool} /> : null}
+      {expanded ? <ToolDetail description={description} hints={hints} /> : null}
     </div>
   )
 }
@@ -130,12 +147,12 @@ function HintTags({ hints, more }: { hints: ReturnType<typeof hintTags>; more: n
   )
 }
 
-function ToolDetail({ hints, tool }: { hints: ReturnType<typeof hintTags>; tool: ToolRowModel }): ReactNode {
+function ToolDetail({ description, hints }: { description: string; hints: ReturnType<typeof hintTags> }): ReactNode {
   const { t } = useI18n()
 
   return (
     <div className="grid gap-1 pb-2.5 pl-[3.625rem] pr-3.5">
-      <p className="max-w-[60ch] text-[0.7rem] leading-relaxed text-(--ui-text-secondary)">{tool.description}</p>
+      <p className="max-w-[60ch] text-[0.7rem] leading-relaxed text-(--ui-text-secondary)">{description}</p>
       {hints.length > MAX_ROW_HINTS ? (
         <p className="text-[0.65rem] text-(--ui-text-quaternary)">
           {hints.map(hint => tagCopy(hint, t.connectorsPage.vocabulary).label).join(' · ')}

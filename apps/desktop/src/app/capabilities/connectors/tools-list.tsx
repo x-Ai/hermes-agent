@@ -15,6 +15,11 @@ import {
   hintChips,
   isTinyConnector
 } from './derive-tools'
+import {
+  type ConnectorToolsLocalePack,
+  toolSearchParts,
+  useConnectorToolsLocalePack
+} from './redesign/connector-tool-locales'
 import { TOOL_ROW_HEIGHT, ToolRow } from './tool-row'
 import { ToolsFilterBar } from './tools-filter-bar'
 import {
@@ -81,7 +86,8 @@ export function ToolsList(props: ToolsListProps) {
 }
 
 function ToolsListBody(props: ToolsListProps) {
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
+  const toolPack = useConnectorToolsLocalePack(locale)
   const [filter, setFilter] = useState<ToolsFilter>(EMPTY_TOOLS_FILTER)
 
   const {
@@ -115,7 +121,10 @@ function ToolsListBody(props: ToolsListProps) {
     }
   }, [filter.showDeprecated, tools])
 
-  const visible = useMemo(() => filterTools(tools, filter), [tools, filter])
+  const visible = useMemo(
+    () => filterTools(tools, filter, toolPack ? tool => toolSearchParts(tool, toolPack) : undefined),
+    [filter, toolPack, tools]
+  )
   const summary = useMemo(() => facetSummary(tools, editor.isOn), [tools, editor.isOn])
 
   return (
@@ -164,6 +173,7 @@ function ToolsListBody(props: ToolsListProps) {
           onToggle={editor.toggle}
           preview={preview}
           readOnly={frozen}
+          toolPack={toolPack}
           tools={visible}
         />
       ) : null}
@@ -342,6 +352,7 @@ function ToolViewport({
   onToggle,
   preview,
   readOnly,
+  toolPack,
   tools
 }: {
   isOn: (slug: string) => boolean
@@ -349,6 +360,7 @@ function ToolViewport({
   onToggle: (slug: string) => void
   preview: boolean
   readOnly: boolean
+  toolPack: ConnectorToolsLocalePack | null
   tools: ToolRowModel[]
 }) {
   const { t } = useI18n()
@@ -434,6 +446,7 @@ function ToolViewport({
                 preview={preview}
                 readOnly={readOnly}
                 tool={tool}
+                toolPack={toolPack}
               />
             </div>
           ))}

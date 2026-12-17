@@ -1,6 +1,7 @@
 import { UNCATEGORISED } from '../derive-tools'
 import type { ConnectorCardModel, ToolRowModel } from '../types'
 
+import { type ConnectorToolsLocalePack, toolSearchParts } from './connector-tool-locales'
 import {
   cardIdentity,
   categoryOfCard,
@@ -65,7 +66,10 @@ export const EMPTY_CONNECTION_TOOLS_FILTER: ConnectionToolsFilterState = {
 export const CONNECTION_TOOL_FACETS = ['read', 'write', 'destructive'] as const satisfies readonly ToolFacet[]
 
 function plain(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+  return value
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
 }
 
 export function isConnectionsFilterActive(filter: ConnectionsFilterState): boolean {
@@ -234,11 +238,12 @@ function matchesToolArea(tool: ToolRowModel, areas: readonly string[]): boolean 
 /** Query AND status AND facets AND areas; values inside each group are OR'd. */
 export function filterConnectionTools(
   tools: readonly ToolRowModel[],
-  filter: ConnectionToolsFilterState
+  filter: ConnectionToolsFilterState,
+  toolPack: ConnectorToolsLocalePack | null = null
 ): ToolRowModel[] {
   return tools.filter(
     tool =>
-      matchesQuery([tool.name, tool.slug, tool.description, ...tool.categories], filter.query) &&
+      matchesQuery(toolSearchParts(tool, toolPack), filter.query) &&
       (filter.facets.length === 0 ||
         (isToolFacet(tool.facet) && filter.facets.includes(tool.facet))) &&
       (filter.status === 'any' || (filter.status === 'on') === tool.on) &&

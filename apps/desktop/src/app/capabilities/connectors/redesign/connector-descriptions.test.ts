@@ -7,6 +7,8 @@ const LOCALES = ['zh', 'zh-hant', 'ja', 'ru', 'ar', 'fr', 'de', 'es'] as const
 describe('localizeConnectorDescription', () => {
   it('translates a portal catalog line by its English text', () => {
     expect(localizeConnectorDescription('Read, search, draft, and send email', 'zh')).toBe('读取、搜索、起草和发送邮件')
+    expect(localizeConnectorDescription('Read and edit spreadsheets', 'zh')).toBe('读取和编辑电子表格')
+    expect(localizeConnectorDescription('Read and edit spreadsheets', 'zh-hant')).toBe('讀取及編輯試算表')
     expect(localizeConnectorDescription('Manage zones, DNS, Workers, and storage', 'zh-hant')).toBe(
       '管理區域、DNS、Workers 及儲存空間'
     )
