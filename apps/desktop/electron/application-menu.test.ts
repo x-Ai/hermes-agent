@@ -15,6 +15,7 @@ function deps(locale: 'en' | 'zh' | 'zh-hant', isMac = true): ApplicationMenuDep
     openFolder: vi.fn(),
     closePreview: vi.fn(),
     reloadPreview: vi.fn(),
+    undo: vi.fn(),
     toggleDevTools: vi.fn(),
     zoom: { reset: vi.fn(), in: vi.fn(), out: vi.fn() }
   }
@@ -79,11 +80,13 @@ describe('application menu template', () => {
     const d = deps('zh')
     const template = applicationMenuTemplate(d)
     const file = submenu(template[1])
+    const edit = submenu(template[2])
     const view = submenu(template[3])
 
     file[0].click?.(undefined as never, undefined, undefined as never)
     file[1].click?.(undefined as never, undefined, undefined as never)
     file[3].click?.(undefined as never, undefined, undefined as never)
+    edit[0].click?.(undefined as never, undefined, undefined as never)
     view[0].click?.(undefined as never, undefined, undefined as never)
     view[4].click?.(undefined as never, undefined, undefined as never)
     submenu(template[0])[0].click?.(undefined as never, undefined, undefined as never)
@@ -91,6 +94,8 @@ describe('application menu template', () => {
     expect(d.newWindow).toHaveBeenCalledOnce()
     expect(d.openFolder).toHaveBeenCalledOnce()
     expect(d.closePreview).toHaveBeenCalledOnce()
+    expect(d.undo).toHaveBeenCalledOnce()
+    expect(edit[0].role).toBeUndefined()
     expect(d.reloadPreview).toHaveBeenCalledOnce()
     expect(d.zoom.reset).toHaveBeenCalledOnce()
     expect(d.showAbout).toHaveBeenCalledOnce()

@@ -26,9 +26,15 @@ import { cn } from '@/lib/utils'
 // by the Thinking toggle, not the radio.
 
 /** The radio's levels: only the model's declared ones when it declares any
- *  (#164122: a template that rejects `medium` never offers it), else all. */
-export function declaredEffortChoices(levels?: readonly string[] | null): readonly ReasoningEffort[] {
-  return levels?.length ? REASONING_EFFORTS.filter(value => levels.includes(value)) : REASONING_EFFORTS
+ *  (#164122: a template that rejects `medium` never offers it), else all.
+ *  `persistent` stays hidden unless the model/route explicitly offers it (#168388). */
+export function declaredEffortChoices(
+  levels?: readonly string[] | null,
+  persistentSupported = false
+): readonly ReasoningEffort[] {
+  const base = levels?.length ? REASONING_EFFORTS.filter(value => levels.includes(value)) : REASONING_EFFORTS
+
+  return persistentSupported ? base : base.filter(value => value !== 'persistent')
 }
 
 /** The radio row to mark: a level the model does not offer (the unset `medium` default on a
@@ -157,6 +163,8 @@ interface ModelEditSubmenuProps {
    *  controller decides what an edit means. That's what lets the same submenu
    *  drive a live chat session and a detached per-task override. */
   onSetOptions: (patch: { effort?: string; fast?: boolean; serviceTier?: string }) => void
+  /** Whether this model/route offers Persistent reasoning mode (#168388). */
+  persistentSupported?: boolean
   /** This row's provider slug. */
   provider: string
   /** Whether this model supports reasoning effort. */
@@ -193,6 +201,7 @@ export function ModelOptionsContent({
   isActive,
   onSelectModel,
   onSetOptions,
+  persistentSupported = false,
   reasoning
 }: ModelEditSubmenuProps) {
   const { t } = useI18n()
@@ -203,7 +212,7 @@ export function ModelOptionsContent({
   const accepted = normalizeSupportedEfforts(supportedEfforts)
   const thinkingOn = isThinkingEnabled(effort, defaultEffort)
   const showThinkingToggle = reasoning && canDisableReasoning !== false
-  const effortChoices = declaredEffortChoices(effortLevels)
+  const effortChoices = declaredEffortChoices(effortLevels, persistentSupported)
   const checkedEffort = checkedEffortChoice(effortValue, clamp?.wire, effortChoices)
 
   const setFast = (enabled: boolean) => {

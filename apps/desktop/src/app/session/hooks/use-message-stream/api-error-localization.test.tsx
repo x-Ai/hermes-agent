@@ -47,9 +47,9 @@ it.each(['message.complete', 'error', 'normal'] as const)(
     expect(stream.state().messages.at(-1)?.error).toBe(mode === 'normal' ? undefined : localized)
     expect(notify).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        body: mode === 'error' ? localized : (mode === 'normal' ? normalReply : localized).slice(0, 140),
-        title: mode === 'error' ? copy.native.turnErrorTitle : copy.native.turnDoneTitle,
-        kind: mode === 'error' ? 'turnError' : 'turnDone'
+        body: mode === 'normal' ? normalReply.slice(0, 140) : localized,
+        title: mode === 'normal' ? copy.native.turnDoneTitle : copy.native.turnErrorTitle,
+        kind: mode === 'normal' ? 'turnDone' : 'turnError'
       })
     )
   }
@@ -79,10 +79,8 @@ it('uses the terminal frame reason code for the notification body and keeps the 
   expect(stream.state().messages.at(-1)?.error).toBe(SUMMARY)
   expect(notify).toHaveBeenLastCalledWith(
     expect.objectContaining({
-      body: `${copy.errors.providerRetriesExhausted('rate_limit', 'OpenRouter', '3', null)}\n\n${copy.errors.providerSaid(SUMMARY)}`.slice(
-        0,
-        140
-      )
+      kind: 'turnError',
+      body: `${copy.errors.providerRetriesExhausted('rate_limit', 'OpenRouter', '3', null)}\n\n${copy.errors.providerSaid(SUMMARY)}`
     })
   )
 })

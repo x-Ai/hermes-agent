@@ -117,6 +117,20 @@ export const deBoot = {
       confirmStart: 'Trotzdem starten',
       startAnywayRefused:
         'Was die Installation festhält, hat sich geändert, bevor Hermes starten konnte. Bitte erneut prüfen.'
+    },
+    crashNotice: {
+      rendererTitle: 'Hermes hat sein Fenster neu geladen',
+      rendererMessage: reason =>
+        `Das Fenster wurde unerwartet beendet (Chromium meldete: ${reason}) und Hermes hat es neu geladen. Zuvor gespeicherte Chats bleiben erhalten.`,
+      killedHint:
+        '„killed“ bedeutet, dass etwas außerhalb des Fensters es beendet hat — häufig das System beim Freigeben von Speicher, manchmal aber auch ein anderes Programm.',
+      uncleanTitle: 'Hermes wurde beim letzten Mal nicht normal beendet',
+      uncleanMessage:
+        'Hermes wurde zuletzt ohne reguläres Beenden gestoppt — etwa durch einen Absturz, erzwungenes Beenden, das System bei knappem Speicher oder ein Herunterfahren des Computers. Zuvor gespeicherte Chats bleiben erhalten; eine noch laufende Antwort ist möglicherweise unvollständig.',
+      nextSteps:
+        'Falls dies erneut passiert, öffnen Sie die Logs oder führen Sie hermes debug share --local im Terminal aus. Prüfen Sie den Bericht und entfernen Sie private Angaben, bevor Sie ihn mit dem Support teilen. Dieser Hinweis sendet nichts.',
+      openLogs: 'Logs öffnen',
+      getHelp: 'Hilfe erhalten'
     }
   }
 } satisfies Pick<TranslationOverrides, 'boot'>

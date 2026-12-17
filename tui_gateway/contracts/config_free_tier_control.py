@@ -554,6 +554,8 @@ class ModelCapabilities(Result):
     # Levels the route accepts (plugin declaration / serving catalog / models.dev); absent = unknown.
     # A hint for dimming unsupported levels, never a filter — catalogs under-report what routes honor.
     supported_efforts: list[str] | None = None
+    # Route/model supports Persistent reasoning mode (``gpt-6.3-astra`` on OpenAI Responses / Codex OAuth).
+    persistent_reasoning: bool = False
     # The model's explicitly declared effort levels (config ``reasoning_efforts`` or the managed
     # catalog, ``agent.reasoning_effort.explicit_route_efforts``); absent = the full ladder.
     reasoning_efforts: list[str] | None = None

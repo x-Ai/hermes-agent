@@ -15,6 +15,7 @@ export interface ApplicationMenuDeps {
   openFolder: () => void
   closePreview: () => void
   reloadPreview: () => void
+  undo: () => void
   /** The focused window per Electron's click callback; main substitutes its primary window. */
   toggleDevTools: (window: BaseWindow | undefined) => void
   zoom: { reset: () => void; in: () => void; out: () => void }
@@ -79,7 +80,9 @@ export function applicationMenuTemplate(deps: ApplicationMenuDeps): MenuItemCons
   template.push({
     label: m.edit,
     submenu: [
-      { label: m.undo, role: 'undo' },
+      // Not `role: 'undo'`: on macOS that accelerator claims ⌘Z before the page sees it.
+      // `deps.undo` routes the chord to the renderer's focus-aware archive undo, or native undo otherwise.
+      { click: () => deps.undo(), label: m.undo },
       { label: m.redo, role: 'redo' },
       { type: 'separator' },
       { label: m.cut, role: 'cut' },

@@ -48,6 +48,7 @@ export const jaKeybinds = {
       'session.focusSearch': 'セッションを検索',
       'session.togglePin': '現在のセッションのピン留め/解除',
       'session.archive': '現在のセッションをアーカイブする',
+      'session.undoArchive': 'アーカイブを元に戻す',
       'conversation.scrollPageUp': '会話を 1 ページ上にスクロール',
       'conversation.scrollPageDown': '会話を 1 ページ下にスクロール',
       'workspace.newWorktree': '新しいワークツリー',

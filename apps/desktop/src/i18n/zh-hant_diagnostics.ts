@@ -137,6 +137,12 @@ export const zhHantDiagnostics = {
       codeSkewRestartRequired: 'Hermes 已更新，但仍在執行舊版本。請重新啟動以完成更新。',
       storageFailure: 'Hermes 無法將資料儲存到其資料夾。請開啟「維護」進行檢查與修復。',
       rpcOutOfSync: '應用程式與後端的版本不同。請將兩者都更新。',
+      gatewayNoReply: 'Hermes 回應時間過長，可能正忙。請稍後再試。',
+      gatewayDisconnected: '與 Hermes 的連線已中斷。它會自動重新連線；請稍後再試。',
+      gatewayConnectionChanged: '處理過程中 Hermes 重新連線了。請再試一次。',
+      gatewayNotConnected: 'Hermes 尚未連線。請稍後再試。',
+      gatewayUnreachable: '無法連線到 Hermes。請確認它正在執行，然後再試一次。',
+      gatewayRestarting: 'Hermes 正在重新啟動。請稍後再試。',
       restartHermesFailed: '無法重新啟動 Hermes'
     },
     voice: {
@@ -231,7 +237,8 @@ export const zhHantDiagnostics = {
       restartHermes: '重新啟動 Hermes',
       openKeys: '開啟「工具與金鑰」',
       openGateways: '開啟「閘道」',
-      openMaintenance: '開啟「維護」'
+      openMaintenance: '開啟「維護」',
+      undoArchive: '復原'
     },
     compressDeferredDone: '上下文壓縮已完成',
     updateReadyMessageAppInstaller: 'Hermes 新版本已就緒。立即更新，Windows 會為你完成其餘步驟。'

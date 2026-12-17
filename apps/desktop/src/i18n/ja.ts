@@ -331,6 +331,12 @@ export const jaOverrides = {
         'Hermes は更新されましたが、まだ古いバージョンのまま動作しています。再起動して更新を完了してください。',
       storageFailure: 'Hermes はデータフォルダーに保存できませんでした。メンテナンスを開いて確認・修復してください。',
       rpcOutOfSync: 'アプリとバックエンドのバージョンが異なります。両方を更新してください。',
+      gatewayNoReply: 'Hermes の応答に時間がかかっています。混み合っている可能性があります。少し待ってから再度お試しください。',
+      gatewayDisconnected: 'Hermes との接続が切れました。自動的に再接続します。少し待ってから再度お試しください。',
+      gatewayConnectionChanged: '処理中に Hermes が再接続しました。再度お試しください。',
+      gatewayNotConnected: 'Hermes はまだ接続されていません。少し待ってから再度お試しください。',
+      gatewayUnreachable: 'Hermes に接続できません。起動していることを確認してから再度お試しください。',
+      gatewayRestarting: 'Hermes を再起動しています。少し待ってから再度お試しください。',
       restartHermesFailed: 'Hermes を再起動できませんでした'
     },
     voice: {
@@ -429,7 +435,8 @@ export const jaOverrides = {
       restartHermes: 'Hermes を再起動',
       openKeys: '「ツールとキー」を開く',
       openGateways: 'ゲートウェイを開く',
-      openMaintenance: 'メンテナンスを開く'
+      openMaintenance: 'メンテナンスを開く',
+      undoArchive: '元に戻す'
     }
   },
   ...jaNotices,
@@ -5256,6 +5263,7 @@ export const jaOverrides = {
       xhigh: '超高',
       max: '最大',
       ultra: 'ウルトラ',
+      persistent: '持続',
       updateFailed: 'モデルオプションの更新に失敗しました',
       fastFailed: '高速モードの更新に失敗しました',
       sendsOnRoute: (level: string) => `このルートでは ${level} を送信`,

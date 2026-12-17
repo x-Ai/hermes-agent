@@ -67,8 +67,10 @@ export const dashboardEn = {
       medium: 'Medium',
       high: 'High',
       xhigh: 'Extra high',
-      max: 'Maximum'
+      max: 'Maximum',
+      persistent: 'Persistent'
     },
+    persistentUnavailable: 'Persistent (unavailable)',
     reasoningSet: 'Reasoning effort set to {effort}. Run /new or refresh the page to apply it to this chat.',
     modelSet: 'Model set to {model}. Run /new or refresh the page to apply it to this chat.',
     states: {
@@ -1055,8 +1057,10 @@ export const dashboardZh: DashboardCopy = {
       medium: '中',
       high: '高',
       xhigh: '超高',
-      max: '最高'
+      max: '最高',
+      persistent: '持续'
     },
+    persistentUnavailable: '持续（不可用）',
     reasoningSet: '推理强度已设为 {effort}，运行 /new 或刷新页面以应用到当前对话',
     modelSet: '模型已设为 {model}，运行 /new 或刷新页面以应用到当前对话',
     states: {

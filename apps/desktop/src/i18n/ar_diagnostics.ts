@@ -160,6 +160,12 @@ export const arDiagnostics = {
       codeSkewRestartRequired: 'حُدّث Hermes لكنه لا يزال يشغّل الإصدار القديم. أعد تشغيله لإكمال التحديث.',
       storageFailure: 'تعذّر على Hermes الحفظ في مجلد بياناته. افتح الصيانة لفحصه وإصلاحه.',
       rpcOutOfSync: 'إصدارا التطبيق والواجهة الخلفية مختلفان. حدّث كليهما.',
+      gatewayNoReply: 'يستغرق Hermes وقتًا طويلًا للرد. ربما يكون مشغولًا؛ حاول مرة أخرى بعد قليل.',
+      gatewayDisconnected: 'انقطع الاتصال بـ Hermes. سيعيد الاتصال تلقائيًا؛ حاول مرة أخرى بعد قليل.',
+      gatewayConnectionChanged: 'أعاد Hermes الاتصال أثناء تنفيذ هذا. حاول مرة أخرى.',
+      gatewayNotConnected: 'Hermes غير متصل بعد. حاول مرة أخرى بعد قليل.',
+      gatewayUnreachable: 'تعذّر الوصول إلى Hermes. تأكد من أنه يعمل، ثم حاول مرة أخرى.',
+      gatewayRestarting: 'يُعاد تشغيل Hermes. حاول مرة أخرى بعد قليل.',
       restartHermesFailed: 'تعذر إعادة تشغيل Hermes'
     },
     voice: {
@@ -247,7 +253,8 @@ export const arDiagnostics = {
       restartHermes: 'إعادة تشغيل Hermes',
       openKeys: 'فتح المفاتيح',
       openGateways: 'فتح البوابات',
-      openMaintenance: 'فتح الصيانة'
+      openMaintenance: 'فتح الصيانة',
+      undoArchive: 'تراجع'
     },
     desktopOutOfDateMessage:
       'تطبيق Hermes هذا أقدم من الواجهة الخلفية المتصل بها وقد لا يعمل كما يجب. حدّث التطبيق ليتوافقا.',

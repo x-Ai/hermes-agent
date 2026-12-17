@@ -557,6 +557,19 @@ export const zhOverrides = {
       confirmKeepWaiting: '继续等待',
       confirmStart: '仍然启动',
       startAnywayRefused: '在 Hermes 启动之前，占用安装目录的进程发生了变化，请检查后重试'
+    },
+    crashNotice: {
+      rendererTitle: 'Hermes 已重新加载窗口',
+      rendererMessage: reason =>
+        `窗口意外停止（Chromium 报告：${reason}），Hermes 已将其重新加载，此前保存的对话均已保留`,
+      killedHint: '"killed" 表示窗口被外部终止，通常是系统回收内存所致，也可能是其他程序导致',
+      uncleanTitle: '上次关闭 Hermes 时未正常退出',
+      uncleanMessage:
+        'Hermes 上次停止时并非正常退出，例如崩溃、强制退出、系统内存不足时将其终止，或电脑关机，此前保存的对话均已保留，但当时仍在生成的回复可能不完整',
+      nextSteps:
+        '如果再次出现此情况，请打开日志或在终端中运行 hermes debug share --local，在发给技术支持前，请先检查报告并移除私密信息，本提示不会发送任何数据',
+      openLogs: '打开日志',
+      getHelp: '获取帮助'
     }
   },
   notifications: {
@@ -692,8 +705,14 @@ export const zhOverrides = {
       sessionStoppedBeforeAgentReady: '智能体就绪前会话已停止',
       turnCancelledBeforeAgentReady: '智能体就绪前，本轮对话已取消',
       codeSkewRestartRequired: 'Hermes 已更新，但仍在运行旧版本，请重启以完成更新',
-      storageFailure: 'Hermes无法保存到它的数据文件夹中，打开维护检查并修复',
-      rpcOutOfSync: '应用程序和后端在不同的版本上，更新两者',
+      storageFailure: 'Hermes 无法保存到数据文件夹，请打开维护进行检查和修复',
+      rpcOutOfSync: '应用程序和后端版本不一致，请将两者都更新',
+      gatewayNoReply: 'Hermes 响应时间过长，可能正忙，请稍后重试',
+      gatewayDisconnected: '与 Hermes 的连接已断开，它会自动重连，请稍后重试',
+      gatewayConnectionChanged: '处理过程中 Hermes 重新连接了，请重试',
+      gatewayNotConnected: 'Hermes 尚未连接，请稍后重试',
+      gatewayUnreachable: '无法连接到 Hermes，请确认它正在运行，然后重试',
+      gatewayRestarting: 'Hermes 正在重启，请稍后重试',
       restartHermesFailed: '无法重启 Hermes'
     },
     voice: {
@@ -782,7 +801,8 @@ export const zhOverrides = {
       restartHermes: '重新启动 Hermes',
       openKeys: '打开「工具与密钥」',
       openGateways: '打开网关',
-      openMaintenance: '打开维护'
+      openMaintenance: '打开维护',
+      undoArchive: '撤销'
     },
     compressDeferredDone: '上下文压缩已完成',
     updateReadyMessageAppInstaller: 'Hermes 新版本已就绪，现在更新，Windows 会为你完成剩余步骤'
@@ -1041,6 +1061,7 @@ export const zhOverrides = {
       'session.focusSearch': '搜索会话',
       'session.togglePin': '固定/取消固定当前会话',
       'session.archive': '归档当前会话',
+      'session.undoArchive': '撤销归档',
       'conversation.scrollPageUp': '向上翻动一页会话',
       'conversation.scrollPageDown': '向下翻动一页会话',
       'workspace.newWorktree': '新建工作树',
@@ -6006,6 +6027,7 @@ export const zhOverrides = {
       xhigh: '极高',
       max: '最高',
       ultra: '超高',
+      persistent: '持续',
       updateFailed: '模型选项更新失败',
       fastFailed: '快速模式更新失败',
       sendsOnRoute: (level: string) => `此路由实际发送 ${level}`,

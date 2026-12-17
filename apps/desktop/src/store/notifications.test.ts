@@ -1,16 +1,24 @@
 // @vitest-environment jsdom
-import { JsonRpcGatewayError } from '@hermes/shared'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { GatewayTransportError, JsonRpcGatewayError } from '@hermes/shared'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
+import type { HermesConnection } from '@/global'
 import { resolveTranslations, setRuntimeI18nLocale, TRANSLATIONS } from '@/i18n'
 import { en } from '@/i18n/en'
 
-import { $notifications, clearNotifications, isDiskFullErrorMessage, notifyError } from './notifications'
+import { $notifications, clearNotifications, diskFullNotificationKey, isDiskFullErrorMessage, notifyError } from './notifications'
 import { $backendRestartRequest, $routeRequest } from './recovery-requests'
+import { $connection } from './session'
+
+const initialConnection = $connection.get()
 
 beforeEach(() => {
   clearNotifications()
   setRuntimeI18nLocale('en')
+})
+
+afterEach(() => {
+  $connection.set(initialConnection)
 })
 
 function lastMessage(): string {
@@ -106,6 +114,11 @@ test('disk-full / ENOSPC phrasings are classified as disk-full, other storage fa
   expect(isDiskFullErrorMessage('sqlite3.OperationalError: database or disk is full')).toBe(true)
   expect(isDiskFullErrorMessage('disk full: session storage could not be written — free some disk space')).toBe(true)
   expect(isDiskFullErrorMessage('This is often a full disk — free some space')).toBe(true)
+  // SQLite's own result code, and the kernel's quota refusal, read as a full disk too.
+  expect(isDiskFullErrorMessage('SQLITE_FULL: database or disk is full')).toBe(true)
+  expect(isDiskFullErrorMessage('{"code":"sqlite_full"}')).toBe(true)
+  expect(isDiskFullErrorMessage('OSError: [Errno 122] Disk quota exceeded')).toBe(true)
+  expect(isDiskFullErrorMessage('EDQUOT: write failed')).toBe(true)
   expect(isDiskFullErrorMessage('session storage could not be written: permission denied')).toBe(false)
   expect(isDiskFullErrorMessage('network timeout')).toBe(false)
 })
@@ -183,19 +196,19 @@ test.each([
 })
 
 // The gateway client's transport errors keep main's English (retry paths match it); the toast
-// reads the offline sentence in the UI language, never the English text under Details.
+// reads the specific failure sentence in the UI language while keeping the wire text in Details.
 test.each([
-  'Hermes gateway connection closed (code 4514: gateway_lost)',
-  'Hermes gateway connection closed before protocol readiness',
-  'Hermes gateway is not connected'
-])('a gateway transport loss is localized: %s', message => {
+  ['Hermes gateway connection closed (code 4514: gateway_lost)', 'gatewayDisconnected'],
+  ['Hermes gateway connection closed before protocol readiness', 'gatewayUnreachable'],
+  ['Hermes gateway is not connected', 'gatewayNotConnected']
+] as const)('a gateway transport loss is localized: %s', (message, key) => {
   setRuntimeI18nLocale('zh')
   notifyError(new Error(message), TRANSLATIONS.zh.settings.customEndpoints.saveFailed)
 
   expect($notifications.get()[0]).toMatchObject({
     title: TRANSLATIONS.zh.settings.customEndpoints.saveFailed,
-    message: resolveTranslations('zh').prompts.gatewayDisconnected,
-    detail: undefined
+    message: resolveTranslations('zh').notifications.errors[key],
+    detail: message
   })
 })
 
@@ -285,6 +298,55 @@ test('a borrowed sign-in refusal from the OAuth disconnect route is localized wi
   expect(lastMessage()).not.toContain('signed in from the default profile')
   clearNotifications()
   setRuntimeI18nLocale('en')
+})
+
+test('every failing chat on one backend replaces the same disk-full toast instead of stacking', () => {
+  const id = diskFullNotificationKey(null, null)
+
+  for (let session = 0; session < 24; session += 1) {
+    notifyError(new Error(`no space left on device (session ${session})`), en.notifications.errors.diskFull, { id })
+  }
+
+  const toasts = $notifications.get()
+  expect(toasts).toHaveLength(1)
+  expect(toasts[0]).toMatchObject({ id, message: en.notifications.errors.diskFull })
+  // The summary IS the caller's label, so the card says that sentence once.
+  expect(toasts[0]?.title).toBeUndefined()
+})
+
+test('the disk-full key names the backend, not the whole app', () => {
+  expect(diskFullNotificationKey(null, null)).toBe('disk-full:local:default')
+  expect(diskFullNotificationKey('local', 'default')).toBe('disk-full:local:default')
+  expect(diskFullNotificationKey('homelab', 'work')).toBe('disk-full:homelab:work')
+})
+
+test('repeated disk-full errors with no explicit id replace one backend toast instead of stacking', () => {
+  // A refused prompt.submit retried by an impatient user: each retry is the same full disk.
+  $connection.set({ connectionId: 'homelab', profile: 'work' } as unknown as HermesConnection)
+
+  for (let retry = 0; retry < 6; retry += 1) {
+    notifyError(new Error('OSError: [Errno 28] No space left on device'), 'Prompt failed')
+  }
+
+  const toasts = $notifications.get()
+  expect(toasts).toHaveLength(1)
+  expect(toasts[0]).toMatchObject({
+    id: diskFullNotificationKey('homelab', 'work'),
+    message: en.notifications.errors.diskFull
+  })
+})
+
+test('a structured disk_full code the plain-text rules miss still collapses onto the backend key', () => {
+  // The backend's own error data, not a sentence a person would read: only the code says the disk.
+  $connection.set({ connectionId: 'homelab', profile: 'work' } as unknown as HermesConnection)
+
+  for (let retry = 0; retry < 3; retry += 1) {
+    notifyError(new Error('{"code":"disk_full"}'), 'Prompt failed')
+  }
+
+  const toasts = $notifications.get()
+  expect(toasts).toHaveLength(1)
+  expect(toasts[0]?.id).toBe(diskFullNotificationKey('homelab', 'work'))
 })
 
 test('notifyError posts the full error to desktop.log, not the summary', () => {
@@ -554,4 +616,27 @@ test('a proxy’s HTML error page toasts as one sentence with no markup detail; 
   const reason = `400: ${'Profile name is reserved by another installation on this machine. '.repeat(4)}`
   notifyError(new Error(reason), 'Could not duplicate agent')
   expect($notifications.get()[0]?.detail).toBe(reason.trim())
+})
+
+// A transport failure toasts its plain sentence; the wire text (method, seconds, close code) stays in Details.
+test.each([
+  ['request timed out after 30s: session.resume', en.notifications.errors.gatewayNoReply],
+  ["Error invoking remote method 'hermes:rpc': Error: request timed out after 30s: session.create", en.notifications.errors.gatewayNoReply],
+  ['Hermes gateway connection closed', en.notifications.errors.gatewayDisconnected],
+  ['Hermes gateway connection changed; reopen the session', en.notifications.errors.gatewayConnectionChanged],
+  ['Hermes gateway is not connected', en.notifications.errors.gatewayNotConnected],
+  ['Could not connect to Hermes gateway (no WebSocket open within 15000 ms)', en.notifications.errors.gatewayUnreachable]
+])('a gateway transport failure (%s) toasts plain words and keeps the wire text in Details', (wire, sentence) => {
+  notifyError(new Error(wire), 'Resume failed')
+
+  const [shown] = $notifications.get()
+  expect(shown?.message).toBe(sentence)
+  expect(shown?.message).not.toMatch(/session\.(resume|create)|\d+s\b|gateway/)
+  expect(shown?.detail).toBe(wire.replace(/^Error invoking remote method '[^']+': Error: /, ''))
+})
+
+test('a typed transport failure is named by its kind, not by matching its text', () => {
+  notifyError(new GatewayTransportError('restarting', 'anything at all'), 'Could not create a new session')
+
+  expect(lastMessage()).toBe(en.notifications.errors.gatewayRestarting)
 })

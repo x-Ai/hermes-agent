@@ -99,6 +99,20 @@ export const jaBoot = {
       diskFull: 'ディスクがいっぱいのため、Hermes を起動できませんでした。',
       portInUse: '別のプログラムが Hermes が必要とするネットワーク ポートを使用しています。',
       installMissing: 'Hermes のインストールの一部が欠落しています。元に戻すには、修復インストールを選択します。'
+    },
+    crashNotice: {
+      rendererTitle: 'Hermes がウィンドウを再読み込みしました',
+      rendererMessage: reason =>
+        `ウィンドウが予期せず停止したため（Chromium の報告: ${reason}）、Hermes が再読み込みしました。それまでに保存されたチャットは保持されています。`,
+      killedHint:
+        '「killed」はウィンドウ外の何らかの処理によって終了されたことを意味します。多くの場合はシステムによるメモリ回収ですが、別のプログラムによる場合もあります。',
+      uncleanTitle: '前回の Hermes 終了が正常ではありませんでした',
+      uncleanMessage:
+        '前回 Hermes は正常な終了ではなく停止しました（クラッシュ、強制終了、メモリ不足によるシステムからの終了、またはコンピューターのシャットダウンなど）。それまでに保存されたチャットは保持されていますが、生成中だった返信は不完全な場合があります。',
+      nextSteps:
+        '再び発生する場合は、ログを開くかターミナルで hermes debug share --local を実行してください。サポートへ共有する前にレポートを確認し、個人情報や機密情報を削除してください。この通知からデータが送信されることはありません。',
+      openLogs: 'ログを開く',
+      getHelp: 'ヘルプを表示'
     }
   }
 } satisfies Pick<TranslationOverrides, 'boot'>

@@ -123,6 +123,19 @@ export const zhHantBoot = {
       confirmKeepWaiting: '繼續等待',
       confirmStart: '仍然啟動',
       startAnywayRefused: '在 Hermes 啟動之前，佔用安裝目錄的程序發生了變化。請檢查後再試一次。'
+    },
+    crashNotice: {
+      rendererTitle: 'Hermes 已重新載入視窗',
+      rendererMessage: reason =>
+        `視窗意外停止（Chromium 回報：${reason}），Hermes 已將其重新載入。先前儲存的對話均已保留。`,
+      killedHint: '「killed」表示有視窗外部的程序終止了它——通常是系統回收記憶體所致，也可能是其他程式造成。',
+      uncleanTitle: '上次關閉 Hermes 時未正常結束',
+      uncleanMessage:
+        'Hermes 上次停止時並非正常結束——例如當機、強制結束、系統在記憶體不足時將其終止，或電腦關機。先前儲存的對話均已保留；當時仍在進行中的回覆可能不完整。',
+      nextSteps:
+        '如果再次發生此情況，請開啟記錄，或在終端機執行 hermes debug share --local。在傳送給支援團隊前，請先檢視報告並移除私密資訊。此通知不會傳送任何資料。',
+      openLogs: '開啟記錄',
+      getHelp: '取得協助'
     }
   },
 

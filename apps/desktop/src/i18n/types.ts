@@ -337,6 +337,12 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       codeSkewRestartRequired: string
       storageFailure: string
       rpcOutOfSync: string
+      gatewayNoReply: string
+      gatewayDisconnected: string
+      gatewayConnectionChanged: string
+      gatewayNotConnected: string
+      gatewayUnreachable: string
+      gatewayRestarting: string
       restartHermesFailed: string
     }
     voice: {
@@ -431,6 +437,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       openKeys: string
       openGateways: string
       openMaintenance: string
+      undoArchive: string
     }
     compressDeferredDone: string
     updateReadyMessageAppInstaller: string
@@ -4753,6 +4760,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       xhigh: string
       max: string
       ultra: string
+      persistent: string
       /** The CLI's `/reasoning` clamp note, e.g. "sends Max on this route". */
       sendsOnRoute: (level: string) => string
       updateFailed: string

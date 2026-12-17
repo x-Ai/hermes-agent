@@ -341,6 +341,12 @@ export const ruOverrides = {
       storageFailure:
         'Hermes не удалось сохранить данные в свою папку. Откройте «Обслуживание», чтобы проверить и восстановить её.',
       rpcOutOfSync: 'У приложения и бэкенда разные версии. Обновите оба.',
+      gatewayNoReply: 'Hermes слишком долго не отвечает. Возможно, он занят; повторите через минуту.',
+      gatewayDisconnected: 'Соединение с Hermes потеряно. Оно восстановится само; повторите через минуту.',
+      gatewayConnectionChanged: 'Hermes переподключился во время операции. Повторите.',
+      gatewayNotConnected: 'Hermes ещё не подключён. Повторите через минуту.',
+      gatewayUnreachable: 'Hermes недоступен. Убедитесь, что он запущен, и повторите.',
+      gatewayRestarting: 'Hermes перезапускается. Повторите через минуту.',
       restartHermesFailed: 'Не удалось перезапустить Hermes.'
     },
     voice: {
@@ -431,7 +437,8 @@ export const ruOverrides = {
       restartHermes: 'Перезапустить Hermes',
       openKeys: 'Открыть ключи',
       openGateways: 'Открыть шлюзы',
-      openMaintenance: 'Открыть обслуживание'
+      openMaintenance: 'Открыть обслуживание',
+      undoArchive: 'Отменить'
     }
   },
   ...ruNotices,
@@ -701,6 +708,7 @@ export const ruOverrides = {
       'session.focusSearch': 'Поиск по сеансам',
       'session.togglePin': 'Закрепить / открепить текущий сеанс',
       'session.archive': 'Архивировать текущий сеанс',
+      'session.undoArchive': 'Отменить архивацию',
       'conversation.scrollPageUp': 'Прокрутить диалог на страницу вверх',
       'conversation.scrollPageDown': 'Прокрутить диалог на страницу вниз',
       'workspace.newWorktree': 'Новый worktree',
@@ -5277,6 +5285,7 @@ export const ruOverrides = {
       xhigh: 'Очень высокое',
       max: 'Максимум',
       ultra: 'Ультра',
+      persistent: 'Постоянный',
       updateFailed: 'Не удалось обновить опцию модели',
       fastFailed: 'Не удалось обновить быстрый режим',
       sendsOnRoute: (level: string) => `на этом маршруте отправляется ${level}`,

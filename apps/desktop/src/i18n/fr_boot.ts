@@ -116,6 +116,20 @@ export const frBoot = {
       confirmStart: 'Démarrer quand même',
       startAnywayRefused:
         "Ce qui bloque l'installation a changé avant que Hermes puisse démarrer. Vérifiez et réessayez."
+    },
+    crashNotice: {
+      rendererTitle: 'Hermes a rechargé sa fenêtre',
+      rendererMessage: reason =>
+        `La fenêtre s'est arrêtée de manière inattendue (Chromium a signalé : ${reason}) et Hermes l'a rechargée. Les discussions enregistrées auparavant sont conservées.`,
+      killedHint:
+        '« killed » signifie que quelque chose en dehors de la fenêtre y a mis fin — souvent le système récupérant de la mémoire, mais cela peut aussi être un autre programme.',
+      uncleanTitle: "Hermes ne s'est pas fermé normalement la dernière fois",
+      uncleanMessage:
+        "Hermes s'est arrêté la dernière fois sans fermeture normale — par exemple un plantage, un arrêt forcé, le système y mettant fin par manque de mémoire ou l'extinction de l'ordinateur. Les discussions enregistrées auparavant sont conservées ; une réponse encore en cours peut être incomplète.",
+      nextSteps:
+        "Si cela se reproduit, ouvrez les journaux ou exécutez hermes debug share --local dans un terminal. Vérifiez le rapport et retirez les informations privées avant de le partager avec l'assistance. Cet avis n'envoie rien.",
+      openLogs: 'Ouvrir les journaux',
+      getHelp: "Obtenir de l'aide"
     }
   }
 } satisfies Pick<TranslationOverrides, 'boot'>

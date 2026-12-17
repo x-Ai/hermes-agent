@@ -113,6 +113,20 @@ export const esBoot = {
       confirmStart: 'Iniciar de todos modos',
       startAnywayRefused:
         'Lo que retiene la instalación cambió antes de que Hermes pudiera iniciar. Revísalo e inténtalo de nuevo.'
+    },
+    crashNotice: {
+      rendererTitle: 'Hermes recargó su ventana',
+      rendererMessage: reason =>
+        `La ventana se detuvo de forma inesperada (Chromium informó: ${reason}) y Hermes la recargó. Los chats guardados antes de eso se conservan.`,
+      killedHint:
+        '«killed» significa que algo externo a la ventana la cerró — a menudo el sistema al liberar memoria, pero también puede ser otro programa.',
+      uncleanTitle: 'Hermes no se cerró con normalidad la última vez',
+      uncleanMessage:
+        'Hermes se detuvo la última vez sin un cierre normal — por ejemplo un bloqueo, un cierre forzado, que el sistema lo cerrara al quedarse sin memoria o que se apagara el equipo. Los chats guardados antes de eso se conservan; una respuesta que seguía en curso puede estar incompleta.',
+      nextSteps:
+        'Si vuelve a ocurrir, abre los registros o ejecuta hermes debug share --local en una terminal. Revisa el informe y elimina los datos privados antes de compartirlo con soporte. Este aviso no envía nada.',
+      openLogs: 'Abrir registros',
+      getHelp: 'Obtener ayuda'
     }
   }
 } satisfies Pick<TranslationOverrides, 'boot'>

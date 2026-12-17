@@ -1,5 +1,6 @@
 import type { CanonicalClientIdentity } from './gateway-contract.generated.js'
 import type { GatewayEvent, GatewayEventName } from './gateway-events.js'
+import { GatewayTransportError } from './gateway-failure.js'
 import {
   DEFAULT_HEARTBEAT_DEADLINE_MS,
   DEFAULT_HEARTBEAT_INTERVAL_MS,
@@ -160,7 +161,7 @@ const socketTransport = (socket: WebSocketLike): JsonRpcTransport => ({
   send: text => {
     // A closing socket's `send` drops the frame without a word; say so, so the channel can tell.
     if (socket.readyState !== WebSocket.OPEN) {
-      throw new Error('socket is not open')
+      throw new GatewayTransportError('not_connected', 'socket is not open')
     }
 
     socket.send(text)
@@ -463,7 +464,7 @@ export class JsonRpcGatewayClient {
         return
       }
 
-      this.dropSocket(new Error(this.closeErrorMessage(closeInfo)))
+      this.dropSocket(new GatewayTransportError('disconnected', this.closeErrorMessage(closeInfo)))
     })
 
     await new Promise<void>((resolve, reject) => {
@@ -571,7 +572,7 @@ export class JsonRpcGatewayClient {
   }
 
   private connectFailure(detail: string): Error {
-    return new Error(`${this.text(this.options.connectErrorMessage)} (${detail})`)
+    return new GatewayTransportError('unreachable', `${this.text(this.options.connectErrorMessage)} (${detail})`)
   }
 
   private text(message: GatewayMessage): string {
@@ -608,7 +609,9 @@ export class JsonRpcGatewayClient {
     // Drop the generation BEFORE closing: a synchronous `close` event from
     // the socket must hit the identity guard and not run the default
     // closed-path a second time on top of whatever the owner redialed.
-    this.dropSocket(new Error(message ?? this.text(this.options.closedErrorMessage)))
+    this.dropSocket(
+      new GatewayTransportError('disconnected', message ?? this.text(this.options.closedErrorMessage))
+    )
 
     try {
       socket.close()
@@ -651,17 +654,14 @@ export class JsonRpcGatewayClient {
     timeoutMs = this.options.requestTimeoutMs,
     signal?: AbortSignal
   ): Promise<T> {
+    const notConnected = () =>
+      new GatewayTransportError('not_connected', this.text(this.options.notConnectedErrorMessage))
+
     if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
-      return Promise.reject(new Error(this.text(this.options.notConnectedErrorMessage)))
+      return Promise.reject(notConnected())
     }
 
-    return this.channel.request<T>(
-      method,
-      params,
-      timeoutMs,
-      signal,
-      () => new Error(this.text(this.options.notConnectedErrorMessage))
-    )
+    return this.channel.request<T>(method, params, timeoutMs, signal, notConnected)
   }
 
   private handleEvent(event: GatewayEvent): void {
