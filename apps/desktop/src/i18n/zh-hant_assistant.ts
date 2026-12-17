@@ -762,6 +762,16 @@ export const zhHantAssistant = {
           pending: '正在列出檔案',
           pendingAction: '正在列出'
         },
+        manage_catalog: {
+          done: '已管理目錄',
+          pending: '正在管理目錄',
+          pendingAction: '正在管理'
+        },
+        manage_connections: {
+          done: '已管理連線',
+          pending: '正在管理連線',
+          pendingAction: '正在管理'
+        },
         memory: {
           done: '已儲存至記憶',
           pending: '正在儲存至記憶',

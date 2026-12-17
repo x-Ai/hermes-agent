@@ -6960,6 +6960,16 @@ export const zhOverrides = {
           pending: '正在列出文件',
           pendingAction: '正在列出'
         },
+        manage_catalog: {
+          done: '已管理目录',
+          pending: '正在管理目录',
+          pendingAction: '正在管理'
+        },
+        manage_connections: {
+          done: '已管理连接',
+          pending: '正在管理连接',
+          pendingAction: '正在管理'
+        },
         memory: {
           done: '已保存到记忆',
           pending: '正在保存到记忆',

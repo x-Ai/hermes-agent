@@ -6411,6 +6411,16 @@ export const ruOverrides = {
           pending: 'Получаю список файлов',
           pendingAction: 'Получаю'
         },
+        manage_catalog: {
+          done: 'Управление каталогом',
+          pending: 'Управляю каталогом',
+          pendingAction: 'Управляю'
+        },
+        manage_connections: {
+          done: 'Управление подключениями',
+          pending: 'Управляю подключениями',
+          pendingAction: 'Управляю'
+        },
         memory: {
           done: 'Сохранено в память',
           pending: 'Сохраняю в память',

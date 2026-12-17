@@ -6015,6 +6015,16 @@ export const frOverrides = {
           pending: 'Liste des fichiers en cours',
           pendingAction: 'Liste en cours'
         },
+        manage_catalog: {
+          done: 'Catalogue géré',
+          pending: 'Gestion du catalogue',
+          pendingAction: 'Gestion'
+        },
+        manage_connections: {
+          done: 'Connexions gérées',
+          pending: 'Gestion des connexions',
+          pendingAction: 'Gestion'
+        },
         memory: {
           done: 'Enregistré dans la mémoire',
           pending: 'Enregistrement dans la mémoire en cours',

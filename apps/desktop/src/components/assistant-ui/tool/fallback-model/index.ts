@@ -194,6 +194,14 @@ const TOOL_META: Record<ToolTitleKey, ToolMetaSpec> = {
     icon: 'files',
     tone: 'file'
   },
+  manage_catalog: {
+    icon: 'plug',
+    tone: 'agent'
+  },
+  manage_connections: {
+    icon: 'plug',
+    tone: 'agent'
+  },
   memory: {
     icon: 'brain',
     tone: 'agent'

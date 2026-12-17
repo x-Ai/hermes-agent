@@ -96,6 +96,8 @@ export type ToolTitleKey =
   | 'execute_code'
   | 'image_generate'
   | 'list_files'
+  | 'manage_catalog'
+  | 'manage_connections'
   | 'memory'
   | 'patch'
   | 'process_manage'

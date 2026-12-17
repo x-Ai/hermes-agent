@@ -730,3 +730,39 @@ describe('buildToolView session_search title', () => {
     expect(view.title).toBe('已搜索会话历史')
   })
 })
+
+describe('buildToolView manage_connections and manage_catalog titles', () => {
+  it('titles manage_connections and manage_catalog from the locale catalog for done and pending states', () => {
+    setRuntimeI18nLocale('zh')
+
+    const connectionsDone = buildToolView(
+      part({
+        args: { action: 'status' },
+        result: { connectors: Array.from({ length: 61 }, (_, index) => ({ connector: `app_${index}` })) },
+        toolName: 'manage_connections'
+      }),
+      ''
+    )
+    const connectionsPending = buildToolView(
+      part({ args: { action: 'status' }, result: undefined, toolName: 'manage_connections' }),
+      ''
+    )
+    const catalogDone = buildToolView(part({ args: { action: 'search' }, result: {}, toolName: 'manage_catalog' }), '')
+    const catalogPending = buildToolView(
+      part({ args: { action: 'search' }, result: undefined, toolName: 'manage_catalog' }),
+      ''
+    )
+
+    expect(connectionsDone.title).toBe('已管理连接')
+    expect(connectionsDone.countLabel).toBe('61 项')
+    expect(connectionsPending.title).toBe('正在管理连接')
+    expect(connectionsPending.titleAction).toEqual({ prefix: '', suffix: '连接', text: '正在管理' })
+    expect(catalogDone.title).toBe('已管理目录')
+    expect(catalogPending.title).toBe('正在管理目录')
+    expect(catalogPending.titleAction).toEqual({ prefix: '', suffix: '目录', text: '正在管理' })
+
+    setRuntimeI18nLocale('zh-hant')
+    expect(buildToolView(part({ result: {}, toolName: 'manage_connections' }), '').title).toBe('已管理連線')
+    expect(buildToolView(part({ result: {}, toolName: 'manage_catalog' }), '').title).toBe('已管理目錄')
+  })
+})

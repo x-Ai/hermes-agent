@@ -5990,6 +5990,16 @@ export const esOverrides = {
           pending: 'Listar archivos',
           pendingAction: 'Listando'
         },
+        manage_catalog: {
+          done: 'Catálogo gestionado',
+          pending: 'Gestionando catálogo',
+          pendingAction: 'Gestionando'
+        },
+        manage_connections: {
+          done: 'Conexiones gestionadas',
+          pending: 'Gestionando conexiones',
+          pendingAction: 'Gestionando'
+        },
         memory: {
           done: 'Guardado en la memoria',
           pending: 'Guardar en la memoria',

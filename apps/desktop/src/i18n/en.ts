@@ -6349,6 +6349,16 @@ export const en: Translations = {
           pending: 'Listing files',
           pendingAction: 'Listing'
         },
+        manage_catalog: {
+          done: 'Managed catalog',
+          pending: 'Managing catalog',
+          pendingAction: 'Managing'
+        },
+        manage_connections: {
+          done: 'Managed connections',
+          pending: 'Managing connections',
+          pendingAction: 'Managing'
+        },
         memory: {
           done: 'Saved to memory',
           pending: 'Saving to memory',

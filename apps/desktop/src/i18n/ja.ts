@@ -6184,6 +6184,16 @@ export const jaOverrides = {
           pending: 'ファイルを一覧表示中',
           pendingAction: '一覧表示中'
         },
+        manage_catalog: {
+          done: 'カタログを管理しました',
+          pending: 'カタログを管理中',
+          pendingAction: '管理中'
+        },
+        manage_connections: {
+          done: '接続を管理しました',
+          pending: '接続を管理中',
+          pendingAction: '管理中'
+        },
         memory: {
           done: 'メモリに保存しました',
           pending: 'メモリに保存中',

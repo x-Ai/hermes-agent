@@ -6009,6 +6009,16 @@ export const deOverrides = {
           pending: 'Listet Dateien',
           pendingAction: 'Listet'
         },
+        manage_catalog: {
+          done: 'Katalog verwaltet',
+          pending: 'Verwaltet Katalog',
+          pendingAction: 'Verwaltet'
+        },
+        manage_connections: {
+          done: 'Verbindungen verwaltet',
+          pending: 'Verwaltet Verbindungen',
+          pendingAction: 'Verwaltet'
+        },
         memory: {
           done: 'Im Speicher gespeichert',
           pending: 'Speichert im Speicher',

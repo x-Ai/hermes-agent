@@ -852,6 +852,16 @@ export const arAssistant = {
           pending: 'جارٍ سرد الملفات',
           pendingAction: 'جارٍ سرد'
         },
+        manage_catalog: {
+          done: 'تمت إدارة الكتالوج',
+          pending: 'جارٍ إدارة الكتالوج',
+          pendingAction: 'جارٍ إدارة'
+        },
+        manage_connections: {
+          done: 'تمت إدارة الاتصالات',
+          pending: 'جارٍ إدارة الاتصالات',
+          pendingAction: 'جارٍ إدارة'
+        },
         memory: {
           done: 'تم الحفظ في الذاكرة',
           pending: 'جارٍ الحفظ في الذاكرة',
