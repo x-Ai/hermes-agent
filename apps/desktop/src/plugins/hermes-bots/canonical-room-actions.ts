@@ -9,7 +9,7 @@
 
 import { host, randomUuid } from '@hermes/plugin-sdk'
 
-import { registerCanonicalGroup } from './canonical-group-registry'
+import { forgetCanonicalGroup, refreshGatewayGroupRooms, registerCanonicalGroup } from './canonical-group-registry'
 import {
   type CanonicalGroupBinding,
   canonicalGroupRequest,
@@ -216,6 +216,7 @@ export async function renameCanonicalRoom(group: string, room: GroupChatRoom, na
       room_id: binding.roomId
     })
     await syncCanonicalRoom(group, binding)
+    refreshGatewayGroupRooms()
 
     return true
   } catch (error) {
@@ -391,6 +392,7 @@ export async function disbandCanonicalRoom(group: string, room: GroupChatRoom): 
   }
 
   forgetCanonicalRoom(group)
+  forgetCanonicalGroup(binding)
 
   // This fork renders a hosted room through the legacy view, not upstream's
   // CanonicalGroupWorkspace, so no onBack fires to leave the open room: a
@@ -487,6 +489,7 @@ export async function createCanonicalRoomWithSettings(
   const key = registerCanonicalGroup(route, room)
   await applyCanonicalCreationSettings(binding, settings)
   await syncCanonicalRoom(key, binding, { full: true })
+  refreshGatewayGroupRooms()
 
   return key
 }

@@ -76,6 +76,50 @@ it('opens same-named rooms using their exact gateway authority and retains deskt
   expect(screen.getByRole('button', { name: 'New group chat' })).toBeTruthy()
 })
 
+it('does not duplicate a gateway-hosted room projected into $groupChats as a raw canonical: legacy row', () => {
+  const key = 'canonical:local:default:b607c2'
+  vi.mocked(useGatewayGroupRooms).mockReturnValue([
+    {
+      binding: { connectionId: 'local', profile: 'default', roomId: 'b607c2', roomName: 'Engine fix' },
+      key,
+      members: [
+        { member_id: 'a', profile: 'a', handle: 'a' },
+        { member_id: 'b', profile: 'b', handle: 'b' }
+      ],
+      name: 'Engine fix',
+      room: { room_id: 'b607c2', name: 'Engine fix', members: [] },
+      updatedAt: 0
+    }
+  ])
+  $groupChats.set({
+    [key]: {
+      canonical: { connectionId: 'local', profile: 'default', roomId: 'b607c2' },
+      displayName: 'Engine fix',
+      log: [],
+      members: [
+        { name: 'a', connectionId: 'local' },
+        { name: 'b', connectionId: 'local' }
+      ],
+      roomId: 'b607c2',
+      watermarks: {}
+    },
+    'Desktop room': {
+      engine: 'desktop',
+      log: [],
+      members: [{ name: 'a', connectionId: 'local', sourceScoped: true }],
+      roomId: 'desktop-1',
+      watermarks: {}
+    }
+  })
+
+  render(<RootTooltipProvider><GroupChats /></RootTooltipProvider>)
+
+  expect(screen.getByRole('button', { name: 'Engine fix' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /Desktop room/ })).toBeTruthy()
+  expect(screen.queryByText(key)).toBeNull()
+  expect(screen.queryByRole('button', { name: new RegExp(key) })).toBeNull()
+})
+
 it('counts members from the published roster', () => {
   $lastRoster.set(['one', 'two'].map(name => ({ name, connectionId: 'local' })))
   $groupChats.set({ Pair: { log: [], watermarks: {}, roomId: 'pair', engine: 'desktop', members: [

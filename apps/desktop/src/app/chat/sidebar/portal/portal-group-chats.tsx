@@ -108,7 +108,12 @@ export function useGroupChatMatches(query: string): GroupChatMatches {
 
   return {
     rooms: gatewayRooms.filter(room => room.name.toLocaleLowerCase().includes(needle)),
-    names: groupChatNames(meta, rooms).filter(name => name.toLocaleLowerCase().includes(needle))
+    // Gateway-hosted rooms are projected into $groupChats under their opaque `canonical:` key
+    // (`canonical-room-sync.ts`) for the room view and classic roster; Portal already renders them
+    // from `gatewayRooms` above, so exclude projections from the Desktop-room list.
+    names: groupChatNames(meta, rooms).filter(
+      name => !rooms[name]?.canonical && name.toLocaleLowerCase().includes(needle)
+    )
   }
 }
 

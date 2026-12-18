@@ -34,7 +34,7 @@ vi.mock('./i18n', async () => {
 })
 
 import { CANONICAL_GROUP_LOCALES } from './canonical-group-locales'
-import { $canonicalGroupBindings } from './canonical-group-registry'
+import { $canonicalGroupBindings, $disbandedGatewayRooms, forgetCanonicalGroup } from './canonical-group-registry'
 import {
   canCreateCanonicalRoom,
   createCanonicalRoomWithSettings,
@@ -128,6 +128,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   _resetCanonicalRoomSyncForTests()
+  $disbandedGatewayRooms.set(new Set())
 })
 
 describe('sendToCanonicalRoom', () => {
@@ -349,6 +350,16 @@ describe('room mutations', () => {
     expect(calls.find(([method]) => method === 'groups.disband')?.[1]).toMatchObject({ room_id: 'r1' })
     expect($groupChats.get()[KEY]).toBeUndefined()
     expect($canonicalGroupBindings.get()[KEY]).toBeUndefined()
+    expect($disbandedGatewayRooms.get().has(KEY)).toBe(true)
+  })
+
+  it('forgetCanonicalGroup also clears the projected canonical room record from $groupChats', async () => {
+    script()
+    await syncCanonicalRoom(KEY, binding)
+    expect($groupChats.get()[KEY]?.canonical).toEqual(binding)
+
+    forgetCanonicalGroup(binding)
+    expect($groupChats.get()[KEY]).toBeUndefined()
   })
 
   // Upstream 5a9381988a: a resolved Disband without this room's tombstone, or a refusal, proves

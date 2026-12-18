@@ -26,9 +26,22 @@ export function refreshGatewayGroupRooms(): void {
 export function forgetCanonicalGroup({ connectionId, profile, roomId }: CanonicalGroupBinding): void {
   for (const [name, record] of Object.entries($groupChats.get())) {
     const owner = record.engine
+    const matchesOwner =
+      typeof owner === 'object' &&
+      owner.connectionId === connectionId &&
+      owner.profile === profile &&
+      owner.roomId === roomId
+    const canonical = record.canonical
+    const matchesCanonical =
+      Boolean(canonical) &&
+      canonical!.connectionId === connectionId &&
+      canonical!.profile === profile &&
+      canonical!.roomId === roomId
 
-    if (typeof owner !== 'object' || owner.connectionId !== connectionId || owner.profile !== profile || owner.roomId !== roomId) {continue}
-    updateGroupChat(name, room => ({ ...room, tombstone: true }), { sync: false })
+    if (!matchesOwner && !matchesCanonical) {continue}
+    if (matchesOwner) {
+      updateGroupChat(name, room => ({ ...room, tombstone: true }), { sync: false })
+    }
     const remaining = { ...$groupChats.get() }
     delete remaining[name]
     $groupChats.set(remaining)
