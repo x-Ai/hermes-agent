@@ -5075,7 +5075,7 @@ shared:
     label_note: "not:"
     this_home: "(bu HERMES_HOME)"
     not_applied: "Yalnızca rapor: hiçbir hizmeti değiştirmez."
-    next_step: "Gateway'e taşımanın ne yapacağını görmek için (hiçbir şeyi değiştirmez): {hermes} gateway migrate --backends --apply --dry-run"
+    next_step: "Gateway'e taşımanın ne yapacağını görmek için (hiçbir şeyi değiştirmez): {hermes} gateway migrate --backends"
     owner_systemd: "Birim elle yazılmış (Hermes hiçbir zaman birim kurmaz)."
     owner_nix_systemd: "Birim dosyası Nix tarafından oluşturulmuştur ve salt okunurdur."
     owner_launchd: "plist elle yazılmış (Hermes hiçbir zaman plist kurmaz)."

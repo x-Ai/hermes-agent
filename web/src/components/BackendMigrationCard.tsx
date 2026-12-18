@@ -174,7 +174,6 @@ export function BackendMigrationCard({ initial }: { initial?: BackendMigrationPl
       const shown = plan?.plan;
       const outcome = applyOutcome(await backendMigrationApi.apply({
         ...(force ? { force_interrupt: true } : {}),
-        ...(shown?.old_address ? { address: shown.old_address } : {}),
         ...(shown?.expect_token ? { expect: shown.expect_token } : {}),
       }));
       if (outcome.kind === "refused") {
@@ -262,7 +261,6 @@ export function BackendMigrationCard({ initial }: { initial?: BackendMigrationPl
 function wayIn(p: BackendMigrationPlan | null | undefined, webapp: string, words: BackendMigrationWords): string {
   const access = accessAfterMove(p);
   if (access === "launch") return fillCopy(words.launchWayIn, { command: webapp });
-  if (access === "stays") return words.opensAsToday;
   return access === "signIn" ? words.signInSame : fillCopy(words.signInSameOrLaunch, { command: webapp });
 }
 
@@ -275,12 +273,8 @@ function confirmText(
   engine: EngineText,
 ): string {
   const stops = (p?.takes_over ?? []).map(engine);
-  const address = p?.old_address ?? null;
-  const after = p?.keep_webapp_address
-    ? p.old_address && p.old_address === p.new_address
-      ? fillCopy(words.afterStaysSame, { address: p.old_address })
-      : words.afterStaysElsewhere
-    : address === null ? words.afterServesHere : fillCopy(words.afterServes, { address });
+  const address = p?.new_address ?? p?.old_address ?? null;
+  const after = address === null ? words.afterServesHere : fillCopy(words.afterServes, { address });
   return paragraph([
     address === null ? words.confirmStopsHere : fillCopy(words.confirmStops, { address }),
     after,
@@ -492,8 +486,6 @@ function SignInAgain({ plan, webapp }: { plan: BackendMigrationPlan | null | und
     <div className="flex flex-col gap-2" data-slot="backend-migration-signin">
       {launch ? (
         <span>{fill(words.signInLaunch, { command: <Cmd>{webapp}</Cmd> })}</span>
-      ) : access === "stays" ? (
-        <span>{words.signInStays}</span>
       ) : (
         <span>
           {words.signInAgain}
@@ -504,7 +496,7 @@ function SignInAgain({ plan, webapp }: { plan: BackendMigrationPlan | null | und
       )}
       <div>
         <Button size="sm" className="uppercase" onClick={() => window.location.assign(`${HERMES_BASE_PATH}/`)}>
-          {launch || access === "stays" ? words.reload : words.signInAgainButton}
+          {launch ? words.reload : words.signInAgainButton}
         </Button>
       </div>
     </div>

@@ -1097,7 +1097,6 @@ describe('useSessionTileDelegate resumeTile', () => {
 
     await expect(sessionTileDelegate()!.branchSessionAtMessage('stored-x', 'runtime-x', 'a1')).resolves.toBe(true)
     expect(branchLoadedSession).toHaveBeenCalledWith({
-      busy: false,
       cwd: '/repo',
       messageId: 'a1',
       messages,

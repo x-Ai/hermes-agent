@@ -34,6 +34,7 @@ export {
   reconcileLocalAssistantTimeline,
   spliceOlderPreservedRows
 } from './reconciliation'
+export { heldSubmissionIds, storedSubmissionIds } from './submission-ids'
 export { textFromUnknown, withStringText } from './text-coerce'
 export {
   completeOpenStreamParts,

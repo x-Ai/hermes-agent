@@ -5074,7 +5074,7 @@ shared:
     label_note: "참고:"
     this_home: "(현재 HERMES_HOME)"
     not_applied: "보고서 전용: 어떤 서비스도 변경하지 않습니다."
-    next_step: "게이트웨이로 옮기면 어떻게 되는지 보려면(아무것도 변경하지 않음): {hermes} gateway migrate --backends --apply --dry-run"
+    next_step: "게이트웨이로 옮기면 어떻게 되는지 보려면(아무것도 변경하지 않음): {hermes} gateway migrate --backends"
     owner_systemd: "이 유닛은 수동으로 작성되었습니다(Hermes는 유닛을 설치하지 않습니다)."
     owner_nix_systemd: "이 유닛 파일은 Nix가 생성했으며 읽기 전용입니다."
     owner_launchd: "이 plist는 수동으로 작성되었습니다(Hermes는 plist를 설치하지 않습니다)."

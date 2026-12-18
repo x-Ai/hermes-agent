@@ -5076,7 +5076,7 @@ shared:
     label_note: "nota:"
     this_home: "(questo HERMES_HOME)"
     not_applied: "Solo report: non modifica alcun servizio."
-    next_step: "Per vedere cosa farebbe spostarlo nel gateway (non modifica nulla): {hermes} gateway migrate --backends --apply --dry-run"
+    next_step: "Per vedere cosa farebbe spostarlo nel gateway (non modifica nulla): {hermes} gateway migrate --backends"
     owner_systemd: "La unit è stata scritta a mano (Hermes non ne installa mai)."
     owner_nix_systemd: "Il file della unit è generato da Nix ed è di sola lettura."
     owner_launchd: "Il plist è stato scritto a mano (Hermes non ne installa mai)."

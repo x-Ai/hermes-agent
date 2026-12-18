@@ -1188,6 +1188,9 @@ export const ruOverrides = {
       edgeHoverRevealTitle: 'Показывать скрытые боковые панели при наведении на край',
       edgeHoverRevealDesc:
         'Наведение на край окна выдвигает скрытую боковую панель или панель файлов. Если выключено, они остаются закрытыми до нажатия кнопки или сочетания клавиш.',
+      composerAutopredictTitle: 'Автоподсказки в поле ввода',
+      composerAutopredictDesc:
+        'Показывать при вводе призрачные дополнения из прошлых запросов и подсказки для следующего сообщения.',
       userBubbleTitle: 'Облачко сообщения',
       userBubbleDesc: 'Насколько прозрачны ваши сообщения. 0 — сплошная заливка, 100 — остаётся только контур.',
       textDirectionTitle: 'Направление текста',
@@ -4367,6 +4370,7 @@ export const ruOverrides = {
     placeholderStarting: 'Запуск Hermes...',
     placeholderReconnecting: 'Переподключение к Hermes…',
     placeholderFollowUp: 'Отправить продолжение',
+    useSuggestion: 'Использовать подсказку',
     newSessionPlaceholders: [
       'Что будем делать?',
       'Дайте Hermes задачу',
@@ -6564,11 +6568,8 @@ export const ruOverrides = {
     readinessChecksDisagree:
       'setup.status сообщает, что учётные данные настроены, но определить рабочую конфигурацию по-прежнему не удалось.',
     emptySlashCommand: 'пустая слеш-команда',
-    steerAttachmentsIgnoredBody:
-      'К уточнению нельзя прикрепить вложения: используйте /queue или отправьте сообщение после завершения хода.',
-    slashCommandIgnoredTitle: 'Команда не отправлена',
-    slashCommandIgnoredBody:
-      'Слеш-команды нельзя совмещать с вложениями. Удалите вложение или отправьте команду отдельно.',
+    slashCommandIgnoredTitle: 'Вложения не отправлены',
+    slashCommandIgnoredBody: 'Эта команда не отправила вложения. Они остались в черновике.',
     desktopCommands: 'Команды приложения',
     skillCommandsAvailable: count => `Доступно команд навыков: ${count}.`,
     warningLine: message => `предупреждение: ${message}`,

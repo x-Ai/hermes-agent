@@ -63,6 +63,7 @@ export const arChat = {
     placeholderStarting: 'جارٍ تشغيل Hermes...',
     placeholderReconnecting: 'جارٍ إعادة الاتصال بـ Hermes…',
     placeholderFollowUp: 'أرسل رسالة متابعة',
+    useSuggestion: 'استخدام الاقتراح',
     newSessionPlaceholders: [
       'ماذا نبني؟',
       'أعط Hermes مهمة',
@@ -632,9 +633,8 @@ export const arChat = {
     providerCredentialRequired: 'أضف بيانات اعتماد المزوّد قبل إرسال رسالتك الأولى.',
     readinessChecksDisagree: 'يُبلغ setup.status عن بيانات اعتماد مُعدّة، لكن تحديد إعدادات التشغيل ما زال يفشل.',
     emptySlashCommand: 'أمر شرطة مائلة فارغ',
-    slashCommandIgnoredTitle: 'لم يتم إرسال الأمر',
-    slashCommandIgnoredBody: 'لا يمكن دمج أوامر الشرطة المائلة مع المرفقات. أزل المرفق أو أرسل الأمر منفصلًا.',
-    steerAttachmentsIgnoredBody: 'لا يمكن للتوجيه أن يحمل مرفقات؛ استخدم /queue أو أرسله بعد انتهاء الدور.',
+    slashCommandIgnoredTitle: 'لم تُرسل المرفقات',
+    slashCommandIgnoredBody: 'لم يرسل هذا الأمر مرفقاتك. ما زالت في المسودة.',
     desktopCommands: 'أوامر تطبيق سطح المكتب',
     skillCommandsAvailable: count =>
       AR_PLURAL(count, {

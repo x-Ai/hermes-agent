@@ -5076,7 +5076,7 @@ shared:
     label_note: "nóta:"
     this_home: "(an HERMES_HOME seo)"
     not_applied: "Tuairisc amháin: ní athraíonn sé aon seirbhís."
-    next_step: "Chun a fheiceáil cad a dhéanfadh é a bhogadh go dtí an gateway (ní athraíonn sé aon rud): {hermes} gateway migrate --backends --apply --dry-run"
+    next_step: "Chun a fheiceáil cad a dhéanfadh é a bhogadh go dtí an gateway (ní athraíonn sé aon rud): {hermes} gateway migrate --backends"
     owner_systemd: "Scríobhadh an t-aonad de láimh (ní shuiteálann Hermes ceann riamh)."
     owner_nix_systemd: "Gineann Nix comhad an aonaid agus is inléite amháin é."
     owner_launchd: "Scríobhadh an plist de láimh (ní shuiteálann Hermes ceann riamh)."

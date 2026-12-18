@@ -150,9 +150,10 @@ interface EndpointRowProps {
   onActivate: (endpoint: CustomEndpoint) => void
   onDelete: (endpoint: CustomEndpoint) => void
   onSelect: (endpoint: CustomEndpoint) => void
+  selected: boolean
 }
 
-function EndpointRow({ activating, deleting, endpoint, onActivate, onDelete, onSelect }: EndpointRowProps) {
+function EndpointRow({ activating, deleting, endpoint, onActivate, onDelete, onSelect, selected }: EndpointRowProps) {
   const { t } = useI18n()
   const redesign = usePortalShell()
   const ce = t.settings.customEndpoints
@@ -162,10 +163,17 @@ function EndpointRow({ activating, deleting, endpoint, onActivate, onDelete, onS
     <div
       className={cn(
         'grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center',
-        redesign ? 'global-settings-card-body py-4' : 'p-3'
+        redesign ? 'portal-row-bleed-hover global-settings-card-body py-4' : 'p-3',
+        !redesign && selected && 'bg-accent/40'
       )}
+      data-selected={selected ? 'true' : undefined}
     >
-      <button className="min-w-0 text-left" onClick={() => onSelect(endpoint)} type="button">
+      <button
+        aria-current={selected ? 'true' : undefined}
+        className="min-w-0 text-left"
+        onClick={() => onSelect(endpoint)}
+        type="button"
+      >
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-sm font-medium">{endpoint.name}</span>
           {endpoint.is_current && (
@@ -575,6 +583,108 @@ export function toPayload(
   }
 }
 
+function detectedLimitFrom(
+  detailsById: Record<string, CustomEndpointModelDetail>,
+  model: null | string,
+  key: keyof ModelTokenLimitForm
+): { source: CustomEndpointModelDetailSource; value: number } | null {
+  const detail = model ? detailsById[model] : undefined
+  const field = DETAIL_LIMIT_KEYS[key]
+  const value = detail?.[field]
+
+  if (!detail || typeof value !== 'number' || value <= 0) {
+    return null
+  }
+
+  return { source: detail.sources?.[field] ?? 'catalog', value }
+}
+
+function detectedCapabilityFrom(
+  detailsById: Record<string, CustomEndpointModelDetail>,
+  model: string,
+  key: keyof ModelCapabilityForm
+): boolean | null {
+  const value = detailsById[model]?.[DETAIL_CAPABILITY_KEYS[key]]
+
+  return typeof value === 'boolean' ? value : null
+}
+
+function sourceLabelFor(
+  ce: CustomEndpointsCopy,
+  detail: CustomEndpointModelDetail,
+  source: CustomEndpointModelDetailSource
+): string {
+  return source === 'endpoint'
+    ? ce.sourceEndpoint
+    : source === 'catalog_provider'
+      ? ce.sourceCatalogProvider
+      : ce.sourceCatalog(detail.catalog_ref ?? '')
+}
+
+function applyDetectedValues(
+  current: EndpointForm,
+  allModelOptions: readonly string[],
+  detailsById: Record<string, CustomEndpointModelDetail>,
+  tokenLimitFields: readonly { key: keyof ModelTokenLimitForm }[],
+  capabilityFields: readonly { key: keyof ModelCapabilityForm }[]
+): EndpointForm {
+  const modelTokenLimits = { ...current.modelTokenLimits }
+  const modelCapabilities = { ...current.modelCapabilities }
+
+  for (const model of allModelOptions) {
+    const limits = { ...(modelTokenLimits[model] ?? EMPTY_LIMITS) }
+
+    for (const field of tokenLimitFields) {
+      const detected = detectedLimitFrom(detailsById, model, field.key)
+
+      if (!limits[field.key] && detected) {
+        limits[field.key] = String(detected.value)
+      }
+    }
+
+    modelTokenLimits[model] = limits
+    const capabilities = { ...(modelCapabilities[model] ?? EMPTY_CAPABILITIES) }
+
+    for (const field of capabilityFields) {
+      const detected = detectedCapabilityFrom(detailsById, model, field.key)
+
+      if (!capabilities[field.key] && detected !== null) {
+        capabilities[field.key] = detected ? 'yes' : 'no'
+      }
+    }
+
+    modelCapabilities[model] = capabilities
+  }
+
+  return { ...current, modelCapabilities, modelTokenLimits }
+}
+
+function patchModelTokenLimit(
+  current: EndpointForm,
+  model: null | string,
+  key: keyof ModelTokenLimitForm,
+  value: string
+): EndpointForm {
+  if (model === null) {
+    return { ...current, defaultTokenLimits: { ...current.defaultTokenLimits, [key]: value } }
+  }
+
+  const previous = current.modelTokenLimits[model] ?? EMPTY_LIMITS
+
+  return { ...current, modelTokenLimits: { ...current.modelTokenLimits, [model]: { ...previous, [key]: value } } }
+}
+
+function patchModelCapability(
+  current: EndpointForm,
+  model: string,
+  key: keyof ModelCapabilityForm,
+  value: CapabilityPin
+): EndpointForm {
+  const previous = current.modelCapabilities[model] ?? EMPTY_CAPABILITIES
+
+  return { ...current, modelCapabilities: { ...current.modelCapabilities, [model]: { ...previous, [key]: value } } }
+}
+
 interface RedesignCustomEndpointsProps {
   count: number
   editor: ReactNode
@@ -582,11 +692,12 @@ interface RedesignCustomEndpointsProps {
   header?: ReactNode
   list: ReactNode
   notice?: ReactNode
+  onNew: () => void
 }
 
 /** Custom endpoints in the redesign: the saved list and the editor, each on one card. The editor is
  *  the same full one classic shows (per-model limits, capability and protocol pins, headers). */
-function RedesignCustomEndpoints({ count, editor, editorTitle, header, list, notice }: RedesignCustomEndpointsProps) {
+function RedesignCustomEndpoints({ count, editor, editorTitle, header, list, notice, onNew }: RedesignCustomEndpointsProps) {
   const { t } = useI18n()
 
   return (
@@ -594,7 +705,18 @@ function RedesignCustomEndpoints({ count, editor, editorTitle, header, list, not
       {header}
       <SettingsProfileScope className="mb-5" />
       <SettingsOverview>
-        <SettingsGroup meta={`${count}`} title={t.settings.customEndpoints.title}>
+        <SettingsGroup
+          action={
+            count > 0 ? (
+              <Button onClick={onNew} size="sm" type="button" variant="outline">
+                <Plus />
+                {t.settings.customEndpoints.newEndpoint}
+              </Button>
+            ) : undefined
+          }
+          meta={`${count}`}
+          title={t.settings.customEndpoints.title}
+        >
           <SettingsCard>{list}</SettingsCard>
         </SettingsGroup>
 
@@ -640,9 +762,11 @@ export function CustomEndpointsSettings({ header, onConfigSaved, onMainModelChan
   const [deleting, setDeleting] = useState<string | null>(null)
   const [endpoints, setEndpoints] = useState<CustomEndpoint[]>([])
   const [form, setForm] = useState<EndpointForm>(EMPTY_FORM)
-  const [discoveredModels, setDiscoveredModels] = useState<string[]>([])
+  // The saved endpoint the editor is bound to; null means a new endpoint is being added. Kept
+  // separate from `form.id`, which the user may also type for a new endpoint's provider id.
   const [editingId, setEditingId] = useState<string | null>(null)
   const nameInputRef = useRef<HTMLInputElement>(null)
+  const [discoveredModels, setDiscoveredModels] = useState<string[]>([])
   // Alias metadata from the last Test; the backend resolves a picked alias to its
   // canonical model + reasoning effort on Save (#93622).
   const [discoveredDetails, setDiscoveredDetails] = useState<CustomEndpointModelDetail[]>([])
@@ -655,9 +779,11 @@ export function CustomEndpointsSettings({ header, onConfigSaved, onMainModelChan
     }
   }
 
-  function startNewEndpoint() {
+  /** Switch the editor from a saved endpoint to a draft. Only the first endpoint becomes the chat
+   *  default by itself; adding another never silently takes over the active model. */
+  function startAdding() {
     setEditingId(null)
-    setForm(EMPTY_FORM)
+    setForm({ ...EMPTY_FORM, makeDefault: endpoints.length === 0 })
     setDiscoveredModels([])
     setDiscoveredDetails([])
     requestAnimationFrame(() => nameInputRef.current?.focus())
@@ -691,6 +817,8 @@ export function CustomEndpointsSettings({ header, onConfigSaved, onMainModelChan
           setForm(formFromEndpoint(current))
           setDiscoveredModels(current.models)
           setDiscoveredDetails(current.model_details ?? [])
+        } else {
+          setEditingId(null)
         }
       } catch (err) {
         notifyError(err, copyRef.current.couldNotLoad)
@@ -724,7 +852,8 @@ export function CustomEndpointsSettings({ header, onConfigSaved, onMainModelChan
   async function handleSave() {
     try {
       setSaving(true)
-      const response = await saveCustomEndpoint(toPayload(form, discoveredModels, discoveredDetails), scopeProfile)
+      const saveForm = editingId && !form.id.trim() ? { ...form, id: editingId } : form
+      const response = await saveCustomEndpoint(toPayload(saveForm, discoveredModels, discoveredDetails), scopeProfile)
 
       if (!mounted.current) {
         return
@@ -859,7 +988,7 @@ export function CustomEndpointsSettings({ header, onConfigSaved, onMainModelChan
 
       if (editingId === endpoint.id) {
         setEditingId(null)
-        setForm(EMPTY_FORM)
+        setForm({ ...EMPTY_FORM, makeDefault: response.endpoints.length === 0 })
         setDiscoveredModels([])
         setDiscoveredDetails([])
       }
@@ -907,34 +1036,12 @@ export function CustomEndpointsSettings({ header, onConfigSaved, onMainModelChan
     discoveredDetails.map(detail => [detail.id, detail])
   )
 
-  function detectedLimit(
-    model: null | string,
-    key: keyof ModelTokenLimitForm
-  ): { source: CustomEndpointModelDetailSource; value: number } | null {
-    const detail = model ? detailsById[model] : undefined
-    const field = DETAIL_LIMIT_KEYS[key]
-    const value = detail?.[field]
-
-    if (!detail || typeof value !== 'number' || value <= 0) {
-      return null
-    }
-
-    return { source: detail.sources?.[field] ?? 'catalog', value }
-  }
-
-  function detectedCapability(model: string, key: keyof ModelCapabilityForm): boolean | null {
-    const value = detailsById[model]?.[DETAIL_CAPABILITY_KEYS[key]]
-
-    return typeof value === 'boolean' ? value : null
-  }
-
-  function sourceLabel(detail: CustomEndpointModelDetail, source: CustomEndpointModelDetailSource): string {
-    return source === 'endpoint'
-      ? ce.sourceEndpoint
-      : source === 'catalog_provider'
-        ? ce.sourceCatalogProvider
-        : ce.sourceCatalog(detail.catalog_ref ?? '')
-  }
+  const detectedLimit = (model: null | string, key: keyof ModelTokenLimitForm) =>
+    detectedLimitFrom(detailsById, model, key)
+  const detectedCapability = (model: string, key: keyof ModelCapabilityForm) =>
+    detectedCapabilityFrom(detailsById, model, key)
+  const sourceLabel = (detail: CustomEndpointModelDetail, source: CustomEndpointModelDetailSource) =>
+    sourceLabelFor(ce, detail, source)
 
   function capabilityAutoLabel(model: string, key: keyof ModelCapabilityForm): string {
     const detected = detectedCapability(model, key)
@@ -954,59 +1061,13 @@ export function CustomEndpointsSettings({ header, onConfigSaved, onMainModelChan
 
   // Materialize the detected values as editable pins — only into empty cells, so a value the
   // user already typed is never overwritten. Blank cells keep resolving automatically.
-  function fillDetectedValues() {
-    setForm(current => {
-      const modelTokenLimits = { ...current.modelTokenLimits }
-      const modelCapabilities = { ...current.modelCapabilities }
+  const fillDetectedValues = () =>
+    setForm(current => applyDetectedValues(current, allModelOptions, detailsById, tokenLimitFields, capabilityFields))
 
-      for (const model of allModelOptions) {
-        const limits = { ...(modelTokenLimits[model] ?? EMPTY_LIMITS) }
-
-        for (const field of tokenLimitFields) {
-          const detected = detectedLimit(model, field.key)
-
-          if (!limits[field.key] && detected) {
-            limits[field.key] = String(detected.value)
-          }
-        }
-
-        modelTokenLimits[model] = limits
-        const capabilities = { ...(modelCapabilities[model] ?? EMPTY_CAPABILITIES) }
-
-        for (const field of capabilityFields) {
-          const detected = detectedCapability(model, field.key)
-
-          if (!capabilities[field.key] && detected !== null) {
-            capabilities[field.key] = detected ? 'yes' : 'no'
-          }
-        }
-
-        modelCapabilities[model] = capabilities
-      }
-
-      return { ...current, modelCapabilities, modelTokenLimits }
-    })
-  }
-
-  function updateModelTokenLimit(model: null | string, key: keyof ModelTokenLimitForm, value: string) {
-    setForm(current => {
-      if (model === null) {
-        return { ...current, defaultTokenLimits: { ...current.defaultTokenLimits, [key]: value } }
-      }
-
-      const previous = current.modelTokenLimits[model] ?? EMPTY_LIMITS
-
-      return { ...current, modelTokenLimits: { ...current.modelTokenLimits, [model]: { ...previous, [key]: value } } }
-    })
-  }
-
-  function updateModelCapability(model: string, key: keyof ModelCapabilityForm, value: CapabilityPin) {
-    setForm(current => {
-      const previous = current.modelCapabilities[model] ?? EMPTY_CAPABILITIES
-
-      return { ...current, modelCapabilities: { ...current.modelCapabilities, [model]: { ...previous, [key]: value } } }
-    })
-  }
+  const updateModelTokenLimit = (model: null | string, key: keyof ModelTokenLimitForm, value: string) =>
+    setForm(current => patchModelTokenLimit(current, model, key, value))
+  const updateModelCapability = (model: string, key: keyof ModelCapabilityForm, value: CapabilityPin) =>
+    setForm(current => patchModelCapability(current, model, key, value))
 
   function renderLimitInputs(model: null | string, values: ModelTokenLimitForm) {
     const scope = model ?? ce.defaultRowLabel
@@ -1052,6 +1113,7 @@ export function CustomEndpointsSettings({ header, onConfigSaved, onMainModelChan
         onActivate={target => void handleActivate(target)}
         onDelete={target => void handleDelete(target)}
         onSelect={selectEndpoint}
+        selected={editingId === endpoint.id}
       />
     ))
   ) : (
@@ -1259,9 +1321,12 @@ export function CustomEndpointsSettings({ header, onConfigSaved, onMainModelChan
           {saving ? <Loader2 className="animate-spin" /> : <Save />}
           {ce.save}
         </Button>
-        <Button className={cn(!editingId && 'hidden')} onClick={startNewEndpoint} type="button" variant="ghost">
-          {ce.newEndpoint}
-        </Button>
+        {editingId !== null && (
+          <Button onClick={startAdding} type="button" variant="ghost">
+            <Plus />
+            {ce.newEndpoint}
+          </Button>
+        )}
       </div>
     </>
   )
@@ -1275,6 +1340,7 @@ export function CustomEndpointsSettings({ header, onConfigSaved, onMainModelChan
         header={header}
         list={endpointList}
         notice={sharedNotice}
+        onNew={startAdding}
       />
     )
   }
@@ -1286,17 +1352,21 @@ export function CustomEndpointsSettings({ header, onConfigSaved, onMainModelChan
         <section>
           <SectionHeading
             aside={
-              <Button onClick={startNewEndpoint} size="sm" type="button" variant="outline">
-                <Plus />
-                {ce.newEndpoint}
-              </Button>
+              endpoints.length > 0 ? (
+                <Button onClick={startAdding} size="sm" type="button" variant="outline">
+                  <Plus />
+                  {ce.newEndpoint}
+                </Button>
+              ) : undefined
             }
             icon={Globe}
             meta={`${endpoints.length}`}
             page
             title={t.settings.customEndpoints.title}
           />
-          <div className="divide-y divide-border/40 rounded-md border border-border/50">{endpointList}</div>
+          <div className="divide-y divide-border/40 overflow-hidden rounded-md border border-border/50">
+            {endpointList}
+          </div>
         </section>
 
         <section>

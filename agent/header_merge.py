@@ -9,17 +9,21 @@ from collections.abc import Mapping
 from typing import Any
 
 
-def merge_headers_ci(*layers: Mapping[str, Any] | None) -> dict[str, str]:
-    """Merge header mappings case-insensitively so later overrides replace earlier keys without duplicates."""
-    merged: dict[str, str] = {}
+def merge_headers_ci(*layers: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Merge header mappings case-insensitively so later overrides replace earlier keys without duplicates.
+
+    Any Authorization spelling comes out as ``Authorization``: the OpenAI SDK merges these headers onto
+    its own ``Authorization`` bearer with a case-sensitive dict, so another spelling would send both.
+    Preserves OpenAI SDK ``Omit`` sentinel values (used by per-endpoint ``x-api-key`` auth) verbatim."""
+    merged: dict[str, Any] = {}
     for layer in layers:
         if not isinstance(layer, Mapping):
             continue
         for key, value in layer.items():
             if value is None:
                 continue
-            key_str = str(key)
-            key_lower = key_str.lower()
+            key_lower = str(key).lower()
+            key_str = "Authorization" if key_lower == "authorization" else str(key)
             merged = {ek: ev for ek, ev in merged.items() if ek.lower() != key_lower}
-            merged[key_str] = str(value)
+            merged[key_str] = value if type(value).__name__ == "Omit" else str(value)
     return merged

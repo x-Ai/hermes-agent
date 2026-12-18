@@ -923,7 +923,7 @@ export const dashboardEn = {
     opensAsToday: 'The web app opens at its address the way it does today.',
     launchLink:
       'No sign-in is set up on this loopback address, so typing or reloading it does not open the web app: run {command} on this computer, which opens it through a one-use link.',
-    sameCredentials: 'The same username and password keep working. Everyone signs in once more afterwards.',
+    sameCredentials: 'Your current sign-in method keeps working. Everyone signs in once more afterwards.',
     signInOnceMore: 'Everyone signs in once more afterwards.',
     bundleFirst: 'The web app is built first; this can take a few minutes.',
     startsByItself: 'Hermes is set up to start by itself when this computer starts.',
@@ -1883,7 +1883,7 @@ export const dashboardZh: DashboardCopy = {
     opensAsToday: '网页应用仍像现在一样在其地址打开',
     launchLink:
       '此回环地址未设置登录，因此直接输入或重新加载该地址都无法打开网页应用：请在这台电脑上运行 {command}，它会通过一次性链接打开网页应用',
-    sameCredentials: '原来的用户名和密码继续有效，之后所有人都需要再登录一次',
+    sameCredentials: '当前的登录方式继续有效，之后所有人都需要再登录一次',
     signInOnceMore: '之后所有人都需要再登录一次',
     bundleFirst: '会先构建网页应用，这可能需要几分钟',
     startsByItself: 'Hermes 将设置为在这台电脑启动时自动启动',

@@ -5081,7 +5081,7 @@ shared:
     label_note: "备注："
     this_home: "（当前 HERMES_HOME）"
     not_applied: "仅报告：不更改任何服务"
-    next_step: "如需查看迁移到网关会做什么（不做任何更改）：{hermes} gateway migrate --backends --apply --dry-run"
+    next_step: "如需查看迁移到网关会做什么（不做任何更改）：{hermes} gateway migrate --backends"
     owner_systemd: "该单元是手动编写的（Hermes 从不安装单元）"
     owner_nix_systemd: "该单元文件由 Nix 生成，为只读"
     owner_launchd: "该 plist 是手动编写的（Hermes 从不安装 plist）"

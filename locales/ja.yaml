@@ -5074,7 +5074,7 @@ shared:
     label_note: "メモ："
     this_home: "（この HERMES_HOME）"
     not_applied: "レポートのみ：サービスは変更しません。"
-    next_step: "ゲートウェイへ移すと何が起きるかを確認するには（何も変更しません）：{hermes} gateway migrate --backends --apply --dry-run"
+    next_step: "ゲートウェイへ移すと何が起きるかを確認するには（何も変更しません）：{hermes} gateway migrate --backends"
     owner_systemd: "このユニットは手作業で作成されたものです（Hermes がユニットをインストールすることはありません）。"
     owner_nix_systemd: "このユニットファイルは Nix が生成したもので、読み取り専用です。"
     owner_launchd: "この plist は手作業で作成されたものです（Hermes が plist をインストールすることはありません）。"

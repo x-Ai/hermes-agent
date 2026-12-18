@@ -5076,7 +5076,7 @@ shared:
     label_note: "Hinweis:"
     this_home: "(dieses HERMES_HOME)"
     not_applied: "Nur Bericht: ändert keinen Dienst."
-    next_step: "Um zu sehen, was ein Umzug ins Gateway bewirken würde (ändert nichts): {hermes} gateway migrate --backends --apply --dry-run"
+    next_step: "Um zu sehen, was ein Umzug ins Gateway bewirken würde (ändert nichts): {hermes} gateway migrate --backends"
     owner_systemd: "Die Unit wurde von Hand geschrieben (Hermes installiert nie eine)."
     owner_nix_systemd: "Die Unit-Datei wird von Nix erzeugt und ist schreibgeschützt."
     owner_launchd: "Die plist wurde von Hand geschrieben (Hermes installiert nie eine)."

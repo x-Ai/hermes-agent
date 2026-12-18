@@ -5076,7 +5076,7 @@ shared:
     label_note: "nota:"
     this_home: "(hierdie HERMES_HOME)"
     not_applied: "Slegs verslag: verander geen diens nie."
-    next_step: "Om te sien wat die skuif na die gateway sou doen (verander niks nie): {hermes} gateway migrate --backends --apply --dry-run"
+    next_step: "Om te sien wat die skuif na die gateway sou doen (verander niks nie): {hermes} gateway migrate --backends"
     owner_systemd: "Die unit is met die hand geskryf (Hermes installeer nooit een nie)."
     owner_nix_systemd: "Die unit-lêer word deur Nix gegenereer en is leesalleen."
     owner_launchd: "Die plist is met die hand geskryf (Hermes installeer nooit een nie)."

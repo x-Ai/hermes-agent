@@ -5094,7 +5094,7 @@ shared:
     label_note: "megjegyzés:"
     this_home: "(ez a HERMES_HOME)"
     not_applied: "Csak jelentés: egyetlen szolgáltatást sem módosít."
-    next_step: "Ha látni szeretnéd, mit tenne az átjáróba költöztetés (semmit sem módosít): {hermes} gateway migrate --backends --apply --dry-run"
+    next_step: "Ha látni szeretnéd, mit tenne az átjáróba költöztetés (semmit sem módosít): {hermes} gateway migrate --backends"
     owner_systemd: "A unitot kézzel írták (a Hermes soha nem telepít ilyet)."
     owner_nix_systemd: "A unitfájlt a Nix generálja, és csak olvasható."
     owner_launchd: "A plistet kézzel írták (a Hermes soha nem telepít ilyet)."

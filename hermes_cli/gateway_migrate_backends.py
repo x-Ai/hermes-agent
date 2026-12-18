@@ -10,8 +10,8 @@ unit's ``MainPID`` it is, never by unit name (Nix calls it ``hermes-backend``). 
 ``wmic`` (11 24H2 and later) the scan reads the process table through psutil and names the Task
 Scheduler task or Startup-folder entry that starts a backend (``gateway_migrate_backends_windows``).
 
-The report itself never stops, restarts or kills anything, never edits or writes a service file,
-unit, plist or ledger, and opens no network connection: it only runs ``ps``, reads ``/proc`` and
+The inventory (returned alone by ``--json``) never stops, restarts or kills anything, never edits or
+writes a service file, unit, plist or ledger, and opens no network connection. It runs ``ps``, reads ``/proc`` and
 plists, and issues ``systemctl show`` / ``list-unit-files`` / ``launchctl print`` / ``schtasks /Query``
 queries. The spawn
 ledger is deliberately not read, because reading a corrupt ledger quarantines (renames) it.
@@ -414,7 +414,7 @@ def _display_argv(argv: list[str]) -> str:
                       for i, a in enumerate(argv))
 
 
-def format_report(items: list[BackendItem]) -> list[str]:
+def format_report(items: list[BackendItem], *, hint: bool = True) -> list[str]:
     lines = [_t("title"), ""]
     if not items:
         return lines + [f"  {_t('none_found')}"]
@@ -436,7 +436,7 @@ def format_report(items: list[BackendItem]) -> list[str]:
             lines.append(_field("label_home", f"{item.hermes_home}{mine}"))
         lines.append(_field("label_report", item.not_applied))
         lines.extend(_field("label_note", n) for n in item.notes)
-    if any(i.this_home and i.supervisor not in ("desktop-ssh", "desktop-local") for i in items):
+    if hint and any(i.this_home and i.supervisor not in ("desktop-ssh", "desktop-local") for i in items):
         from hermes_cli.gateway_migrate_backends_plan import hermes_command
         from hermes_cli.profiles_run_elsewhere import run_elsewhere_for_home
         from hermes_constants import get_hermes_home
@@ -447,12 +447,26 @@ def format_report(items: list[BackendItem]) -> list[str]:
 
 
 def cmd_backends_report(args) -> None:
-    """``hermes gateway migrate --backends [--dry-run] [--json]``. Exits 0 on valid arguments, even when a scan fails."""
+    """Report the inventory. Text also previews the move (3 if blocked, 6 if unsupported); JSON is inventory only."""
     if getattr(args, "yes", False) or getattr(args, "multiplex", False):
         print(f"✗ {_t('readonly_flags')}", file=sys.stderr)
         sys.exit(2)
-    items = collect_backends()
     if getattr(args, "json", False):
+        items = collect_backends()
         print(json.dumps({"applied": False, "backends": [asdict(i) for i in items]}, indent=2))
         return
-    print("\n".join(format_report(items)))
+    from types import SimpleNamespace
+    from hermes_cli.gateway_migrate_backends_apply import _refuse_runs_elsewhere, cmd_apply
+    from hermes_cli.gateway_migrate_backends_host import SystemHost
+    from hermes_cli.profiles_run_elsewhere import run_elsewhere_refusal
+    from hermes_constants import get_hermes_home
+
+    host = SystemHost(get_hermes_home())
+    items = host.backends()
+    host.backends = lambda: items  # show the inventory the plan uses
+    print("\n".join(format_report(items, hint=False)), end="\n\n")
+    if (elsewhere := run_elsewhere_refusal(host.home)) is not None:
+        sys.exit(_refuse_runs_elsewhere(elsewhere, args))
+    rc = cmd_apply(host, SimpleNamespace(dry_run=True))
+    if rc:
+        sys.exit(rc)

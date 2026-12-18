@@ -5076,7 +5076,7 @@ shared:
     label_note: "примітка:"
     this_home: "(цей HERMES_HOME)"
     not_applied: "Лише звіт: жодні служби не змінюються."
-    next_step: "Щоб побачити, що дасть перенесення до шлюзу (нічого не змінює): {hermes} gateway migrate --backends --apply --dry-run"
+    next_step: "Щоб побачити, що дасть перенесення до шлюзу (нічого не змінює): {hermes} gateway migrate --backends"
     owner_systemd: "Юніт написано вручну (Hermes ніколи не встановлює юніти)."
     owner_nix_systemd: "Файл юніта згенеровано Nix, і він доступний лише для читання."
     owner_launchd: "Цей plist написано вручну (Hermes ніколи не встановлює plist)."

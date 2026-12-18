@@ -114,7 +114,7 @@ export const zh: Translations = {
     multiplexStandaloneBanner:
       '你的网关当前只服务一个配置档案，未服务：{profiles}，原因：{reason}，修复：hermes gateway migrate --multiplex',
     dashboardDeprecatedBanner:
-      'Web 管理面板已弃用：网关的 Webapp（`hermes webapp`）和 Hermes Desktop 将取代它，运行 `hermes gateway migrate --backends --apply --dry-run` 可预览迁移效果',
+      'Web 管理面板已弃用：网关的 Webapp（`hermes webapp`）和 Hermes Desktop 将取代它，运行 `hermes gateway migrate --backends` 可预览迁移效果',
     diskFreeLabel: '剩余 {count} MB',
     dismiss: '关闭',
     sharedMetricsTitle: '协助改进 Hermes？',

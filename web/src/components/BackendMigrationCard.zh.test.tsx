@@ -90,7 +90,7 @@ describe("BackendMigrationCard in Chinese", () => {
     expect(card.textContent).toContain(copy.title);
     expect(card.textContent).toContain("端口 9119 上正在运行一个旧版 Hermes 服务器，使用它的手机和浏览器连接的是另一个 Hermes 副本");
     const lines = [...card.querySelectorAll("li")].map((li) => li.textContent ?? "");
-    expect(lines).toContain("原来的用户名和密码继续有效，之后所有人都需要再登录一次");
+    expect(lines).toContain("当前的登录方式继续有效，之后所有人都需要再登录一次");
     expect(lines.at(-1)).toBe(`如果想在此地址保留此管理面板，请不要迁移，迁移完成后，在这台电脑上运行 ${RESTORE} 即可恢复`);
     for (const line of lines) expect(englishPhrase(line, [RESTORE]), line).toBeUndefined();
     const pages = lines.find((line) => line.includes("此管理面板的页面"))!;

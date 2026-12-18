@@ -5392,7 +5392,7 @@ shared:
     label_note: "note :"
     this_home: "(ce HERMES_HOME)"
     not_applied: "Rapport uniquement : ne modifie aucun service."
-    next_step: "Pour voir ce que donnerait son passage au gateway (ne modifie rien) : {hermes} gateway migrate --backends --apply --dry-run"
+    next_step: "Pour voir ce que donnerait son passage au gateway (ne modifie rien) : {hermes} gateway migrate --backends"
     owner_systemd: "L'unité a été écrite à la main (Hermes n'en installe jamais)."
     owner_nix_systemd: "Le fichier d'unité est généré par Nix et en lecture seule."
     owner_launchd: "Le plist a été écrit à la main (Hermes n'en installe jamais)."

@@ -819,8 +819,6 @@
   "desktop.sessionBusyQueuedCommand": ["de", "es", "fr"],
   "desktop.sessionTitleCleared": ["de", "es", "fr"],
   "desktop.sessionTitleSet": ["de", "es", "fr"],
-  "desktop.slashCommandIgnoredBody": ["de", "es", "fr"],
-  "desktop.slashCommandIgnoredTitle": ["de", "es", "fr"],
   "desktop.steerQueued": ["de", "es", "fr"],
   "desktop.steerQueuedNextToolCall": ["de", "es", "fr"],
   "desktop.steerRejected": ["de", "es", "fr"],

@@ -55,7 +55,7 @@ def test_english_report_keeps_its_layout(monkeypatch):
     # This home's backend: the last line offers the dry run of its move (the command names the running home).
     assert lines[11] == ""
     assert lines[12].startswith("To see what moving it to the gateway would do (changes nothing): ")
-    assert lines[12].endswith(" gateway migrate --backends --apply --dry-run") and len(lines) == 13
+    assert lines[12].endswith(" gateway migrate --backends") and len(lines) == 13
     assert gmb.format_report([])[-1] == "  No running or enabled hermes serve / hermes dashboard backend found."
 
 

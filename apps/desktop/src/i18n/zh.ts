@@ -1530,6 +1530,8 @@ export const zhOverrides = {
       },
       edgeHoverRevealTitle: '悬停窗口边缘时展开隐藏侧边栏',
       edgeHoverRevealDesc: '将指针移到窗口边缘时会滑出隐藏的侧边栏或文件面板，关闭后只有使用切换按钮或快捷键才会打开',
+      composerAutopredictTitle: '输入框自动预测',
+      composerAutopredictDesc: '输入时以浅色文字内联显示历史提示补全和下一条消息建议',
       textDirectionTitle: '文本方向',
       textDirectionDesc:
         '设置对话消息和输入框的文字方向，自动模式会根据每段的首个字符判断，混合文字对齐不正确时可手动选择，代码始终从左向右显示',
@@ -5217,6 +5219,7 @@ export const zhOverrides = {
     placeholderStarting: '正在启动 Hermes…',
     placeholderReconnecting: '正在重新连接 Hermes…',
     placeholderFollowUp: '发送后续消息',
+    useSuggestion: '使用建议',
     newSessionPlaceholders: [
       '我们要构建什么？',
       '给 Hermes 一个任务',
@@ -7109,9 +7112,8 @@ export const zhOverrides = {
     providerCredentialRequired: '发送第一条消息前请先添加提供方凭据！',
     readinessChecksDisagree: 'setup.status 显示凭据已配置，但运行时解析仍然失败',
     emptySlashCommand: '空 Slash 命令',
-    slashCommandIgnoredTitle: '命令未发送',
-    slashCommandIgnoredBody: 'Slash 命令不能与附件同时使用，请移除附件或单独发送命令',
-    steerAttachmentsIgnoredBody: '引导消息无法携带附件，请使用 /queue，或在本轮结束后发送',
+    slashCommandIgnoredTitle: '附件未发送',
+    slashCommandIgnoredBody: '此命令未发送附件，附件仍在输入框中',
     desktopCommands: '桌面端命令',
     skillCommandsAvailable: count => `${count} 个技能命令可用`,
     warningLine: message => `警告：${message}`,

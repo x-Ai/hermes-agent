@@ -5075,7 +5075,7 @@ shared:
     label_note: "ملاحظة:"
     this_home: "(HERMES_HOME الحالي)"
     not_applied: "تقرير فقط: لا يغيّر أي خدمة."
-    next_step: "لمعرفة ما سيفعله نقلها إلى البوابة (دون تغيير أي شيء): {hermes} gateway migrate --backends --apply --dry-run"
+    next_step: "لمعرفة ما سيفعله نقلها إلى البوابة (دون تغيير أي شيء): {hermes} gateway migrate --backends"
     owner_systemd: "كُتبت الوحدة يدويًا (لا يثبّت Hermes وحدات أبدًا)."
     owner_nix_systemd: "ملف الوحدة مولَّد بواسطة Nix وللقراءة فقط."
     owner_launchd: "كُتب ملف plist يدويًا (لا يثبّت Hermes ملفات plist أبدًا)."

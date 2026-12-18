@@ -5076,7 +5076,7 @@ shared:
     label_note: "備註："
     this_home: "（目前的 HERMES_HOME）"
     not_applied: "僅供報告：不會變更任何服務。"
-    next_step: "若要查看移至閘道會做什麼（不做任何變更）：{hermes} gateway migrate --backends --apply --dry-run"
+    next_step: "若要查看移至閘道會做什麼（不做任何變更）：{hermes} gateway migrate --backends"
     owner_systemd: "此單元是手動撰寫的（Hermes 從不安裝單元）。"
     owner_nix_systemd: "此單元檔由 Nix 產生，且為唯讀。"
     owner_launchd: "此 plist 是手動撰寫的（Hermes 從不安裝 plist）。"

@@ -189,10 +189,7 @@ def _docker_has_host_access(config: dict[str, Any], host_cwd: Optional[str] = _M
 
 def _sandbox_has_host_access(config: dict[str, Any], host_cwd: Optional[str] = _MOUNT_UNRESOLVED) -> bool:
     """Return whether the selected local sandbox can write through to the host."""
-    env_type = config.get("env_type")
-    if env_type == "docker":
-        return _docker_has_host_access(config, host_cwd)
-    return False
+    return config.get("env_type") == "docker" and _docker_has_host_access(config, host_cwd)
 
 
 def _check_all_guards(command: str, env_type: str,
@@ -1005,6 +1002,8 @@ def _get_env_config() -> dict[str, Any]:
         "ssh_user": _tenv("TERMINAL_SSH_USER", ""),
         "ssh_port": _parse_env_var("TERMINAL_SSH_PORT", "22"),
         "ssh_key": _tenv("TERMINAL_SSH_KEY", ""),
+        "ssh_sync_files": _tenv_bool("TERMINAL_SSH_SYNC_FILES", "true"),
+        "ssh_passthrough_env": _tenv_bool("TERMINAL_SSH_PASSTHROUGH_ENV", "true"),
         # Exported env carries across commands (cwd always does). SSH follows
         # terminal.persistent_shell; local has its own knob. Both default on.
         "ssh_persistent": _tenv_bool(
