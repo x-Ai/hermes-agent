@@ -453,4 +453,28 @@ describe('creation', () => {
     ])
     expect(host.notify).toHaveBeenCalledWith({ kind: 'warning', message: 'limits-unsupported' })
   })
+
+  it('restores the caller draft only when send proves nothing was admitted', async () => {
+    const onNotAdmitted = vi.fn()
+    script({
+      'groups.send': () => {
+        throw Object.assign(new Error('room closed'), { data: { admitted: false } })
+      }
+    })
+    await syncCanonicalRoom(KEY, binding)
+    sendToCanonicalRoom(KEY, $groupChats.get()[KEY], 'keep my words', null, [], { onNotAdmitted })
+    await flush()
+    expect(onNotAdmitted).toHaveBeenCalledTimes(1)
+
+    // Ambiguous failure (socket lost / no admitted:false proof): never restore (risk of duplicate send).
+    const onAmbiguous = vi.fn()
+    script({
+      'groups.send': () => {
+        throw new Error('socket closed')
+      }
+    })
+    sendToCanonicalRoom(KEY, $groupChats.get()[KEY], 'maybe sent', null, [], { onNotAdmitted: onAmbiguous })
+    await flush()
+    expect(onAmbiguous).not.toHaveBeenCalled()
+  })
 })

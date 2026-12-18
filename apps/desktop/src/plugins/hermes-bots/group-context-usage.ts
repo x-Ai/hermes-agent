@@ -20,10 +20,8 @@ import type { ReadableAtom } from 'nanostores'
 import { $groupChats, $groupChatWorkspace, groupChatRoomKey } from './group-chat'
 import type { GroupChatRoom } from './group-chat'
 import { groupMemberKey, groupSessionKey, groupSessionMemberKey, groupSessionThread } from './group-membership'
-import { $groupMainTabsRev, groupChatMainTabs } from './group-panes'
-import { slugifyProfileName } from './labels'
+import { $groupMainTabsRev, groupChatMainTabs, groupRoomPaneId } from './group-panes'
 import { requestForBot } from './routing'
-import { ID } from './shared'
 import type { GroupMember } from './types'
 
 /** The occupancy fields of a gateway usage snapshot (`_get_usage`) kept per session. */
@@ -414,9 +412,7 @@ export async function refreshGroupSessionUsage(
 }
 
 /** The pane id `openGroupChat` docks a room's main-window tab under. */
-export function groupRoomPaneId(group: string): string {
-  return `plugin-workspace:${ID}:group:${slugifyProfileName(group)}`
-}
+export { groupRoomPaneId }
 
 /** Keep `$groupRoomInFront` current: among the rooms with a main-window tab
  *  (`groupChatMainTabs`), the one whose pane is on screen — the selected room

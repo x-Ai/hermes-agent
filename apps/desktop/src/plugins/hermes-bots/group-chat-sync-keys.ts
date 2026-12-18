@@ -4,7 +4,8 @@
  */
 
 import { botRosterKey } from './data'
-import type { GroupMember, GroupMessage } from './types'
+import { gatewayGroupEngine } from './group-engine'
+import type { GroupChat, GroupMember, GroupMessage } from './types'
 
 export function groupChatSyncEntryKey(entry: GroupMessage) {
   if (entry?.id) {
@@ -48,4 +49,58 @@ export function groupChatSeatedHere(members: GroupMember[] | undefined) {
 
 export function mirroredMark(seatedHere: Set<string>, member: GroupMember) {
   return seatedHere.has(groupChatSyncMemberKey(member)) ? {} : { mirrored: true as const }
+}
+
+/** Whether a Desktop room carries user-configured settings worth mirroring before its first message. */
+export function hasDurableDesktopSettings(room: GroupChat): boolean {
+  return Boolean(
+    room.roomId &&
+      (room.workspace ||
+        Object.keys(room.memberWorkspaces || {}).length > 0 ||
+        room.maxRounds != null ||
+        room.maxMessages != null ||
+        room.handle ||
+        room.image ||
+        room.holdDetection === false)
+  )
+}
+
+/** Apply remote/durable tombstones to merged rooms without letting legacy `name:` tombstones delete `roomId` rooms. */
+export function applyRemoteGroupTombstones(
+  rooms: Record<string, GroupChat>,
+  deleted: Record<string, number>,
+  preserved: ReadonlySet<string>
+): void {
+  const localByRoomId = new Map<string, string>()
+
+  for (const [name, room] of Object.entries(rooms)) {
+    if (typeof room?.roomId === 'string' && room.roomId) {
+      localByRoomId.set(room.roomId, name)
+    }
+  }
+
+  for (const [key, deletedAt] of Object.entries(deleted)) {
+    const deletedRoomId = key.startsWith('id:') ? key.slice(3) : null
+
+    const targetName =
+      deletedRoomId && localByRoomId.has(deletedRoomId)
+        ? localByRoomId.get(deletedRoomId)
+        : key.startsWith('name:')
+          ? key.slice(5)
+          : null
+
+    if (!targetName || gatewayGroupEngine(rooms[targetName]).engine) {
+      continue
+    }
+
+    if (deletedRoomId) {
+      delete rooms[targetName]
+    } else if (!preserved.has(targetName) && !rooms[targetName]?.roomId) {
+      const deletedRevision = Math.max(0, Number(deletedAt || 0))
+
+      if (deletedRevision >= Number(rooms[targetName]?.syncRevision || 0)) {
+        delete rooms[targetName]
+      }
+    }
+  }
 }

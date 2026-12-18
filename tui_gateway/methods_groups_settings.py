@@ -33,6 +33,9 @@ def _(rid, params: dict) -> dict:
     """This fork's per-room settings (``gateway/hosted_room_settings.py``)."""
     from gateway.hosted_rooms import HostedRoomError, default_db_path
     from gateway.hosted_room_settings import RoomSettingsError, read_settings
+    from tui_gateway.methods_groups import _forward_to_owner
+    if (forwarded := _forward_to_owner(rid, "groups.settings.get", params)) is not None:
+        return forwarded
     try:
         _room_row(params.get("room_id"))
         return _ok(rid, read_settings(default_db_path(), params.get("room_id")))
@@ -47,6 +50,9 @@ def _(rid, params: dict) -> dict:
     """Merge a settings patch; ``expected_revision`` makes it a compare-and-swap."""
     from gateway.hosted_rooms import HostedRoomError, default_db_path
     from gateway.hosted_room_settings import RoomSettingsConflictError, RoomSettingsError, write_settings
+    from tui_gateway.methods_groups import _forward_to_owner
+    if (forwarded := _forward_to_owner(rid, "groups.settings.set", params)) is not None:
+        return forwarded
     try:
         _room_row(params.get("room_id"))
         return _ok(rid, write_settings(
@@ -163,6 +169,9 @@ def _(rid, params: dict) -> dict:
     """Each member's hidden room session, so a client can read its usage, its transcript and the state of
     the background delegations it dispatched."""
     from gateway.hosted_rooms import HostedRoomError
+    from tui_gateway.methods_groups import _forward_to_owner
+    if (forwarded := _forward_to_owner(rid, "groups.member_sessions", params)) is not None:
+        return forwarded
     try:
         room = _room_row(params.get("room_id"))
     except HostedRoomError as exc:
@@ -183,7 +192,9 @@ def _(rid, params: dict) -> dict:
     from gateway import hosted_room_driver as state
     from gateway.hosted_rooms import HostedRoomError
     from tui_gateway.hosted_room_activity_feed import watched_rooms
-    from tui_gateway.methods_groups import get_hosted_room_service
+    from tui_gateway.methods_groups import _forward_to_owner, get_hosted_room_service
+    if (forwarded := _forward_to_owner(rid, "groups.live", params)) is not None:
+        return forwarded
     try:
         room = _room_row(params.get("room_id"))
     except HostedRoomError as exc:
@@ -209,6 +220,9 @@ def _(rid, params: dict) -> dict:
     """Forward the room's member activity to this connection as ``room.activity`` events."""
     from gateway.hosted_rooms import HostedRoomError
     from tui_gateway.hosted_room_activity_feed import watch
+    from tui_gateway.methods_groups import _forward_to_owner
+    if (forwarded := _forward_to_owner(rid, "groups.watch", params)) is not None:
+        return forwarded
     try:
         room = _room_row(params.get("room_id"))
     except HostedRoomError as exc:

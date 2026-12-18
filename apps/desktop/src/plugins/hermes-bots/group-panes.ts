@@ -12,7 +12,44 @@ import { atom } from '@hermes/plugin-sdk'
 import type { CanonicalGroupOrigin } from './canonical-group-registry'
 import { $groupChatWorkspace, groupChatRoomKey } from './group-chat'
 import type { GroupChatRoom } from './group-chat'
+import { slugifyProfileName } from './labels'
+import { ID } from './shared'
 import type { Attachment } from './types'
+
+function groupPaneHash(value: string): string {
+  let hash = 0x811c9dc5
+
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.codePointAt(i) || 0
+    hash = Math.imul(hash, 0x01000193)
+  }
+
+  return (hash >>> 0).toString(16).padStart(8, '0')
+}
+
+/** Stable workspace slug for a group room. Short ASCII names keep their plain
+ *  slug; non-ASCII (e.g. CJK names truncated past ~10 chars by `u<hex>` coding)
+ *  or long names carry a deterministic hash suffix so distinct rooms never
+ *  collide onto the same pane id. */
+function groupRoomSlug(group: string): string {
+  const slug = slugifyProfileName(group)
+
+  if (!/[^\u0020-\u007e]/.test(group) && slug.length < 55) {
+    return slug
+  }
+
+  return `${slug.slice(0, 55).replace(/-+$/, '')}-${groupPaneHash(group)}`
+}
+
+/** The workspace id `openGroupChat` passes to `host.openWorkspace`. */
+export function groupRoomWorkspaceId(group: string): string {
+  return `${ID}:group:${groupRoomSlug(group)}`
+}
+
+/** The pane id `openGroupChat` docks a room's main-window tab under. */
+export function groupRoomPaneId(group: string): string {
+  return `plugin-workspace:${groupRoomWorkspaceId(group)}`
+}
 
 // Group composer drafts are window-local UI state. They must survive pane
 // parking/re-registration and owner switches, but must never enter shared room

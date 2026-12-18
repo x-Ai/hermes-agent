@@ -18,9 +18,11 @@ import { durableGroupChatRoom } from './group-chat-record'
 import type { GatewayHosting } from './group-chat-scope'
 import { gatewayHosting, isForeignMirroredRoom, ownsMembership, roomHostedOn, stampMemberHosts } from './group-chat-scope'
 import {
+  applyRemoteGroupTombstones,
   groupChatSeatedHere,
   groupChatSyncEntryKey,
   groupChatSyncMemberKey,
+  hasDurableDesktopSettings,
   mirroredMark
 } from './group-chat-sync-keys'
 import { gatewayGroupEngine, gatewayGroupIdentityConflicts, type GroupEngine, stickyGroupEngine } from './group-engine'
@@ -368,7 +370,16 @@ export function groupChatSyncSnapshot(
   const ranked = Object.entries(all || {})
     // Empty runtime tombstones are used to stop an in-flight room after
     // disband. They are not real rooms and must never reappear on mobile.
-    .filter(([, room]) => room && !room.canonical && Array.isArray(room.log) && room.log.length > 0)
+    // A newly created roomId-bearing room with custom settings mirrors even
+    // before its first message so its settings don't live solely in localStorage.
+    .filter(
+      ([, room]) =>
+        room &&
+        !room.canonical &&
+        !room.tombstone &&
+        Array.isArray(room.log) &&
+        (room.log.length > 0 || hasDurableDesktopSettings(room))
+    )
     .sort(([, left], [, right]) => {
       const leftAt = Number(left.log[left.log.length - 1]?.at || 0)
       const rightAt = Number(right.log[right.log.length - 1]?.at || 0)
@@ -971,42 +982,7 @@ export function mergeRemoteGroupChatSnapshotIntoRooms(
     }
   }
 
-  // Re-index by roomId: a resurrected projection room may have just landed
-  // under a roomId no local twin carried when the index was first built.
-  localByRoomId.clear()
-
-  for (const [name, room] of Object.entries(rooms)) {
-    if (typeof room?.roomId === 'string' && room.roomId) {
-      localByRoomId.set(room.roomId, name)
-    }
-  }
-
-  for (const [key, deletedAt] of Object.entries(deleted)) {
-    const deletedRoomId = key.startsWith('id:') ? key.slice(3) : null
-
-    const targetName =
-      deletedRoomId && localByRoomId.has(deletedRoomId)
-        ? localByRoomId.get(deletedRoomId)
-        : key.startsWith('name:')
-          ? key.slice(5)
-          : null
-
-    if (!targetName || gatewayGroupEngine(rooms[targetName]).engine) {
-      continue
-    }
-
-    if (deletedRoomId) {
-      // Id tombstones are final — the id is never reused, so there is no
-      // legitimate higher-revision recreation to protect.
-      delete rooms[targetName]
-    } else if (!preserved.has(targetName)) {
-      const deletedRevision = Math.max(0, Number(deletedAt || 0))
-
-      if (deletedRevision >= Number(rooms[targetName]?.syncRevision || 0)) {
-        delete rooms[targetName]
-      }
-    }
-  }
+  applyRemoteGroupTombstones(rooms, deleted, preserved)
 
   for (const name of locallyDeleted) {
     dropLocallyDeleted(name)

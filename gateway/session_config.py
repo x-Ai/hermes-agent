@@ -213,11 +213,22 @@ def _reasoning(agent, policy, cfg, connection=None, ref=None):
 
 
 def _project(params, policy, cfg):
+    import os
     from tui_gateway import git_probe
-    cwd = params.get('cwd') or (policy.cwd if policy else cfg.get('terminal', {}).get('cwd'))
-    if not cwd:
+    terminal_cfg = cfg.get('terminal') if isinstance(cfg.get('terminal'), dict) else {}
+    backend = str(terminal_cfg.get('backend') or 'local').strip().lower()
+    fallback = policy.cwd if policy else terminal_cfg.get('cwd')
+    if not fallback:
         from agent.runtime_cwd import resolve_agent_cwd
-        cwd = str(resolve_agent_cwd())
+        fallback = str(resolve_agent_cwd())
+    raw = str(params.get('cwd') or '').strip()
+    if not raw:
+        cwd = fallback
+    elif backend != 'local':
+        cwd = raw
+    else:
+        resolved = os.path.abspath(os.path.expanduser(raw))
+        cwd = resolved if os.path.isdir(resolved) else fallback
     return {'cwd': cwd, 'branch': git_probe.branch(cwd)}
 
 

@@ -382,4 +382,15 @@ describe('the running member', () => {
 
     stop()
   })
+
+  it('keeps short ASCII pane ids unchanged while avoiding collisions between long CJK group names', () => {
+    expect(groupRoomPaneId('portal-room')).toBe('plugin-workspace:hermes-bots:group:portal-room')
+    expect(groupRoomPaneId('Design Team')).toBe('plugin-workspace:hermes-bots:group:design-team')
+
+    const first = groupRoomPaneId('首席工程实施官 · 代码修改, 架构师')
+    const second = groupRoomPaneId('首席工程实施官 · 代码修改, 测试员')
+    expect(first).not.toBe(second)
+    expect(first.startsWith('plugin-workspace:hermes-bots:group:')).toBe(true)
+    expect(second.startsWith('plugin-workspace:hermes-bots:group:')).toBe(true)
+  })
 })

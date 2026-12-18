@@ -22,6 +22,12 @@ _RESULTLESS_OUTCOMES = frozenset({'interrupted', 'cancelled'})
 _RESULTS_BUDGET_BYTES = 384 * 1024
 
 
+def _resolve_existing_dir(raw: str) -> str | None:
+    import os
+    target = os.path.abspath(os.path.expanduser(raw))
+    return target if os.path.isdir(target) else None
+
+
 class HostedRoomAuthorityRPC:
     accepts_attachments = True  # submit resolves event-bound bytes per member
 
@@ -152,9 +158,40 @@ class HostedRoomAuthorityRPC:
             if omitted:
                 receipt['tools_omitted'] = omitted
         callback = self.callbacks.pop(row['admission_id'], None)
+        from tui_gateway.hosted_room_activity_feed import bind_canonical_session
+        bind_canonical_session(self.ref.session_id, None)
         if callback is not None and notify:
             callback(receipt)
         return receipt
+
+    async def _set_workspace(self, params):
+        from gateway.session_mutations import _owned_mutation
+        from gateway.session_policy import restore_policy
+        raw = str(params.get('cwd') or '').strip()
+        if not raw:
+            raise AuthorityRefusal('invalid_params', field='cwd')
+        target = await asyncio.to_thread(_resolve_existing_dir, raw)
+        if target is None:
+            raise AuthorityRefusal('invalid_params', field='cwd', detail='directory does not exist')
+        store = authority_persistence(self.authority)
+        row = store.sessions.get(self.ref.session_id)
+        if row is None:
+            raise AuthorityRefusal('not_found')
+        try:
+            current_cwd = restore_policy(store.bindings.receipt(self.ref.session_id).policy).cwd
+        except AuthorityRefusal:
+            current_cwd = None
+        if current_cwd == target:
+            return {'cwd': target}
+        await _owned_mutation(self.authority, self.principal, self.ref, {
+            'session_id': self.ref.session_id,
+            'request_id': f'hosted-cwd:{self.room_id}:{row.runtime_revision}:{target}',
+            'expected_revision': row.runtime_revision,
+            'expected_generation': row.runtime_generation,
+            'operation': 'workspace',
+            'payload': {'cwd': target},
+        })
+        return {'cwd': target}
 
     async def _submit(self, params):
         task, generation = params['task'], params['execution_generation']
@@ -165,6 +202,15 @@ class HostedRoomAuthorityRPC:
             raise AuthorityRefusal('unknown_execution')
         from gateway.session_hosted_attachments import prepare_before_submit, submission_payload
         from gateway.session_ingress_media import capture_lease
+        from tui_gateway.hosted_room_activity_feed import bind_canonical_session
+        bind_canonical_session(self.ref.session_id, {
+            'room_id': self.room_id,
+            'thread_id': task.thread_id,
+            'member_id': self.member_id,
+            'turn_id': task.turn_id,
+            'task_id': task.task_id,
+            'execution_generation': generation,
+        })
         # One lease from capture through the admission commit: documents ride in the prompt text,
         # so submit's own lease does not hold them, and an older row's release could unlink a
         # shared content-addressed capture in between.
@@ -352,3 +398,6 @@ class HostedRoomAuthorityRPC:
 
     def approve(self, *, session_id, request_id, choice):
         return self._call('approve', session_id=session_id, request_id=request_id, choice=choice)
+
+    def set_workspace(self, *, profile, session_id, cwd):
+        return self._call('set_workspace', profile=profile, session_id=session_id, cwd=cwd)

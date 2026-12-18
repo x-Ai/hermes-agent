@@ -85,6 +85,34 @@ def test_a_room_disbanded_in_the_gateway_never_comes_back(tmp_path):
     assert hosted_rooms.list_rooms(storage_handle(target.parent), placement="profile", include_disbanded=True) == []
 
 
+def test_import_migrates_hosted_room_settings_without_clobbering_gateway_edits(tmp_path):
+    from gateway.hosted_room_settings import read_settings, write_settings
+
+    source, target = _stores(tmp_path)
+    _standalone_room(source, "room-settings")
+    write_settings(source, "room-settings", {
+        "workspace": "/srv/workspace",
+        "member_workspaces": {"a": "/srv/a"},
+        "max_rounds": 6,
+        "max_messages": 24,
+        "handle": "dev-team",
+    })
+
+    assert import_standalone_rooms(target) == 1
+    migrated = read_settings(target, "room-settings")
+    assert migrated["revision"] == 1
+    assert migrated["settings"]["workspace"] == "/srv/workspace"
+    assert migrated["settings"]["member_workspaces"] == {"a": "/srv/a"}
+    assert migrated["settings"]["max_rounds"] == 6
+    assert migrated["settings"]["max_messages"] == 24
+    assert migrated["settings"]["handle"] == "dev-team"
+
+    # Gateway-side edit survives any subsequent re-import pass.
+    write_settings(target, "room-settings", {"workspace": "/srv/updated"})
+    assert import_standalone_rooms(target) == 0
+    assert read_settings(target, "room-settings")["settings"]["workspace"] == "/srv/updated"
+
+
 def test_the_gateway_imports_again_once_ready(tmp_path):
     import threading
     from types import SimpleNamespace

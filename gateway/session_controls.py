@@ -1261,7 +1261,9 @@ class AuthorityConnection:
 
     def _release(self):
         from gateway.session_local_migration import unbind_native_transport
+        from tui_gateway.hosted_room_activity_feed import unwatch_transport
         unbind_native_transport(self.authority, self.actor)
+        unwatch_transport(self.transport)
         self.subscriptions.clear()
         getattr(self, 'staged_images', {}).clear()
         getattr(self, '_admitted_staged', {}).clear()

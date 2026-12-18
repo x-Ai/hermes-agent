@@ -57,6 +57,7 @@ import { type GroupLimits, type GroupLimitsWire, hostedGroupLimits } from './gro
 import type { GroupMessage } from './types'
 
 export const CANONICAL_POLL_MS = 2000
+export const CANONICAL_BACKSTOP_MS = 15_000
 const EVENTS_RETAINED = 600
 
 /** `groups.state.driver_status` fields the room view reads beyond whether it works. */
@@ -70,6 +71,8 @@ interface DriverStatus extends GroupLimitsWire {
 interface RoomSyncState {
   activitySeq: number
   binding: CanonicalGroupBinding
+  /** Whether this room's gateway pushes `groups.changed` events (lets the poll relax to a 15 s backstop). */
+  changeEvents: boolean
   /** `groups.state.context`: purpose, notes and routing. */
   context: CanonicalRoomContext | null
   events: CanonicalRoomEvent[]
@@ -95,6 +98,7 @@ interface RoomSyncState {
 const rooms = new Map<string, RoomSyncState>()
 const featureCache = new Map<string, { connectionId: string; features: Promise<Set<string>> }>()
 let activityTap: (() => void) | null = null
+let changeTap: (() => void) | null = null
 let socketTap: (() => void) | null = null
 
 function routeKey(route: CanonicalGroupRoute): string {
@@ -166,6 +170,7 @@ function ensure(key: string, binding: CanonicalGroupBinding): RoomSyncState {
     state = {
       activitySeq: 0,
       binding,
+      changeEvents: false,
       context: null,
       driverLimits: null,
       events: [],
@@ -377,10 +382,13 @@ async function syncOnce(key: string, state: RoomSyncState, full: boolean): Promi
   const features = await canonicalRouteFeatures(binding).catch(() => new Set<string>())
 
   const snapshot = await canonicalGroupRequest<{
+    change_events?: boolean
     context?: CanonicalRoomContext | null
     driver_status?: DriverStatus
     room: CanonicalRoom
   }>(binding, 'groups.state', { room_id: binding.roomId })
+
+  state.changeEvents = snapshot.change_events === true
 
   const since = full ? 0 : state.latestSeq
   const fresh = await readLog(state, since)
@@ -475,15 +483,46 @@ function onRoomActivity(frame: { payload?: unknown }): void {
   }
 }
 
+function onGroupsChanged(event: { connectionId?: string; payload?: unknown }): void {
+  const payload = event?.payload as { room_ids?: unknown } | undefined
+  const roomIds = Array.isArray(payload?.room_ids) ? payload.room_ids.map(String) : null
+
+  for (const [key, state] of rooms) {
+    if (state.viewers <= 0) {
+      continue
+    }
+
+    if (event?.connectionId && event.connectionId !== state.binding.connectionId) {
+      continue
+    }
+
+    if (roomIds && roomIds.length > 0 && !roomIds.includes(state.binding.roomId)) {
+      continue
+    }
+
+    void syncCanonicalRoom(key, state.binding).catch(() => undefined)
+  }
+}
+
 function ensureActivityTap(): void {
-  if (activityTap || typeof host.onEvent !== 'function') {
+  if (typeof host.onEvent !== 'function') {
     return
   }
 
-  try {
-    activityTap = host.onEvent('room.activity', onRoomActivity)
-  } catch {
-    activityTap = null
+  if (!activityTap) {
+    try {
+      activityTap = host.onEvent('room.activity', onRoomActivity)
+    } catch {
+      activityTap = null
+    }
+  }
+
+  if (!changeTap) {
+    try {
+      changeTap = host.onEvent('groups.changed', onGroupsChanged)
+    } catch {
+      changeTap = null
+    }
   }
 }
 
@@ -518,7 +557,10 @@ export function startCanonicalRoomViewer(key: string, binding: CanonicalGroupBin
       await syncCanonicalRoom(key, binding).catch(() => undefined)
 
       if (state.viewers > 0) {
-        state.timer = setTimeout(() => void poll(), CANONICAL_POLL_MS)
+        state.timer = setTimeout(
+          () => void poll(),
+          state.changeEvents ? CANONICAL_BACKSTOP_MS : CANONICAL_POLL_MS
+        )
       }
     }
 
@@ -650,6 +692,8 @@ export function _resetCanonicalRoomSyncForTests(): void {
   featureCache.clear()
   activityTap?.()
   activityTap = null
+  changeTap?.()
+  changeTap = null
   socketTap?.()
   socketTap = null
 }

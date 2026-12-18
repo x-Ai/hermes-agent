@@ -37,6 +37,8 @@ import { botsText } from './i18n'
 import type { Attachment, GroupMember, RosterRow } from './types'
 
 export interface CanonicalSendOptions {
+  /** Called only when the gateway proves nothing of this send was admitted (or it failed before `groups.send`). */
+  onNotAdmitted?: () => void
   /** Pin the (new) thread to this folder before the first member turn runs in it. */
   workspace?: null | string
 }
@@ -108,6 +110,8 @@ export function sendToCanonicalRoom(
   })
   recordGroupActivity(group, { kind: 'queued', member: 'You', thread: target })
 
+  let sendDispatched = false
+
   void (async () => {
     const features = await canonicalRouteFeatures(binding)
     const workspace = options.workspace ? String(options.workspace).trim() : ''
@@ -129,6 +133,7 @@ export function sendToCanonicalRoom(
       payload.attachments = await uploadCanonicalAttachments(binding, images)
     }
 
+    sendDispatched = true
     const sent = await canonicalGroupRequest<{ event?: { event_id?: string } }>(binding, 'groups.send', {
       event_id: eventId,
       payload,
@@ -142,6 +147,11 @@ export function sendToCanonicalRoom(
     await syncCanonicalRoom(group, binding)
   })().catch((error: unknown) => {
     dropPendingCanonicalSend(group, eventId)
+
+    if (!sendDispatched || (error as { data?: { admitted?: unknown } } | null)?.data?.admitted === false) {
+      options.onNotAdmitted?.()
+    }
+
     fail(botsText().group.canonicalSendFailed(error instanceof Error ? error.message : String(error)))
   })
 

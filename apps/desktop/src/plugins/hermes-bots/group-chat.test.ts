@@ -664,6 +664,36 @@ describe('gateway mirror', () => {
     expect(Object.keys(snapshot.rooms)).toEqual([])
   })
 
+  it('mirrors a newly created roomId-bearing room with custom settings even before its first message', async () => {
+    const { chat } = await loadRoom()
+
+    const snapshot = chat.groupChatSyncSnapshot({
+      Configured: {
+        log: [],
+        maxMessages: 24,
+        maxRounds: 6,
+        members: [{ name: 'research' }],
+        roomId: 'room-cfg',
+        workspace: '/srv/project'
+      },
+      Tombstone: {
+        log: [],
+        members: [{ name: 'research' }],
+        roomId: 'room-gone',
+        tombstone: true,
+        workspace: '/srv/old'
+      }
+    } as unknown as Record<string, GroupChat>)
+
+    expect(Object.keys(snapshot.rooms)).toEqual(['id:room-cfg'])
+    expect(snapshot.rooms['id:room-cfg']).toMatchObject({
+      maxMessages: 24,
+      maxRounds: 6,
+      name: 'Configured',
+      workspace: '/srv/project'
+    })
+  })
+
   it('an empty hydrate cannot erase a shared room mirror', async () => {
     const room = await loadRoom()
     const before = room.gateway.rpc.length
@@ -1660,6 +1690,57 @@ describe('sync worker', () => {
     await room.chat.pullGroupChatServerState()
 
     expect(room.chat.$groupChats.get().Core?.log.map(entry => entry.text)).toEqual(['fresh start'])
+  })
+
+  it('recreating a roomId-bearing room under a previously disbanded name keeps its workspace and limits across sync', async () => {
+    const room = await loadRoom()
+    const view = await import('./group-chat-view')
+    const groupName = '首席工程实施官 · 代码修改, 架构师'
+
+    // 1. Disbanding a prior room leaves a residual legacy `name:` tombstone on the gateway.
+    room.chat.$groupChats.set({
+      [groupName]: {
+        log: [{ at: 1, from: { kind: 'user', name: 'You' }, id: 'm1', text: 'old', thread: 't1' }],
+        members: [{ name: 'coder' }, { name: 'architect' }],
+        roomId: 'room-prior',
+        sessions: {},
+        syncRevision: 2,
+        watermarks: {}
+      }
+    } as unknown as Record<string, GroupChat>)
+
+    await view.disbandGroupChat(groupName, [])
+    await drain(() => room.gateway.rpcFor('profiles.configure').length < 1, 50)
+    const afterDisband = published(room)?.deleted as Record<string, number> | undefined
+    expect(afterDisband?.['name:' + groupName]).toBeGreaterThan(0)
+
+    // 2. Recreate a brand-new room under the same name with workspace + custom limits (empty log).
+    const callsBeforeCreate = room.gateway.rpcFor('profiles.configure').length
+    room.chat.updateGroupChat(groupName, current => ({
+      ...current,
+      maxMessages: 24,
+      maxRounds: 6,
+      members: [{ name: 'coder' }, { name: 'architect' }],
+      roomId: room.chat.mintGroupRoomId(),
+      workspace: '/Users/dev/project'
+    }))
+
+    // Let the 350ms scheduled sync flush and read back from the gateway.
+    await drain(() => room.gateway.rpcFor('profiles.configure').length <= callsBeforeCreate, 50)
+    await room.chat.pullGroupChatServerState()
+
+    expect(room.chat.$groupChats.get()[groupName]).toMatchObject({
+      maxMessages: 24,
+      maxRounds: 6,
+      workspace: '/Users/dev/project'
+    })
+
+    // 3. A legacy name-only room (no roomId) is still retired by a `name:` tombstone.
+    const mergedLegacy = room.chat.mergeRemoteGroupChatSnapshotIntoRooms(
+      { deleted: { 'name:LegacyOnly': 5 }, rooms: {}, version: 3 },
+      { LegacyOnly: { log: [], sessions: {}, syncRevision: 2, watermarks: {} } as unknown as GroupChat }
+    )
+    expect('LegacyOnly' in mergedLegacy).toBe(false)
   })
 })
 

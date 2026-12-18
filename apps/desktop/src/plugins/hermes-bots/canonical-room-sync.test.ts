@@ -495,4 +495,35 @@ describe("the features a hosted room's gateway advertises", () => {
     expect(canonicalRouteFeatures(binding)).toBe(current)
     expect(readsOf('groups.capabilities')).toEqual(['local', 'local'])
   })
+
+  it('refreshes immediately on groups.changed and backs off polling when change_events is advertised', async () => {
+    vi.useFakeTimers()
+    script()
+    const scripted = host.requestProfile.getMockImplementation()!
+    host.requestProfile.mockImplementation(async (route, method, params) => {
+      const answer = await scripted(route, method, params)
+
+      return method === 'groups.state' ? { ...answer, change_events: true } : answer
+    })
+
+    const stop = startCanonicalRoomViewer(KEY, binding)
+    await vi.advanceTimersByTimeAsync(0)
+    const afterInitial = readsOf('groups.state').length
+    expect(afterInitial).toBe(1)
+
+    // With change_events: true, the 2s poll does NOT fire — it uses the 15s backstop.
+    await vi.advanceTimersByTimeAsync(CANONICAL_POLL_MS + 100)
+    expect(readsOf('groups.state').length).toBe(afterInitial)
+
+    // Unrelated room push is ignored.
+    emit('groups.changed', { room_ids: ['other-room'] })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(readsOf('groups.state').length).toBe(afterInitial)
+
+    // Matching room push refreshes immediately.
+    emit('groups.changed', { room_ids: ['r1'] })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(readsOf('groups.state').length).toBe(afterInitial + 1)
+    stop()
+  })
 })

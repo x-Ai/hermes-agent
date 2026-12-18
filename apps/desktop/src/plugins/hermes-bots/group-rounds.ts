@@ -899,6 +899,8 @@ async function harvestStrandedUntilSettled(group: string, members: GroupMember[]
  *  without redirecting a member whose inference is still in flight.
  *  Returns the thread id the message landed in. */
 export interface SendToGroupChatOptions {
+  /** Called when a hosted room send proves nothing was admitted (`admitted: false`). */
+  onNotAdmitted?: () => void
   /** Pin the (new) thread to this folder — a draft started under a project
    *  in the main composer carries the project's directory here. */
   workspace?: null | string

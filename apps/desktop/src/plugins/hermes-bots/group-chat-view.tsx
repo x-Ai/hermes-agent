@@ -112,6 +112,8 @@ import {
   groupChatMainTabs,
   groupComposerDraftKey,
   groupComposerDraftSnapshot,
+  groupRoomPaneId,
+  groupRoomWorkspaceId,
   migrateGroupComposerDraft,
   recordGroupMainTab,
   recordGroupOpenOrigin,
@@ -138,11 +140,11 @@ import {
   useGroupWorkspaceDraft
 } from './group-workspace-settings'
 import { botsText, useBots } from './i18n'
-import { displayName, slugifyProfileName } from './labels'
+import { displayName } from './labels'
 import { useRoomComposerClaim } from './room-composer-claim'
 import { useRoomEscapeStop } from './room-escape-stop'
 import { botRosterMeta, groupTranscriptSpeaker, groupTranscriptSpeakerMeta, setBotsWorkspaceOwner } from './routing'
-import { bumpBotOpenGeneration, ID } from './shared'
+import { bumpBotOpenGeneration } from './shared'
 import type { Attachment, BotMeta, GroupChat, GroupMember, GroupMessage, RosterRow } from './types'
 
 const Streamdown = typeof sdk === 'undefined' ? undefined : sdk.Streamdown
@@ -763,20 +765,19 @@ export function GroupChatWorkspace(props: GroupChatWorkspaceProps) {
       keyRoute ??
       undefined)
 
-  // Fork: a gateway-hosted room renders the SAME room view as a Desktop room — its record is a
-  // projection of the gateway's state kept fresh here (canonical-room-sync.ts) while the view is
-  // up; a Desktop room runs on the Desktop. Upstream's capability gate and skeleton view are unused;
-  // its hosted-room controls (Continue, purpose / notes / routing) follow the gateway's method list.
+  // Unified room view: both gateway-hosted rooms and Desktop-driven rooms render
+  // through `GroupChatRoomView`. A hosted room's record is kept fresh via
+  // `useCanonicalRoomSync` (`groups.changed` push + backstop poll + `groups.watch`).
   useCanonicalRoomSync(group, binding, props.visible !== false)
 
   return (
     <HostedRoomMethods binding={binding} visible={props.visible !== false}>
-      <LegacyGroupChatWorkspace {...props} group={group} origin={owner ? 'key' : origin} route={binding} />
+      <GroupChatRoomView {...props} group={group} origin={owner ? 'key' : origin} route={binding} />
     </HostedRoomMethods>
   )
 }
 
-function LegacyGroupChatWorkspace({
+function GroupChatRoomView({
   group,
   members,
   onBack,
@@ -1179,17 +1180,21 @@ function LegacyGroupChatWorkspace({
       }
     }))
 
-    // Main composer = START A NEW THREAD with the whole group (Slack shape).
-    // Full descriptors ride into the turn loop: remote members keep their
-    // connection fields so their turns route to their own machines.
-    const minted = sendToGroupChat(group, memberDescriptors(), text, null, images)
-
-    if (!minted) {
+    const restoreDraft = () => {
       const restored = restoreGroupComposerDraft(composerKeyRef.current, cleared.revision, before)
 
       if (restored) {
         setComposerDraft(restored)
       }
+    }
+
+    // Main composer = START A NEW THREAD with the whole group (Slack shape).
+    // Full descriptors ride into the turn loop: remote members keep their
+    // connection fields so their turns route to their own machines.
+    const minted = sendToGroupChat(group, memberDescriptors(), text, null, images, { onNotAdmitted: restoreDraft })
+
+    if (!minted) {
+      restoreDraft()
     }
   }
 
@@ -1215,16 +1220,20 @@ function LegacyGroupChatWorkspace({
       }
     }))
 
-    // Reply box = CONTINUE this thread; the member turns it triggers are
-    // scoped to it.
-    const sent = sendToGroupChat(group, memberDescriptors(), text, thread, images)
-
-    if (!sent) {
+    const restoreDraft = () => {
       const restored = restoreGroupComposerDraft(composerKeyRef.current, cleared.revision, before)
 
       if (restored) {
         setComposerDraft(restored)
       }
+    }
+
+    // Reply box = CONTINUE this thread; the member turns it triggers are
+    // scoped to it.
+    const sent = sendToGroupChat(group, memberDescriptors(), text, thread, images, { onNotAdmitted: restoreDraft })
+
+    if (!sent) {
+      restoreDraft()
     }
   }
 
@@ -1709,7 +1718,7 @@ function GroupChatMainView({ group, origin }: GroupChatMainViewProps) {
   const roster = useValue($lastRoster)
   const members = groupChatMemberBots(group, roster, allMeta)
 
-  const paneId = `plugin-workspace:${ID}:group:${slugifyProfileName(group)}`
+  const paneId = groupRoomPaneId(group)
 
   // Older SDKs have no paneVisibility: fall back to an always-visible atom so
   // the hook order stays stable and behavior matches the previous build.
@@ -1773,7 +1782,7 @@ export function openGroupChat(group: string, origin: CanonicalGroupOrigin): void
         }
       )
 
-      const close = host.openWorkspace(`${ID}:group:${slugifyProfileName(group)}`, {
+      const close = host.openWorkspace(groupRoomWorkspaceId(group), {
         approvalScope: 'per-profile',
         title,
         minWidth: '24rem',

@@ -192,6 +192,9 @@ class SessionEvents:
                     # A request-owned projection cannot undo committed publication or starve peers.
                     logging.getLogger(__name__).warning('Session event observer failed for %s', session_id,
                                                         exc_info=True)
+            from tui_gateway.hosted_room_activity_feed import forward_canonical
+            if forward_canonical(session_id, event_type, payload, seq=frame['params'].get('seq')):
+                delivered = True
             # True when a live viewer or observer took the frame; the replay ring alone is not
             # delivery (a detached finite viewer reads nothing until it reattaches).
             return delivered

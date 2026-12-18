@@ -35,6 +35,11 @@ GROUP_METHODS = {
     'groups.peer.register': 'session:control',
     'groups.peer.invite': 'session:operator',
     'groups.peer.revoke': 'session:operator',
+    'groups.settings.get': 'session:read',
+    'groups.settings.set': 'session:control',
+    'groups.member_sessions': 'session:read',
+    'groups.live': 'session:read',
+    'groups.watch': 'session:read',
 }
 _FIELDS = {
     'groups.capabilities': set(),
@@ -60,6 +65,11 @@ _FIELDS = {
     'groups.peer.invite': {'room_id', 'home_install_id', 'authority_gateway_id', 'authority_epoch',
                            'member_id', 'ttl_seconds', 'status_ttl_seconds'},
     'groups.peer.revoke': {'grant'},
+    'groups.settings.get': {'room_id'},
+    'groups.settings.set': {'room_id', 'patch', 'expected_revision'},
+    'groups.member_sessions': {'room_id'},
+    'groups.live': {'room_id'},
+    'groups.watch': {'room_id', 'on'},
     'profiles.list': {'include_sessions'},
 }
 
@@ -98,7 +108,8 @@ async def dispatch_group_control(connection, method, params):
                     return peers.dispatch_target(authority, method, supplied)
                 if method == 'groups.list_all':
                     return _list_all_groups(authority, actor, supplied, host_scope=connection.host_scoped)
-                return _group(authority, actor, method, supplied, host_scope=connection.host_scoped)
+                return _group(authority, actor, method, supplied, host_scope=connection.host_scoped,
+                              transport=connection.transport)
             except AuthorityRefusal:
                 raise
             except HostedRoomError as exc:
@@ -188,7 +199,7 @@ def _list_all_groups(authority, actor, params, *, host_scope=False):
             'unread_profiles': unread}
 
 
-def _group(authority, actor, method, params, *, host_scope=False):
+def _group(authority, actor, method, params, *, host_scope=False, transport=None):
     from gateway import hosted_rooms as rooms
     from gateway.hosted_room_context import groups_state_result, set_room_context
     if method == 'groups.disband':
@@ -255,7 +266,9 @@ def _group(authority, actor, method, params, *, host_scope=False):
         return {'protocol_version': rooms.PROTOCOL_VERSION, 'driver': service is not None,
                 'persistent_process': True, 'authority_gateway_id': gateway_id,
                 'room_link': room_link(authority),
-                'features': ['room_identity', 'monotonic_log', 'replayable_disband', 'peer_renewal_horizon'],
+                'features': ['room_identity', 'monotonic_log', 'replayable_disband', 'peer_renewal_horizon',
+                             'room_settings', 'member_sessions', 'room_live', 'activity_watch',
+                             'room_limits', 'room_attachments'],
                 'methods': list(GROUP_METHODS), 'max_log_limit': rooms.MAX_LOG_LIMIT,
                 'seatable_profiles': sorted(name for name in homes if name not in refused)}
 
@@ -328,6 +341,68 @@ def _group(authority, actor, method, params, *, host_scope=False):
         return groups_state_result(
             store, rooms.room_state(store, placement='profile', **params), service, placement='profile')
 
+    def settings_get():
+        from gateway.hosted_room_settings import RoomSettingsError, read_settings
+        from persistence_assembly import store_location
+        rooms.room_state(store, placement='profile', room_id=params.get('room_id'), include_disbanded=True)
+        db_path = store_location(store.scope)
+        if db_path is None:
+            raise StoreUnavailable('hosted room store has no file path')
+        try:
+            return read_settings(db_path, params.get('room_id'))
+        except RoomSettingsError as exc:
+            raise AuthorityRefusal('invalid_params', detail=str(exc)) from exc
+
+    def settings_set():
+        from gateway.hosted_room_settings import RoomSettingsConflictError, RoomSettingsError, write_settings
+        from persistence_assembly import store_location
+        rooms.room_state(store, placement='profile', room_id=params.get('room_id'), include_disbanded=True)
+        db_path = store_location(store.scope)
+        if db_path is None:
+            raise StoreUnavailable('hosted room store has no file path')
+        expected_revision = params.get('expected_revision')
+        if expected_revision is not None and (isinstance(expected_revision, bool) or not isinstance(expected_revision, int)):
+            raise AuthorityRefusal('invalid_params', field='expected_revision')
+        try:
+            return write_settings(
+                db_path, params.get('room_id'), params.get('patch'),
+                expected_revision=expected_revision)
+        except RoomSettingsConflictError as exc:
+            refusal = AuthorityRefusal('revision_conflict', detail=str(exc))
+            refusal.revision = exc.revision
+            raise refusal from exc
+        except RoomSettingsError as exc:
+            raise AuthorityRefusal('invalid_params', detail=str(exc)) from exc
+
+    def member_sessions():
+        room = rooms.room_state(store, placement='profile', room_id=params.get('room_id'), include_disbanded=True)
+        return _member_sessions_result(authority, store, room, host_scope=host_scope)
+
+    def live():
+        from gateway import hosted_room_driver as driver_state
+        from tui_gateway.hosted_room_activity_feed import watched_rooms
+        room = rooms.room_state(store, placement='profile', room_id=params.get('room_id'), include_disbanded=True)
+        room_id = str(room['room_id'])
+        current = None
+        if service is not None:
+            for task in driver_state.list_tasks(service.store, placement=service.placement, room_id=room_id):
+                if task.get('status') in ('running', 'stopping'):
+                    identity = task['identity']
+                    current = {
+                        'member_id': (task.get('payload') or {}).get('target_member_id'),
+                        'thread_id': identity.thread_id, 'turn_id': identity.turn_id, 'task_id': identity.task_id,
+                        'status': str(task.get('status')), 'started_at': task.get('started_at')}
+                    break
+        return {'room_id': room_id, 'current': current, 'watching': room_id in watched_rooms(transport)}
+
+    def watch():
+        from tui_gateway.hosted_room_activity_feed import watch as watch_room
+        room = rooms.room_state(store, placement='profile', room_id=params.get('room_id'), include_disbanded=True)
+        room_id = str(room['room_id'])
+        if transport is None:
+            raise AuthorityRefusal('invalid_params', detail='no connection to watch from')
+        return {'room_id': room_id, 'watching': watch_room(transport, room_id, on=params.get('on', True) is not False)}
+
     handlers = {
         'groups.capabilities': capabilities,
         'groups.list': listing,
@@ -337,8 +412,86 @@ def _group(authority, actor, method, params, *, host_scope=False):
         'groups.rename': lambda: {'room': rooms.rename_room(store, placement='profile', **params)},
         'groups.context': lambda: set_room_context(store, placement='profile', **params),
         'groups.disband': disband,
+        'groups.settings.get': settings_get,
+        'groups.settings.set': settings_set,
+        'groups.member_sessions': member_sessions,
+        'groups.live': live,
+        'groups.watch': watch,
     }
     return handlers[method]()
+
+
+def _member_sessions_result(authority, store, room, *, host_scope: bool) -> dict[str, Any]:
+    """Resolve each local member's hidden ``Group: <room_id>`` session and recent delegations."""
+    from agent.subagents.registry import list_active_subagents
+    from gateway.session_authorities import local_bots, served_profile_name
+    from persistence_assembly import open_persistence, profile_scope
+    from tui_gateway.methods_groups_settings import _FINISHED_DELEGATIONS, _delegation_tasks
+
+    room_id = str(room['room_id'])
+    title = f'Group: {room_id}'
+    stores_by_profile: dict[str, Any] = {served_profile_name(Path(authority.profile_id)): store}
+    runner = getattr(authority, 'runner', None)
+    if host_scope and getattr(runner, 'session_authorities', None) is not None:
+        for bot in local_bots(runner):
+            if not bot.problem and not bot.retiring and getattr(bot.authority, 'persistence', None) is not None:
+                stores_by_profile.setdefault(bot.name, bot.authority.persistence)
+
+    def lookup(profile: str):
+        target_store = stores_by_profile.get(profile)
+        opened = None
+        try:
+            if target_store is None and host_scope:
+                from gateway.session_hosted_members import member_roster
+                homes, _ = member_roster(authority, siblings=True)
+                home = homes.get(profile)
+                if home is None:
+                    return None, None, []
+                opened = open_persistence(profile_scope(home=home))
+                target_store = opened
+            if target_store is None:
+                return None, None, []
+            root = target_store.sessions.get_by_title(title)
+            if root is None:
+                return None, None, []
+            root_id = root.session_id
+            resolved_id = target_store.sessions.resolve_by_title(title) or root_id
+            ids = {str(sid) for sid in (root_id, resolved_id) if sid}
+            delegations = []
+            try:
+                running = [(d.delegation_id, d.state, d.task, d.result, d.dispatched_at)
+                           for d in target_store.coordination.list_inflight_delegations()
+                           if d.parent_session_id in ids]
+                finished = [(d.delegation_id, d.state, d.task, d.result, d.dispatched_at)
+                            for sid in sorted(ids)
+                            for d in target_store.coordination.list_finished_delegations(
+                                parent_session_id=sid, limit=_FINISHED_DELEGATIONS)]
+                live = [r for r in list_active_subagents() if r.get('owner_agent_session_id') in ids]
+                for did, dstate, task, result, _at in sorted(running + finished, key=lambda d: d[4] or 0):
+                    delegations.extend(_delegation_tasks(did, dstate, task, result, live))
+            except Exception:  # health: allow BLE001 -- delegation read degrades to empty
+                logger.debug('groups.member_sessions: delegation read failed for %s', profile, exc_info=True)
+            return root_id, resolved_id, delegations
+        finally:
+            if opened is not None:
+                opened.close()
+
+    rows = []
+    for member in (room.get('members') or ()):
+        if not isinstance(member, dict):
+            continue
+        profile = str(member.get('profile') or '')
+        target = member.get('target') if isinstance(member.get('target'), dict) else {}
+        local = str(target.get('kind') or 'local') == 'local'
+        row = {'member_id': str(member.get('member_id') or profile), 'profile': profile, 'local': local,
+               'session_id': None, 'root_id': None, 'delegations': []}
+        if local and profile:
+            root_id, session_id, delegations = lookup(profile)
+            row['root_id'] = root_id
+            row['session_id'] = session_id
+            row['delegations'] = delegations
+        rows.append(row)
+    return {'room_id': room_id, 'sessions': rows}
 
 
 def _disband(attached, service, store, gateway_id, params):

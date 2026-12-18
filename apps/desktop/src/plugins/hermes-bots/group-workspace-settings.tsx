@@ -205,17 +205,50 @@ export function useGroupWorkspaceDraft(group: string, members: GroupMember[], op
   const room = rooms[group]
   const currentWorkspace = room?.workspace || ''
   const currentMembers = room?.memberWorkspaces || {}
+  const currentMembersKey = JSON.stringify(currentMembers)
+  const [startWorkspace, setStartWorkspace] = useState(currentWorkspace)
+  const [startMembers, setStartMembers] = useState<Record<string, string>>({ ...currentMembers })
   const [workspace, setWorkspace] = useState(currentWorkspace)
   const [memberWorkspaces, setMemberWorkspaces] = useState<Record<string, string>>({ ...currentMembers })
 
   useEffect(() => {
     if (open) {
+      setStartWorkspace(currentWorkspace)
+      setStartMembers({ ...currentMembers })
       setWorkspace(currentWorkspace)
       setMemberWorkspaces({ ...currentMembers })
     }
-    // Reset per open only; the live room must not clobber an in-progress edit.
+    // Reset per open only; the effect below follows room hydration while open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, group])
+
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+
+    setWorkspace(previous => (previous === startWorkspace ? currentWorkspace : previous))
+    setMemberWorkspaces(previous => {
+      const next = { ...previous }
+      const keys = new Set([...Object.keys(startMembers), ...Object.keys(currentMembers)])
+
+      for (const key of keys) {
+        if ((previous[key] || '') === (startMembers[key] || '')) {
+          if (currentMembers[key]) {
+            next[key] = currentMembers[key]
+          } else {
+            delete next[key]
+          }
+        }
+      }
+
+      return next
+    })
+    setStartWorkspace(currentWorkspace)
+    setStartMembers({ ...currentMembers })
+    // Keyed on serialized room folders so untouched fields follow late hydration without clobbering edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentWorkspace, currentMembersKey])
 
   const setMemberWorkspace = (member: GroupMember, value: string) =>
     setMemberWorkspaces(previous => ({ ...previous, [groupMemberKey(member)]: value }))
