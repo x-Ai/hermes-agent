@@ -1,6 +1,7 @@
 import { stripAnsi } from '@hermes/shared/ansi'
 
 import { type ToolTitleKey, translateNow } from '@/i18n'
+import { toolLabels } from '@/lib/connector-tools'
 import { normalizeExternalUrl } from '@/lib/external-link'
 import { isLocalFilesystemImageTarget, mediaKind } from '@/lib/media'
 import { shellCopy } from '@/lib/shell-copy'
@@ -225,6 +226,8 @@ const TOOL_META: Record<ToolTitleKey, ToolMetaSpec> = {
     tone: 'terminal'
   },
   todo: { icon: 'tools', tone: 'agent' },
+  tool_describe: { icon: 'book', tone: 'agent' },
+  tool_search: { icon: 'search', tone: 'agent' },
   vision_analyze: {
     icon: 'eye',
     tone: 'image'
@@ -525,6 +528,31 @@ function countFromText(value: string, fallbackNoun: string): CountMetric | null 
   return null
 }
 
+// `tool_search` returns `{ queries, results: [{ query, matches: [...] }], tools }`,
+// while a single-query slice only carries `{ query, matches }`. Count matches across
+// query groups so `countFromRecord` never reports `results.length` instead.
+function toolSearchMatchCount(resultRecord: Record<string, unknown>): null | number {
+  if (Array.isArray(resultRecord.matches)) {
+    return resultRecord.matches.length
+  }
+
+  if (!Array.isArray(resultRecord.results)) {
+    return null
+  }
+
+  let sawGroups = false
+  let total = 0
+
+  for (const entry of resultRecord.results) {
+    if (isRecord(entry) && Array.isArray(entry.matches)) {
+      sawGroups = true
+      total += entry.matches.length
+    }
+  }
+
+  return sawGroups ? total : null
+}
+
 function toolResultCount(
   part: ToolPart,
   argsRecord: Record<string, unknown>,
@@ -535,6 +563,14 @@ function toolResultCount(
   }
 
   const fallbackNounByTool = fallbackCountNoun(part.toolName)
+
+  if (part.toolName === 'tool_search') {
+    const searchMatches = toolSearchMatchCount(resultRecord)
+
+    if (searchMatches !== null) {
+      return searchMatches > 0 ? countMetric(searchMatches, 'match') : null
+    }
+  }
 
   if (part.toolName === 'web_search') {
     const hits = collectResultItems(part.result)
@@ -788,7 +824,9 @@ const NON_DELIVERABLE_TOOLS = new Set([
   'gui_tour',
   'list_files',
   'read_file',
-  'search_files'
+  'search_files',
+  'tool_describe',
+  'tool_search'
 ])
 
 function toolPreviewTarget(toolName: string, args: Record<string, unknown>, result: Record<string, unknown>): string {
@@ -1410,16 +1448,87 @@ function withoutLeadingAction(value: string, action: string): string {
   return text.slice(0, boundary).toLowerCase() === verb.toLowerCase() ? text.slice(boundary + 1).trimStart() : value
 }
 
+function firstNonEmptyString(value: unknown): string {
+  if (typeof value === 'string') {
+    return value.trim()
+  }
+
+  if (!Array.isArray(value)) {
+    return ''
+  }
+
+  return value.find((entry): entry is string => typeof entry === 'string' && entry.trim() !== '')?.trim() ?? ''
+}
+
+function toolSearchQuery(args: Record<string, unknown>, result: Record<string, unknown>): string {
+  return (
+    firstNonEmptyString(args.queries) ||
+    firstStringField(args, ['query']) ||
+    firstNonEmptyString(result.queries) ||
+    firstStringField(result, ['query']) ||
+    toolLabels(args)[0]?.action.trim() ||
+    ''
+  )
+}
+
+function toolDescribeCount(args: Record<string, unknown>, result: Record<string, unknown>): number {
+  const raw = args.names
+
+  if (Array.isArray(raw)) {
+    return raw.length
+  }
+
+  if (typeof raw === 'string' && raw.trim()) {
+    return 1
+  }
+
+  return isRecord(result.tools) ? Object.keys(result.tools).length : 0
+}
+
+function specializedDynamicTitle(
+  part: ToolPart,
+  args: Record<string, unknown>,
+  result: Record<string, unknown>,
+  fallback: ToolTitleParts
+): ToolTitleParts | null {
+  const skillTitle = skillActivityTitle(part)
+
+  if (skillTitle) {
+    return { title: skillTitle }
+  }
+
+  if (part.toolName === 'tool_search') {
+    const query = toolSearchQuery(args, result)
+
+    return query
+      ? titlePartsFromAction(`${fallback.title} · ${compactPreview(query, 80)}`, fallback.action?.text)
+      : fallback
+  }
+
+  if (part.toolName === 'tool_describe') {
+    const count = toolDescribeCount(args, result)
+
+    return count > 0
+      ? titlePartsFromAction(
+          `${fallback.title} · ${translateNow('assistant.mcpSetup.toolCount', count)}`,
+          fallback.action?.text
+        )
+      : fallback
+  }
+
+  return null
+}
+
 function dynamicTitle(
   part: ToolPart,
   args: Record<string, unknown>,
   result: Record<string, unknown>,
   fallback: ToolTitleParts
 ): ToolTitleParts {
-  const skillTitle = skillActivityTitle(part)
+  const specialized = specializedDynamicTitle(part, args, result, fallback)
 
-  if (skillTitle) {
-    return { title: skillTitle }
+  if (specialized) {
+    return specialized
   }
 
   const verb = (gerund: string, past: string) => (part.result === undefined ? gerund : past)

@@ -6242,6 +6242,16 @@ export const jaOverrides = {
           pending: 'Todo を更新中',
           pendingAction: '更新中'
         },
+        tool_describe: {
+          done: 'ツールの詳細を読み取りました',
+          pending: 'ツールの詳細を読み取り中',
+          pendingAction: '読み取り中'
+        },
+        tool_search: {
+          done: 'ツールを検索しました',
+          pending: 'ツールを検索中',
+          pendingAction: '検索中'
+        },
         vision_analyze: {
           done: '画像を分析しました',
           pending: '画像を分析中',

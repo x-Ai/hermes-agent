@@ -521,12 +521,19 @@ export function ConnectorExecution(props: ToolCallMessagePartProps) {
         // A hosted batch answers one result per call; anything else answers once for the
         // whole call, and every row shows that same outcome (a rejected batch, an error).
         // A batch that answered short says so on the rows it left out.
-        const item = results[index] ?? (results.length > 0 ? MISSING_CALL_RESULT : props.result)
+        // `tool_search` carries a `results` array of query groups (not batch call outcomes),
+        // so keep the full payload for `tool_search` and `tool_describe`.
+        const isBridgeDiscovery = props.toolName === 'tool_search' || props.toolName === 'tool_describe'
+        const item = isBridgeDiscovery
+          ? props.result
+          : (results[index] ?? (results.length > 0 ? MISSING_CALL_RESULT : props.result))
         const result = recordOf(item)
-        // A bridged built-in tool titles like a direct call (the UI language, done vs running);
-        // the gateway's phrase is in the profile's language and has no settled tense. Hosted and
-        // MCP rows keep the gateway's words: an app name and the tool's own action.
-        const builtIn = props.toolName === 'tool_call' && label.kind === 'tool' && label.name !== ''
+        // A bridged built-in tool (and tool_search / tool_describe) titles like a direct call
+        // (the UI language, done vs running); the gateway's phrase is in the profile's language
+        // and has no settled tense. Hosted and MCP rows keep the gateway's words: an app name
+        // and the tool's own action.
+        const builtIn =
+          (props.toolName === 'tool_call' || isBridgeDiscovery) && label.kind === 'tool' && label.name !== ''
 
         return (
           <ToolFallback

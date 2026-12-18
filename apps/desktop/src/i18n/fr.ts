@@ -6069,6 +6069,16 @@ export const frOverrides = {
           pending: 'Mise à jour des tâches en cours',
           pendingAction: 'Mise à jour en cours'
         },
+        tool_describe: {
+          done: 'Détails des outils lus',
+          pending: 'Lecture des détails des outils',
+          pendingAction: 'Lecture'
+        },
+        tool_search: {
+          done: 'Outils recherchés',
+          pending: "Recherche d'outils",
+          pendingAction: 'Recherche'
+        },
         vision_analyze: {
           done: 'Image analysée',
           pending: "Analyse de l'image en cours",

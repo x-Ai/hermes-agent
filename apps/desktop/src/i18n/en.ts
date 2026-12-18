@@ -6408,6 +6408,16 @@ export const en: Translations = {
           pending: 'Updating todos',
           pendingAction: 'Updating'
         },
+        tool_describe: {
+          done: 'Read tool details',
+          pending: 'Reading tool details',
+          pendingAction: 'Reading'
+        },
+        tool_search: {
+          done: 'Searched tools',
+          pending: 'Searching tools',
+          pendingAction: 'Searching'
+        },
         vision_analyze: {
           done: 'Analyzed image',
           pending: 'Analyzing image',

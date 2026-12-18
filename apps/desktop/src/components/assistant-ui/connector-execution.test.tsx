@@ -56,4 +56,85 @@ describe('ConnectorExecution bridged built-in tool', () => {
     expect(screen.getByText(resolveTranslations('zh').assistant.tool.titles.session_search.done)).toBeTruthy()
     expect(screen.queryByText(/Searching past sessions/)).toBeNull()
   })
+
+  it('titles tool_search in the UI language instead of the REST gateway label', () => {
+    setRuntimeI18nLocale('zh')
+    const args = {
+      hermes_tool_labels: [
+        {
+          action: 'session Search past conversations',
+          app: 'Searching tools',
+          emoji: '🔎',
+          kind: 'tool',
+          name: 'tool_search',
+          preview: '',
+          text: 'Searching tools · session Search past conversations'
+        }
+      ],
+      queries: ['session Search past conversations']
+    }
+
+    const props = {
+      args,
+      isError: false,
+      result: {
+        queries: ['session Search past conversations'],
+        results: [
+          {
+            matches: [{ name: 'a' }, { name: 'b' }, { name: 'c' }, { name: 'd' }],
+            outcome: 'hits',
+            query: 'session Search past conversations'
+          }
+        ]
+      },
+      toolCallId: 'call-search-1',
+      toolName: 'tool_search'
+    } as unknown as ComponentProps<typeof ConnectorExecution>
+
+    render(
+      <I18nProvider configClient={null} initialLocale="zh">
+        <ConnectorExecution {...props} />
+      </I18nProvider>
+    )
+
+    expect(screen.getByText('已搜索工具 · session Search past conversations')).toBeTruthy()
+    expect(screen.getByText('4 个匹配项')).toBeTruthy()
+    expect(screen.queryByText(/Searching tools/)).toBeNull()
+  })
+
+  it('titles tool_describe in the UI language instead of the REST gateway label', () => {
+    setRuntimeI18nLocale('zh')
+    const args = {
+      hermes_tool_labels: [
+        {
+          action: '1 tool',
+          app: 'Reading tool details',
+          emoji: '📖',
+          kind: 'tool',
+          name: 'tool_describe',
+          preview: '',
+          text: 'Reading tool details · 1 tool'
+        }
+      ],
+      names: ['session_search']
+    }
+
+    const props = {
+      args,
+      isError: false,
+      result: { tools: { session_search: { description: 'Search past sessions', parameters: {} } } },
+      toolCallId: 'call-describe-1',
+      toolName: 'tool_describe'
+    } as unknown as ComponentProps<typeof ConnectorExecution>
+
+    render(
+      <I18nProvider configClient={null} initialLocale="zh">
+        <ConnectorExecution {...props} />
+      </I18nProvider>
+    )
+
+    expect(screen.getByText('已读取工具详情 · 1 个工具')).toBeTruthy()
+    expect(screen.queryByText(/Reading tool details/)).toBeNull()
+    expect(screen.queryByText(/1 tool/)).toBeNull()
+  })
 })

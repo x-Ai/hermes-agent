@@ -6470,6 +6470,16 @@ export const ruOverrides = {
           pending: 'Обновляю список дел',
           pendingAction: 'Обновляю'
         },
+        tool_describe: {
+          done: 'Описания инструментов прочитаны',
+          pending: 'Читаю описания инструментов',
+          pendingAction: 'Читаю'
+        },
+        tool_search: {
+          done: 'Выполнен поиск инструментов',
+          pending: 'Ищу инструменты',
+          pendingAction: 'Ищу'
+        },
         vision_analyze: {
           done: 'Изображение проанализировано',
           pending: 'Анализирую изображение',

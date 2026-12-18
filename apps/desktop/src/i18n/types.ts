@@ -107,6 +107,8 @@ export type ToolTitleKey =
   | 'skill_view'
   | 'terminal'
   | 'todo'
+  | 'tool_describe'
+  | 'tool_search'
   | 'vision_analyze'
   | 'web_extract'
   | 'web_search'

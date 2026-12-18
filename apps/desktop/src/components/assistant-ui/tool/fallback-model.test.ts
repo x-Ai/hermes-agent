@@ -766,3 +766,92 @@ describe('buildToolView manage_connections and manage_catalog titles', () => {
     expect(buildToolView(part({ result: {}, toolName: 'manage_catalog' }), '').title).toBe('已管理目錄')
   })
 })
+
+describe('buildToolView tool_search and tool_describe titles', () => {
+  it('localizes tool_search done, pending, query, and match count across locales', () => {
+    const searchArgs = { queries: ['session Search past conversations'] }
+    const searchResult = {
+      queries: ['session Search past conversations'],
+      results: [{ matches: [{ name: 'a' }, { name: 'b' }, { name: 'c' }, { name: 'd' }], outcome: 'hits' }]
+    }
+
+    setRuntimeI18nLocale('zh')
+    const zhDone = buildToolView(part({ args: searchArgs, result: searchResult, toolName: 'tool_search' }), '')
+    const zhPending = buildToolView(part({ args: searchArgs, result: undefined, toolName: 'tool_search' }), '')
+    const zhEmpty = buildToolView(
+      part({ args: searchArgs, result: { results: [{ matches: [], outcome: 'none' }] }, toolName: 'tool_search' }),
+      ''
+    )
+
+    expect(zhDone.title).toBe('已搜索工具 · session Search past conversations')
+    expect(zhDone.countLabel).toBe('4 个匹配项')
+    expect(zhPending.title).toBe('正在搜索工具 · session Search past conversations')
+    expect(zhPending.titleAction).toEqual({
+      prefix: '',
+      suffix: '工具 · session Search past conversations',
+      text: '正在搜索'
+    })
+    expect(zhEmpty.countLabel).toBeUndefined()
+
+    setRuntimeI18nLocale('zh-hant')
+    expect(buildToolView(part({ args: searchArgs, result: searchResult, toolName: 'tool_search' }), '').title).toBe(
+      '已搜尋工具 · session Search past conversations'
+    )
+
+    setRuntimeI18nLocale('en')
+    const enDone = buildToolView(part({ args: searchArgs, result: searchResult, toolName: 'tool_search' }), '')
+    const enPending = buildToolView(part({ args: searchArgs, result: undefined, toolName: 'tool_search' }), '')
+    expect(enDone.title).toBe('Searched tools · session Search past conversations')
+    expect(enDone.countLabel).toBe('4 matches')
+    expect(enPending.title).toBe('Searching tools · session Search past conversations')
+    expect(enPending.titleAction).toEqual({
+      prefix: '',
+      suffix: ' tools · session Search past conversations',
+      text: 'Searching'
+    })
+  })
+
+  it('localizes tool_describe done, pending, and tool count across locales', () => {
+    setRuntimeI18nLocale('zh')
+    const zhOne = buildToolView(part({ args: { names: ['session_search'] }, result: {}, toolName: 'tool_describe' }), '')
+    const zhPending = buildToolView(
+      part({ args: { names: ['a', 'b'] }, result: undefined, toolName: 'tool_describe' }),
+      ''
+    )
+    const zhZero = buildToolView(part({ args: {}, result: {}, toolName: 'tool_describe' }), '')
+
+    expect(zhOne.title).toBe('已读取工具详情 · 1 个工具')
+    expect(zhPending.title).toBe('正在读取工具详情 · 2 个工具')
+    expect(zhPending.titleAction).toEqual({
+      prefix: '',
+      suffix: '工具详情 · 2 个工具',
+      text: '正在读取'
+    })
+    expect(zhZero.title).toBe('已读取工具详情')
+
+    setRuntimeI18nLocale('zh-hant')
+    expect(buildToolView(part({ args: { names: ['a'] }, result: {}, toolName: 'tool_describe' }), '').title).toBe(
+      '已讀取工具詳情 · 1 個工具'
+    )
+
+    setRuntimeI18nLocale('ja')
+    const jaPending = buildToolView(part({ args: { names: ['a'] }, result: undefined, toolName: 'tool_describe' }), '')
+    expect(jaPending.title).toBe('ツールの詳細を読み取り中 · 1 個のツール')
+    expect(jaPending.titleAction).toEqual({
+      prefix: 'ツールの詳細を',
+      suffix: ' · 1 個のツール',
+      text: '読み取り中'
+    })
+
+    setRuntimeI18nLocale('en')
+    expect(buildToolView(part({ args: { names: ['a'] }, result: {}, toolName: 'tool_describe' }), '').title).toBe(
+      'Read tool details · 1 tool'
+    )
+    expect(buildToolView(part({ args: { names: ['a', 'b'] }, result: {}, toolName: 'tool_describe' }), '').title).toBe(
+      'Read tool details · 2 tools'
+    )
+    expect(
+      buildToolView(part({ args: { names: ['a'] }, result: undefined, toolName: 'tool_describe' }), '').title
+    ).toBe('Reading tool details · 1 tool')
+  })
+})

@@ -907,6 +907,16 @@ export const arAssistant = {
           pending: 'جارٍ تحديث المهام',
           pendingAction: 'جارٍ تحديث'
         },
+        tool_describe: {
+          done: 'تمت قراءة تفاصيل الأدوات',
+          pending: 'جارٍ قراءة تفاصيل الأدوات',
+          pendingAction: 'جارٍ قراءة'
+        },
+        tool_search: {
+          done: 'تم البحث عن الأدوات',
+          pending: 'جارٍ البحث عن الأدوات',
+          pendingAction: 'جارٍ البحث'
+        },
         vision_analyze: {
           done: 'تم تحليل الصورة',
           pending: 'جارٍ تحليل الصورة',

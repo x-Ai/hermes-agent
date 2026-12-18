@@ -6063,6 +6063,16 @@ export const deOverrides = {
           pending: 'Aktualisiert Todos',
           pendingAction: 'Aktualisiert'
         },
+        tool_describe: {
+          done: 'Tool-Details gelesen',
+          pending: 'Liest Tool-Details',
+          pendingAction: 'Liest'
+        },
+        tool_search: {
+          done: 'Tools durchsucht',
+          pending: 'Durchsucht Tools',
+          pendingAction: 'Durchsucht'
+        },
         vision_analyze: {
           done: 'Bild analysiert',
           pending: 'Analysiert Bild',

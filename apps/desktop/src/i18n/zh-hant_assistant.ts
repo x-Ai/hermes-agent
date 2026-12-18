@@ -817,6 +817,16 @@ export const zhHantAssistant = {
           pending: '正在更新待辦',
           pendingAction: '正在更新'
         },
+        tool_describe: {
+          done: '已讀取工具詳情',
+          pending: '正在讀取工具詳情',
+          pendingAction: '正在讀取'
+        },
+        tool_search: {
+          done: '已搜尋工具',
+          pending: '正在搜尋工具',
+          pendingAction: '正在搜尋'
+        },
         vision_analyze: {
           done: '已分析圖片',
           pending: '正在分析圖片',

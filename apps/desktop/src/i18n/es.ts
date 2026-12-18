@@ -6044,6 +6044,16 @@ export const esOverrides = {
           pending: 'Actualizar tareas',
           pendingAction: 'Actualizando'
         },
+        tool_describe: {
+          done: 'Detalles de herramientas leídos',
+          pending: 'Leyendo detalles de herramientas',
+          pendingAction: 'Leyendo'
+        },
+        tool_search: {
+          done: 'Herramientas buscadas',
+          pending: 'Buscando herramientas',
+          pendingAction: 'Buscando'
+        },
         vision_analyze: {
           done: 'Imagen analizada',
           pending: 'Analizar imagen',

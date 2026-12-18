@@ -7018,6 +7018,16 @@ export const zhOverrides = {
           pending: '正在更新待办',
           pendingAction: '正在更新'
         },
+        tool_describe: {
+          done: '已读取工具详情',
+          pending: '正在读取工具详情',
+          pendingAction: '正在读取'
+        },
+        tool_search: {
+          done: '已搜索工具',
+          pending: '正在搜索工具',
+          pendingAction: '正在搜索'
+        },
         vision_analyze: {
           done: '已分析图片',
           pending: '正在分析图片',
