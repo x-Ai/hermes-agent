@@ -25,7 +25,16 @@ export const zhHantPortalUi: PortalUiCopy = {
     removedFromProject: '已從專案中移除。',
     movedToProject: name => `已移至 ${name}。`,
     newProject: '新增專案…',
-    releaseToCollapse: '放開以收合'
+    releaseToCollapse: '放開以收合',
+    resizeHintExpand: '拖曳調整寬度 · 點擊展開',
+    resizeHintCollapse: '拖曳調整寬度 · 點擊收合',
+    expandSidebar: '展開側邊欄',
+    collapseSidebar: '收合側邊欄',
+    resizeOrCollapseSidebar: '調整寬度或收合側邊欄',
+    sidebarCollapsed: '側邊欄已收合',
+    sidebarExpanded: '側邊欄已展開',
+    navCollapsed: '已收合',
+    navExpandedWidth: width => `已展開，寬 ${width} 像素`
   },
   background: {
     none: '無背景',

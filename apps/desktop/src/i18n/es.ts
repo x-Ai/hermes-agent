@@ -5351,6 +5351,17 @@ export const esOverrides = {
         working: 'Trabajando'
       }
     },
+    sidebar: {
+      resizeHintExpand: 'Arrastra para cambiar el tamaño · haz clic para expandir',
+      resizeHintCollapse: 'Arrastra para cambiar el tamaño · haz clic para contraer',
+      expandSidebar: 'Expandir barra lateral',
+      collapseSidebar: 'Contraer barra lateral',
+      resizeOrCollapseSidebar: 'Cambiar el tamaño o contraer la barra lateral',
+      sidebarCollapsed: 'Barra lateral contraída',
+      sidebarExpanded: 'Barra lateral expandida',
+      navCollapsed: 'Contraída',
+      navExpandedWidth: width => `Expandida, ${width} píxeles de ancho`
+    },
     tabs: { browser: 'Navegador' }
   },
   preview: {

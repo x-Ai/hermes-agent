@@ -5378,6 +5378,17 @@ export const frOverrides = {
         working: 'En cours'
       }
     },
+    sidebar: {
+      resizeHintExpand: 'Glisser pour redimensionner · cliquer pour déplier',
+      resizeHintCollapse: 'Glisser pour redimensionner · cliquer pour replier',
+      expandSidebar: 'Déplier la barre latérale',
+      collapseSidebar: 'Replier la barre latérale',
+      resizeOrCollapseSidebar: 'Redimensionner ou replier la barre latérale',
+      sidebarCollapsed: 'Barre latérale repliée',
+      sidebarExpanded: 'Barre latérale dépliée',
+      navCollapsed: 'Repliée',
+      navExpandedWidth: width => `Dépliée, ${width} pixels de large`
+    },
     tabs: { browser: 'Navigateur' }
   },
   preview: {

@@ -260,7 +260,7 @@ function GlobalNavWingBadge({
       <button
         aria-controls={navId}
         aria-expanded={!collapsed}
-        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        aria-label={collapsed ? t.portalUi.sidebar.expandSidebar : t.portalUi.sidebar.collapseSidebar}
         className="portal-nav-wing-badge"
         data-slot="global-nav-badge"
         onClick={onToggle}
@@ -288,8 +288,12 @@ const COLLAPSING_LABEL_START = 0.45
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
 
-function describeNavWidth(collapsed: boolean, width: number): string {
-  return collapsed ? 'Collapsed' : `Expanded, ${Math.round(width)} pixels wide`
+function describeNavWidth(
+  collapsed: boolean,
+  width: number,
+  copy: { navCollapsed: string; navExpandedWidth: (width: number) => string }
+): string {
+  return collapsed ? copy.navCollapsed : copy.navExpandedWidth(Math.round(width))
 }
 
 type NavDirection = 'collapsing' | 'expanding'
@@ -346,6 +350,8 @@ function hasKeyboardFocus(): boolean {
 /** Manages global nav sidebar width CSS var sync, `[` keyboard toggle, edge drag-resize/collapse and
  *  the splitter's keyboard/resize contract (HADESK-326). */
 function useGlobalNavResize() {
+  const { t } = useI18n()
+  const sidebarCopy = t.portalUi.sidebar
   const widthClass = useStore($widthClass)
   const compact = widthClass === 'compact'
   const storedCollapsed = useStore($globalNavCollapsed)
@@ -358,7 +364,8 @@ function useGlobalNavResize() {
   const [direction, setDirection] = useState<NavDirection>('expanding')
   const [suppressHover, setSuppressHover] = useState(false)
   const [announcement, setAnnouncement] = useState('')
-  const [ariaValueText, setAriaValueText] = useState(() => describeNavWidth(collapsed, effectiveWidth))
+  const [ariaNavState, setAriaNavState] = useState(() => ({ collapsed, width: effectiveWidth }))
+  const ariaValueText = describeNavWidth(ariaNavState.collapsed, ariaNavState.width, sidebarCopy)
   const dragRef = useRef<{ moved: boolean; startX: number; startWidth: number } | null>(null)
   const navRef = useRef<HTMLElement | null>(null)
   const cleanupDragRef = useRef<(() => void) | null>(null)
@@ -432,27 +439,30 @@ function useGlobalNavResize() {
    *  width: a per-frame width change relaid out the workspace, the transcript and the terminal
    *  (with every ResizeObserver they own) 15–30 times for a motion the user reads in two. The
    *  rail's own label/count fades ride the compositor (portal-shell.css) instead. */
-  const settle = useCallback((nextCollapsed: boolean, width: number) => {
-    const start = $globalNavEffectiveWidth.get()
-    const target = nextCollapsed ? GLOBAL_NAV_COLLAPSED_WIDTH : clampGlobalNavWidth(width)
+  const settle = useCallback(
+    (nextCollapsed: boolean, width: number) => {
+      const start = $globalNavEffectiveWidth.get()
+      const target = nextCollapsed ? GLOBAL_NAV_COLLAPSED_WIDTH : clampGlobalNavWidth(width)
 
-    setDirection(target < start ? 'collapsing' : 'expanding')
-    setAriaValueText(describeNavWidth(nextCollapsed, target))
+      setDirection(target < start ? 'collapsing' : 'expanding')
+      setAriaNavState({ collapsed: nextCollapsed, width: target })
 
-    if (nextCollapsed !== $globalNavCollapsed.get()) {
-      setAnnouncement(nextCollapsed ? 'Sidebar collapsed' : 'Sidebar expanded')
-    }
+      if (nextCollapsed !== $globalNavCollapsed.get()) {
+        setAnnouncement(nextCollapsed ? sidebarCopy.sidebarCollapsed : sidebarCopy.sidebarExpanded)
+      }
 
-    setGlobalNavCollapsed(nextCollapsed)
+      setGlobalNavCollapsed(nextCollapsed)
 
-    if (!nextCollapsed) {
-      setGlobalNavWidth(width)
-    }
+      if (!nextCollapsed) {
+        setGlobalNavWidth(width)
+      }
 
-    // Clear LAST: while it is set the painted width is already the target, so neither the old
-    // expanded width nor the collapsed strip can flash between the store writes.
-    $globalNavDragWidth.set(null)
-  }, [])
+      // Clear LAST: while it is set the painted width is already the target, so neither the old
+      // expanded width nor the collapsed strip can flash between the store writes.
+      $globalNavDragWidth.set(null)
+    },
+    [sidebarCopy]
+  )
 
   const toggleNav = useCallback(() => {
     // Compact lays the rail out at its icon width; there is no remembered width to open here, and
@@ -615,7 +625,7 @@ function useGlobalNavResize() {
 
       if (!wasCollapsed && next < GLOBAL_NAV_COLLAPSE_SNAP_PX && !crossedCollapseSnap.current) {
         crossedCollapseSnap.current = true
-        setAnnouncement('Release to collapse')
+        setAnnouncement(sidebarCopy.releaseToCollapse)
       }
     }
 
@@ -718,7 +728,7 @@ function useGlobalNavResize() {
 
   const onResizeFocus = () => {
     const width = $globalNavEffectiveWidth.get()
-    setAriaValueText(describeNavWidth(globalNavProgress(width) === 0, width))
+    setAriaNavState({ collapsed: globalNavProgress(width) === 0, width })
 
     if (hasKeyboardFocus()) {
       keyboardFocusRef.current = true
@@ -753,7 +763,7 @@ function useGlobalNavResize() {
   }
 
   const collapsingPreview = !collapsed && dragging && dragWidth !== null && dragWidth < GLOBAL_NAV_COLLAPSE_SNAP_PX
-  const resizeHint = collapsed ? 'Drag to resize · click to expand' : 'Drag to resize · click to collapse'
+  const resizeHint = collapsed ? sidebarCopy.resizeHintExpand : sidebarCopy.resizeHintCollapse
 
   return {
     announcement,
@@ -1039,7 +1049,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
       <Tip label={resizeHint} onOpenChange={onResizeTipOpenChange} open={tipOpen} placement="left-rail">
         <div
           aria-controls={navId}
-          aria-label={collapsed ? 'Expand sidebar' : 'Resize or collapse sidebar'}
+          aria-label={collapsed ? t.portalUi.sidebar.expandSidebar : t.portalUi.sidebar.resizeOrCollapseSidebar}
           aria-orientation="vertical"
           aria-valuemax={GLOBAL_NAV_MAX_WIDTH}
           aria-valuemin={GLOBAL_NAV_COLLAPSED_WIDTH}

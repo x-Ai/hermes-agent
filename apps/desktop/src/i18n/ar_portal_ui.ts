@@ -26,7 +26,16 @@ export const arPortalUi: PortalUiCopy = {
     removedFromProject: 'أُزيلت من المشروع.',
     movedToProject: name => `نُقلت إلى ${name}.`,
     newProject: 'مشروع جديد…',
-    releaseToCollapse: 'أفلِت للطي'
+    releaseToCollapse: 'أفلِت للطي',
+    resizeHintExpand: 'اسحب لتغيير الحجم · انقر للتوسيع',
+    resizeHintCollapse: 'اسحب لتغيير الحجم · انقر للطي',
+    expandSidebar: 'توسيع الشريط الجانبي',
+    collapseSidebar: 'طي الشريط الجانبي',
+    resizeOrCollapseSidebar: 'تغيير حجم الشريط الجانبي أو طيّه',
+    sidebarCollapsed: 'تم طي الشريط الجانبي',
+    sidebarExpanded: 'تم توسيع الشريط الجانبي',
+    navCollapsed: 'مطوي',
+    navExpandedWidth: width => `موسّع، بعرض ${width} بكسل`
   },
   background: {
     none: 'بلا خلفية',

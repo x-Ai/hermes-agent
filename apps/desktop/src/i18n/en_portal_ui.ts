@@ -25,7 +25,16 @@ export const enPortalUi: PortalUiCopy = {
     removedFromProject: 'Removed from project.',
     movedToProject: name => `Moved to ${name}.`,
     newProject: 'New project…',
-    releaseToCollapse: 'Release to collapse'
+    releaseToCollapse: 'Release to collapse',
+    resizeHintExpand: 'Drag to resize · click to expand',
+    resizeHintCollapse: 'Drag to resize · click to collapse',
+    expandSidebar: 'Expand sidebar',
+    collapseSidebar: 'Collapse sidebar',
+    resizeOrCollapseSidebar: 'Resize or collapse sidebar',
+    sidebarCollapsed: 'Sidebar collapsed',
+    sidebarExpanded: 'Sidebar expanded',
+    navCollapsed: 'Collapsed',
+    navExpandedWidth: width => `Expanded, ${width} pixels wide`
   },
   background: {
     none: 'No background',

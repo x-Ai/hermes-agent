@@ -26,7 +26,16 @@ export const ruPortalUi: PortalUiCopy = {
     removedFromProject: 'Убрано из проекта.',
     movedToProject: name => `Перемещено в ${name}.`,
     newProject: 'Новый проект…',
-    releaseToCollapse: 'Отпустите, чтобы свернуть'
+    releaseToCollapse: 'Отпустите, чтобы свернуть',
+    resizeHintExpand: 'Потяните для изменения ширины · нажмите, чтобы развернуть',
+    resizeHintCollapse: 'Потяните для изменения ширины · нажмите, чтобы свернуть',
+    expandSidebar: 'Развернуть боковую панель',
+    collapseSidebar: 'Свернуть боковую панель',
+    resizeOrCollapseSidebar: 'Изменить ширину или свернуть боковую панель',
+    sidebarCollapsed: 'Боковая панель свёрнута',
+    sidebarExpanded: 'Боковая панель развёрнута',
+    navCollapsed: 'Свёрнута',
+    navExpandedWidth: width => `Развёрнута, ширина ${width} ${RU_PLURAL(width, 'пиксель', 'пикселя', 'пикселей')}`
   },
   background: {
     none: 'Без фона',

@@ -23,6 +23,15 @@ export interface PortalUiCopy {
     movedToProject: (name: string) => string
     newProject: string
     releaseToCollapse: string
+    resizeHintExpand: string
+    resizeHintCollapse: string
+    expandSidebar: string
+    collapseSidebar: string
+    resizeOrCollapseSidebar: string
+    sidebarCollapsed: string
+    sidebarExpanded: string
+    navCollapsed: string
+    navExpandedWidth: (width: number) => string
   }
   background: { none: string; scrollLeft: string; scrollRight: string }
   overview: {

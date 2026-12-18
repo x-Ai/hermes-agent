@@ -5370,6 +5370,17 @@ export const deOverrides = {
         working: 'Arbeitet'
       }
     },
+    sidebar: {
+      resizeHintExpand: 'Ziehen zum Anpassen · Klicken zum Aufklappen',
+      resizeHintCollapse: 'Ziehen zum Anpassen · Klicken zum Einklappen',
+      expandSidebar: 'Sidebar aufklappen',
+      collapseSidebar: 'Sidebar einklappen',
+      resizeOrCollapseSidebar: 'Breite der Sidebar anpassen oder einklappen',
+      sidebarCollapsed: 'Sidebar eingeklappt',
+      sidebarExpanded: 'Sidebar aufgeklappt',
+      navCollapsed: 'Eingeklappt',
+      navExpandedWidth: width => `Aufgeklappt, ${width} Pixel breit`
+    },
     tabs: { browser: 'Browser' }
   },
   preview: {

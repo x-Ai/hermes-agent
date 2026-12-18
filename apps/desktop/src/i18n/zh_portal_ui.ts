@@ -25,7 +25,16 @@ export const zhPortalUi: PortalUiCopy = {
     removedFromProject: '已从项目中移除',
     movedToProject: name => `已移动到 ${name}`,
     newProject: '新建项目…',
-    releaseToCollapse: '松开以收起'
+    releaseToCollapse: '松开以收起',
+    resizeHintExpand: '拖动调整宽度 · 点击展开',
+    resizeHintCollapse: '拖动调整宽度 · 点击收起',
+    expandSidebar: '展开侧边栏',
+    collapseSidebar: '收起侧边栏',
+    resizeOrCollapseSidebar: '调整宽度或收起侧边栏',
+    sidebarCollapsed: '侧边栏已收起',
+    sidebarExpanded: '侧边栏已展开',
+    navCollapsed: '已收起',
+    navExpandedWidth: width => `已展开，宽 ${width} 像素`
   },
   background: {
     none: '无背景',

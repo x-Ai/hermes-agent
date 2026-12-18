@@ -25,7 +25,16 @@ export const jaPortalUi: PortalUiCopy = {
     removedFromProject: 'プロジェクトから削除しました',
     movedToProject: name => `${name} に移動しました`,
     newProject: '新規プロジェクト…',
-    releaseToCollapse: '離すと折りたたみます'
+    releaseToCollapse: '離すと折りたたみます',
+    resizeHintExpand: 'ドラッグで幅を変更 · クリックで展開',
+    resizeHintCollapse: 'ドラッグで幅を変更 · クリックで折りたたむ',
+    expandSidebar: 'サイドバーを展開',
+    collapseSidebar: 'サイドバーを折りたたむ',
+    resizeOrCollapseSidebar: 'サイドバーの幅を変更または折りたたむ',
+    sidebarCollapsed: 'サイドバーを折りたたみました',
+    sidebarExpanded: 'サイドバーを展開しました',
+    navCollapsed: '折りたたみ済み',
+    navExpandedWidth: width => `展開中、幅 ${width} ピクセル`
   },
   background: {
     none: '背景なし',
