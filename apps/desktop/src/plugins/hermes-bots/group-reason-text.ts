@@ -19,11 +19,16 @@ const REASON_LABELS = new Map<string, keyof GroupReasonMessages>([
   ['target_scope_unresolved', 'reasonTargetScope'],
   ['superseded_by_newer_user_event', 'reasonSuperseded'],
   ['turn_deadline_exceeded', 'reasonDeadline'],
+  ['This Group Chat turn exceeded its configured time limit and was stopped.', 'reasonDeadline'],
   ['prepare_failed', 'reasonPrepareFailed'],
   ['slot_wait_timeout', 'reasonSlotWait'],
   ['target_busy', 'reasonTargetBusy'],
   ['member gateway restarted', 'reasonGatewayRestarted']
 ])
+
+export function isKnownGroupReason(reason: string | undefined): boolean {
+  return Boolean(reason && REASON_LABELS.has(reason.trim()))
+}
 
 /** Codes never reach the screen. Unknown codes add no detail; free text survives. */
 export function groupReasonText(reason: string | undefined, labels: GroupReasonMessages): string {

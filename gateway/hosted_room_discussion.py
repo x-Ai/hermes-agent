@@ -228,9 +228,12 @@ def _member_actor(member: DiscussionMember, *, display_name: bool = True) -> dic
     return actor
 
 
+_HOSTED_FAILURE_REASONS = frozenset({"turn_deadline_exceeded"})
+
+
 def _all_failure_reasons() -> frozenset[str]:
     from bots.failure_reasons import ALL_REASONS
-    return ALL_REASONS
+    return ALL_REASONS | _HOSTED_FAILURE_REASONS
 
 
 def validate_user_payload(value: Any) -> dict[str, Any]:

@@ -4441,7 +4441,7 @@ tui_gateway:
     worker_unavailable: "群聊工作进程不可用，请重启 Hermes 网关后重试"
     managed_by_other_gateway: "此群聊由另一个网关管理"
     reply_truncated: "[回复已截断，请让该 Bot 以文件形式分享完整结果]"
-    turn_deadline_exceeded: "此群聊回合超过了配置的时间限制，已被停止"
+    turn_deadline_exceeded: "此群聊回合超出设定的时间限制，已停止"
     not_found: "找不到托管房间"
     still_stopping: "群聊任务仍在停止中，请等停止完成后再重试删除"
     approval_not_pending: "房间审批已不再处于等待状态"

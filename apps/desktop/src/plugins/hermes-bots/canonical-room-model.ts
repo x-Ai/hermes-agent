@@ -18,6 +18,7 @@ import type {
 } from './canonical-groups'
 import type { GroupChatRoom } from './group-chat'
 import type { GroupLimits } from './group-limits'
+import { isKnownGroupReason } from './group-reason-text'
 import type { GroupTurnTrace } from './group-trace'
 import type { GroupActivityKind, GroupMember, GroupMessage, HostedAttachment } from './types'
 
@@ -266,7 +267,12 @@ export function canonicalActivityFromEvent(
   }
 
   if (event.kind in TERMINAL_ACTIVITY) {
-    const reason = text(payload.error) || text(payload.reason) || text(payload.reason_code)
+    const reasonCode = text(payload.reason_code)
+    const reason =
+      (isKnownGroupReason(reasonCode) ? reasonCode : '') ||
+      text(payload.reason) ||
+      text(payload.error) ||
+      reasonCode
 
     return { kind: TERMINAL_ACTIVITY[event.kind], member, thread, ...(reason ? { reason } : {}) }
   }

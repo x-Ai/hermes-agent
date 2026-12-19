@@ -146,6 +146,32 @@ describe('canonicalActivityFromEvent', () => {
       reason: 'boom',
       thread: 't1'
     })
+    expect(
+      at('turn.failed', {
+        member_id: 'beta',
+        thread_id: 't1',
+        error: 'This Group Chat turn exceeded its configured time limit and was stopped.',
+        reason_code: 'turn_deadline_exceeded'
+      })
+    ).toEqual({
+      kind: 'failed',
+      member: 'beta',
+      reason: 'turn_deadline_exceeded',
+      thread: 't1'
+    })
+    expect(
+      at('turn.failed', {
+        member_id: 'beta',
+        thread_id: 't1',
+        error: 'Provider timed out',
+        reason_code: 'unknown'
+      })
+    ).toEqual({
+      kind: 'failed',
+      member: 'beta',
+      reason: 'Provider timed out',
+      thread: 't1'
+    })
     expect(at('room.activity', { status: 'bounded', thread_id: 't1' })).toEqual({
       kind: 'capped',
       member: null,

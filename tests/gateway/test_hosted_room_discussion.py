@@ -457,6 +457,31 @@ def test_failed_publication_preserves_a_typed_actionable_reason(
     assert publication.events[0].payload["reason_code"] == "provider_auth_or_access"
 
 
+def test_failed_publication_preserves_turn_deadline_exceeded(
+    room_db: tuple[Persistence, dict],
+):
+    db, room = room_db
+    _append_user(db, event_id="user-1", text="Please continue.")
+    task = _next_task(room, db)
+    publication = discussion.plan_publication(
+        room,
+        _events(db),
+        task,
+        status="failed",
+        result={
+            "error": "This Group Chat turn exceeded its configured time limit and was stopped.",
+            "reason_code": "turn_deadline_exceeded",
+        },
+        local_profiles=LOCAL_PROFILES,
+    )
+    assert publication.events[0].payload["reason_code"] == "turn_deadline_exceeded"
+    _append_publication(db, publication)
+    decision = discussion.plan_next_task(room, _events(db), local_profiles=LOCAL_PROFILES)
+    assert decision.status == "task"
+    assert decision.task is not None
+    assert decision.task.member.profile == "build"
+
+
 def test_failed_publication_rejects_an_untrusted_reason_code(
     room_db: tuple[Persistence, dict],
 ):

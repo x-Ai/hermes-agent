@@ -102,11 +102,17 @@ function EventBody({ decorateText, event, labels, notice }: {
   decorateText?: (children: ReactNode) => ReactNode; event: CanonicalGroupEvent; labels: GroupReasonMessages & { turnNoAnswer: string }; notice?: string
 }) {
   if (notice) {
-    const reason = event.payload.error || event.payload.reason || event.payload.reason_code
+    const isUnavailable = [event.payload.reason_code, event.payload.reason, event.payload.error].includes(
+      'member_unavailable'
+    )
 
     // A named bot's unavailable turn reads as no answer in time; without one, the shared reason copy.
-    const detail = reason === 'member_unavailable' && event.payload.member_id ? labels.turnNoAnswer : groupReasonText(event.payload.error, labels) ||
-      groupReasonText(event.payload.reason, labels) || groupReasonText(event.payload.reason_code, labels)
+    const detail =
+      isUnavailable && event.payload.member_id
+        ? labels.turnNoAnswer
+        : groupReasonText(event.payload.reason_code, labels) ||
+          groupReasonText(event.payload.reason, labels) ||
+          groupReasonText(event.payload.error, labels)
 
     return <p className="min-w-0 text-[length:calc(0.6875rem*var(--conversation-meta-scale,1))] text-(--ui-text-tertiary)" data-selectable-text="true">
       <strong className="font-medium text-(--ui-text-secondary)">{notice}</strong>{detail && <>: {detail}</>}

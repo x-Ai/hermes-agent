@@ -15,6 +15,7 @@ vi.mock('./canonical-group-labels', async () => {
 
 import { CanonicalGroupHistory } from './canonical-group-history'
 import { CANONICAL_GROUP_LOCALES } from './canonical-group-locales'
+import { canonicalActivityFromEvent } from './canonical-room-model'
 import { groupActivityLabel } from './group-activity'
 import { memberOutcomes, memberStatus } from './group-room-status'
 import { MemberStatusChip, memberStatusText } from './group-room-ui'
@@ -95,5 +96,64 @@ it.each(Object.keys(CANONICAL_GROUP_LOCALES) as (keyof typeof CANONICAL_GROUP_LO
         memberStatusText({ kind: 'failed', reason }, CANONICAL_GROUP_LOCALES.en).slice(CANONICAL_GROUP_LOCALES.en.statusFailed.length))
     }
   }
+})
+
+it.each(Object.keys(CANONICAL_GROUP_LOCALES) as (keyof typeof CANONICAL_GROUP_LOCALES)[])('localizes gateway deadline and typed failure events even with English error prose in %s', locale => {
+  selection.locale = locale
+  setPluginCtx({ i18n: { t: translateBotsIn(locale) } } as never)
+  const labels = CANONICAL_GROUP_LOCALES[locale as keyof typeof CANONICAL_GROUP_LOCALES]
+  const deadlineProse = 'This Group Chat turn exceeded its configured time limit and was stopped.'
+  const members = [{ name: 'Helper', title: '' }]
+
+  for (const payload of [
+    { member_id: 'Helper', discussion_event_id: 'discussion', reason_code: 'turn_deadline_exceeded', error: deadlineProse },
+    // Historical / older-gateway events whose turn_deadline_exceeded was dropped to unknown.
+    { member_id: 'Helper', discussion_event_id: 'discussion', reason_code: 'unknown', error: deadlineProse }
+  ]) {
+    const failed = { seq: 2, kind: 'turn.failed', payload }
+    const history = render(<CanonicalGroupHistory binding={binding} events={[failed]} />)
+    expect(history.container.querySelector('[data-room-notice] p')?.textContent).toBe(
+      `${labels.turnFailed}: ${labels.reasonDeadline}`
+    )
+    history.unmount()
+
+    const activity = canonicalActivityFromEvent(failed, members)
+    expect(activity).not.toBeNull()
+    expect(groupActivityLabel({ at: 1, epoch: 0, ...activity! })).toBe(
+      `Helper ${translateBotsIn(locale)('group.activityFailed')} — ${labels.reasonDeadline}`
+    )
+
+    const status = memberStatus('Helper', [], memberOutcomes([
+      { seq: 1, event_id: 'discussion', kind: 'message.user', payload: {} },
+      failed
+    ]))
+    expect(memberStatusText(status, labels)).toBe(`${labels.statusFailed} · ${labels.reasonDeadline}`)
+    const chip = render(<MemberStatusChip avatar={null} labels={labels} name="Helper" status={status} />)
+    expect(chip.container.querySelector('[title]')?.getAttribute('title')).toBe(`Helper · ${labels.reasonDeadline}`)
+    chip.unmount()
+  }
+
+  // Known reason_code beats English error prose across sibling failures, while unknown keeps useful prose.
+  const rateLimited = {
+    seq: 2,
+    kind: 'turn.failed',
+    payload: { member_id: 'Helper', reason_code: 'provider_rate_limit', error: 'HTTP 429 Too Many Requests' }
+  }
+  const unknown = {
+    seq: 3,
+    kind: 'turn.failed',
+    payload: { member_id: 'Helper', reason_code: 'unknown', error: 'Provider timed out' }
+  }
+  const siblingHistory = render(<CanonicalGroupHistory binding={binding} events={[rateLimited, unknown]} />)
+  expect([...siblingHistory.container.querySelectorAll('[data-room-notice] p')].map(node => node.textContent)).toEqual([
+    `${labels.turnFailed}: ${labels.reasonProviderRate}`,
+    `${labels.turnFailed}: Provider timed out`
+  ])
+  siblingHistory.unmount()
+
+  const rateActivity = canonicalActivityFromEvent(rateLimited, members)!
+  expect(groupActivityLabel({ at: 1, epoch: 0, ...rateActivity })).toBe(
+    `Helper ${translateBotsIn(locale)('group.activityFailed')} — ${labels.reasonProviderRate}`
+  )
 })
 
