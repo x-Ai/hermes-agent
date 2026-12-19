@@ -4927,6 +4927,17 @@ core:
     shutdown_interrupted: "El gateway se está apagando: este turno se interrumpió y no se volverá a ejecutar. Vuelve a enviar tu mensaje cuando Hermes vuelva."
     notice: "Tu solicitud no se procesó. Envíala de nuevo si todavía quieres que la lleve a cabo."
     partial_notice: "Este turno no se completó. Puede que algunas acciones ya se hayan ejecutado; comprueba sus efectos antes de reenviar."
+  exhausted:
+    stream_lifetime_exceeded: "La respuesta seguía transmitiéndose cuando agent.stream_max_lifetime ({cap}s) la cortó en los {attempts} intentos. Aumenta agent.stream_max_lifetime o ponlo en 0 para desactivar el límite si este modelo realmente tarda tanto en transmitir."
+    lead_rate_limit: "{label} aplicó límite de tasa en los {attempts} intentos"
+    lead_overloaded: "{label} informó sobrecarga en los {attempts} intentos"
+    lead_server_error: "{label} devolvió un error de servidor en los {attempts} intentos"
+    lead_timeout: "{label} no respondió a tiempo en ninguno de los {attempts} intentos"
+    lead_default: "{label} no respondió tras {attempts} intentos"
+    lead_first_attempt_rate_limit: "{label} está limitando las solicitudes en este momento"
+    situation_reset_window: "su límite de uso se restablece en {window}. Envía /retry después o cambia de modelo con /model."
+    situation_unavailable: "parece no estar disponible temporalmente. Espera un minuto y envía /retry, o cambia de modelo con /model."
+    message: "{lead} — {situation} Para evitarlo en el futuro, añade un proveedor de respaldo con `hermes fallback add`.\n\nEl proveedor dijo: {summary}"
   retry_refusal:
     not_user_turn: "la fila seleccionada no es un turno enviado por el usuario"
     non_text: "reintentar no admite contenido que no sea texto"

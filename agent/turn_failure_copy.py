@@ -260,21 +260,6 @@ _NEXT_STEPS_LOOP = (
     "If it happens again, run `hermes doctor` and share the error details."
 )
 
-# Lead sentence per classifier reason once retries and fallback are exhausted.
-_EXHAUSTED_LEADS: dict[str, str] = {
-    FailoverReason.rate_limit.value: "{label} rate-limited every one of {attempts} attempts",
-    FailoverReason.upstream_rate_limit.value: "{label} rate-limited every one of {attempts} attempts",
-    FailoverReason.overloaded.value: "{label} reported it was overloaded on all {attempts} attempts",
-    FailoverReason.server_error.value: "{label} returned a server error on all {attempts} attempts",
-    FailoverReason.timeout.value: "{label} didn't respond in time on any of {attempts} attempts",
-}
-_EXHAUSTED_DEFAULT_LEAD = "{label} didn't answer after {attempts} attempts"
-# One attempt: an attended free-tier session ended the cycle on a cooldown longer than it waits.
-_EXHAUSTED_FIRST_ATTEMPT_LEADS: dict[str, str] = {
-    FailoverReason.rate_limit.value: "{label} is rate-limiting requests right now",
-    FailoverReason.upstream_rate_limit.value: "{label} is rate-limiting requests right now",
-}
-
 # Terminal copy for a non-retryable provider rejection, keyed by classifier reason.
 _NONRETRYABLE_COPY: dict[str, str] = {
     FailoverReason.reasoning_configuration.value: (
@@ -495,30 +480,41 @@ def site_copy(code: str, **fields: Any) -> str:
     return _SITE_COPY[code].format_map(_Defaults(fields))
 
 
+_EXHAUSTED_LEAD_KEYS: dict[str, str] = {
+    FailoverReason.rate_limit.value: "core.exhausted.lead_rate_limit",
+    FailoverReason.upstream_rate_limit.value: "core.exhausted.lead_rate_limit",
+    FailoverReason.overloaded.value: "core.exhausted.lead_overloaded",
+    FailoverReason.server_error.value: "core.exhausted.lead_server_error",
+    FailoverReason.timeout.value: "core.exhausted.lead_timeout",
+}
+_EXHAUSTED_FIRST_ATTEMPT_LEAD_KEYS: dict[str, str] = {
+    FailoverReason.rate_limit.value: "core.exhausted.lead_first_attempt_rate_limit",
+    FailoverReason.upstream_rate_limit.value: "core.exhausted.lead_first_attempt_rate_limit",
+}
+
+
 def exhausted_copy(reason: str, *, label: str, attempts: int, summary: str, reset_seconds: Optional[float] = None,
                    error: Any = None) -> str:
     """Chat copy once retries + fallback are exhausted (``max_retries_exhausted_result``). A rate
     limit whose reset window is known names it: an 8.6h plan quota is not "wait a minute" (#89401).
     A stream cut by ``agent.stream_max_lifetime`` names the setting: the provider was responding,
     so neither waiting nor a backup provider helps."""
+    from agent.i18n import t
+
     if isinstance(error, StreamLifetimeExceeded):
-        return (f"The response was still streaming when agent.stream_max_lifetime ({error.cap:g}s) cut it, "
-                f"on all {attempts} attempts. Raise agent.stream_max_lifetime, or set it to 0 to turn the "
-                "cap off, if this model legitimately streams this long.")
-    first_attempt = attempts == 1 and reason in _EXHAUSTED_FIRST_ATTEMPT_LEADS
-    lead = (_EXHAUSTED_FIRST_ATTEMPT_LEADS if first_attempt else _EXHAUSTED_LEADS).get(
-        reason, _EXHAUSTED_DEFAULT_LEAD).format(label=label, attempts=attempts)
+        return t("core.exhausted.stream_lifetime_exceeded", cap=f"{error.cap:g}", attempts=attempts)
+    first_attempt = attempts == 1 and reason in _EXHAUSTED_FIRST_ATTEMPT_LEAD_KEYS
+    lead_key = (_EXHAUSTED_FIRST_ATTEMPT_LEAD_KEYS if first_attempt else _EXHAUSTED_LEAD_KEYS).get(
+        reason, "core.exhausted.lead_default",
+    )
+    lead = t(lead_key, label=label, attempts=attempts)
     # The free-tier cutoff (one attempt) fires on any cooldown over a minute, so it always names the reset.
     if reset_seconds is not None and (reset_seconds >= 120 or first_attempt and reset_seconds > 0):
         from agent.retry_utils import format_reset_window
-        situation = (f"its usage limit resets in {format_reset_window(reset_seconds)}. "
-                     "Send /retry after that, or switch models with /model.")
+        situation = t("core.exhausted.situation_reset_window", window=format_reset_window(reset_seconds))
     else:
-        situation = f"it looks temporarily unavailable. {_NEXT_STEPS_RETRY}"
-    return (
-        f"{lead} — {situation} To avoid this in future, "
-        f"add a backup provider with `hermes fallback add`.\n\nProvider said: {summary}"
-    )
+        situation = t("core.exhausted.situation_unavailable")
+    return t("core.exhausted.message", lead=lead, situation=situation, summary=summary)
 
 
 def limit_reset_copy(resets_at: float, now: Optional[float] = None) -> str:

@@ -4927,6 +4927,17 @@ core:
     shutdown_interrupted: "O gateway está sendo desligado: este turno foi interrompido e não será executado novamente. Envie sua mensagem novamente quando o Hermes voltar."
     notice: "Seu pedido não foi processado. Envie-o novamente se ainda quiser que eu o execute."
     partial_notice: "Este turno não foi concluído. Algumas ações podem já ter sido executadas; verifique seus efeitos antes de reenviar."
+  exhausted:
+    stream_lifetime_exceeded: "A resposta ainda estava em streaming quando agent.stream_max_lifetime ({cap}s) a interrompeu em todas as {attempts} tentativas. Aumente agent.stream_max_lifetime ou defina como 0 para desativar o limite se este modelo normalmente demora tanto."
+    lead_rate_limit: "{label} aplicou limite de taxa em todas as {attempts} tentativas"
+    lead_overloaded: "{label} informou sobrecarga em todas as {attempts} tentativas"
+    lead_server_error: "{label} retornou erro de servidor em todas as {attempts} tentativas"
+    lead_timeout: "{label} não respondeu a tempo em nenhuma das {attempts} tentativas"
+    lead_default: "{label} não respondeu após {attempts} tentativas"
+    lead_first_attempt_rate_limit: "{label} está limitando solicitações no momento"
+    situation_reset_window: "o limite de uso será redefinido em {window}. Envie /retry depois disso ou troque de modelo com /model."
+    situation_unavailable: "parece temporariamente indisponível. Aguarde um minuto e envie /retry, ou troque de modelo com /model."
+    message: "{lead} — {situation} Para evitar isso no futuro, adicione um provedor reserva com `hermes fallback add`.\n\nO provedor respondeu: {summary}"
   retry_refusal:
     not_user_turn: "a linha selecionada não é um turno enviado pelo usuário"
     non_text: "tentar novamente não aceita conteúdo que não seja texto"

@@ -4930,6 +4930,17 @@ core:
     shutdown_interrupted: "网关正在关闭：本轮已中断，不会再次运行，等 Hermes 恢复后请重新发送你的消息"
     notice: "你的请求未被处理，如果你仍希望我执行，请重新发送"
     partial_notice: "本轮未完成，部分操作可能已经执行，请先核实其效果再重新发送"
+  exhausted:
+    stream_lifetime_exceeded: "全部 {attempts} 次尝试中，回复仍在流式输出时就达到了 agent.stream_max_lifetime（{cap} 秒）上限而被中断。如果该模型正常输出耗时较长，请调高 agent.stream_max_lifetime，或设为 0 关闭上限。"
+    lead_rate_limit: "{label} 在全部 {attempts} 次尝试中均触发限流"
+    lead_overloaded: "{label} 在全部 {attempts} 次尝试中均报告过载"
+    lead_server_error: "{label} 在全部 {attempts} 次尝试中均返回服务器错误"
+    lead_timeout: "{label} 在全部 {attempts} 次尝试中均未及时响应"
+    lead_default: "{label} 尝试 {attempts} 次后仍未响应"
+    lead_first_attempt_rate_limit: "{label} 当前正在限流"
+    situation_reset_window: "用量限额将在 {window} 后重置，届时请发送 /retry，或用 /model 切换模型。"
+    situation_unavailable: "当前可能暂时不可用，请稍等一分钟后发送 /retry，或用 /model 切换模型。"
+    message: "{lead}——{situation}为避免后续中断，可运行 `hermes fallback add` 添加备用服务商。\n\n服务商返回：{summary}"
   retry_refusal:
     not_user_turn: "所选消息不是用户发送的"
     non_text: "重试不支持非文本内容"

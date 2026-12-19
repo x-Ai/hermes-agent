@@ -4925,6 +4925,17 @@ core:
     shutdown_interrupted: "閘道正在關閉：此回合已中斷，不會再次執行。等 Hermes 恢復後請重新傳送你的訊息。"
     notice: "你的請求未被處理。如果你仍希望我執行，請重新傳送。"
     partial_notice: "此回合未完成。部分動作可能已經執行；請先確認其影響再重新傳送。"
+  exhausted:
+    stream_lifetime_exceeded: "在全部 {attempts} 次嘗試中，回覆仍在串流輸出時達到 agent.stream_max_lifetime（{cap} 秒）上限而中斷。若此模型正常輸出時間較長，請調高 agent.stream_max_lifetime，或設為 0 以關閉上限。"
+    lead_rate_limit: "{label} 在全部 {attempts} 次嘗試中都回傳了速率限制"
+    lead_overloaded: "{label} 在全部 {attempts} 次嘗試中都回報過載"
+    lead_server_error: "{label} 在全部 {attempts} 次嘗試中都回傳了伺服器錯誤"
+    lead_timeout: "{label} 在全部 {attempts} 次嘗試中都未及時回應"
+    lead_default: "{label} 在 {attempts} 次嘗試後仍未回應"
+    lead_first_attempt_rate_limit: "{label} 目前正在限制請求速率"
+    situation_reset_window: "用量限額將在 {window} 後重設。屆時請傳送 /retry，或使用 /model 切換模型。"
+    situation_unavailable: "目前似乎暫時無法使用。請稍候一分鐘後傳送 /retry，或使用 /model 切換模型。"
+    message: "{lead}——{situation}為避免再次發生，可透過 `hermes fallback add` 新增備用供應商。\n\n供應商回傳：{summary}"
   retry_refusal:
     not_user_turn: "所選訊息不是使用者傳送的"
     non_text: "重試不支援非文字內容"

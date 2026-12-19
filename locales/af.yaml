@@ -4927,6 +4927,17 @@ core:
     shutdown_interrupted: "Gateway skakel af: hierdie beurt is onderbreek en sal nie weer uitgevoer word nie. Stuur jou boodskap weer sodra Hermes terug is."
     notice: "Jou versoek is nie verwerk nie. Stuur dit weer as jy steeds wil hê ek moet dit uitvoer."
     partial_notice: "Hierdie beurt is nie voltooi nie. Sommige aksies het dalk reeds geloop; kontroleer hul uitwerking voordat jy weer stuur."
+  exhausted:
+    stream_lifetime_exceeded: "Die antwoord was nog besig om te stroom toe agent.stream_max_lifetime ({cap}s) dit op al {attempts} pogings afgesny het. Verhoog agent.stream_max_lifetime, of stel dit op 0 om die perk af te skakel as hierdie model wettiglik so lank stroom."
+    lead_rate_limit: "{label} het al {attempts} pogings met koersbeperking geblokkeer"
+    lead_overloaded: "{label} het oorlading op al {attempts} pogings aangemeld"
+    lead_server_error: "{label} het 'n bedienerfout op al {attempts} pogings teruggestuur"
+    lead_timeout: "{label} het nie betyds op enige van {attempts} pogings geantwoord nie"
+    lead_default: "{label} het nie ná {attempts} pogings geantwoord nie"
+    lead_first_attempt_rate_limit: "{label} beperk tans versoeke"
+    situation_reset_window: "sy gebruikslimiet stel binne {window} terug. Stuur daarna /retry of wissel modelle met /model."
+    situation_unavailable: "dit lyk tydelik onbeskikbaar. Wag 'n minuut en stuur /retry, of wissel modelle met /model."
+    message: "{lead} — {situation} Om dit voortaan te vermy, voeg 'n rugsteunverskaffer by met `hermes fallback add`.\n\nVerskaffer het gesê: {summary}"
   retry_refusal:
     not_user_turn: "die gekose ry is nie 'n beurt wat die gebruiker gestuur het nie"
     non_text: "herprobeer ondersteun nie inhoud wat nie teks is nie"

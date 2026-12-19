@@ -4926,6 +4926,17 @@ core:
     shutdown_interrupted: "البوّابة قيد الإيقاف: انقطع هذا الدور ولن يُعاد تشغيله. أعد إرسال رسالتك بمجرد عودة Hermes."
     notice: "لم تتم معالجة طلبك. أرسله مرة أخرى إذا كنت لا تزال تريد مني تنفيذه."
     partial_notice: "لم يكتمل هذا الدور. ربما نُفِّذت بعض الإجراءات بالفعل؛ تحقق من آثارها قبل إعادة الإرسال."
+  exhausted:
+    stream_lifetime_exceeded: "كانت الاستجابة لا تزال قيد البث عندما أوقفها حد agent.stream_max_lifetime ({cap} ث) في جميع المحاولات الـ {attempts}. ارفع قيمة agent.stream_max_lifetime أو اضبطها على 0 لتعطيل الحد إذا كان هذا النموذج يستغرق هذا الوقت عادةً."
+    lead_rate_limit: "قيّد {label} معدل الطلبات في كل المحاولات الـ {attempts}"
+    lead_overloaded: "أبلغ {label} عن تحميل زائد في كل المحاولات الـ {attempts}"
+    lead_server_error: "أعاد {label} خطأ خادم في كل المحاولات الـ {attempts}"
+    lead_timeout: "لم يستجب {label} في الوقت المناسب في أي من المحاولات الـ {attempts}"
+    lead_default: "لم يجب {label} بعد {attempts} محاولات"
+    lead_first_attempt_rate_limit: "يقيّد {label} معدل الطلبات حاليًا"
+    situation_reset_window: "يُعاد ضبط حد الاستخدام خلال {window}. أرسل /retry بعد ذلك، أو بدّل النموذج عبر /model."
+    situation_unavailable: "يبدو أنه غير متاح مؤقتًا. انتظر دقيقة ثم أرسل /retry، أو بدّل النموذج عبر /model."
+    message: "{lead} — {situation} لتجنب ذلك مستقبلًا، أضف مزوّدًا احتياطيًا عبر `hermes fallback add`.\n\nردّ المزوّد: {summary}"
   retry_refusal:
     not_user_turn: "الصف المحدد ليس دورًا أرسله المستخدم"
     non_text: "إعادة المحاولة لا تدعم المحتوى غير النصي"

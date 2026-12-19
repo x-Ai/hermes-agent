@@ -4927,6 +4927,17 @@ core:
     shutdown_interrupted: "Gateway wird heruntergefahren: dieser Zug wurde unterbrochen und wird nicht erneut ausgeführt. Sende deine Nachricht erneut, sobald Hermes zurück ist."
     notice: "Deine Anfrage wurde nicht bearbeitet. Sende sie erneut, wenn ich sie noch ausführen soll."
     partial_notice: "Dieser Zug wurde nicht abgeschlossen. Einige Aktionen sind möglicherweise schon gelaufen; prüfe ihre Auswirkungen, bevor du erneut sendest."
+  exhausted:
+    stream_lifetime_exceeded: "Die Antwort wurde bei allen {attempts} Versuchen noch gestreamt, als agent.stream_max_lifetime ({cap}s) sie abbrach. Erhöhe agent.stream_max_lifetime oder setze den Wert auf 0, um das Limit zu deaktivieren, falls dieses Modell regulär so lange streamt."
+    lead_rate_limit: "{label} hat alle {attempts} Versuche per Ratenlimit blockiert"
+    lead_overloaded: "{label} meldete bei allen {attempts} Versuchen Überlastung"
+    lead_server_error: "{label} gab bei allen {attempts} Versuchen einen Serverfehler zurück"
+    lead_timeout: "{label} hat bei keinem der {attempts} Versuche rechtzeitig geantwortet"
+    lead_default: "{label} hat nach {attempts} Versuchen nicht geantwortet"
+    lead_first_attempt_rate_limit: "{label} begrenzt Anfragen derzeit per Ratenlimit"
+    situation_reset_window: "das Nutzungslimit wird in {window} zurückgesetzt. Sende danach /retry oder wechsle mit /model das Modell."
+    situation_unavailable: "der Dienst scheint vorübergehend nicht erreichbar zu sein. Warte eine Minute und sende /retry oder wechsle mit /model das Modell."
+    message: "{lead} — {situation} Um das künftig zu vermeiden, füge mit `hermes fallback add` einen Ersatzanbieter hinzu.\n\nAntwort des Anbieters: {summary}"
   retry_refusal:
     not_user_turn: "die ausgewählte Zeile ist kein vom Benutzer gesendeter Zug"
     non_text: "Wiederholen unterstützt keine Nicht-Text-Inhalte"

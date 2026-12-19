@@ -668,18 +668,18 @@ export const zhOverrides = {
       resetsIn: remaining => `重置倒计时：${remaining}`,
       providerRetriesExhausted: (reason, label, attempts, resetWindow) => {
         const lead = {
-          rate_limit: `${label} 在全部 ${attempts} 次尝试中都返回了限流`,
-          overloaded: `${label} 在全部 ${attempts} 次尝试中都报告过载`,
-          server_error: `${label} 在全部 ${attempts} 次尝试中都返回了服务器错误`,
-          timeout: `${label} 在全部 ${attempts} 次尝试中都未及时响应`,
-          unknown: `${label} 在 ${attempts} 次尝试后仍未作答`
+          rate_limit: `${label} 在全部 ${attempts} 次尝试中均触发限流`,
+          overloaded: `${label} 在全部 ${attempts} 次尝试中均报告过载`,
+          server_error: `${label} 在全部 ${attempts} 次尝试中均返回服务器错误`,
+          timeout: `${label} 在全部 ${attempts} 次尝试中均未及时响应`,
+          unknown: `${label} 尝试 ${attempts} 次后仍未响应`
         }[reason]
 
         const situation = resetWindow
-          ? `其用量限额将在 ${resetWindow} 后重置，届时请发送 /retry，或使用 /model 切换模型`
-          : '它似乎暂时不可用，请稍等一分钟后发送 /retry，或使用 /model 切换模型'
+          ? `用量限额将在 ${resetWindow} 后重置，届时请发送 /retry，或用 /model 切换模型。`
+          : '当前可能暂时不可用，请稍等一分钟后发送 /retry，或用 /model 切换模型。'
 
-        return `${lead}——${situation}为避免再次发生，可通过 \`hermes fallback add\` 添加备用服务商`
+        return `${lead}——${situation}为避免后续中断，可运行 \`hermes fallback add\` 添加备用服务商。`
       },
       providerSaid: summary => `服务商返回：${summary}`,
       providerInvalidResponse: (label, attempts) =>

@@ -72,3 +72,52 @@ def test_the_owner_stop_notice_is_written_in_the_profiles_language(chinese, unat
     assert "core.failed_turn" not in notice
     assert owner_stop_notice({"result": {"interrupt_message": "user"}}, "interrupted", row) is None
 
+
+def test_exhausted_copy_is_localized_with_custom_endpoint_and_preserves_english(monkeypatch, tmp_path):
+    """exhausted_copy resolves core.exhausted.* in the active language and stays byte-identical in English."""
+    from agent.stream_max_lifetime import StreamLifetimeExceeded
+    from agent.turn_failure_copy import exhausted_copy, provider_label_for
+
+    monkeypatch.delenv("HERMES_LANGUAGE", raising=False)
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    i18n.reset_language_cache()
+    try:
+        en_text = exhausted_copy(
+            "unknown", label=provider_label_for("custom"), attempts=3, summary="HTTP 502: bad gateway",
+        )
+        assert en_text == (
+            "Custom endpoint didn't answer after 3 attempts — it looks temporarily unavailable. "
+            "Wait a minute and send /retry, or switch models with /model. "
+            "To avoid this in future, add a backup provider with `hermes fallback add`.\n\n"
+            "Provider said: HTTP 502: bad gateway"
+        )
+        token = i18n.bind_client_language("zh")
+        try:
+            zh_text = exhausted_copy(
+                "unknown", label=provider_label_for("custom"), attempts=3, summary="HTTP 502: bad gateway",
+            )
+            assert "自定义端点" in zh_text
+            assert "Custom endpoint" not in zh_text
+            assert "didn't answer" not in zh_text
+            assert "temporarily unavailable" not in zh_text
+            assert "Provider said:" not in zh_text
+            assert "/retry" in zh_text and "/model" in zh_text and "`hermes fallback add`" in zh_text
+            assert "HTTP 502: bad gateway" in zh_text
+
+            zh_reset = exhausted_copy(
+                "rate_limit", label="OpenRouter", attempts=1, summary="429", reset_seconds=3600,
+            )
+            assert "OpenRouter" in zh_reset and "~1h" in zh_reset and "Provider said:" not in zh_reset
+
+            zh_stream = exhausted_copy(
+                "timeout", label="OpenRouter", attempts=3, summary="cut",
+                error=StreamLifetimeExceeded(121.0, 120.0),
+            )
+            assert "agent.stream_max_lifetime" in zh_stream and "120" in zh_stream and "3" in zh_stream
+            assert "still streaming" not in zh_stream
+        finally:
+            i18n.reset_client_language(token)
+    finally:
+        i18n.reset_language_cache()
+
+

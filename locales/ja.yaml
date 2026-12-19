@@ -4925,6 +4925,17 @@ core:
     shutdown_interrupted: "ゲートウェイをシャットダウン中：このターンは中断され、再実行されません。Hermes が復帰したら、メッセージをもう一度送信してください。"
     notice: "リクエストは処理されませんでした。引き続き実行を希望する場合は、もう一度送信してください"
     partial_notice: "このターンは完了しませんでした。一部の操作はすでに実行された可能性があります。再送信する前にその影響を確認してください"
+  exhausted:
+    stream_lifetime_exceeded: "全 {attempts} 回の試行すべてで、応答のストリーミング中に agent.stream_max_lifetime（{cap} 秒）の上限に達して中断されました。このモデルの応答にそれだけの時間がかかる場合は、agent.stream_max_lifetime を引き上げるか 0 に設定して上限を無効にしてください。"
+    lead_rate_limit: "{label} は {attempts} 回の試行すべてでレート制限を返しました"
+    lead_overloaded: "{label} は {attempts} 回の試行すべてで過負荷を報告しました"
+    lead_server_error: "{label} は {attempts} 回の試行すべてでサーバーエラーを返しました"
+    lead_timeout: "{label} は {attempts} 回の試行のいずれでも時間内に応答しませんでした"
+    lead_default: "{label} は {attempts} 回試行しても応答しませんでした"
+    lead_first_attempt_rate_limit: "{label} は現在リクエストをレート制限しています"
+    situation_reset_window: "利用上限は {window} 後にリセットされます。その後に /retry を送るか、/model でモデルを切り替えてください。"
+    situation_unavailable: "一時的に利用できないようです。1 分ほど待って /retry を送るか、/model でモデルを切り替えてください。"
+    message: "{lead} — {situation}今後これを避けるには、`hermes fallback add` でバックアップのプロバイダーを追加してください。\n\nプロバイダーの応答: {summary}"
   retry_refusal:
     not_user_turn: "選択された行はユーザーが送信したターンではありません"
     non_text: "再試行はテキスト以外のコンテンツに対応していません"

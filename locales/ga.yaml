@@ -4927,6 +4927,17 @@ core:
     shutdown_interrupted: "Tá an gateway á mhúchadh: cuireadh isteach ar an seal seo agus ní rithfear arís é. Seol do theachtaireacht arís a luaithe a bheidh Hermes ar ais."
     notice: "Níor próiseáladh d'iarratas. Seol arís é más mian leat fós go gcuirfinn i gcrích é."
     partial_notice: "Níor críochnaíodh an babhta seo. Seans go bhfuil roinnt gníomhartha rite cheana; fíoraigh a n-éifeachtaí sula seolann tú arís."
+  exhausted:
+    stream_lifetime_exceeded: "Bhí an freagra fós ag sruthú nuair a ghearr agent.stream_max_lifetime ({cap}s) é ar gach ceann de {attempts} iarracht. Ardaigh agent.stream_max_lifetime, nó socraigh go 0 é chun an teorainn a mhúchadh má sruthaíonn an tsamhail seo chomh fada sin go dlisteanach."
+    lead_rate_limit: "Chuir {label} teorainn ráta ar gach ceann de {attempts} iarracht"
+    lead_overloaded: "Thuairiscigh {label} go raibh sé ró-ualaithe ar gach ceann de {attempts} iarracht"
+    lead_server_error: "Thug {label} earráid fhreastalaí ar ais ar gach ceann de {attempts} iarracht"
+    lead_timeout: "Níor fhreagair {label} in am ar aon cheann de {attempts} iarracht"
+    lead_default: "Níor fhreagair {label} tar éis {attempts} iarracht"
+    lead_first_attempt_rate_limit: "Tá {label} ag cur teorainn ráta ar iarratais faoi láthair"
+    situation_reset_window: "athshocraíonn a theorainn úsáide i gceann {window}. Seol /retry ina dhiaidh sin, nó athraigh samhlacha le /model."
+    situation_unavailable: "dealraíonn sé go bhfuil sé as fáil go sealadach. Fan nóiméad agus seol /retry, nó athraigh samhlacha le /model."
+    message: "{lead} — {situation} Chun é seo a sheachaint amach anseo, cuir soláthraí cúltaca leis le `hermes fallback add`.\n\nDúirt an soláthraí: {summary}"
   retry_refusal:
     not_user_turn: "ní babhta a sheol an t-úsáideoir é an ró roghnaithe"
     non_text: "ní thacaíonn athiarracht le hábhar nach téacs é"

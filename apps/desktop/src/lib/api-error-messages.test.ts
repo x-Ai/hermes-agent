@@ -135,6 +135,36 @@ describe('retries-exhausted chat copy', () => {
     expect(localizeApiErrorMessage(rawId, 'zh')).toContain('custom:lab')
   })
 
+  it('localizes the Custom endpoint label in exhausted and invalid-response copy', () => {
+    const exhausted = exhaustedCopy('context_overflow', {
+      label: 'Custom endpoint',
+      attempts: 3,
+      summary: SUMMARY
+    })
+    const invalid = format(INVALID_RESPONSE, { label: 'Custom endpoint', attempts: 3, detail: 'empty body' })
+
+    expect(localizeApiErrorMessage(exhausted, 'en')).toBe(exhausted)
+
+    for (const locale of LOCALES) {
+      const t = resolveTranslations(locale)
+      const label = t.billingBlock.customProvider
+      const localizedExhausted = localizeApiErrorMessage(exhausted, locale)
+      const localizedInvalid = localizeApiErrorMessage(invalid, locale)
+
+      expect(localizedExhausted).toBe(
+        `${t.notifications.errors.providerRetriesExhausted('unknown', label, '3', null)}\n\n${t.notifications.errors.providerSaid(SUMMARY)}`
+      )
+      expect(localizedInvalid).toBe(
+        `${t.notifications.errors.providerInvalidResponse(label, '3')}\n\n${t.notifications.errors.errorDetailsLine('empty body')}`
+      )
+
+      if (locale !== 'en') {
+        expect(localizedExhausted).not.toContain('Custom endpoint')
+        expect(localizedInvalid).not.toContain('Custom endpoint')
+      }
+    }
+  })
+
   it('keeps guidance paragraphs the backend appends after the provider summary', () => {
     const guidance = '\n\nThe connection kept dropping while the model was writing.'
     const raw = exhaustedCopy('server_error', { label: 'DeepSeek', attempts: 3, summary: SUMMARY }) + guidance

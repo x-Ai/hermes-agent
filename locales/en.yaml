@@ -5055,6 +5055,17 @@ core:
     shutdown_interrupted: "Gateway shutting down: this turn was interrupted and will not be run again. Send your message again once Hermes is back."
     notice: "Your request was not processed. Send it again if you still want me to carry it out."
     partial_notice: "This turn did not complete. Some actions may already have run; verify their effects before resending."
+  exhausted:
+    stream_lifetime_exceeded: "The response was still streaming when agent.stream_max_lifetime ({cap}s) cut it, on all {attempts} attempts. Raise agent.stream_max_lifetime, or set it to 0 to turn the cap off, if this model legitimately streams this long."
+    lead_rate_limit: "{label} rate-limited every one of {attempts} attempts"
+    lead_overloaded: "{label} reported it was overloaded on all {attempts} attempts"
+    lead_server_error: "{label} returned a server error on all {attempts} attempts"
+    lead_timeout: "{label} didn't respond in time on any of {attempts} attempts"
+    lead_default: "{label} didn't answer after {attempts} attempts"
+    lead_first_attempt_rate_limit: "{label} is rate-limiting requests right now"
+    situation_reset_window: "its usage limit resets in {window}. Send /retry after that, or switch models with /model."
+    situation_unavailable: "it looks temporarily unavailable. Wait a minute and send /retry, or switch models with /model."
+    message: "{lead} — {situation} To avoid this in future, add a backup provider with `hermes fallback add`.\n\nProvider said: {summary}"
   retry_refusal:
     not_user_turn: "selected row is not a user-originated turn"
     non_text: "retry does not support non-text content"

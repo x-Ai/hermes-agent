@@ -4945,6 +4945,17 @@ core:
     shutdown_interrupted: "Az átjáró leáll: ez a kör megszakadt, és nem fut le újra. Küldd el újra az üzenetedet, amint a Hermes visszatér."
     notice: "A kérésed nem lett feldolgozva. Küldd el újra, ha még mindig szeretnéd, hogy végrehajtsam."
     partial_notice: "Ez a kör nem fejeződött be. Néhány művelet már lefuthatott; ellenőrizd a hatásukat, mielőtt újraküldöd."
+  exhausted:
+    stream_lifetime_exceeded: "A válasz még streamelés közben volt, amikor az agent.stream_max_lifetime ({cap} mp) megszakította mind a(z) {attempts} próbálkozásnál. Emeld meg az agent.stream_max_lifetime értékét, vagy állítsd 0-ra a korlát kikapcsolásához, ha ez a modell rendesen is ennyi ideig streamel."
+    lead_rate_limit: "A(z) {label} mind a(z) {attempts} próbálkozást sebességkorlátozta"
+    lead_overloaded: "A(z) {label} mind a(z) {attempts} próbálkozásnál túlterheltséget jelzett"
+    lead_server_error: "A(z) {label} mind a(z) {attempts} próbálkozásnál szerverhibát adott vissza"
+    lead_timeout: "A(z) {label} a(z) {attempts} próbálkozás egyikére sem válaszolt időben"
+    lead_default: "A(z) {label} {attempts} próbálkozás után sem válaszolt"
+    lead_first_attempt_rate_limit: "A(z) {label} jelenleg korlátozza a kérések gyakoriságát"
+    situation_reset_window: "a használati korlát {window} múlva nullázódik. Utána küldj /retry parancsot, vagy válts modellt a /model paranccsal."
+    situation_unavailable: "átmenetileg nem érhető el. Várj egy percet és küldj /retry parancsot, vagy válts modellt a /model paranccsal."
+    message: "{lead} — {situation} Hogy ezt a jövőben elkerüld, adj hozzá tartalék szolgáltatót a `hermes fallback add` paranccsal.\n\nSzolgáltató válasza: {summary}"
   retry_refusal:
     not_user_turn: "a kijelölt sor nem a felhasználó által küldött kör"
     non_text: "az újrapróbálás nem támogatja a nem szöveges tartalmat"

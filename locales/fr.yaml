@@ -5243,6 +5243,17 @@ core:
     shutdown_interrupted: "Arrêt du gateway : ce tour a été interrompu et ne sera pas relancé. Renvoyez votre message dès que Hermes sera de retour."
     notice: "Votre demande n'a pas été traitée. Renvoyez-la si vous souhaitez toujours que je l'exécute."
     partial_notice: "Ce tour ne s'est pas terminé. Certaines actions ont peut-être déjà été exécutées ; vérifiez leurs effets avant de renvoyer."
+  exhausted:
+    stream_lifetime_exceeded: "La réponse était encore en cours de diffusion lorsque agent.stream_max_lifetime ({cap}s) l'a interrompue sur l'ensemble des {attempts} tentatives. Augmentez agent.stream_max_lifetime ou définissez-le sur 0 pour désactiver la limite si ce modèle diffuse légitimement aussi longtemps."
+    lead_rate_limit: "{label} a limité le débit sur chacune des {attempts} tentatives"
+    lead_overloaded: "{label} a signalé une surcharge sur toutes les {attempts} tentatives"
+    lead_server_error: "{label} a renvoyé une erreur serveur sur toutes les {attempts} tentatives"
+    lead_timeout: "{label} n'a pas répondu à temps lors des {attempts} tentatives"
+    lead_default: "{label} n'a pas répondu après {attempts} tentatives"
+    lead_first_attempt_rate_limit: "{label} limite actuellement le débit des requêtes"
+    situation_reset_window: "sa limite d'utilisation se réinitialise dans {window}. Envoyez /retry ensuite ou changez de modèle avec /model."
+    situation_unavailable: "le service semble temporairement indisponible. Attendez une minute et envoyez /retry, ou changez de modèle avec /model."
+    message: "{lead} — {situation} Pour éviter cela à l'avenir, ajoutez un fournisseur de secours avec `hermes fallback add`.\n\nRéponse du fournisseur : {summary}"
   retry_refusal:
     not_user_turn: "la ligne sélectionnée n'est pas un tour envoyé par l'utilisateur"
     non_text: "réessayer ne prend pas en charge le contenu non textuel"

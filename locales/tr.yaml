@@ -4926,6 +4926,17 @@ core:
     shutdown_interrupted: "Gateway kapatılıyor: bu tur kesintiye uğradı ve yeniden çalıştırılmayacak. Hermes geri döndüğünde mesajınızı tekrar gönderin."
     notice: "İsteğiniz işlenmedi. Hâlâ yerine getirmemi istiyorsanız yeniden gönderin."
     partial_notice: "Bu tur tamamlanmadı. Bazı eylemler çoktan çalışmış olabilir; yeniden göndermeden önce etkilerini doğrulayın."
+  exhausted:
+    stream_lifetime_exceeded: "Tüm {attempts} denemede yanıt hâlâ akış halindeyken agent.stream_max_lifetime ({cap} sn) sınırı nedeniyle kesildi. Bu model normalde bu kadar uzun akış yapıyorsa agent.stream_max_lifetime değerini artırın veya sınırı kapatmak için 0 yapın."
+    lead_rate_limit: "{label} tüm {attempts} denemede hız sınırı uyguladı"
+    lead_overloaded: "{label} tüm {attempts} denemede aşırı yüklü olduğunu bildirdi"
+    lead_server_error: "{label} tüm {attempts} denemede sunucu hatası döndürdü"
+    lead_timeout: "{label} {attempts} denemenin hiçbirinde zamanında yanıt vermedi"
+    lead_default: "{label} {attempts} denemeden sonra yanıt vermedi"
+    lead_first_attempt_rate_limit: "{label} şu anda istekleri hız sınırına takıyor"
+    situation_reset_window: "kullanım sınırı {window} içinde sıfırlanacak. Ardından /retry gönderin veya /model ile model değiştirin."
+    situation_unavailable: "geçici olarak kullanılamıyor gibi görünüyor. Bir dakika bekleyip /retry gönderin veya /model ile model değiştirin."
+    message: "{lead} — {situation} Bunu gelecekte önlemek için `hermes fallback add` ile yedek bir sağlayıcı ekleyin.\n\nSağlayıcı yanıtı: {summary}"
   retry_refusal:
     not_user_turn: "seçilen satır kullanıcının gönderdiği bir tur değil"
     non_text: "yeniden deneme metin dışı içeriği desteklemiyor"

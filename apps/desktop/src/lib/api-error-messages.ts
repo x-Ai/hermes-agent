@@ -119,6 +119,10 @@ function localizeRetryHints(message: string, locale?: Locale): string {
  *  verbatim. `reasonCode` is the terminal frame's `error_surface.code`
  *  (= the result's `failure_reason`): when present it picks the lead sentence
  *  instead of sniffing it from the English prose. */
+function localizeProviderLabel(label: string, locale?: Locale): string {
+  return label === 'Custom endpoint' ? translate(locale, 'billingBlock.customProvider') : label
+}
+
 export function localizeApiErrorMessage(message: string, locale?: Locale, reasonCode?: null | string): string {
   const text = message.trim()
   const exhausted = matchExhausted(text)
@@ -130,7 +134,7 @@ export function localizeApiErrorMessage(message: string, locale?: Locale, reason
       locale,
       'notifications.errors.providerRetriesExhausted',
       reason,
-      exhausted.label,
+      localizeProviderLabel(exhausted.label, locale),
       exhausted.attempts,
       exhausted.resetWindow
     )
@@ -143,7 +147,12 @@ export function localizeApiErrorMessage(message: string, locale?: Locale, reason
   const invalid = INVALID_RESPONSE_COPY.exec(text)
 
   if (invalid) {
-    const head = translate(locale, 'notifications.errors.providerInvalidResponse', invalid[1], invalid[2])
+    const head = translate(
+      locale,
+      'notifications.errors.providerInvalidResponse',
+      localizeProviderLabel(invalid[1], locale),
+      invalid[2]
+    )
 
     return invalid[3] === undefined
       ? head

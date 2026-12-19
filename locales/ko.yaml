@@ -4925,6 +4925,17 @@ core:
     shutdown_interrupted: "게이트웨이 종료 중: 이 턴은 중단되었고 다시 실행되지 않습니다. Hermes가 돌아오면 메시지를 다시 보내세요."
     notice: "요청이 처리되지 않았습니다. 계속 진행하길 원하면 다시 보내 주세요."
     partial_notice: "이 턴이 완료되지 않았습니다. 일부 작업은 이미 실행되었을 수 있으니, 다시 보내기 전에 그 결과를 확인하세요."
+  exhausted:
+    stream_lifetime_exceeded: "총 {attempts}회 시도 모두에서 응답이 스트리밍되는 도중 agent.stream_max_lifetime({cap}초) 제한으로 중단되었습니다. 이 모델이 정상적으로 오래 스트리밍한다면 agent.stream_max_lifetime을 높이거나 0으로 설정해 제한을 끄세요."
+    lead_rate_limit: "{label}이(가) {attempts}회 시도 모두에서 요청 속도 제한을 반환했습니다"
+    lead_overloaded: "{label}이(가) {attempts}회 시도 모두에서 과부하 상태를 보고했습니다"
+    lead_server_error: "{label}이(가) {attempts}회 시도 모두에서 서버 오류를 반환했습니다"
+    lead_timeout: "{label}이(가) {attempts}회 시도 모두에서 시간 내에 응답하지 않았습니다"
+    lead_default: "{label}이(가) {attempts}회 시도 후에도 응답하지 않았습니다"
+    lead_first_attempt_rate_limit: "{label}이(가) 현재 요청 속도를 제한하고 있습니다"
+    situation_reset_window: "사용량 한도가 {window} 후에 초기화됩니다. 그 후 /retry를 보내거나 /model로 모델을 전환하세요."
+    situation_unavailable: "일시적으로 사용할 수 없는 상태입니다. 1분 정도 기다린 뒤 /retry를 보내거나 /model로 모델을 전환하세요."
+    message: "{lead} — {situation} 앞으로 이를 방지하려면 `hermes fallback add`로 백업 공급자를 추가하세요.\n\n공급자 응답: {summary}"
   retry_refusal:
     not_user_turn: "선택한 행은 사용자가 보낸 턴이 아니에요"
     non_text: "다시 시도는 텍스트가 아닌 콘텐츠를 지원하지 않아요"
