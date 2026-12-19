@@ -34,10 +34,8 @@ MAX_THREAD_WORKSPACES = 64
 HANDLE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 RESERVED_HANDLES = frozenset({"all", "everyone", "user", "default", "hermes"})
 # A room's own discussion caps override the owner's ``hosted_rooms.discussion`` for that room alone (null =
-# the configured caps). The ceilings bound the policy checkpoint's replay budget (``HostedRoomService``)
-# and match the Desktop's room fields (``group-limits.ts``).
-MAX_ROOM_ROUNDS = 10
-MAX_ROOM_MESSAGES = 60
+# the configured caps). Any positive whole number is accepted; ``HostedRoomService`` sizes the policy
+# checkpoint's replay budget from the room's caps.
 
 _DDL = f"""CREATE TABLE IF NOT EXISTS {SETTINGS_TABLE} (
             room_id TEXT PRIMARY KEY,
@@ -142,11 +140,11 @@ def _hold_detection(value: Any) -> bool:
     return value
 
 
-def _cap(value: Any, *, label: str, ceiling: int) -> int | None:
+def _cap(value: Any, *, label: str) -> int | None:
     if value is None:
         return None
-    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= ceiling:
-        raise RoomSettingsError(f"{label} must be a whole number from 1 to {ceiling}, or null",
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise RoomSettingsError(f"{label} must be a positive whole number, or null",
                                 reason="invalid_limit")
     return value
 
@@ -156,8 +154,8 @@ _SETTERS = {
     "workspace": lambda _merged, value: _path(value, label="workspace"),
     "handle": lambda _merged, value: _handle(value),
     "hold_detection": lambda _merged, value: _hold_detection(value),
-    "max_rounds": lambda _merged, value: _cap(value, label="max_rounds", ceiling=MAX_ROOM_ROUNDS),
-    "max_messages": lambda _merged, value: _cap(value, label="max_messages", ceiling=MAX_ROOM_MESSAGES),
+    "max_rounds": lambda _merged, value: _cap(value, label="max_rounds"),
+    "max_messages": lambda _merged, value: _cap(value, label="max_messages"),
     "member_workspaces": lambda merged, value: _folders(
         merged["member_workspaces"], value, label="member_workspaces", cap=MAX_MEMBER_WORKSPACES),
     "thread_workspaces": lambda merged, value: _folders(

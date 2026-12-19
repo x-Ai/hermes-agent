@@ -18,14 +18,15 @@ import type { GroupChat } from './types'
 describe('a Desktop room', () => {
   it('runs under 3 rounds and 10 messages until it has caps of its own', () => {
     expect(groupChatLimits({})).toEqual({ maxMessages: 10, maxRounds: 3 })
-    expect(groupChatLimits({ maxMessages: 24, maxRounds: 6 })).toEqual({ maxMessages: 24, maxRounds: 6 })
+    expect(groupChatLimits({ maxMessages: 120, maxRounds: 25 })).toEqual({ maxMessages: 120, maxRounds: 25 })
   })
 
-  // A record another build or a hand edit wrote must not run a drive past the gateway's ceilings.
+  // Non-positive, fractional, unsafe, or non-numeric values fall back to the defaults.
   it.each([
-    ['above the ceiling', { maxMessages: 61, maxRounds: 11 }],
     ['zero', { maxMessages: 0, maxRounds: 0 }],
+    ['negative', { maxMessages: -5, maxRounds: -1 }],
     ['fractional', { maxMessages: 2.5, maxRounds: 1.5 }],
+    ['unsafe integer', { maxMessages: Number.MAX_SAFE_INTEGER + 1, maxRounds: Infinity }],
     ['not a number', { maxMessages: '24', maxRounds: '6' }]
   ])('runs under the defaults when a stored cap is %s', (_case, stored) => {
     expect(groupChatLimits(stored as unknown as GroupChat)).toEqual({ maxMessages: 10, maxRounds: 3 })
@@ -52,17 +53,18 @@ describe("a dialog's fields", () => {
     expect(changedGroupLimits(start, { maxMessages: '24', maxRounds: '6' })).toEqual({ maxMessages: 24, maxRounds: 6 })
   })
 
-  it('clamp a cap into its range and round it to a whole number', () => {
-    expect(changedGroupLimits(start, { maxMessages: '0', maxRounds: '99' })).toEqual({ maxMessages: 1, maxRounds: 10 })
+  it('keep any positive whole number, floor values below 1, and round fractions', () => {
+    expect(changedGroupLimits(start, { maxMessages: '0', maxRounds: '99' })).toEqual({ maxMessages: 1, maxRounds: 99 })
     expect(changedGroupLimits(start, { maxMessages: '500', maxRounds: '4.6' })).toEqual({
-      maxMessages: 60,
+      maxMessages: 500,
       maxRounds: 5
     })
   })
 
-  it('change nothing for an emptied or unreadable field, or one that clamps back to where it started', () => {
+  it('change nothing for an emptied, unreadable, or unsafe-integer field, or one that floors back to where it started', () => {
     expect(changedGroupLimits(start, { maxMessages: '', maxRounds: 'many' })).toEqual({})
-    expect(changedGroupLimits({ maxMessages: 60, maxRounds: 10 }, { maxMessages: '80', maxRounds: '12' })).toEqual({})
+    expect(changedGroupLimits(start, { maxMessages: '1e30', maxRounds: 'Infinity' })).toEqual({})
+    expect(changedGroupLimits({ maxMessages: 1, maxRounds: 1 }, { maxMessages: '0', maxRounds: '-5' })).toEqual({})
   })
 })
 

@@ -11,7 +11,7 @@
  * next member turn or round. A gateway-hosted room keeps them in the gateway's
  * room settings (`max_rounds` / `max_messages`, null = the owner's
  * `hosted_rooms.discussion`) and its driver reports the caps in force
- * (`driver_status`). The ranges are the gateway's ceilings
+ * (`driver_status`). Any positive whole number is accepted
  * (`gateway/hosted_room_settings.py`).
  *
  * Import-free of the room store, like `group-handle-sync.ts`, so the mirror
@@ -39,11 +39,8 @@ export const GROUP_LIMIT_DEFAULTS: Readonly<GroupLimits> = {
   maxRounds: GROUP_CHAT_MAX_ROUNDS
 }
 
-/** What a room may choose; the gateway refuses anything outside it. */
-export const GROUP_LIMIT_RANGE: Readonly<Record<GroupLimitKey, { max: number; min: number }>> = {
-  maxMessages: { max: 60, min: 1 },
-  maxRounds: { max: 10, min: 1 }
-}
+/** The smallest cap a room may choose; there is no hardcoded upper ceiling. */
+export const GROUP_LIMIT_MIN = 1
 
 export const GROUP_LIMIT_KEYS: readonly GroupLimitKey[] = ['maxRounds', 'maxMessages']
 
@@ -63,11 +60,9 @@ type ProjectedGroupLimits = Partial<Record<GroupLimitKey, null | number>>
 const hasOwn = (value: object | null | undefined, key: string) =>
   Boolean(value) && Object.prototype.hasOwnProperty.call(value, key)
 
-/** A room's own cap as stored: a whole number inside its range, else undefined (the default). */
-export function durableGroupLimit(value: unknown, key: GroupLimitKey): number | undefined {
-  const { max, min } = GROUP_LIMIT_RANGE[key]
-
-  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : undefined
+/** A room's own cap as stored: a positive whole number, else undefined (the default). */
+export function durableGroupLimit(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= GROUP_LIMIT_MIN ? value : undefined
 }
 
 /** A room's own caps for its durable record, both keys named like the record's other fields
@@ -76,7 +71,7 @@ export function durableGroupLimitFields(
   room: null | ProjectedGroupLimits | undefined
 ): Record<GroupLimitKey, number | undefined> {
   const own = (key: GroupLimitKey) => {
-    const value = durableGroupLimit(room?.[key], key)
+    const value = durableGroupLimit(room?.[key])
 
     return value === GROUP_LIMIT_DEFAULTS[key] ? undefined : value
   }
@@ -109,7 +104,7 @@ export function assignGroupLimits(room: GroupLimitFields, limits: Partial<GroupL
       continue
     }
 
-    const value = durableGroupLimit(limits[key], key)
+    const value = durableGroupLimit(limits[key])
 
     if (value === undefined || value === GROUP_LIMIT_DEFAULTS[key]) {
       delete room[key]
@@ -157,7 +152,7 @@ function wirePatch(read: (key: GroupLimitKey) => unknown): GroupLimitsWire {
   const patch: GroupLimitsWire = {}
 
   for (const key of GROUP_LIMIT_KEYS) {
-    const value = durableGroupLimit(read(key), key)
+    const value = durableGroupLimit(read(key))
 
     if (value !== undefined) {
       patch[WIRE_KEY[key]] = value
@@ -172,42 +167,44 @@ export function groupLimitsWirePatch(limits: Partial<GroupLimits> | undefined): 
   return wirePatch(key => limits?.[key])
 }
 
-/** The valid caps a room-settings shape names (null and out-of-range values left out). */
+/** The valid caps a room-settings shape names (null and invalid values left out). */
 export function wireGroupLimits(settings: GroupLimitsWire | null | undefined): GroupLimitsWire {
   return wirePatch(key => settings?.[WIRE_KEY[key]])
 }
 
-const positiveWhole = (value: unknown) =>
-  typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined
-
-/** A hosted room's caps in force: its driver's answer (any positive cap: the owner's config may sit
- *  above a room's range), else the room's own setting, else the default. */
+/** A hosted room's caps in force: its driver's answer, else the room's own setting, else the default. */
 export function hostedGroupLimits(
   driver: GroupLimitsWire | null | undefined,
   settings: GroupLimitsWire | null | undefined
 ): GroupLimits {
   const pick = (key: GroupLimitKey) =>
-    positiveWhole(driver?.[WIRE_KEY[key]]) ??
-    durableGroupLimit(settings?.[WIRE_KEY[key]], key) ??
+    durableGroupLimit(driver?.[WIRE_KEY[key]]) ??
+    durableGroupLimit(settings?.[WIRE_KEY[key]]) ??
     GROUP_LIMIT_DEFAULTS[key]
 
   return { maxMessages: pick('maxMessages'), maxRounds: pick('maxRounds') }
 }
 
-/** A field's text read as a cap: clamped into its range; blank or unreadable text is no cap. */
-export function parseGroupLimit(text: string, key: GroupLimitKey): number | undefined {
-  const value = Number(String(text).trim())
+/** A field's text read as a cap: rounded to a whole number of at least 1; blank or unreadable text is no cap. */
+export function parseGroupLimit(text: string): number | undefined {
+  const trimmed = String(text).trim()
 
-  if (!String(text).trim() || !Number.isFinite(value)) {
+  if (!trimmed) {
     return undefined
   }
 
-  const { max, min } = GROUP_LIMIT_RANGE[key]
+  const value = Number(trimmed)
 
-  return Math.min(max, Math.max(min, Math.round(value)))
+  if (!Number.isFinite(value)) {
+    return undefined
+  }
+
+  const clamped = Math.max(GROUP_LIMIT_MIN, Math.round(value))
+
+  return Number.isSafeInteger(clamped) ? clamped : undefined
 }
 
-/** The caps a draft changed from where it started (field text by cap), each clamped into its range;
+/** The caps a draft changed from where it started (field text by cap), each rounded to at least 1;
  *  a field left as it was, emptied or unreadable changes nothing. */
 export function changedGroupLimits(
   initial: Readonly<GroupLimits>,
@@ -216,7 +213,7 @@ export function changedGroupLimits(
   const changed: Partial<GroupLimits> = {}
 
   for (const key of GROUP_LIMIT_KEYS) {
-    const value = text[key].trim() === String(initial[key]) ? undefined : parseGroupLimit(text[key], key)
+    const value = text[key].trim() === String(initial[key]) ? undefined : parseGroupLimit(text[key])
 
     if (value !== undefined && value !== initial[key]) {
       changed[key] = value

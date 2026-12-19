@@ -49,7 +49,7 @@ class RoomSettingsPatch(Params):
     thread_workspaces: dict[str, str | None] | None = None
     handle: str | None = None
     hold_detection: bool | None = None
-    #: 1..10 rounds and 1..60 member replies per discussion; null returns the room to the configured caps.
+    #: Positive whole numbers of rounds and member replies per discussion; null returns the room to the configured caps.
     max_rounds: int | None = None
     max_messages: int | None = None
 

@@ -22,7 +22,7 @@ from gateway import hosted_rooms
 from gateway import hosted_room_router as router
 from gateway.hosted_room_context import ROUTING_MODES, room_context
 from gateway.hosted_room_policy_checkpoint import HostedRoomPolicyCheckpoint
-from gateway.hosted_room_settings import MAX_ROOM_ROUNDS, room_limits
+from gateway.hosted_room_settings import room_limits
 from gateway.hosted_room_peer import (
     GatewayRoomCatalog, HostedMemberDispatch, PROTOCOL_VERSION, room_grant_hard_expiry,
     room_grant_needs_dispatch_refresh)
@@ -123,6 +123,15 @@ def _discussion_limits(root: Path) -> discussion.DiscussionLimits:
         return discussion.DiscussionLimits()
 
 
+def _policy_event_budget(limits: discussion.DiscussionLimits) -> int:
+    # Every Continue grants one more budget, so one discussion's projection holds up to that many.
+    # Advancing past round k requires at least one member reply in each earlier round, so a
+    # discussion never executes more than min(max_rounds, max_messages) active rounds per budget.
+    effective_rounds = min(limits.max_rounds, limits.max_messages)
+    return (1 + 2 * discussion.MAX_DISCUSSION_MEMBERS * effective_rounds + 2) * (
+        router.MAX_DISCUSSION_CONTINUES + 1)
+
+
 def _hosted_room_turn_timeout_seconds() -> float:
     try:
         agent_timeout = float(os.getenv("HERMES_AGENT_TIMEOUT", "1800"))
@@ -210,11 +219,7 @@ class HostedRoomService:
         self._state_lock = threading.Lock()
         self.policy_checkpoint = HostedRoomPolicyCheckpoint(
             self.store, placement=self.placement,
-            # Every Continue grants one more budget, so one discussion's projection holds up to that many;
-            # a room's own round cap (room settings) can sit above the configured one, up to its ceiling.
-            max_active_events=(1 + 2 * discussion.MAX_DISCUSSION_MEMBERS
-                               * max(self.discussion_limits.max_rounds, MAX_ROOM_ROUNDS) + 2)
-            * (router.MAX_DISCUSSION_CONTINUES + 1))
+            max_active_events=_policy_event_budget(self.discussion_limits))
         self.rpc = self._make_rpc(server)
         self._link_load_error = None
         self._peer_route_status: dict[tuple[str, str], str] = {}
@@ -724,12 +729,21 @@ class HostedRoomService:
                 raise RuntimeError("hosted room replay cursor did not advance")
             cursor = next_cursor
 
-    def _policy_snapshot(self, room: Mapping[str, Any]) -> PolicySnapshot:
+    def _policy_snapshot(
+        self, room: Mapping[str, Any], *, limits: discussion.DiscussionLimits | None = None
+    ) -> PolicySnapshot:
+        room_id = str(room["room_id"])
+        effective = self.room_discussion_limits(room_id) if limits is None else limits
         return self.policy_checkpoint.snapshot(
-            room_id=str(room["room_id"]), latest_seq=int(room["latest_seq"]))
+            room_id=room_id, latest_seq=int(room["latest_seq"]),
+            max_active_events=_policy_event_budget(effective))
 
-    def _publish_terminal_tasks(self, room: Mapping[str, Any]) -> bool:
+    def _publish_terminal_tasks(
+        self, room: Mapping[str, Any], *, max_active_events: int | None = None
+    ) -> bool:
         changed, room_id, local_profiles = False, str(room["room_id"]), self.room_profiles(room)
+        budget = (_policy_event_budget(self.room_discussion_limits(room_id))
+                  if max_active_events is None else max_active_events)
         cursor = int(room["latest_seq"])
         for task in self._list_tasks(room_id, _TERMINAL_STATUSES):
             status, execution_generation = task["status"], int(task["execution_generation"])
@@ -739,7 +753,8 @@ class HostedRoomService:
                 continue
             task_events = self.policy_checkpoint.events_for_task(
                 room_id=room_id, source_event_seq=int(task["payload"]["source_event_seq"]),
-                input_context=task["payload"].get("input_context"), task_id=task["identity"].task_id)
+                input_context=task["payload"].get("input_context"), task_id=task["identity"].task_id,
+                max_active_events=budget)
             plan = discussion.reconstruct_task_plan(
                 room, task_events, task, local_profiles=local_profiles)
             message_id = f"dmessage:{task['identity'].task_id.removeprefix('dtask:')}"
@@ -792,15 +807,17 @@ class HostedRoomService:
     def prepare_room(self, binding: HostedRoomBinding) -> None:
         with self._policy_lock:
             room = self._room(binding.room_id)
-            snapshot = self._policy_snapshot(room)  # sync() side effect feeds the publish below
+            limits = self.room_discussion_limits(binding.room_id)
+            budget = _policy_event_budget(limits)
+            snapshot = self._policy_snapshot(room, limits=limits)  # sync() side effect feeds the publish below
             try:
-                changed = self._publish_terminal_tasks(room)
+                changed = self._publish_terminal_tasks(room, max_active_events=budget)
             except EventCursorConflictError:
                 # Rebuild publication next poll; the settled task is never readmitted.
                 return
             if changed:
                 room = self._room(binding.room_id)
-                snapshot = self._policy_snapshot(room)
+                snapshot = self._policy_snapshot(room, limits=limits)
             self.policy_checkpoint.compact_completed(room_id=binding.room_id)
             driver.prune_published_terminal_tasks(
                 self.store, placement=self.placement, room_id=binding.room_id, clock=self.runtime.clock)
@@ -812,7 +829,7 @@ class HostedRoomService:
             decision = discussion.plan_next_task(
                 room, list(snapshot.events), local_profiles=self.room_profiles(room),
                 initial_watermarks=snapshot.watermarks, freeze_input_context=True,
-                limits=self.room_discussion_limits(binding.room_id),
+                limits=limits,
                 room_context=None if source_seq is None else room_context(
                     self.store, placement=self.placement, room_id=binding.room_id, before_seq=source_seq))
             if decision.status == "task" and decision.task is not None:
@@ -824,7 +841,8 @@ class HostedRoomService:
                     # already belongs to its original, frozen admission.
                     prior_events = self.policy_checkpoint.events_for_task(
                         room_id=binding.room_id, source_event_seq=existing["payload"]["source_event_seq"],
-                        input_context=existing["payload"]["input_context"], task_id=existing["identity"].task_id)
+                        input_context=existing["payload"]["input_context"], task_id=existing["identity"].task_id,
+                        max_active_events=budget)
                     discussion.reconstruct_task_plan(room, prior_events, existing, local_profiles=self.room_profiles(room))
                     admitted = existing
                 elif existing is not None and existing["payload"] == legacy_payload:
@@ -837,7 +855,7 @@ class HostedRoomService:
                         payload=decision.task.payload, clock=time.time)
                 # A stop can race the policy read from another process: re-read after admission
                 # and cancel a task whose source event is now behind the room stop fence.
-                fence = self._policy_snapshot(self._room(binding.room_id)).stopped_through_seq
+                fence = self._policy_snapshot(self._room(binding.room_id), limits=limits).stopped_through_seq
                 if decision.source_event_seq is not None and decision.source_event_seq < fence:
                     self.runtime.cancel(
                         admitted["identity"], cancel_id=f"stop-fence:{fence}", acknowledge=False)
@@ -875,11 +893,12 @@ class HostedRoomService:
         for _attempt in range(_FENCED_APPEND_ATTEMPTS):
             with self._policy_lock:
                 room = self._room(binding.room_id)
-                snapshot = self._policy_snapshot(room)
+                limits = self.room_discussion_limits(binding.room_id)
+                snapshot = self._policy_snapshot(room, limits=limits)
                 current = discussion.plan_next_task(
                     room, list(snapshot.events), local_profiles=self.room_profiles(room),
                     initial_watermarks=snapshot.watermarks, freeze_input_context=True,
-                    limits=self.room_discussion_limits(binding.room_id),
+                    limits=limits,
                     room_context=room_context(self.store, placement=self.placement, room_id=binding.room_id,
                                               before_seq=asked.source_event_seq))
                 if (current.status, current.discussion_event_id) != ("route", asked.discussion_event_id):

@@ -14,7 +14,7 @@ import {
   changedGroupLimits,
   GROUP_LIMIT_DEFAULTS,
   GROUP_LIMIT_KEYS,
-  GROUP_LIMIT_RANGE,
+  GROUP_LIMIT_MIN,
   type GroupLimitKey,
   type GroupLimits
 } from './group-limits'
@@ -105,8 +105,7 @@ export function GroupLimitsFields({ draft }: GroupLimitsFieldsProps) {
             <Input
               aria-label={labels[key]}
               inputMode="numeric"
-              max={GROUP_LIMIT_RANGE[key].max}
-              min={GROUP_LIMIT_RANGE[key].min}
+              min={GROUP_LIMIT_MIN}
               onChange={event => draft.set(key, event.target.value)}
               step={1}
               type="number"
@@ -115,9 +114,7 @@ export function GroupLimitsFields({ draft }: GroupLimitsFieldsProps) {
           </label>
         ))}
       </div>
-      <div className="text-[0.625rem] text-(--ui-text-quaternary)">
-        {b.group.limitsHint(GROUP_LIMIT_RANGE.maxRounds.max, GROUP_LIMIT_RANGE.maxMessages.max)}
-      </div>
+      <div className="text-[0.625rem] text-(--ui-text-quaternary)">{b.group.limitsHint}</div>
     </div>
   )
 }

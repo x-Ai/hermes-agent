@@ -119,7 +119,9 @@ def test_owner_config_controls_rounds_shared_messages_and_restart_replay(
 @pytest.mark.parametrize(
     ("member_count", "caps", "expected", "reason"),
     [(3, {"max_messages": 4}, 4, "max_messages"),
-     (2, {"max_rounds": 5, "max_messages": 20}, 10, "max_rounds")],
+     (2, {"max_rounds": 5, "max_messages": 20}, 10, "max_rounds"),
+     # Exceeds both the former 10/60 room ceilings and the service's default startup checkpoint budget (234).
+     (6, {"max_rounds": 21, "max_messages": 130}, 126, "max_rounds")],
 )
 def test_a_rooms_own_caps_replace_the_owner_config_for_that_room(store, member_count, caps, expected, reason):
     """Room settings, not config.yaml: a cap below the default stops sooner, one above it runs longer."""

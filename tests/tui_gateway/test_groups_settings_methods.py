@@ -85,18 +85,18 @@ def test_room_caps_round_trip_and_the_driver_enforces_what_it_reports(home):
     assert (driver["max_rounds"], driver["max_messages"]) == (3, 10)
 
     written = _result(srv._methods["groups.settings.set"](2, {
-        "room_id": "room-1", "patch": {"max_rounds": 6, "max_messages": 24}}))
-    assert (written["settings"]["max_rounds"], written["settings"]["max_messages"]) == (6, 24)
+        "room_id": "room-1", "patch": {"max_rounds": 25, "max_messages": 150}}))
+    assert (written["settings"]["max_rounds"], written["settings"]["max_messages"]) == (25, 150)
     driver = _result(srv._methods["groups.state"](3, {"room_id": "room-1"}))["driver_status"]
-    assert (driver["max_rounds"], driver["max_messages"]) == (6, 24)
+    assert (driver["max_rounds"], driver["max_messages"]) == (25, 150)
 
     cleared = _result(srv._methods["groups.settings.set"](4, {"room_id": "room-1", "patch": {"max_rounds": None}}))
-    assert (cleared["settings"]["max_rounds"], cleared["settings"]["max_messages"]) == (None, 24)
+    assert (cleared["settings"]["max_rounds"], cleared["settings"]["max_messages"]) == (None, 150)
     driver = _result(srv._methods["groups.state"](5, {"room_id": "room-1"}))["driver_status"]
-    assert (driver["max_rounds"], driver["max_messages"]) == (3, 24)
+    assert (driver["max_rounds"], driver["max_messages"]) == (3, 150)
 
-    too_many = srv._methods["groups.settings.set"](6, {"room_id": "room-1", "patch": {"max_messages": 61}})
-    assert too_many["error"]["code"] == 4130 and too_many["error"]["data"]["reason"] == "invalid_limit"
+    non_positive = srv._methods["groups.settings.set"](6, {"room_id": "room-1", "patch": {"max_messages": 0}})
+    assert non_positive["error"]["code"] == 4130 and non_positive["error"]["data"]["reason"] == "invalid_limit"
 
 
 def test_member_sessions_and_live_turn_before_any_turn_ran(home):

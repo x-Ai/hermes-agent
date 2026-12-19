@@ -60,8 +60,8 @@ def test_a_stale_expected_revision_is_refused_with_the_stored_revision(db):
     ({"member_workspaces": ["/a"]}, "invalid"),
     ({"member_workspaces": {"bad id!": "/a"}}, "invalid"),
     ({"max_rounds": 0}, "invalid_limit"),
-    ({"max_rounds": settings.MAX_ROOM_ROUNDS + 1}, "invalid_limit"),
-    ({"max_messages": settings.MAX_ROOM_MESSAGES + 1}, "invalid_limit"),
+    ({"max_rounds": -1}, "invalid_limit"),
+    ({"max_messages": 0}, "invalid_limit"),
     ({"max_messages": True}, "invalid_limit"),
     ({"max_messages": 2.5}, "invalid_limit"),
     ({"max_rounds": "6"}, "invalid_limit"),
@@ -106,13 +106,13 @@ def test_a_rooms_own_caps_override_the_configured_ones_and_null_returns_to_them(
     configured = DiscussionLimits(max_rounds=4, max_messages=12)
     assert settings.room_limits(db, "room-1", configured) == configured
 
-    settings.write_settings(db, "room-1", {"max_rounds": settings.MAX_ROOM_ROUNDS, "max_messages": 25})
+    settings.write_settings(db, "room-1", {"max_rounds": 25, "max_messages": 150})
     assert settings.room_limits(db, "room-1", configured) == DiscussionLimits(
-        max_rounds=settings.MAX_ROOM_ROUNDS, max_messages=25)
+        max_rounds=25, max_messages=150)
     assert settings.room_limits(db, "room-2", configured) == configured  # another room keeps the config
 
     settings.write_settings(db, "room-1", {"max_rounds": None})
-    assert settings.room_limits(db, "room-1", configured) == DiscussionLimits(max_rounds=4, max_messages=25)
+    assert settings.room_limits(db, "room-1", configured) == DiscussionLimits(max_rounds=4, max_messages=150)
 
 
 def test_unreadable_settings_keep_the_configured_caps(tmp_path, caplog):

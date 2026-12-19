@@ -210,8 +210,8 @@ const en: BotsWording = {
     holdReleaseHint: 'Mention a paused agent or send @all resume to release them.',
     hostOnGatewayDescription: (name, legacyName) =>
       `A group chat named "${name}", hosted on the gateway, is created with the same members, picture, @handle, folders and stop-detection setting. It keeps running while this Desktop is closed and appears on every Desktop connected to this gateway. This group chat keeps its history here as "${legacyName}" and gives up its @handle; delete it once the history is no longer needed.`,
-    limitsHint: (maxRounds, maxMessages) =>
-      `After each message you send, the agents talk for at most this many rounds and messages, then wait for you. Rounds 1–${maxRounds}, messages 1–${maxMessages}.`,
+    limitsHint:
+      'After each message you send, the agents talk for at most this many rounds and messages, then wait for you.',
     manageDesc: 'An agent can join multiple group chats. Memberships sync to every machine.',
     manageMembersDesc: (max, group) =>
       `Pick 2–${max} agents for "${group}". The group chat, its history and its member sessions stay as they are.`,

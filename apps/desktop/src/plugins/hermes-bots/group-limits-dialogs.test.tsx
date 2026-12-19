@@ -114,10 +114,10 @@ describe('New group chat', () => {
     expect(room.maxMessages).toBeUndefined()
   })
 
-  it('stores the caps set on the new room, clamped into range', async () => {
-    const { room } = await create({ limitsMessages: '500', limitsRounds: '6' })
+  it('stores the caps set on the new room without an upper ceiling', async () => {
+    const { room } = await create({ limitsMessages: '500', limitsRounds: '25' })
 
-    expect(room).toMatchObject({ maxMessages: 60, maxRounds: 6 })
+    expect(room).toMatchObject({ maxMessages: 500, maxRounds: 25 })
   })
 })
 
