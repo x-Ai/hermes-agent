@@ -531,7 +531,7 @@
 :root[data-shell='portal']
   [data-slot='branch-fork-marker']
   + [data-slot='aui_message-group']
-  [data-slot='aui_user-message-root'] {
+  :is([data-slot='aui_user-message-root'], [data-slot='aui_content-refused']) {
   padding-top: 0;
 }
 
@@ -584,7 +584,7 @@
 /* A pinned prompt clips the reply scrolling under it down to its own box, so
    that box keeps a clearance below the bubble: cut lines stop short of the
    bubble instead of butting against it. The turn gap absorbs it at rest. */
-:root[data-shell='portal'] [data-slot='aui_user-message-root'] {
+:root[data-shell='portal'] :is([data-slot='aui_user-message-root'], [data-slot='aui_content-refused']) {
   --human-msg-line-height: 1.6;
   padding-block: var(--portal-conversation-prompt-clearance);
 }

@@ -94,7 +94,7 @@ export const BackgroundResult: FC<BackgroundResultProps> = ({ text, report, proc
  *  but a dashed muted card — never the blue user bubble, never a reply. */
 const ContentRefusedNote: FC<{ notice: string; userText: string }> = ({ notice, userText }) => (
   <MessagePrimitive.Root
-    className="flex w-full min-w-0 max-w-full flex-col items-stretch gap-1 self-end pb-(--conversation-turn-gap)"
+    className="flex w-full min-w-0 max-w-full flex-col items-stretch gap-1 self-end pb-(--conversation-turn-gap) pt-1"
     data-role="system"
     data-slot="aui_content-refused"
   >

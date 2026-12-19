@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
 import { AssistantRuntimeProvider, type ThreadMessage, useExternalStoreRuntime } from '@assistant-ui/react'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
@@ -74,4 +77,16 @@ it('localizes the stock English backend refusal notice when the UI language is n
   expect(block?.textContent).toContain('被拦截的请求')
   expect(block?.textContent).toContain(zh.assistant.thread.contentRefusedNotice)
   expect(block?.textContent).not.toContain(en.assistant.thread.contentRefusedNotice)
+})
+
+it('reserves prompt top clearance so a leading refused card does not sit flush against the top edge', () => {
+  const { container } = render(<Harness userText="first message refused" />)
+
+  const block = container.querySelector('[data-slot="aui_content-refused"]')
+  expect(block?.className).toContain('pt-1')
+
+  const redesignCss = readFileSync(resolve(import.meta.dirname, 'redesign.css'), 'utf8')
+  expect(redesignCss).toMatch(
+    /:root\[data-shell='portal'\]\s*:is\(\[data-slot='aui_user-message-root'\],\s*\[data-slot='aui_content-refused'\]\)\s*\{[^}]*padding-block:\s*var\(--portal-conversation-prompt-clearance\);/
+  )
 })
