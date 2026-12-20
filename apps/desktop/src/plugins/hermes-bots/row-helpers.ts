@@ -22,6 +22,67 @@ const A2A_RE = /^Message from (?:agent '([^']+)'|🤖\s*([^\s(@]+))/i
 /** Strip the delivery prefix so a DM preview reads like a DM, not a log line. */
 export const A2A_PREFIX_RE = /^Message from (?:agent '[^']+'|🤖[^:]+):\s*/i
 
+const COMPACTION_END_MARKER = '--- END OF CONTEXT SUMMARY — respond to the message below, not the summary above ---'
+const MERGED_PRIOR_CONTEXT_HEADER = '[PRIOR CONTEXT — for reference only; not a new message]'
+const MERGED_SUMMARY_DELIMITER = '[END OF PRIOR CONTEXT — COMPACTION SUMMARY BELOW]'
+const INFLIGHT_REPLAY_HEADER =
+  '[STILL IN PROGRESS — this is the active request, restated after the compaction boundary because it was not finished yet. Continue it; do not start over.]'
+const COMPACTION_PREVIEW_PREFIXES = [
+  '[CONTEXT COMPACTION — REFERENCE ONLY]',
+  '[CONTEXT COMPACTION - REFERENCE ONLY]',
+  '[CONTEXT COMPACTION]',
+  '[CONTEXT COMPACTION',
+  '[CONTEXT SUMMARY]:',
+  'Continue from the compressed conversation context above.'
+] as const
+
+/** Replace raw compaction-handoff previews (from older/remote gateways or
+ *  compaction-only sessions) with a localized summary label while unwrapping
+ *  any authentic user/assistant text carried inside a composite handoff. */
+export function localizeRosterPreview(preview: null | string | undefined, compactedLabel: string): string {
+  const text = (preview || '').trim()
+
+  if (!text) {
+    return ''
+  }
+
+  if (text.startsWith(MERGED_PRIOR_CONTEXT_HEADER)) {
+    const body = text.slice(MERGED_PRIOR_CONTEXT_HEADER.length).trimStart()
+    const delimIdx = body.indexOf(MERGED_SUMMARY_DELIMITER)
+    const realText = (delimIdx >= 0 ? body.slice(0, delimIdx) : body).trim()
+
+    return realText || compactedLabel
+  }
+
+  if (text.startsWith(INFLIGHT_REPLAY_HEADER)) {
+    return text.slice(INFLIGHT_REPLAY_HEADER.length).trim() || compactedLabel
+  }
+
+  const delimIdx = text.indexOf(MERGED_SUMMARY_DELIMITER)
+
+  if (delimIdx >= 0) {
+    const realText = text.slice(0, delimIdx).trim()
+
+    return realText || compactedLabel
+  }
+
+  if (COMPACTION_PREVIEW_PREFIXES.some(prefix => text.startsWith(prefix))) {
+    const endIdx = text.indexOf(COMPACTION_END_MARKER)
+
+    if (endIdx >= 0) {
+      const remainder = text.slice(endIdx + COMPACTION_END_MARKER.length).trim()
+
+      if (remainder) {
+        return remainder
+      }
+    }
+
+    return compactedLabel
+  }
+
+  return text
+}
+
 /** Classify a roster preview: `{ fromBot: handle|null }`. A preview that
  *  starts with the delivery prefix is a bot-to-bot message — the receiving
  *  bot's row should show WHO sent it, not present it as the human's chat.

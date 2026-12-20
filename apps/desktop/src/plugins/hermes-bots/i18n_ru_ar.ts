@@ -157,7 +157,8 @@ export const ruOverrides: BotsBundleOverrides = {
     filterRosterActive: count => `Фильтр списка, активных: ${count}`,
     newMessageFor: name => `🤖 Новое сообщение для ${name}`,
     newActivity: name => `У ${name} новая активность`,
-    openChatToSee: 'Откройте чат, чтобы посмотреть.'
+    openChatToSee: 'Откройте чат, чтобы посмотреть.',
+    contextCompacted: 'Контекст сжат'
   },
   sections: {
     newSection: 'Новый раздел',
@@ -779,7 +780,8 @@ export const arOverrides: BotsBundleOverrides = {
     filterRosterActive: count => `تصفية القائمة، النشطة: ${count}`,
     newMessageFor: name => `🤖 رسالة جديدة إلى ${name}`,
     newActivity: name => `نشاط جديد لدى ${name}`,
-    openChatToSee: 'افتح المحادثة لرؤيته.'
+    openChatToSee: 'افتح المحادثة لرؤيته.',
+    contextCompacted: 'تم ضغط السياق'
   },
   sections: {
     newSection: 'قسم جديد',

@@ -20,6 +20,7 @@ import {
   botCanonicalSessionId,
   botRowOwnsWorkspace,
   botWorkingMood,
+  localizeRosterPreview,
   previewKind,
   rosterActivityMatches,
   workerActiveAt
@@ -214,5 +215,52 @@ describe('which row owns the workspace highlight', () => {
 
   it('never highlights a bot row while a group room is active', () => {
     expect(botRowOwnsWorkspace(bot, 'team', false, null, 'local::ops')).toBe(false)
+  })
+})
+
+describe('localizeRosterPreview replaces raw compaction handoffs', () => {
+  it('maps raw truncated compaction handoff previews to the localized label', () => {
+    expect(
+      localizeRosterPreview(
+        '[CONTEXT COMPACTION — REFERENCE ONLY] Earlier turns were compacted into the summ...',
+        '上下文已压缩'
+      )
+    ).toBe('上下文已压缩')
+    expect(localizeRosterPreview('[CONTEXT SUMMARY]: older turns', '上下文已压缩')).toBe('上下文已压缩')
+    expect(
+      localizeRosterPreview(
+        'Continue from the compressed conversation context above. This marker exists because no human user turn was available.',
+        '上下文已压缩'
+      )
+    ).toBe('上下文已压缩')
+  })
+
+  it('unwraps authentic text embedded inside composite compaction carriers', () => {
+    expect(
+      localizeRosterPreview(
+        '[CONTEXT COMPACTION — REFERENCE ONLY] summary\n--- END OF CONTEXT SUMMARY — respond to the message below, not the summary above ---\n请检查发布进度',
+        '上下文已压缩'
+      )
+    ).toBe('请检查发布进度')
+    expect(
+      localizeRosterPreview(
+        '[PRIOR CONTEXT — for reference only; not a new message]\n上轮真实消息\n[END OF PRIOR CONTEXT — COMPACTION SUMMARY BELOW]\n[CONTEXT COMPACTION — REFERENCE ONLY] summary',
+        '上下文已压缩'
+      )
+    ).toBe('上轮真实消息')
+    expect(
+      localizeRosterPreview(
+        '[STILL IN PROGRESS — this is the active request, restated after the compaction boundary because it was not finished yet. Continue it; do not start over.]\n继续修复回归',
+        '上下文已压缩'
+      )
+    ).toBe('继续修复回归')
+  })
+
+  it('leaves ordinary previews unchanged', () => {
+    expect(localizeRosterPreview('发布已完成', '上下文已压缩')).toBe('发布已完成')
+    expect(localizeRosterPreview('Mentioning [CONTEXT COMPACTION] mid-sentence', '上下文已压缩')).toBe(
+      'Mentioning [CONTEXT COMPACTION] mid-sentence'
+    )
+    expect(localizeRosterPreview('', '上下文已压缩')).toBe('')
   })
 })

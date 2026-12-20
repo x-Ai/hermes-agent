@@ -645,3 +645,60 @@ def test_profiles_list_does_not_wait_out_write_lock(home):
     canonical = row["canonical_session"]
     assert canonical is not None, "WAL readers must still resolve Bot Chat under a live writer"
     assert "hello from bot" in canonical["preview"]
+
+
+def test_canonical_session_preview_skips_pure_compaction_handoff(home):
+    """A pure compaction handoff must not replace the roster preview with raw model scaffolding."""
+    from session_rules.turns import SUMMARY_PREFIX
+
+    db = _db(home)
+    _add_session(db, "botchat", title="Bot Chat", ts=1000, text="发布已完成，一切正常。", hidden=True)
+    raw_holder(db)._execute_write(
+        lambda conn: conn.execute("UPDATE messages SET active = 0, compacted = 1 WHERE session_id = ?", ("botchat",))
+    )
+    seed_messages(
+        db,
+        "botchat",
+        {"role": "user", "content": f"{SUMMARY_PREFIX}\n\n## Summary\nOld turns.", "timestamp": 1005, "_compressed_summary": True},
+    )
+    db.close()
+
+    canonical = _row(_profiles({}), "default")["canonical_session"]
+    assert canonical is not None
+    assert canonical["preview"] == "发布已完成，一切正常。"
+    assert "CONTEXT COMPACTION" not in canonical["preview"]
+
+
+def test_canonical_session_preview_unwraps_compaction_carrier(home):
+    """A composite compaction carrier previews the authentic message it wraps, not the handoff header."""
+    from session_rules.turns import SUMMARY_PREFIX, _SUMMARY_END_MARKER
+
+    db = _db(home)
+    carrier = f"{SUMMARY_PREFIX}\n\n## Summary\nEarlier turns.\n\n{_SUMMARY_END_MARKER}\n请检查最新的发布日志"
+    _add_session(db, "botchat", title="Bot Chat", ts=1000, text=carrier, hidden=True)
+    db.close()
+
+    canonical = _row(_profiles({}), "default")["canonical_session"]
+    assert canonical is not None
+    assert canonical["preview"] == "请检查最新的发布日志"
+    assert "CONTEXT COMPACTION" not in canonical["preview"]
+
+
+def test_canonical_session_preview_empty_when_only_compaction_handoff_exists(home):
+    """A session containing only a pure compaction handoff previews empty rather than raw English boilerplate."""
+    from session_rules.turns import SUMMARY_PREFIX
+
+    db = _db(home)
+    _add_session(
+        db,
+        "botchat",
+        title="Bot Chat",
+        ts=1000,
+        text=f"{SUMMARY_PREFIX}\n\n## Summary\nOnly handoff.",
+        hidden=True,
+    )
+    db.close()
+
+    canonical = _row(_profiles({}), "default")["canonical_session"]
+    assert canonical is not None
+    assert canonical["preview"] == ""

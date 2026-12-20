@@ -137,7 +137,8 @@ export const zh: BotsMessages = {
     filterRosterActive: count => `筛选名单，已启用 ${count} 项`,
     newMessageFor: name => `🤖 ${name} 收到新消息`,
     newActivity: name => `${name}有新活动`,
-    openChatToSee: '打开聊天即可查看'
+    openChatToSee: '打开聊天即可查看',
+    contextCompacted: '上下文已压缩'
   },
   sections: {
     newSection: '新建分区',
@@ -707,7 +708,8 @@ export const zhHant: BotsMessages = {
     filterRosterActive: count => `篩選名單，已啟用 ${count} 項`,
     newMessageFor: name => `🤖 ${name} 收到新訊息`,
     newActivity: name => `${name}有新活動`,
-    openChatToSee: '開啟聊天即可查看'
+    openChatToSee: '開啟聊天即可查看',
+    contextCompacted: '上下文已壓縮'
   },
   sections: {
     newSection: '新增分區',

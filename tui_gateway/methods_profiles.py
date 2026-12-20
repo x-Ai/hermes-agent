@@ -94,14 +94,80 @@ def _clean_revisions(raw: dict) -> dict:
     return {str(k): max(0, int(v)) for k, v in raw.items() if isinstance(v, int) and not isinstance(v, bool)}
 
 
+def _format_preview_excerpt(text: str) -> str:
+    collapsed = " ".join(str(text or "").split()).strip()
+    return collapsed[:80] + "..." if len(collapsed) > 80 else collapsed
+
+
+def _preview_needs_display_projection(raw) -> bool:
+    """Fast-path guard: ordinary plain text skips transcript reads, while compaction handoffs,
+    replay frames, continuation markers, and JSON content-part lists are projected for display."""
+    if not isinstance(raw, str):
+        return True
+    stripped = raw.lstrip()
+    if stripped.startswith(("[CONTEXT COMPACTION", "[CONTEXT SUMMARY]:", "[PRIOR CONTEXT", "[STILL IN PROGRESS")):
+        return True
+    if stripped.startswith("Continue from the compressed conversation context above."):
+        return True
+    if "[END OF PRIOR CONTEXT — COMPACTION SUMMARY BELOW]" in raw:
+        return True
+    return stripped.startswith("[") and stripped.endswith("]")
+
+
+def _project_preview_message(msg: dict) -> str:
+    from session_rules.turns import (
+        MODEL_ONLY_DISPLAY_METADATA_KEY,
+        flatten_message_text,
+        project_compaction_message_for_display,
+    )
+    if msg.get("display_kind") in ("hidden", "failed_turn"):
+        return ""
+    metadata = msg.get("display_metadata")
+    if isinstance(metadata, dict) and metadata.get(MODEL_ONLY_DISPLAY_METADATA_KEY):
+        return ""
+    projected = project_compaction_message_for_display(msg)
+    if projected is None:
+        return ""
+    return flatten_message_text(projected.get("content"))
+
+
 def _latest_message_preview(persistence, session_id):
-    """≤80-char excerpt of the NEWEST active user/assistant message, or "" (roster semantics)."""
+    """≤80-char excerpt of the NEWEST display-visible user/assistant message, or "" (roster semantics)."""
     try:
         content = persistence.messages.latest_dialogue_message(session_id)
     except Exception:
         return ""
-    text = " ".join(str(content or "").split()).strip()
-    return text[:80] + "..." if len(text) > 80 else text
+    if not content:
+        return ""
+    if not _preview_needs_display_projection(content):
+        return _format_preview_excerpt(content)
+    from persistence.core.errors import STORE_FAILURES
+    try:
+        from persistence.conversation.messages import TranscriptRead, TranscriptView
+        rows = persistence.messages.read_transcript(
+            session_id,
+            TranscriptRead(view=TranscriptView.DISPLAY, limit=64, latest=True, include_lineage=True),
+        )
+    except (*STORE_FAILURES, AttributeError, NotImplementedError):
+        rows = None
+    if rows is not None:
+        for row in reversed(rows):
+            if row.role not in ("user", "assistant"):
+                continue
+            text = _project_preview_message(row.as_wire_row())
+            if text and text.strip():
+                return _format_preview_excerpt(text)
+        return ""
+    decoded = content
+    if isinstance(content, str) and content.lstrip().startswith("["):
+        import json as _json
+        try:
+            parsed = _json.loads(content)
+        except ValueError:
+            parsed = None
+        if isinstance(parsed, list):
+            decoded = parsed
+    return _format_preview_excerpt(_project_preview_message({"role": "user", "content": decoded}))
 
 
 def _resurrect_recoverable_canonical(persistence, profile_path, session_id):

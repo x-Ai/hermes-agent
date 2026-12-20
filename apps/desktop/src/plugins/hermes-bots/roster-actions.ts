@@ -28,7 +28,7 @@ import { closeGroupChatMainTab, groupOpenOrigin } from './group-panes'
 import { botsText } from './i18n'
 import { localizedDisplayName } from './labels'
 import { botRosterMeta, botWorkspaceOwnerKey, setBotsWorkspaceOwner } from './routing'
-import { botCanonicalSessionId, hydrateRosterBot } from './row-helpers'
+import { botCanonicalSessionId, hydrateRosterBot, localizeRosterPreview } from './row-helpers'
 import { bumpBotOpenGeneration, getBotOpenGeneration, getPluginCtx } from './shared'
 import type { RosterRow } from './types'
 
@@ -228,10 +228,11 @@ export function trackInboundActivity(roster: RosterRow[]) {
       const label = localizedDisplayName(bot, meta, b.bot.defaultProfileName)
       const inbound = /^Message from/i.test(preview)
       const copy = botsText().roster
+      const displayPreview = localizeRosterPreview(preview, copy.contextCompacted)
       host.notify({
         kind: 'info',
         title: inbound ? copy.newMessageFor(label) : copy.newActivity(label),
-        message: preview.slice(0, 140) || copy.openChatToSee
+        message: displayPreview.slice(0, 140) || copy.openChatToSee
       })
     }
   }

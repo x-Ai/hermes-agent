@@ -111,7 +111,8 @@ export const GROUP_SURFACE_FR = {
     unavailable: "Indisponible",
     retryNow: "Réessayer maintenant",
     rosterUnavailable: reason => `Liste indisponible : ${reason}. Si votre passerelle ne prend pas en charge profiles.list, mettez Hermes à jour et redémarrez la passerelle.`,
-    waitingForGateway: "En attente de la connexion à la passerelle… (les passerelles distantes peuvent prendre quelques secondes ; nouvelle tentative automatique)"
+    waitingForGateway: "En attente de la connexion à la passerelle… (les passerelles distantes peuvent prendre quelques secondes ; nouvelle tentative automatique)",
+    contextCompacted: "Contexte compressé"
   },
   sections: {
     newSection: "Nouvelle section",

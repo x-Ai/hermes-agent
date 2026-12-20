@@ -152,7 +152,8 @@ export const en: BotsMessages = {
     filterRosterActive: count => `Filter roster, ${count} active`,
     newMessageFor: name => `🤖 New message for ${name}`,
     newActivity: name => `${name} has new activity`,
-    openChatToSee: 'Open the chat to see it.'
+    openChatToSee: 'Open the chat to see it.',
+    contextCompacted: 'Context compacted'
   },
   sections: {
     newSection: 'New section',
@@ -742,7 +743,8 @@ const ja: BotsMessages = {
     filterRosterActive: count => `名簿を絞り込む（${count} 件適用中）`,
     newMessageFor: name => `🤖 ${name}への新しいメッセージ`,
     newActivity: name => `${name} に新しいアクティビティがあります`,
-    openChatToSee: 'チャットを開いて確認してください'
+    openChatToSee: 'チャットを開いて確認してください',
+    contextCompacted: 'コンテキストを圧縮しました'
   },
   sections: {
     newSection: '新しいセクション',

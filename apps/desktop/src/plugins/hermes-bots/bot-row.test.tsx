@@ -394,3 +394,29 @@ it('offers Disband for a Desktop-run group chat, matching its header action', as
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Disband' }))
   expect(onDisband).toHaveBeenCalledExactlyOnceWith({ name: 'Local team', members })
 })
+
+describe('compaction preview localization in BotRow', () => {
+  const rawCompaction = '[CONTEXT COMPACTION — REFERENCE ONLY] Earlier turns were compacted into the summ...'
+
+  it('renders localized compaction copy in Chinese instead of raw English handoff text', () => {
+    i18n.locale = 'zh'
+    renderRow({
+      name: 'hermesrelease',
+      canonical_session: { id: 'bot-chat', last_active: Date.now() / 1000, preview: rawCompaction }
+    } as RosterRow)
+
+    expect(screen.getByText('上下文已压缩')).toBeTruthy()
+    expect(screen.queryByText(/CONTEXT COMPACTION/)).toBeNull()
+  })
+
+  it('renders clean English compaction copy when English locale is active', () => {
+    i18n.locale = 'en'
+    renderRow({
+      name: 'hermesrelease',
+      canonical_session: { id: 'bot-chat', last_active: Date.now() / 1000, preview: rawCompaction }
+    } as RosterRow)
+
+    expect(screen.getByText('Context compacted')).toBeTruthy()
+    expect(screen.queryByText(/CONTEXT COMPACTION/)).toBeNull()
+  })
+})

@@ -75,6 +75,7 @@ import {
   botCanonicalSessionId,
   botRowOwnsWorkspace,
   botWorkingMood,
+  localizeRosterPreview,
   previewKind,
   useTurnBusy,
   workerActiveAt
@@ -182,7 +183,9 @@ export function BotRow({ bot, onDelete, onEdit, onGroup, onNewSection, showHandl
 
   // DM previews read like DMs: strip the delivery prefix, keep the message.
   const displayPreview = stripPreviewMarkdown(
-    fromBot ? (previewSession?.preview || '').replace(A2A_PREFIX_RE, '').trim() || '…' : previewSession?.preview || ''
+    fromBot
+      ? (previewSession?.preview || '').replace(A2A_PREFIX_RE, '').trim() || '…'
+      : localizeRosterPreview(previewSession?.preview, b.roster.contextCompacted)
   )
 
   const handle = botHandle(bot.name, bot)

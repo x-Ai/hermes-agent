@@ -152,6 +152,7 @@ export type BotsMessages = {
     newMessageFor: (name: string) => string
     newActivity: (name: string) => string
     openChatToSee: string
+    contextCompacted: string
   }
   /** User-made roster sections (folders the user files bots into). */
   sections: {

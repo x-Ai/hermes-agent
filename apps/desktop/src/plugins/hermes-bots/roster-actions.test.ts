@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { RosterRow } from './types'
 
-const { hostMock, markUnreadMock, storageMock } = vi.hoisted(() => {
+const { hostMock, i18nState, markUnreadMock, storageMock } = vi.hoisted(() => {
   let focused = ''
   let focusedOwner: { connectionId: string; profile: string } | null = null
 
@@ -38,6 +38,7 @@ const { hostMock, markUnreadMock, storageMock } = vi.hoisted(() => {
         profile: { get: () => 'default' }
       }
     },
+    i18nState: { t: undefined as undefined | ((key: string, ...args: unknown[]) => string) },
     markUnreadMock: vi.fn(),
     storageMock: { get: vi.fn(), set: vi.fn() }
   }
@@ -61,7 +62,7 @@ vi.mock('@hermes/plugin-sdk', async () => {
 vi.mock('./shared', () => ({
   bumpBotOpenGeneration: vi.fn(),
   getBotOpenGeneration: vi.fn(),
-  getPluginCtx: () => ({ storage: storageMock }),
+  getPluginCtx: () => ({ i18n: i18nState.t ? { t: i18nState.t } : undefined, storage: storageMock }),
   ID: 'hermes-bots'
 }))
 
@@ -101,6 +102,7 @@ async function loadActions() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  i18nState.t = undefined
   hostMock.setFocused('')
 })
 
@@ -433,5 +435,39 @@ describe('the toast preference', () => {
     })
     expect(() => setActivityToasts(false)).not.toThrow()
     expect($activityToasts.get()).toBe(false)
+  })
+})
+
+describe('compaction preview localization in activity toasts', () => {
+  const rawCompaction = '[CONTEXT COMPACTION — REFERENCE ONLY] Earlier turns were compacted into the summ...'
+
+  it('replaces raw English compaction previews with localized Chinese copy', async () => {
+    const { translateBotsIn } = await import('./i18n-test-helper')
+    i18nState.t = translateBotsIn('zh')
+    const { $activityToasts, trackInboundActivity } = await loadActions()
+
+    $activityToasts.set(true)
+    trackInboundActivity([chatting('HermesRelease', 5000, '旧消息')])
+    trackInboundActivity([chatting('HermesRelease', 6000, rawCompaction)])
+
+    expect(hostMock.notify).toHaveBeenCalledWith({
+      kind: 'info',
+      title: 'HermesRelease有新活动',
+      message: '上下文已压缩'
+    })
+  })
+
+  it('replaces raw English compaction previews with clean English copy in en locale', async () => {
+    const { $activityToasts, trackInboundActivity } = await loadActions()
+
+    $activityToasts.set(true)
+    trackInboundActivity([chatting('HermesRelease', 5000, 'older')])
+    trackInboundActivity([chatting('HermesRelease', 6000, rawCompaction)])
+
+    expect(hostMock.notify).toHaveBeenCalledWith({
+      kind: 'info',
+      title: 'HermesRelease has new activity',
+      message: 'Context compacted'
+    })
   })
 })
