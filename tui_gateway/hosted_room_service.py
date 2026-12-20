@@ -22,7 +22,7 @@ from gateway import hosted_rooms
 from gateway import hosted_room_router as router
 from gateway.hosted_room_context import ROUTING_MODES, room_context
 from gateway.hosted_room_policy_checkpoint import HostedRoomPolicyCheckpoint
-from gateway.hosted_room_settings import room_limits
+from gateway.hosted_room_settings import room_limits, room_turn_timeout_minutes
 from gateway.hosted_room_peer import (
     GatewayRoomCatalog, HostedMemberDispatch, PROTOCOL_VERSION, room_grant_hard_expiry,
     room_grant_needs_dispatch_refresh)
@@ -130,6 +130,15 @@ def _policy_event_budget(limits: discussion.DiscussionLimits) -> int:
     effective_rounds = min(limits.max_rounds, limits.max_messages)
     return (1 + 2 * discussion.MAX_DISCUSSION_MEMBERS * effective_rounds + 2) * (
         router.MAX_DISCUSSION_CONTINUES + 1)
+
+
+def _hosted_room_default_turn_timeout_minutes() -> int:
+    try:
+        agent_timeout = float(os.getenv("HERMES_AGENT_TIMEOUT", "1800"))
+    except (TypeError, ValueError):
+        agent_timeout = 0.0
+    seconds = agent_timeout if agent_timeout > 0 else 1800.0
+    return max(1, round(seconds / 60.0))
 
 
 def _hosted_room_turn_timeout_seconds() -> float:
@@ -257,7 +266,8 @@ class HostedRoomService:
             maintain=self._maintain,
             poll_interval_seconds=_HOSTED_ROOM_IDLE_FALLBACK_SECONDS,
             active_poll_interval_seconds=_HOSTED_ROOM_ACTIVE_POLL_SECONDS,
-            turn_timeout_seconds=_hosted_room_turn_timeout_seconds())
+            turn_timeout_seconds=_hosted_room_turn_timeout_seconds(),
+            room_turn_timeout=self.room_turn_timeout_seconds)
         with _live_services_lock:
             _live_services.add(self)
 
@@ -868,6 +878,20 @@ class HostedRoomService:
         """The caps one room's discussions run under: the owner's config, under the room's own settings."""
         return room_limits(self.db_path, room_id, self.discussion_limits)
 
+    def room_turn_timeout_minutes(self, room_id: str) -> int:
+        """The turn timeout in minutes in force for ``room_id`` (0 = unlimited)."""
+        own = room_turn_timeout_minutes(self.db_path, room_id)
+        if own is not None:
+            return own
+        return _hosted_room_default_turn_timeout_minutes()
+
+    def room_turn_timeout_seconds(self, room_id: str) -> float | None:
+        """Per-room turn execution deadline in seconds; ``None`` disables the hard deadline (0 min)."""
+        own = room_turn_timeout_minutes(self.db_path, room_id)
+        if own is None:
+            return self.runtime.turn_timeout_seconds
+        return None if own == 0 else float(own * 60)
+
     def profile_homes(self) -> Mapping[str, Path]:
         """Profile name -> home, for the router's member roles (``profile.yaml`` descriptions)."""
         return {name: self.root if name == "default" else self.root / "profiles" / name
@@ -1340,6 +1364,7 @@ class HostedRoomService:
             "last_error": self._prepare_stalls.last_error(room_id),
             "max_rounds": limits.max_rounds,
             "max_messages": limits.max_messages,
+            "turn_timeout_minutes": self.room_turn_timeout_minutes(room_id),
             "max_continues": router.MAX_DISCUSSION_CONTINUES,
             "routing_modes": list(ROUTING_MODES),
             "peer_routes": routes}

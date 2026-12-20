@@ -472,6 +472,34 @@ it("Group settings shows a hosted room's caps as its driver enforces them and sa
   await waitFor(() => expect($groupChats.get()[KEY]?.hosted?.limits).toEqual({ maxMessages: 10, maxRounds: 6 }))
 })
 
+it('Group settings exposes turn timeout when the gateway supports room_turn_timeout and saves 0 as unlimited', async () => {
+  const state = gateway({ features: ['room_identity', 'room_settings', 'room_limits', 'room_turn_timeout'] })
+  await openRoom(state)
+
+  fireEvent.click(screen.getByRole('button', { name: botsText().group.settingsLabel('Release room') }))
+  const timeout = (await screen.findByRole('spinbutton', {
+    name: botsText().group.limitsTurnTimeout
+  })) as HTMLInputElement
+  expect(timeout.value).toBe('30')
+
+  fireEvent.change(timeout, { target: { value: '0' } })
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  })
+
+  expect(sent(state, 'groups.settings.set')).toEqual([
+    { patch: { turn_timeout_minutes: 0 }, profile: 'default', room_id: 'r1' }
+  ])
+  expect(notify).not.toHaveBeenCalled()
+  await waitFor(() =>
+    expect($groupChats.get()[KEY]?.hosted?.limits).toEqual({
+      maxMessages: 10,
+      maxRounds: 3,
+      turnTimeoutMinutes: 0
+    })
+  )
+})
+
 it("Group settings offers no caps where the gateway cannot keep a room's own", async () => {
   await openRoom(gateway())
 

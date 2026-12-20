@@ -37,7 +37,8 @@ import {
   type GroupLimits,
   groupLimitsProjection,
   mergeGroupLimitsFields,
-  pickGroupLimitsProjection
+  pickGroupLimitsProjection,
+  type ProjectedGroupLimits
 } from './group-limits'
 import {
   GROUP_CHAT_HOSTED_TRACE_RETAIN_CHARS,
@@ -102,16 +103,13 @@ let groupChatSyncTimer: ReturnType<typeof setTimeout> | null = null
 
 /** One room inside the bounded ui_meta projection: a compacted log plus the
  *  identity fields, without any of `GroupChat`'s runtime/orchestration state. */
-interface GroupChatSyncRoom {
+interface GroupChatSyncRoom extends ProjectedGroupLimits {
   engine?: GroupEngine
   holdDetection?: boolean
   image?: null | string
   /** Explicit @handle (`group-handle-sync.ts`): null when unset, so a clear propagates. */
   handle?: null | string
   log: GroupMessage[]
-  /** Discussion caps (`group-limits.ts`): null at the default, so a reset propagates. */
-  maxMessages?: null | number
-  maxRounds?: null | number
   members?: GroupMember[]
   /** Working-directory fields (`group-workspace-sync.ts`): the room folder
    *  (null when cleared, so a clear propagates), per-member folders, and the

@@ -20,7 +20,7 @@ from .registry import event, method
 class RoomSettings(Result):
     """``gateway/hosted_room_settings.py`` shape: folders by member id / thread id, the room's folder,
     its ``@handle``, whether stop directives are detected, and the room's own discussion caps (null: the
-    owner's ``hosted_rooms.discussion``; ``driver_status`` reports the caps in force)."""
+    owner's ``hosted_rooms.discussion`` / gateway timeout; ``driver_status`` reports the caps in force)."""
 
     workspace: str | None = None
     member_workspaces: dict[str, str]
@@ -29,6 +29,7 @@ class RoomSettings(Result):
     hold_detection: bool
     max_rounds: int | None = None
     max_messages: int | None = None
+    turn_timeout_minutes: int | None = None
 
 
 class GroupsSettingsResult(Result):
@@ -52,6 +53,8 @@ class RoomSettingsPatch(Params):
     #: Positive whole numbers of rounds and member replies per discussion; null returns the room to the configured caps.
     max_rounds: int | None = None
     max_messages: int | None = None
+    #: Per-turn execution timeout in minutes (0 = unlimited); null returns the room to the gateway default.
+    turn_timeout_minutes: int | None = None
 
 
 class GroupsSettingsSetParams(RoomParams):

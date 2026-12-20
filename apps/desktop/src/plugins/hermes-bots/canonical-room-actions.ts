@@ -456,16 +456,43 @@ export async function applyCanonicalCreationSettings(
   settings: CanonicalRoomSettingsPatch
 ): Promise<void> {
   const caps = wireGroupLimits(settings)
+  const hasRoundOrMessage = caps.max_rounds !== undefined || caps.max_messages !== undefined
+  const hasTurnTimeout = caps.turn_timeout_minutes !== undefined
+  const features =
+    hasRoundOrMessage || hasTurnTimeout
+      ? await canonicalRouteFeatures(binding).catch(() => new Set<string>())
+      : new Set<string>()
 
-  const capsTaken =
-    !Object.keys(caps).length ||
-    (await canonicalRouteFeatures(binding).catch(() => new Set<string>())).has('room_limits')
+  const accepted: GroupLimitsWire = {}
+  let dropped = false
 
-  if (!capsTaken) {
+  if (hasRoundOrMessage) {
+    if (features.has('room_limits')) {
+      if (caps.max_rounds !== undefined) {
+        accepted.max_rounds = caps.max_rounds
+      }
+
+      if (caps.max_messages !== undefined) {
+        accepted.max_messages = caps.max_messages
+      }
+    } else {
+      dropped = true
+    }
+  }
+
+  if (hasTurnTimeout) {
+    if (features.has('room_turn_timeout')) {
+      accepted.turn_timeout_minutes = caps.turn_timeout_minutes
+    } else {
+      dropped = true
+    }
+  }
+
+  if (dropped) {
     host.notify({ kind: 'warning', message: botsText().group.limitsUnsupported })
   }
 
-  const patch = creationPatch(settings, capsTaken ? caps : {})
+  const patch = creationPatch(settings, accepted)
 
   if (Object.keys(patch).length) {
     await canonicalGroupRequest(binding, 'groups.settings.set', { patch, room_id: binding.roomId })

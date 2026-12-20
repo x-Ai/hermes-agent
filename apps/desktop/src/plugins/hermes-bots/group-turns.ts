@@ -20,6 +20,7 @@ import {
   mirrorExternalGroupWrites,
   syntheticGroupUserRow
 } from './group-external-writes'
+import { durableGroupLimit, GROUP_TURN_TIMEOUT_MIN } from './group-limits'
 import {
   followGroupChat,
   groupMemberAuthor,
@@ -1113,10 +1114,21 @@ function noteGroupReplyTrace(
   context.sink.trace = finishedGroupTrace(live?.id ?? newGroupActivityId(), parts, reply)
 }
 
+function groupTurnHardCapMs(room: Pick<GroupChatRoom, 'turnTimeoutMinutes'> | null | undefined): number {
+  const configured = durableGroupLimit(room?.turnTimeoutMinutes, GROUP_TURN_TIMEOUT_MIN)
+
+  if (configured === undefined) {
+    return GROUP_TURN_HARD_CAP_MS
+  }
+
+  return configured === 0 ? Number.POSITIVE_INFINITY : configured * 60_000
+}
+
 async function pollGroupMemberTurn(context: GroupTurnPollContext): Promise<null | string> {
   const { member, thread, dispatchEpoch, stored, liveRuntime, runtimeIds, before, binding } = context
   const started = Date.now()
-  let deadline = started + GROUP_TURN_TIMEOUT_MS
+  const initialHardCap = groupTurnHardCapMs($groupChats.get()[context.group])
+  let deadline = started + Math.min(GROUP_TURN_TIMEOUT_MS, initialHardCap)
   // After the terminal frame fires, the gateway still has to flip
   // session.running off in its turn `finally` — re-check quickly for a few
   // beats instead of falling back to the slow backstop cadence.
@@ -1222,10 +1234,11 @@ async function pollGroupMemberTurn(context: GroupTurnPollContext): Promise<null 
     }
 
     // Still visibly working — or waiting on the user's answer to a clarify:
-    // extend the deadline (never past the hard cap). A pending question must
-    // outlive the base turn timeout or it dies unanswered at 3 minutes.
+    // extend the deadline (never past the hard cap; 0 = unlimited). A pending
+    // question must outlive the base turn timeout or it dies unanswered at 3 minutes.
     if (busy || awaitingUser) {
-      deadline = Math.min(started + GROUP_TURN_HARD_CAP_MS, Math.max(deadline, Date.now() + GROUP_TURN_TIMEOUT_MS))
+      const hardCapMs = groupTurnHardCapMs(roomDuringPoll)
+      deadline = Math.min(started + hardCapMs, Math.max(deadline, Date.now() + GROUP_TURN_TIMEOUT_MS))
     }
   }
 

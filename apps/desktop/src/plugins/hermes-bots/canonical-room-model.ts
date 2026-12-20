@@ -35,9 +35,10 @@ export interface CanonicalRoomEvent {
 export interface CanonicalRoomSettings {
   handle?: null | string
   hold_detection?: boolean
-  /** The room's own discussion caps; null: the owner's `hosted_rooms.discussion` (gateways with `room_limits`). */
+  /** The room's own discussion caps; null: the owner's `hosted_rooms.discussion` / gateway timeout (gateways with `room_limits`). */
   max_messages?: null | number
   max_rounds?: null | number
+  turn_timeout_minutes?: null | number
   member_workspaces?: Record<string, string>
   thread_workspaces?: Record<string, string>
   workspace?: null | string

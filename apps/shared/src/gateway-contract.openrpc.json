@@ -39673,6 +39673,18 @@
             "default": null,
             "title": "Max Messages"
           },
+          "turn_timeout_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Turn Timeout Minutes"
+          },
           "max_continues": {
             "anyOf": [
               {
@@ -40359,7 +40371,7 @@
       },
       "RoomSettings": {
         "additionalProperties": false,
-        "description": "``gateway/hosted_room_settings.py`` shape: folders by member id / thread id, the room's folder,\nits ``@handle``, whether stop directives are detected, and the room's own discussion caps (null: the\nowner's ``hosted_rooms.discussion``; ``driver_status`` reports the caps in force).",
+        "description": "``gateway/hosted_room_settings.py`` shape: folders by member id / thread id, the room's folder,\nits ``@handle``, whether stop directives are detected, and the room's own discussion caps (null: the\nowner's ``hosted_rooms.discussion`` / gateway timeout; ``driver_status`` reports the caps in force).",
         "properties": {
           "workspace": {
             "anyOf": [
@@ -40426,6 +40438,18 @@
             ],
             "default": null,
             "title": "Max Messages"
+          },
+          "turn_timeout_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Turn Timeout Minutes"
           }
         },
         "required": [
@@ -40543,6 +40567,18 @@
             ],
             "default": null,
             "title": "Max Messages"
+          },
+          "turn_timeout_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Turn Timeout Minutes"
           }
         },
         "title": "RoomSettingsPatch",

@@ -64,7 +64,7 @@ class RoomSettingsConflictError(RoomSettingsError):
 
 def defaults() -> dict[str, Any]:
     return {"workspace": None, "member_workspaces": {}, "thread_workspaces": {}, "handle": None,
-            "hold_detection": True, "max_rounds": None, "max_messages": None}
+            "hold_detection": True, "max_rounds": None, "max_messages": None, "turn_timeout_minutes": None}
 
 
 DbPath = Path | str
@@ -149,6 +149,15 @@ def _cap(value: Any, *, label: str) -> int | None:
     return value
 
 
+def _turn_timeout_minutes(value: Any) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise RoomSettingsError("turn_timeout_minutes must be a non-negative whole number (0 = unlimited), or null",
+                                reason="invalid_limit")
+    return value
+
+
 # setting -> (merged settings, incoming value) -> stored value
 _SETTERS = {
     "workspace": lambda _merged, value: _path(value, label="workspace"),
@@ -156,6 +165,7 @@ _SETTERS = {
     "hold_detection": lambda _merged, value: _hold_detection(value),
     "max_rounds": lambda _merged, value: _cap(value, label="max_rounds"),
     "max_messages": lambda _merged, value: _cap(value, label="max_messages"),
+    "turn_timeout_minutes": lambda _merged, value: _turn_timeout_minutes(value),
     "member_workspaces": lambda merged, value: _folders(
         merged["member_workspaces"], value, label="member_workspaces", cap=MAX_MEMBER_WORKSPACES),
     "thread_workspaces": lambda merged, value: _folders(
@@ -246,6 +256,20 @@ def room_limits(db_path: DbPath | None, room_id: str, base: Limits) -> Limits:
         return base
     own = {key: settings[key] for key in ("max_rounds", "max_messages") if settings[key] is not None}
     return replace(base, **own) if own else base
+
+
+def room_turn_timeout_minutes(db_path: DbPath | None, room_id: str) -> int | None:
+    """This room's own turn timeout in minutes (0 = unlimited), or None to inherit the gateway default.
+    A room file that cannot be read returns None so a settings glitch never stops the room."""
+    if db_path is None:
+        return None
+    try:
+        value = read_settings(db_path, room_id)["settings"].get("turn_timeout_minutes")
+    except (sqlite3.Error, OSError, ValueError):
+        logger.warning("room %s: settings unreadable, the turn keeps its configured timeout", room_id,
+                       exc_info=True)
+        return None
+    return None if value is None or isinstance(value, bool) or not isinstance(value, int) or value < 0 else value
 
 
 def purge_settings(db_path: DbPath, room_ids: Iterable[Any]) -> int:

@@ -10,8 +10,9 @@ _registry = HandlerRegistry()
 method = _registry.method
 
 #: Advertised in ``groups.capabilities`` so a client feature-detects this gateway. ``room_limits``: the
-#: settings carry the room's own ``max_rounds`` / ``max_messages`` and the driver enforces them.
-FEATURES = ("room_settings", "member_sessions", "room_live", "activity_watch", "room_limits")
+#: settings carry the room's own ``max_rounds`` / ``max_messages`` and the driver enforces them;
+#: ``room_turn_timeout``: the settings also carry ``turn_timeout_minutes`` (0 = unlimited).
+FEATURES = ("room_settings", "member_sessions", "room_live", "activity_watch", "room_limits", "room_turn_timeout")
 METHODS = ("groups.settings.get", "groups.settings.set", "groups.member_sessions", "groups.live", "groups.watch")
 
 CODE_INVALID = 4130

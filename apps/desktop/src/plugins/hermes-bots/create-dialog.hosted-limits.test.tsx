@@ -54,9 +54,12 @@ afterEach(() => {
 const box = (face: Element | null) =>
   face?.closest('label')?.querySelector('button[role="checkbox"]') as HTMLButtonElement
 
-/** Create a hosted room for both bots with a round cap of 6 on a gateway listing `features`; the
+/** Create a hosted room for both bots with custom caps on a gateway listing `features`; the
  *  settings patches it was sent. */
-async function createWithRoundCap(features: string[]) {
+async function createWithCaps(
+  features: string[],
+  changes: Partial<Record<'limitsRounds' | 'limitsMessages' | 'limitsTurnTimeout', string>> = { limitsRounds: '6' }
+) {
   const { rooms, create } = strictGroupCreation()
   const patches: unknown[] = []
 
@@ -89,9 +92,12 @@ async function createWithRoundCap(features: string[]) {
   await act(async () => {})
   fireEvent.click(box(view.baseElement.querySelector('[data-bot-face="default"]')))
   fireEvent.click(box(view.baseElement.querySelector('[data-bot-face="beta"]')))
-  fireEvent.change(screen.getByRole('spinbutton', { name: translateBots('group.limitsRounds') }), {
-    target: { value: '6' }
-  })
+
+  for (const [key, value] of Object.entries(changes)) {
+    fireEvent.change(screen.getByRole('spinbutton', { name: translateBots(`group.${key}`) }), {
+      target: { value }
+    })
+  }
 
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create group (2)' }))
@@ -104,11 +110,31 @@ async function createWithRoundCap(features: string[]) {
 }
 
 it('sends the caps set in New group chat to a gateway that keeps them', async () => {
-  expect(await createWithRoundCap(['room_settings', 'room_limits'])).toEqual([{ max_rounds: 6 }])
+  expect(await createWithCaps(['room_settings', 'room_limits'])).toEqual([{ max_rounds: 6 }])
   expect(notify).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'warning' }))
 })
 
+it('sends turn_timeout_minutes when the gateway advertises room_turn_timeout', async () => {
+  expect(
+    await createWithCaps(['room_settings', 'room_limits', 'room_turn_timeout'], {
+      limitsRounds: '6',
+      limitsTurnTimeout: '0'
+    })
+  ).toEqual([{ max_rounds: 6, turn_timeout_minutes: 0 }])
+  expect(notify).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'warning' }))
+})
+
+it('omits turn_timeout_minutes on an older room_limits gateway without breaking round/message caps', async () => {
+  expect(
+    await createWithCaps(['room_settings', 'room_limits'], {
+      limitsRounds: '6',
+      limitsTurnTimeout: '0'
+    })
+  ).toEqual([{ max_rounds: 6 }])
+  expect(notify).toHaveBeenCalledWith({ kind: 'warning', message: translateBots('group.limitsUnsupported') })
+})
+
 it('still makes the room on a gateway that cannot keep its caps, and says they were left out', async () => {
-  expect(await createWithRoundCap(['room_settings'])).toEqual([])
+  expect(await createWithCaps(['room_settings'])).toEqual([])
   expect(notify).toHaveBeenCalledWith({ kind: 'warning', message: translateBots('group.limitsUnsupported') })
 })

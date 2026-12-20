@@ -1,10 +1,12 @@
 /**
  * The discussion-caps fields New group chat and Group settings share
- * (`group-limits.ts`): a round cap and a message cap side by side, each a
- * number field held as text. The draft starts from the caps in force and
- * reports only the ones the person changed (`changedGroupLimits`), clamped
- * into range, so a field left alone never pins a room to a value it only
- * displayed. A room whose gateway cannot keep its own caps offers no fields.
+ * (`group-limits.ts`): round cap, message cap, and per-turn timeout (minutes,
+ * 0 = unlimited), each a number field held as text. The draft starts from the
+ * caps in force and reports only the ones the person changed
+ * (`changedGroupLimits`), clamped into range, so a field left alone never pins
+ * a room to a value it only displayed. A room whose gateway cannot keep its own
+ * caps offers no fields (and an older gateway without `room_turn_timeout` omits
+ * the timeout field).
  */
 
 import { Input } from '@hermes/plugin-sdk'
@@ -14,7 +16,7 @@ import {
   changedGroupLimits,
   GROUP_LIMIT_DEFAULTS,
   GROUP_LIMIT_KEYS,
-  GROUP_LIMIT_MIN,
+  GROUP_LIMIT_MINS,
   type GroupLimitKey,
   type GroupLimits
 } from './group-limits'
@@ -24,12 +26,15 @@ type GroupLimitsText = Record<GroupLimitKey, string>
 
 const asText = (limits: Readonly<GroupLimits>): GroupLimitsText => ({
   maxMessages: String(limits.maxMessages),
-  maxRounds: String(limits.maxRounds)
+  maxRounds: String(limits.maxRounds),
+  turnTimeoutMinutes: limits.turnTimeoutMinutes === undefined ? '' : String(limits.turnTimeoutMinutes)
 })
 
 export interface GroupLimitsDraft {
   /** The caps the person changed, clamped into range; empty when none (or when none are offered). */
   changed: () => Partial<GroupLimits>
+  /** Which cap fields are offered for editing. */
+  keys: readonly GroupLimitKey[]
   /** Whether the room offers its caps for editing at all. */
   offered: boolean
   set: (key: GroupLimitKey, value: string) => void
@@ -62,8 +67,11 @@ export function useGroupLimitsDraft(offered: Readonly<GroupLimits> | undefined, 
       const next = { ...previous }
 
       for (const key of GROUP_LIMIT_KEYS) {
-        if (previous[key] === String(start[key])) {
-          next[key] = String(initial[key])
+        const previousStart = start[key] === undefined ? '' : String(start[key])
+        const nextInitial = initial[key] === undefined ? '' : String(initial[key])
+
+        if (previous[key] === previousStart) {
+          next[key] = nextInitial
         }
       }
 
@@ -72,10 +80,13 @@ export function useGroupLimitsDraft(offered: Readonly<GroupLimits> | undefined, 
     setStart(initial)
     // Keyed on the values: the caps object is rebuilt on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initial.maxMessages, initial.maxRounds])
+  }, [initial.maxMessages, initial.maxRounds, initial.turnTimeoutMinutes])
+
+  const keys = offered ? GROUP_LIMIT_KEYS.filter(key => offered[key] !== undefined) : []
 
   return {
     changed: () => (offered ? changedGroupLimits(start, text) : {}),
+    keys,
     offered: Boolean(offered),
     set: (key, value) => setText(previous => ({ ...previous, [key]: value })),
     text
@@ -93,19 +104,27 @@ export function GroupLimitsFields({ draft }: GroupLimitsFieldsProps) {
     return null
   }
 
-  const labels: Record<GroupLimitKey, string> = { maxMessages: b.group.limitsMessages, maxRounds: b.group.limitsRounds }
+  const labels: Record<GroupLimitKey, string> = {
+    maxMessages: b.group.limitsMessages,
+    maxRounds: b.group.limitsRounds,
+    turnTimeoutMinutes: b.group.limitsTurnTimeout
+  }
+  const hasTurnTimeout = draft.keys.includes('turnTimeoutMinutes')
 
   return (
     <div className="grid gap-1" data-testid="group-limits-field">
       <div className="text-xs font-medium text-(--ui-text-secondary)">{b.group.limitsLabel}</div>
       <div className="grid grid-cols-2 gap-2">
-        {GROUP_LIMIT_KEYS.map(key => (
-          <label className="grid gap-0.5 text-[0.6875rem] text-(--ui-text-tertiary)" key={key}>
+        {draft.keys.map(key => (
+          <label
+            className={`grid gap-0.5 text-[0.6875rem] text-(--ui-text-tertiary)${key === 'turnTimeoutMinutes' ? ' col-span-2' : ''}`}
+            key={key}
+          >
             {labels[key]}
             <Input
               aria-label={labels[key]}
               inputMode="numeric"
-              min={GROUP_LIMIT_MIN}
+              min={GROUP_LIMIT_MINS[key]}
               onChange={event => draft.set(key, event.target.value)}
               step={1}
               type="number"
@@ -115,6 +134,9 @@ export function GroupLimitsFields({ draft }: GroupLimitsFieldsProps) {
         ))}
       </div>
       <div className="text-[0.625rem] text-(--ui-text-quaternary)">{b.group.limitsHint}</div>
+      {hasTurnTimeout ? (
+        <div className="text-[0.625rem] text-(--ui-text-quaternary)">{b.group.limitsTurnTimeoutHint}</div>
+      ) : null}
     </div>
   )
 }

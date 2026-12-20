@@ -65,6 +65,10 @@ def test_a_stale_expected_revision_is_refused_with_the_stored_revision(db):
     ({"max_messages": True}, "invalid_limit"),
     ({"max_messages": 2.5}, "invalid_limit"),
     ({"max_rounds": "6"}, "invalid_limit"),
+    ({"turn_timeout_minutes": -1}, "invalid_limit"),
+    ({"turn_timeout_minutes": True}, "invalid_limit"),
+    ({"turn_timeout_minutes": 1.5}, "invalid_limit"),
+    ({"turn_timeout_minutes": "30"}, "invalid_limit"),
 ])
 def test_invalid_patches_are_refused_and_leave_nothing_behind(db, patch, reason):
     with pytest.raises(settings.RoomSettingsError) as info:
@@ -122,3 +126,23 @@ def test_unreadable_settings_keep_the_configured_caps(tmp_path, caplog):
     assert settings.room_limits(not_a_database, "room-1", configured) == configured
     assert "keeps its configured caps" in caplog.text
     assert settings.room_limits(None, "room-1", configured) == configured
+
+
+def test_room_turn_timeout_supports_zero_unlimited_positive_and_null_reset(db, tmp_path, caplog):
+    assert settings.room_turn_timeout_minutes(db, "room-1") is None
+
+    settings.write_settings(db, "room-1", {"turn_timeout_minutes": 0})
+    assert settings.room_turn_timeout_minutes(db, "room-1") == 0
+    assert settings.room_turn_timeout_minutes(db, "room-2") is None
+
+    settings.write_settings(db, "room-1", {"turn_timeout_minutes": 90})
+    assert settings.room_turn_timeout_minutes(db, "room-1") == 90
+
+    settings.write_settings(db, "room-1", {"turn_timeout_minutes": None})
+    assert settings.room_turn_timeout_minutes(db, "room-1") is None
+
+    not_a_database = tmp_path / "bad-timeout-db"
+    not_a_database.mkdir()
+    assert settings.room_turn_timeout_minutes(not_a_database, "room-1") is None
+    assert "keeps its configured timeout" in caplog.text
+    assert settings.room_turn_timeout_minutes(None, "room-1") is None

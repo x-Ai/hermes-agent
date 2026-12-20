@@ -258,6 +258,8 @@ class RoomDriverStatus(Result):
     max_rounds: int | None = None
     #: Member replies one discussion may post before it pauses (absent from older gateways).
     max_messages: int | None = None
+    #: Per-turn execution timeout in minutes in force for this room (0 = unlimited; absent from older gateways).
+    turn_timeout_minutes: int | None = None
     #: How many times one discussion paused at its cap may Continue (absent from older gateways).
     max_continues: int | None = None
     #: Room routing modes this gateway accepts (absent from older gateways: everyone and lead).

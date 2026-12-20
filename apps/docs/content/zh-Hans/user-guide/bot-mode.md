@@ -133,7 +133,7 @@ Routines 把周期性任务挂载到负责它的智能体上——“每天早�
 
 - **工作目录**阶梯——群目录、成员专属目录以及线程开始时所在的目录——由 gateway 在每个成员轮次开始前应用，因此在每台 Desktop 上都成立，没有任何 Desktop 盯着的轮次也不例外。
 - **@ 标签**可以从任意输入框把草稿发进房间。**Group settings** 可以重命名房间，修改它的标签、目录和**检测停止指令**，在 gateway 的 `groups.capabilities` 列出 `room_limits` 时还可以修改**讨论上限**；**解散**会在 gateway 上移除这个房间，对所有客户端生效。
-- **讨论上限**的初始值是 gateway 实际执行的上限（它的 `hosted_rooms.discussion` 配置，或房间自己的设置），修改后从该房间的下一条回复起生效，每次**继续**获得的额度也按它计算。没有列出 `room_limits` 的 gateway 不显示这两个字段；在这样的 gateway 上新建的群聊沿用 gateway 的上限，对话框会提示这一点，房间的其他设置照常生效。
+- **讨论上限**的初始值是 gateway 实际执行的上限（它的 `hosted_rooms.discussion` 配置和默认回合超时，或房间自己的设置），修改后从该房间的下一条回复起生效，每次**继续**获得的额度也按它计算；将**回合超时（分钟）**设为 `0` 可取消该房间的单回合时间限制。没有列出 `room_limits` 的 gateway 不显示讨论上限字段（没有列出 `room_turn_timeout` 的 gateway 会省略回合超时字段）；在这样的 gateway 上新建的群聊沿用 gateway 的上限，对话框会提示这一点，房间的其他设置照常生效。
 - **每个成员的活动**（它的思考和工具行，先在输入状态行下实时显示，再显示在回复上方）由 gateway 在房间打开期间提供：Desktop 会观察这个房间（`groups.watch`），成员的推理、工具调用、结果和工具实时进度以 `room.activity` 事件送达。上下文用量芯片从 gateway 读取每个成员隐藏的房间会话（`groups.member_sessions`）。Desktop 没有收到活动的回复，会在回复进入可见区域时读取一次这个会话：`session.transcript` 在不接入会话的情况下从最新开始分页读取已保存的行，一直读到该成员最早一条仍没有活动的回复，每条回复按时间而不是按文字取自己那个回合的行（回复送达之前会话最后开始的回合，且这期间该成员没有其他回合结束）。Desktop 看着结束的回合不会再去读取；gateway 不提供 `groups.member_sessions` 时，这类回复和以前一样不显示活动。
 - 成员的**命令审批**会以 Desktop 房间里同样的卡片出现，并点亮房间的"需要你"徽标；回答经由 gateway 送回（`groups.approve`），可选项为**允许一次**和**拒绝**。
 - **附件**随消息一起送达。Desktop 先把每个文件上传到房间所在的 gateway（`groups.attachment.upload`），消息再把它们绑定进去（`groups.send`）；gateway 为房间成员提交这些文件，并在每个成员的轮次开始前把它们放进该成员的房间会话：图片作为图片，其他文件放进会话的 `attachments/` 目录，并在提示词里用一行 `[Shared attachment] file:` 点名，与 `hermes gateway run` 进程组装的提示词相同。房间里它们显示为图片，或显示为点一下就能保存文件的芯片（`groups.attachment.download`）。gateway 通过 `room_attachments` 声明这项能力；旧版 gateway，或者有成员在其他机器上的房间，会在发送前直接拒绝附件，因为跨机器通道只承载文本。

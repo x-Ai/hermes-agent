@@ -128,6 +128,7 @@ class HostedRoomRuntime:
         clock: Callable[[], float] = time.time,
         lease_ttl_seconds: float = 30.0, poll_interval_seconds: float = 5.0,
         active_poll_interval_seconds: float = 0.25, turn_timeout_seconds: float = 1830.0,
+        room_turn_timeout: Callable[[str], float | None] | None = None,
         indeterminate_defer_seconds: float = 60.0, max_concurrent_rooms: int = 4,
         unavailable_retry_min_seconds: float = 1.0, unavailable_retry_max_seconds: float = 30.0,
         idle_poll_backoff_max_seconds: float = 60.0,
@@ -159,6 +160,8 @@ class HostedRoomRuntime:
         # Once per worker cycle, outside any room (owed grant revokes); truthy = it still owes work, so
         # an empty pass keeps the base interval instead of backing off.
         self.maintain = maintain
+        self.room_turn_timeout = room_turn_timeout
+        self.turn_timeout_seconds: float = float(turn_timeout_seconds)
         for name, value in positive.items():
             setattr(self, name, float(value))
         self.max_concurrent_rooms = max_concurrent_rooms
@@ -862,7 +865,8 @@ class HostedRoomRuntime:
                 # A submit should fail before admission or return after it; an unexpected
                 # exception at that boundary is ambiguous, never a proven failure.
                 submit_attempted, session_id = True, _session_id(session)
-                deadline_monotonic = time.monotonic() + self.turn_timeout_seconds
+                timeout_seconds = self._turn_timeout_for(binding.room_id)
+                deadline_monotonic = None if timeout_seconds is None else time.monotonic() + timeout_seconds
                 transport.submit(
                     **_session_kw(profile, session_id), prompt=task["payload"]["prompt"],
                     task=attempt.identity, execution_generation=attempt.execution_generation,
@@ -968,7 +972,7 @@ class HostedRoomRuntime:
 
     def _wait_for_terminal(
         self, binding: HostedRoomBinding, *, profile: str, session_id: str,
-        attempt: TaskAttempt, transport: InternalSessionRPC, deadline_monotonic: float,
+        attempt: TaskAttempt, transport: InternalSessionRPC, deadline_monotonic: float | None,
     ) -> _TerminalReceipt | None:
         lease = attempt.lease
         observation_failed_at = None
@@ -997,7 +1001,7 @@ class HostedRoomRuntime:
                 self._wake.wait(wait_cap)
                 self._wake.clear()
                 continue
-            if time.monotonic() >= deadline_monotonic:
+            if deadline_monotonic is not None and time.monotonic() >= deadline_monotonic:
                 self._expire_attempt_deadline(binding, task, lease)
                 return None
             lease = self._renew_lease_if_needed(lease)
@@ -1020,10 +1024,19 @@ class HostedRoomRuntime:
                     return None
             else:
                 observation_failed_at = None
-            remaining = max(0.0, deadline_monotonic - time.monotonic())
-            self._wake.wait(min(wait_cap, remaining))
+            if deadline_monotonic is None:
+                self._wake.wait(wait_cap)
+            else:
+                remaining = max(0.0, deadline_monotonic - time.monotonic())
+                self._wake.wait(min(wait_cap, remaining))
             self._wake.clear()
         return None
+
+    def _turn_timeout_for(self, room_id: str) -> float | None:
+        """Execution deadline in seconds for one turn in ``room_id``; None = unlimited."""
+        if self.room_turn_timeout is None:
+            return self.turn_timeout_seconds
+        return self.room_turn_timeout(room_id)
 
     def _complete_acknowledged_stop(
         self, binding: HostedRoomBinding, task: Mapping[str, Any], lease: DriverLease
@@ -1031,13 +1044,14 @@ class HostedRoomRuntime:
         """Terminalize an acknowledged Stop: deadline stops publish an explicit failure."""
         if not str(task.get("cancel_id") or "").startswith("deadline:"):
             return self._complete_cancel(task)
+        timeout_seconds = self._turn_timeout_for(binding.room_id)
         return self._fenced(
             state.settle_stopping_task, binding, task, lease,
             settlement_id=f"deadline:{int(task['execution_generation'])}", status="failed",
             result={
                 "error": _t("tui_gateway.hosted.turn_deadline_exceeded"),
                 "reason_code": "turn_deadline_exceeded",
-                "timeout_seconds": self.turn_timeout_seconds})
+                "timeout_seconds": self.turn_timeout_seconds if timeout_seconds is None else timeout_seconds})
 
     def _expire_attempt_deadline(
         self, binding: HostedRoomBinding, task: Mapping[str, Any], lease: DriverLease
@@ -1154,7 +1168,7 @@ class HostedRoomRuntime:
                     continue
                 if inspection.active:
                     # Deferring a running turn would lose its reply and its Stop.
-                    if self.clock() >= float(task.get("started_at") or self.clock()) + self.turn_timeout_seconds:
+                    if self._past_execution_deadline(task):
                         self._expire_attempt_deadline(binding, task, lease)
                         inspected.discard(attempt_key)
                         continue
@@ -1204,10 +1218,13 @@ class HostedRoomRuntime:
         return False
 
     def _past_execution_deadline(self, task: Mapping[str, Any]) -> bool:
-        """Whether the attempt has run past ``turn_timeout_seconds`` since it started. A retried
+        """Whether the attempt has run past the room's turn timeout since it started. A retried
         deferred attempt counts from the retry (``reopen_deferred_task`` restarts its clock)."""
+        timeout_seconds = self._turn_timeout_for(task["identity"].room_id)
+        if timeout_seconds is None:
+            return False
         started = task.get("started_at")
-        return started is not None and self.clock() >= float(started) + self.turn_timeout_seconds
+        return started is not None and self.clock() >= float(started) + timeout_seconds
 
     def _harvest_previous_attempt(
         self, binding: HostedRoomBinding, task: Mapping[str, Any], receipt: _TerminalReceipt

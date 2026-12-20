@@ -268,7 +268,7 @@ def _group(authority, actor, method, params, *, host_scope=False, transport=None
                 'room_link': room_link(authority),
                 'features': ['room_identity', 'monotonic_log', 'replayable_disband', 'peer_renewal_horizon',
                              'room_settings', 'member_sessions', 'room_live', 'activity_watch',
-                             'room_limits', 'room_attachments'],
+                             'room_limits', 'room_turn_timeout', 'room_attachments'],
                 'methods': list(GROUP_METHODS), 'max_log_limit': rooms.MAX_LOG_LIMIT,
                 'seatable_profiles': sorted(name for name in homes if name not in refused)}
 

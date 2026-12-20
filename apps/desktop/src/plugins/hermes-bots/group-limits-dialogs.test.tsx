@@ -61,7 +61,7 @@ import { $botMeta } from './data'
 import { $groupChats } from './group-chat'
 import { GroupChatWorkspace } from './group-chat-view'
 
-const capField = (key: 'limitsMessages' | 'limitsRounds') =>
+const capField = (key: 'limitsMessages' | 'limitsRounds' | 'limitsTurnTimeout') =>
   screen.getByRole('spinbutton', { name: translateBots(`group.${key}`) }) as HTMLInputElement
 
 beforeAll(() => {
@@ -87,14 +87,18 @@ describe('New group chat', () => {
   ]
 
   /** The dialog with both bots picked, so Create is live and the room is named "Alpha, Beta". */
-  async function create(caps: Partial<Record<'limitsMessages' | 'limitsRounds', string>> = {}) {
+  async function create(caps: Partial<Record<'limitsMessages' | 'limitsRounds' | 'limitsTurnTimeout', string>> = {}) {
     render(<CreateGroupChatDialog onClose={() => undefined} open roster={roster} />)
 
     for (const checkbox of screen.getAllByRole('checkbox')) {
       fireEvent.click(checkbox)
     }
 
-    const shown = [capField('limitsRounds').value, capField('limitsMessages').value]
+    const shown = [
+      capField('limitsRounds').value,
+      capField('limitsMessages').value,
+      capField('limitsTurnTimeout').value
+    ]
 
     for (const [key, value] of Object.entries(caps)) {
       fireEvent.change(capField(key as keyof typeof caps), { target: { value } })
@@ -106,25 +110,26 @@ describe('New group chat', () => {
     return { room: $groupChats.get()['Alpha, Beta'], shown }
   }
 
-  it('starts at 3 rounds and 10 messages, and a room left there keeps no caps of its own', async () => {
+  it('starts at 3 rounds, 10 messages, and 30 min timeout, and a room left there keeps no caps of its own', async () => {
     const { room, shown } = await create()
 
-    expect(shown).toEqual(['3', '10'])
+    expect(shown).toEqual(['3', '10', '30'])
     expect(room.maxRounds).toBeUndefined()
     expect(room.maxMessages).toBeUndefined()
+    expect(room.turnTimeoutMinutes).toBeUndefined()
   })
 
-  it('stores the caps set on the new room without an upper ceiling', async () => {
-    const { room } = await create({ limitsMessages: '500', limitsRounds: '25' })
+  it('stores the caps set on the new room without an upper ceiling and allows 0 for unlimited timeout', async () => {
+    const { room } = await create({ limitsMessages: '500', limitsRounds: '25', limitsTurnTimeout: '0' })
 
-    expect(room).toMatchObject({ maxMessages: 500, maxRounds: 25 })
+    expect(room).toMatchObject({ maxMessages: 500, maxRounds: 25, turnTimeoutMinutes: 0 })
   })
 })
 
 describe('Group settings', () => {
   const members: GroupMember[] = [{ name: 'alpha' }, { name: 'beta' }]
 
-  async function openSettings(caps: Pick<GroupChat, 'maxMessages' | 'maxRounds'>) {
+  async function openSettings(caps: Pick<GroupChat, 'maxMessages' | 'maxRounds' | 'turnTimeoutMinutes'>) {
     $groupChats.set({ Build: { log: [], members, roomId: 'room-1', sessions: {}, watermarks: {}, ...caps } })
     render(<GroupChatWorkspace group="Build" members={members} />)
     fireEvent.click(await screen.findByRole('button', { name: translateBots('group.settingsLabel', 'Build') }))
@@ -136,23 +141,32 @@ describe('Group settings', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     })
 
-  it("shows the room's caps and saves a changed one without pinning the other", async () => {
+  it("shows the room's caps and saves changed ones without pinning the untouched ones", async () => {
     await openSettings({ maxRounds: 6 })
-    expect([capField('limitsRounds').value, capField('limitsMessages').value]).toEqual(['6', '10'])
+    expect([
+      capField('limitsRounds').value,
+      capField('limitsMessages').value,
+      capField('limitsTurnTimeout').value
+    ]).toEqual(['6', '10', '30'])
 
     fireEvent.change(capField('limitsMessages'), { target: { value: '24' } })
+    fireEvent.change(capField('limitsTurnTimeout'), { target: { value: '0' } })
     await save()
 
-    await waitFor(() => expect($groupChats.get().Build).toMatchObject({ maxMessages: 24, maxRounds: 6 }))
+    await waitFor(() =>
+      expect($groupChats.get().Build).toMatchObject({ maxMessages: 24, maxRounds: 6, turnTimeoutMinutes: 0 })
+    )
   })
 
   it("a cap set back to its default clears the room's own", async () => {
-    await openSettings({ maxMessages: 24, maxRounds: 6 })
+    await openSettings({ maxMessages: 24, maxRounds: 6, turnTimeoutMinutes: 0 })
 
     fireEvent.change(capField('limitsRounds'), { target: { value: '3' } })
+    fireEvent.change(capField('limitsTurnTimeout'), { target: { value: '30' } })
     await save()
 
     await waitFor(() => expect($groupChats.get().Build?.maxRounds).toBeUndefined())
+    expect($groupChats.get().Build?.turnTimeoutMinutes).toBeUndefined()
     expect($groupChats.get().Build?.maxMessages).toBe(24)
   })
 })

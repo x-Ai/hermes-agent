@@ -380,7 +380,13 @@ function noteRoomState(
 ): void {
   const driver = snapshot.driver_status
   state.context = snapshot.context ?? null
-  state.driverLimits = driver ? { max_messages: driver.max_messages, max_rounds: driver.max_rounds } : null
+  state.driverLimits = driver
+    ? {
+        max_messages: driver.max_messages,
+        max_rounds: driver.max_rounds,
+        ...(driver.turn_timeout_minutes !== undefined ? { turn_timeout_minutes: driver.turn_timeout_minutes } : {})
+      }
+    : null
   state.maxContinues = typeof driver?.max_continues === 'number' ? driver.max_continues : undefined
   state.routingModes = Array.isArray(driver?.routing_modes) ? driver.routing_modes.map(String) : []
   state.working = Boolean(driver?.working)
@@ -443,7 +449,11 @@ async function syncOnce(key: string, state: RoomSyncState, full: boolean): Promi
   ])
 
   state.settings = settings
-  state.limits = features.has('room_limits') ? hostedGroupLimits(state.driverLimits, settings) : undefined
+  state.limits = features.has('room_limits')
+    ? hostedGroupLimits(state.driverLimits, settings, {
+        includeTurnTimeout: features.has('room_turn_timeout')
+      })
+    : undefined
   state.sessions = sessions
   state.live = live
   noteCanonicalMemberDelegations(sessions)
@@ -566,10 +576,7 @@ export function startCanonicalRoomViewer(key: string, binding: CanonicalGroupBin
       await syncCanonicalRoom(key, binding).catch(() => undefined)
 
       if (state.viewers > 0) {
-        state.timer = setTimeout(
-          () => void poll(),
-          state.changeEvents ? CANONICAL_BACKSTOP_MS : CANONICAL_POLL_MS
-        )
+        state.timer = setTimeout(() => void poll(), state.changeEvents ? CANONICAL_BACKSTOP_MS : CANONICAL_POLL_MS)
       }
     }
 

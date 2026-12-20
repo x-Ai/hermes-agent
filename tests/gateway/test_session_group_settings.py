@@ -66,7 +66,10 @@ async def test_canonical_group_settings_live_watch_and_member_sessions(tmp_path,
         caps = await connection.dispatch({"id": 1, "method": "groups.capabilities", "params": {}})
         assert "error" not in caps, caps
         features = set(caps["result"]["features"])
-        assert {"room_settings", "member_sessions", "room_live", "activity_watch", "room_limits", "room_attachments"} <= features
+        assert {
+            "room_settings", "member_sessions", "room_live", "activity_watch",
+            "room_limits", "room_turn_timeout", "room_attachments",
+        } <= features
         methods = set(caps["result"]["methods"])
         assert {"groups.settings.get", "groups.settings.set", "groups.member_sessions", "groups.live", "groups.watch"} <= methods
 
@@ -89,7 +92,7 @@ async def test_canonical_group_settings_live_watch_and_member_sessions(tmp_path,
             "params": {
                 "room_id": "room-1",
                 "expected_revision": 0,
-                "patch": {"workspace": "/srv/app", "max_rounds": 6, "max_messages": 24, "handle": "core"},
+                "patch": {"workspace": "/srv/app", "max_rounds": 6, "max_messages": 24, "turn_timeout_minutes": 0, "handle": "core"},
             },
         })
         assert "error" not in updated, updated
@@ -97,6 +100,7 @@ async def test_canonical_group_settings_live_watch_and_member_sessions(tmp_path,
         assert updated["result"]["settings"]["workspace"] == "/srv/app"
         assert updated["result"]["settings"]["max_rounds"] == 6
         assert updated["result"]["settings"]["max_messages"] == 24
+        assert updated["result"]["settings"]["turn_timeout_minutes"] == 0
         assert read_settings(store_location(db.scope), "room-1")["settings"]["workspace"] == "/srv/app"
 
         conflict = await connection.dispatch({
