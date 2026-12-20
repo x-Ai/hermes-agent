@@ -18,6 +18,19 @@ export const ruCustomEndpoints: TranslationOverride<Translations['settings']['cu
   unreachable: url => `Не удалось связаться с ${url}.`,
   authRejected: 'Эндпоинт отклонил API-ключ.',
   httpError: status => `Эндпоинт вернул HTTP ${status}.`,
+  nonJsonBody: 'не-JSON ответ',
+  nonJsonModelsResponse: (url, kind) =>
+    `Подключено к ${url}, но вместо JSON-списка моделей получен ответ ${kind} — возможно, это SPA-маршрут или неверный базовый URL, а не OpenAI-совместимый API.`,
+  invalidModelsResponse: url => `Подключено к ${url}, но ответ не является OpenAI-совместимым списком моделей.`,
+  connectedNoModelsRetry: url =>
+    `Подключено к ${url}, но эндпоинт не сообщил ни одной модели. Запустите модель на этом эндпоинте и повторите попытку.`,
+  transportRouteUnsupported: (url, route, status, transport) =>
+    `${url}/models ответил, но POST ${route} вернул HTTP ${status}: этот хост не поддерживает API ${transport}. Выберите API-протокол, который он поддерживает.`,
+  enterValueFirst: 'Сначала введите значение.',
+  endpointAnsweredHttp: (url, status) => `${url} ответил HTTP ${status}.`,
+  providerVerifyUnreachable: 'Не удалось связаться с провайдером для проверки ключа.',
+  providerKeyRejected: 'Этот API-ключ был отклонён. Проверьте его и повторите попытку.',
+  providerKeyHttpError: status => `Провайдер вернул HTTP ${status} для этого ключа.`,
   activationFailed: 'Не удалось активировать эндпоинт',
   deleteConfirm: name => `Удалить «${name}»?`,
   deleteFailed: 'Не удалось удалить',

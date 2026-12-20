@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { isProviderSetupErrorCode, isProviderSetupErrorMessage } from './provider-setup-errors'
+import { type Locale, resolveTranslations, TRANSLATIONS } from '@/i18n'
+
+import {
+  isProviderSetupErrorCode,
+  isProviderSetupErrorMessage,
+  localizeEndpointValidationMessage
+} from './provider-setup-errors'
 
 describe('isProviderSetupErrorMessage', () => {
   it('matches generic missing-provider copy', () => {
@@ -85,5 +91,63 @@ describe('isProviderSetupErrorMessage', () => {
     expect(isProviderSetupErrorMessage('')).toBe(false)
     expect(isProviderSetupErrorMessage(null)).toBe(false)
     expect(isProviderSetupErrorMessage(undefined)).toBe(false)
+  })
+})
+
+describe('localizeEndpointValidationMessage', () => {
+  const LOCALES = Object.keys(TRANSLATIONS) as Locale[]
+
+  it.each(LOCALES)('localizes custom endpoint and provider probe messages in %s', locale => {
+    const ce = resolveTranslations(locale).settings.customEndpoints
+
+    const cases: Array<[string, string]> = [
+      ['Enter an endpoint URL first.', ce.enterUrlFirst],
+      ['The endpoint rejected the API key.', ce.authRejected],
+      ['Could not reach https://relay.example/v1/models.', ce.unreachable('https://relay.example/v1/models')],
+      ['Endpoint returned HTTP 502.', ce.httpError('502')],
+      [
+        'Connected to https://relay.example/v1/models, but it returned text/html instead of a JSON model list — the URL may be an SPA catch-all or a wrong base URL, not an OpenAI-compatible API.',
+        ce.nonJsonModelsResponse('https://relay.example/v1/models', 'text/html')
+      ],
+      [
+        'Connected to https://relay.example/v1/models, but it returned a non-JSON body instead of a JSON model list — the URL may be an SPA catch-all or a wrong base URL, not an OpenAI-compatible API.',
+        ce.nonJsonModelsResponse('https://relay.example/v1/models', ce.nonJsonBody)
+      ],
+      [
+        'Connected to https://relay.example/v1/models, but its response is not an OpenAI-compatible model list.',
+        ce.invalidModelsResponse('https://relay.example/v1/models')
+      ],
+      [
+        'Connected to https://relay.example/v1/models, but it advertised no models. Start a model on that endpoint and try again.',
+        ce.connectedNoModelsRetry('https://relay.example/v1/models')
+      ],
+      [
+        'https://relay.example/v1/models answered, but POST /chat/completions returned HTTP 404: this host does not serve the Chat Completions API. Pick the API mode it does serve.',
+        ce.transportRouteUnsupported('https://relay.example/v1', '/chat/completions', '404', 'Chat Completions')
+      ],
+      ['Enter a value first.', ce.enterValueFirst],
+      [
+        'https://relay.example/v1/models answered HTTP 503.',
+        ce.endpointAnsweredHttp('https://relay.example/v1/models', '503')
+      ],
+      ['Could not reach the provider to verify the key.', ce.providerVerifyUnreachable],
+      ['That API key was rejected. Double-check it and try again.', ce.providerKeyRejected],
+      ['Provider returned HTTP 500 for this key.', ce.providerKeyHttpError('500')]
+    ]
+
+    for (const [raw, expected] of cases) {
+      const actual = localizeEndpointValidationMessage(raw, locale)
+      expect(actual).toBe(expected)
+
+      if (locale !== 'en') {
+        expect(actual).not.toBe(raw)
+      }
+    }
+  })
+
+  it('passes unknown and already-localized messages through untouched', () => {
+    expect(localizeEndpointValidationMessage('端点拒绝了该 API 密钥', 'zh')).toBe('端点拒绝了该 API 密钥')
+    expect(localizeEndpointValidationMessage('custom backend message', 'zh')).toBe('custom backend message')
+    expect(localizeEndpointValidationMessage('', 'zh')).toBe('')
   })
 })

@@ -165,6 +165,37 @@ describe('retries-exhausted chat copy', () => {
     }
   })
 
+  it('localizes single-line whitespace-collapsed exhausted and invalid-response copy', () => {
+    const collapsedExhausted = exhaustedCopy('unknown', {
+      label: 'Custom endpoint',
+      attempts: 3,
+      summary: 'could not connect to stream: Bad Request {"error":{"message":"bad"}}'
+    }).replace(/\n\n/g, ' ')
+    const collapsedInvalid = format(INVALID_RESPONSE, {
+      label: 'Custom endpoint',
+      attempts: 3,
+      detail: 'empty body'
+    }).replace(/\n\n/g, ' ')
+
+    expect(localizeApiErrorMessage(collapsedExhausted, 'en')).toBe(collapsedExhausted)
+    expect(localizeApiErrorMessage(collapsedInvalid, 'en')).toBe(collapsedInvalid)
+
+    for (const locale of LOCALES) {
+      const t = resolveTranslations(locale)
+      const label = t.billingBlock.customProvider
+      const expectedExhausted =
+        `${t.notifications.errors.providerRetriesExhausted('unknown', label, '3', null)} ` +
+        t.notifications.errors.providerSaid('could not connect to stream: Bad Request {"error":{"message":"bad"}}')
+      const expectedInvalid =
+        `${t.notifications.errors.providerInvalidResponse(label, '3')} ` +
+        t.notifications.errors.errorDetailsLine('empty body')
+
+      expect(localizeApiErrorMessage(collapsedExhausted, locale)).toBe(expectedExhausted)
+      expect(localizeAgentStatusText(collapsedExhausted, locale)).toBe(expectedExhausted)
+      expect(localizeApiErrorMessage(collapsedInvalid, locale)).toBe(expectedInvalid)
+    }
+  })
+
   it('keeps guidance paragraphs the backend appends after the provider summary', () => {
     const guidance = '\n\nThe connection kept dropping while the model was writing.'
     const raw = exhaustedCopy('server_error', { label: 'DeepSeek', attempts: 3, summary: SUMMARY }) + guidance

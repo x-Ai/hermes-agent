@@ -501,7 +501,26 @@ export const frOverrides = {
       gatewayConnectionChanged: "Hermes s'est reconnecté pendant l'opération. Réessayez.",
       gatewayNotConnected: "Hermes n'est pas encore connecté. Réessayez dans un instant.",
       gatewayUnreachable: "Hermes est injoignable. Vérifiez qu'il est lancé, puis réessayez.",
-      gatewayRestarting: 'Hermes redémarre. Réessayez dans un instant.'
+      gatewayRestarting: 'Hermes redémarre. Réessayez dans un instant.',
+      providerRetriesExhausted: (reason, label, attempts, resetWindow) => {
+        const lead = {
+          rate_limit: `${label} a limité le débit sur chacune des ${attempts} tentatives`,
+          overloaded: `${label} a signalé une surcharge sur toutes les ${attempts} tentatives`,
+          server_error: `${label} a renvoyé une erreur serveur sur toutes les ${attempts} tentatives`,
+          timeout: `${label} n'a pas répondu à temps lors des ${attempts} tentatives`,
+          unknown: `${label} n'a pas répondu après ${attempts} tentatives`
+        }[reason]
+
+        const situation = resetWindow
+          ? `sa limite d'utilisation se réinitialise dans ${resetWindow}. Envoyez /retry ensuite ou changez de modèle avec /model.`
+          : 'le service semble temporairement indisponible. Attendez une minute et envoyez /retry, ou changez de modèle avec /model.'
+
+        return `${lead} — ${situation} Pour éviter cela à l'avenir, ajoutez un fournisseur de secours avec \`hermes fallback add\`.`
+      },
+      providerSaid: summary => `Réponse du fournisseur : ${summary}`,
+      providerInvalidResponse: (label, attempts) =>
+        `${label} a renvoyé une réponse vide ou corrompue ${attempts} fois — le service est probablement surchargé ou limite vos requêtes. Attendez une minute et envoyez /retry, ou changez de modèle avec /model.`,
+      errorDetailsLine: detail => `Détails : ${detail}`
     },
     actions: {
       restartHermes: 'Redémarrer Hermes',
@@ -1663,6 +1682,24 @@ export const frOverrides = {
         `${reachable} ${count} modèle${count > 1 ? 's' : ''} trouvé${count > 1 ? 's' : ''}.`,
       endpointValidationFailed: 'La validation du point de terminaison a échoué.',
       validationFailed: 'Échec de la validation',
+      enterUrlFirst: 'Saisissez d’abord l’URL d’un point de terminaison.',
+      unreachable: url => `Impossible de joindre ${url}.`,
+      authRejected: 'Le point de terminaison a refusé la clé API.',
+      httpError: status => `Le point de terminaison a renvoyé HTTP ${status}.`,
+      nonJsonBody: 'une réponse non JSON',
+      nonJsonModelsResponse: (url, kind) =>
+        `Connecté à ${url}, mais il a renvoyé ${kind} au lieu d’une liste de modèles JSON — l’URL est peut-être une route SPA générique ou une mauvaise URL de base, pas une API compatible OpenAI.`,
+      invalidModelsResponse: url =>
+        `Connecté à ${url}, mais la réponse n’est pas une liste de modèles compatible OpenAI.`,
+      connectedNoModelsRetry: url =>
+        `Connecté à ${url}, mais aucun modèle n’a été annoncé. Démarrez un modèle sur ce point de terminaison et réessayez.`,
+      transportRouteUnsupported: (url, route, status, transport) =>
+        `${url}/models a répondu, mais POST ${route} a renvoyé HTTP ${status} : cet hôte ne prend pas en charge l’API ${transport}. Choisissez le protocole d’API qu’il prend en charge.`,
+      enterValueFirst: 'Saisissez d’abord une valeur.',
+      endpointAnsweredHttp: (url, status) => `${url} a répondu HTTP ${status}.`,
+      providerVerifyUnreachable: 'Impossible de joindre le fournisseur pour vérifier la clé.',
+      providerKeyRejected: 'Cette clé API a été refusée. Vérifiez-la et réessayez.',
+      providerKeyHttpError: status => `Le fournisseur a renvoyé HTTP ${status} pour cette clé.`,
       activationFailed: 'Échec de l’activation',
       deleteConfirm: name => `Supprimer ${name} ?`,
       deleteFailed: 'Échec de la suppression',

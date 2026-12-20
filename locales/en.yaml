@@ -5314,6 +5314,21 @@ webapp:
   bundle_unavailable:
     title: "Hermes is unavailable"
     ask_host: "Ask whoever runs this Hermes host to run that command, then reload this page."
+  endpoint_validation:
+    enter_url_first: "Enter an endpoint URL first."
+    unreachable: "Could not reach {url}."
+    auth_rejected: "The endpoint rejected the API key."
+    http_error: "Endpoint returned HTTP {status}."
+    non_json_body: "a non-JSON body"
+    non_json_models: "Connected to {url}, but it returned {kind} instead of a JSON model list — the URL may be an SPA catch-all or a wrong base URL, not an OpenAI-compatible API."
+    invalid_models: "Connected to {url}, but its response is not an OpenAI-compatible model list."
+    no_models_retry: "Connected to {url}, but it advertised no models. Start a model on that endpoint and try again."
+    transport_unsupported: "{url}/models answered, but POST {route} returned HTTP {status}: this host does not serve the {transport} API. Pick the API mode it does serve."
+    enter_value_first: "Enter a value first."
+    endpoint_answered_http: "{url} answered HTTP {status}."
+    provider_verify_unreachable: "Could not reach the provider to verify the key."
+    provider_key_rejected: "That API key was rejected. Double-check it and try again."
+    provider_key_http_error: "Provider returned HTTP {status} for this key."
 
 # secret_sources: external secret-source refusals (agent/secret_sources/bitwarden.py), printed by
 # `hermes secrets bitwarden setup|status` and carried in the startup secret-fetch error / warnings.

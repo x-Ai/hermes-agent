@@ -793,4 +793,34 @@ describe.each([
     await waitFor(() => expect(saveCustomEndpoint).toHaveBeenCalledTimes(1))
     expect(saveCustomEndpoint.mock.calls[0][0]).toMatchObject({ id: endpointA.id })
   })
+
+  it('localizes backend endpoint validation errors such as rejected API keys in Chinese', async () => {
+    getCustomEndpoints.mockResolvedValue(emptyResponse)
+    validateCustomEndpoint.mockResolvedValue({
+      ok: false,
+      reachable: true,
+      message: 'The endpoint rejected the API key.',
+      models: []
+    })
+
+    const { zhOverrides } = await import('@/i18n/zh')
+    render(
+      <I18nProvider configClient={null} initialLocale="zh">
+        <CustomEndpointsSettings />
+      </I18nProvider>
+    )
+
+    await screen.findByText('暂无自定义端点')
+    fireEvent.change(screen.getByPlaceholderText('http://127.0.0.1:8081/v1'), {
+      target: { value: 'https://relay.example/v1' }
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: '测试' }))
+    })
+
+    expect(notify).toHaveBeenCalledWith({
+      kind: 'warning',
+      message: zhOverrides.settings.customEndpoints.authRejected
+    })
+  })
 })

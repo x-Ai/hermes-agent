@@ -20,7 +20,7 @@ import { writeClipboardText } from '@/lib/clipboard'
 import { isLoopbackPreviewUrl } from '@/lib/local-preview'
 import { restOfLongPollGap } from '@/lib/long-poll'
 import { isBrowserHostedDesktop } from '@/lib/platform'
-import { isProviderSetupErrorMessage } from '@/lib/provider-setup-errors'
+import { isProviderSetupErrorMessage, localizeEndpointValidationMessage } from '@/lib/provider-setup-errors'
 import { evaluateRuntimeReadiness, type RuntimeReadinessResult } from '@/lib/runtime-readiness'
 import { readKey, writeKey } from '@/lib/storage'
 import {
@@ -1757,11 +1757,21 @@ export async function saveOnboardingLocalEndpoint(
     }
 
     if (!probe.ok && probe.reachable) {
-      return { ok: false, message: probe.message || translateNow('settings.customEndpoints.validationFailed') }
+      return {
+        ok: false,
+        message: probe.message
+          ? localizeEndpointValidationMessage(probe.message)
+          : translateNow('settings.customEndpoints.validationFailed')
+      }
     }
 
     if (!probe.reachable) {
-      return { ok: false, message: probe.message || translateNow('settings.customEndpoints.unreachable', url) }
+      return {
+        ok: false,
+        message: probe.message
+          ? localizeEndpointValidationMessage(probe.message)
+          : translateNow('settings.customEndpoints.unreachable', url)
+      }
     }
 
     model = (probe.models?.[0] ?? '').trim()

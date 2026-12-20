@@ -3,6 +3,7 @@ import { useStore } from '@nanostores/react'
 import { Button } from '@/components/ui/button'
 import type { CronJob } from '@/hermes'
 import { useI18n } from '@/i18n'
+import { localizeApiErrorMessage } from '@/lib/api-error-messages'
 import { $profiles, profileLabel } from '@/store/profile'
 
 import { StatusLabel, type StatusLabelTone } from '../redesign/status-label'
@@ -104,6 +105,7 @@ export function RoutineBanner({ busy, job, onRetry }: RoutineBannerProps) {
         : ''
 
   const raw = routineErrorText(job)
+  const localizedRaw = raw ? localizeApiErrorMessage(raw, locale) : ''
   const detail = raw ? plainRunError(raw, copy, agentLabel(job.profile ?? '')) : ''
 
   return (
@@ -121,10 +123,10 @@ export function RoutineBanner({ busy, job, onRetry }: RoutineBannerProps) {
           </p>
         )}
         {/* The plain sentence is for reading; the backend's own words stay one click away for a fix. */}
-        {raw && raw !== detail && (
+        {localizedRaw && localizedRaw !== detail && (
           <details className="routines-banner-raw">
             <summary>{copy.banner.details}</summary>
-            <p>{raw}</p>
+            <p>{localizedRaw}</p>
           </details>
         )}
       </div>

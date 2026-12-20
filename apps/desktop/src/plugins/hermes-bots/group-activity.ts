@@ -108,7 +108,7 @@ export function groupFailureReason(error: unknown): string {
   return isGroupSlotWaitTimeoutText(message) ? GROUP_SLOT_WAIT_REASON : groupFailureDetail(message)
 }
 
-const GROUP_FAILURE_DETAIL_LIMIT = 200
+const GROUP_FAILURE_DETAIL_LIMIT = 260
 
 // Secret-shaped spans an error line can carry (a bearer header, a `?token=`
 // URL, a vendor API key, `user@host:password`). The plugin fence keeps the
@@ -140,7 +140,7 @@ export function groupFailureDetail(message: unknown): string {
  *  the expanded rows. `group` scopes the same-name disambiguation to the
  *  room's seats. A slot-wait failure renders distinctly from a bot crash so
  *  pool saturation is not misread as a broken bot. */
-export function groupActivityLabel(event: GroupActivityEntry, group?: null | string) {
+export function groupActivityLabel(event: GroupActivityEntry, group?: null | string, locale?: string) {
   const b = botsText()
   const kind = event?.kind
   const labels = b.group
@@ -162,7 +162,7 @@ export function groupActivityLabel(event: GroupActivityEntry, group?: null | str
     return `${who} ${labels.activitySlotWait}`
   }
 
-  const detail = groupReasonText(reason, botsText().canonical)
+  const detail = groupReasonText(reason, botsText().canonical, locale)
 
   return `${who} ${base}${detail ? ` — ${detail}` : ''}`
 }

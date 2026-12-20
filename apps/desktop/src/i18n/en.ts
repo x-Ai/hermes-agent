@@ -2081,6 +2081,19 @@ export const en: Translations = {
       unreachable: url => `Could not reach ${url}.`,
       authRejected: 'The endpoint rejected the API key.',
       httpError: status => `Endpoint returned HTTP ${status}.`,
+      nonJsonBody: 'a non-JSON body',
+      nonJsonModelsResponse: (url, kind) =>
+        `Connected to ${url}, but it returned ${kind} instead of a JSON model list — the URL may be an SPA catch-all or a wrong base URL, not an OpenAI-compatible API.`,
+      invalidModelsResponse: url => `Connected to ${url}, but its response is not an OpenAI-compatible model list.`,
+      connectedNoModelsRetry: url =>
+        `Connected to ${url}, but it advertised no models. Start a model on that endpoint and try again.`,
+      transportRouteUnsupported: (url, route, status, transport) =>
+        `${url}/models answered, but POST ${route} returned HTTP ${status}: this host does not serve the ${transport} API. Pick the API mode it does serve.`,
+      enterValueFirst: 'Enter a value first.',
+      endpointAnsweredHttp: (url, status) => `${url} answered HTTP ${status}.`,
+      providerVerifyUnreachable: 'Could not reach the provider to verify the key.',
+      providerKeyRejected: 'That API key was rejected. Double-check it and try again.',
+      providerKeyHttpError: status => `Provider returned HTTP ${status} for this key.`,
       activationFailed: 'Activation failed',
       deleteConfirm: name => `Delete ${name}?`,
       deleteFailed: 'Delete failed',

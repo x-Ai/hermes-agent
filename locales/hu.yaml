@@ -5189,6 +5189,21 @@ webapp:
   bundle_unavailable:
     title: "A Hermes nem érhető el"
     ask_host: "Kérd meg azt, aki ezt a Hermes-gazdagépet üzemelteti, hogy futtassa le azt a parancsot, majd töltsd újra ezt az oldalt."
+  endpoint_validation:
+    enter_url_first: "Először adj meg egy végpont-URL-t."
+    unreachable: "Nem sikerült elérni a(z) {url} címet."
+    auth_rejected: "A végpont elutasította az API-kulcsot."
+    http_error: "A végpont HTTP {status} kóddal válaszolt."
+    non_json_body: "nem JSON válasz"
+    non_json_models: "A kapcsolat létrejött a(z) {url} címmel, de JSON modelllista helyett {kind} érkezett — az URL valószínűleg SPA tartalék útvonal vagy hibás alap-URL, nem OpenAI-kompatibilis API."
+    invalid_models: "A kapcsolat létrejött a(z) {url} címmel, de a válasz nem OpenAI-kompatibilis modelllista."
+    no_models_retry: "A kapcsolat létrejött a(z) {url} címmel, de nem hirdetett meg modelleket. Indíts el egy modellt azon a végponton, majd próbáld újra."
+    transport_unsupported: "A(z) {url}/models válaszolt, de a POST {route} HTTP {status} kódot adott vissza: ez a kiszolgáló nem támogatja a(z) {transport} API-t. Válaszd ki az általa támogatott API-módot."
+    enter_value_first: "Először adj meg egy értéket."
+    endpoint_answered_http: "A(z) {url} HTTP {status} kóddal válaszolt."
+    provider_verify_unreachable: "Nem sikerült elérni a szolgáltatót a kulcs ellenőrzéséhez."
+    provider_key_rejected: "Ez az API-kulcs elutasításra került. Ellenőrizd, majd próbáld újra."
+    provider_key_http_error: "A szolgáltató HTTP {status} kódot adott vissza ehhez a kulcshoz."
 
 secret_sources:
   bitwarden:

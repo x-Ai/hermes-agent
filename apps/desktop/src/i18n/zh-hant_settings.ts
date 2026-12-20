@@ -1422,6 +1422,18 @@ export const zhHantSettings = {
       unreachable: url => `無法連線至 ${url}`,
       authRejected: '端點拒絕了此 API 金鑰',
       httpError: status => `端點傳回 HTTP ${status}`,
+      nonJsonBody: '非 JSON 內容',
+      nonJsonModelsResponse: (url, kind) =>
+        `已連線至 ${url}，但它傳回了 ${kind}，而不是 JSON 模型清單。該網址可能是單頁應用的萬用路由或錯誤的基礎 URL，並非 OpenAI 相容介面`,
+      invalidModelsResponse: url => `已連線至 ${url}，但回應內容不是 OpenAI 相容的模型清單`,
+      connectedNoModelsRetry: url => `已連線至 ${url}，但端點未宣告任何模型，請先在該端點啟動模型後再試`,
+      transportRouteUnsupported: (url, route, status, transport) =>
+        `${url}/models 有回應，但 POST ${route} 傳回 HTTP ${status}：此主機不支援 ${transport} API，請改選它支援的 API 協定`,
+      enterValueFirst: '請先輸入內容',
+      endpointAnsweredHttp: (url, status) => `${url} 傳回 HTTP ${status}`,
+      providerVerifyUnreachable: '無法連線至供應商以驗證此金鑰',
+      providerKeyRejected: '該 API 金鑰遭到拒絕，請確認後再試',
+      providerKeyHttpError: status => `驗證此金鑰時供應商傳回 HTTP ${status}`,
       emptyDesc: '在下方新增 OpenAI 相容端點',
       active: '已啟用',
       apiKeySet: '已設定 API 金鑰',

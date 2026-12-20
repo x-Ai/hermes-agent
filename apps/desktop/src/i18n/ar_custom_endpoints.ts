@@ -25,6 +25,19 @@ export const arCustomEndpoints: TranslationOverride<Translations['settings']['cu
   unreachable: url => `تعذّر الوصول إلى ${url}.`,
   authRejected: 'رفضت نقطة النهاية مفتاح API.',
   httpError: status => `أعادت نقطة النهاية رمز الحالة HTTP ${status}.`,
+  nonJsonBody: 'محتوى غير JSON',
+  nonJsonModelsResponse: (url, kind) =>
+    `تم الاتصال بـ ${url}، لكنه أعاد ${kind} بدلًا من قائمة نماذج بصيغة JSON — قد يكون العنوان مسار تطبيق صفحة واحدة أو عنوانًا أساسيًا خاطئًا وليس واجهة API متوافقة مع OpenAI.`,
+  invalidModelsResponse: url => `تم الاتصال بـ ${url}، لكن الاستجابة ليست قائمة نماذج متوافقة مع OpenAI.`,
+  connectedNoModelsRetry: url =>
+    `تم الاتصال بـ ${url}، لكن نقطة النهاية لم تعرض أي نماذج. شغّل نموذجًا على نقطة النهاية تلك ثم أعد المحاولة.`,
+  transportRouteUnsupported: (url, route, status, transport) =>
+    `استجاب ${url}/models، لكن POST ${route} أعاد HTTP ${status}: هذا المضيف لا يوفّر واجهة ${transport} API. اختر بروتوكول API الذي يدعمه.`,
+  enterValueFirst: 'أدخل قيمة أولًا.',
+  endpointAnsweredHttp: (url, status) => `استجاب ${url} برمز HTTP ${status}.`,
+  providerVerifyUnreachable: 'تعذّر الوصول إلى المزوّد للتحقق من المفتاح.',
+  providerKeyRejected: 'تم رفض مفتاح API هذا. تحقق منه وأعد المحاولة.',
+  providerKeyHttpError: status => `أعاد المزوّد رمز HTTP ${status} لهذا المفتاح.`,
   activationFailed: 'فشل التفعيل',
   deleteConfirm: name => `حذف «${name}»؟`,
   deleteFailed: 'فشل الحذف',

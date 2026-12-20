@@ -658,6 +658,7 @@ export function createGroupGateway(options: GatewayOptions = {}): ScriptedGatewa
 export async function pluginSdkMock(host: Record<string, unknown>) {
   const nanostores = await import('nanostores')
   const { Textarea } = await import('@/components/ui/textarea')
+  const { localizeApiErrorMessage } = await import('@/lib/api-error-messages')
   const { cn } = await import('@/lib/utils')
   const { randomUuid } = await import('@hermes/shared')
   const { LruCache } = await import('@/lib/lru-cache')
@@ -740,6 +741,7 @@ export async function pluginSdkMock(host: Record<string, unknown>) {
     DropdownMenuTrigger,
     icons,
     cn,
+    localizeApiErrorMessage,
     APPROVAL_RESPOND_TIMEOUT_MS: 300_000,
     atom: nanostores.atom,
     // Feature-detected SDK members: the modules read them off the namespace

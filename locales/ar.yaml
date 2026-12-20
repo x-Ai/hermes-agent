@@ -5170,6 +5170,21 @@ webapp:
   bundle_unavailable:
     title: "Hermes غير متاح"
     ask_host: "اطلب ممّن يدير مضيف Hermes هذا تشغيل ذلك الأمر، ثم أعد تحميل هذه الصفحة."
+  endpoint_validation:
+    enter_url_first: "أدخل عنوان URL لنقطة النهاية أولًا."
+    unreachable: "تعذّر الوصول إلى {url}."
+    auth_rejected: "رفضت نقطة النهاية مفتاح API."
+    http_error: "أعادت نقطة النهاية رمز الحالة HTTP {status}."
+    non_json_body: "محتوى غير JSON"
+    non_json_models: "تم الاتصال بـ {url}، لكنه أعاد {kind} بدلًا من قائمة نماذج بصيغة JSON — قد يكون العنوان مسار تطبيق صفحة واحدة أو عنوانًا أساسيًا خاطئًا وليس واجهة API متوافقة مع OpenAI."
+    invalid_models: "تم الاتصال بـ {url}، لكن الاستجابة ليست قائمة نماذج متوافقة مع OpenAI."
+    no_models_retry: "تم الاتصال بـ {url}، لكن نقطة النهاية لم تعرض أي نماذج. شغّل نموذجًا على نقطة النهاية تلك ثم أعد المحاولة."
+    transport_unsupported: "استجاب {url}/models، لكن POST {route} أعاد HTTP {status}: هذا المضيف لا يوفّر واجهة {transport} API. اختر بروتوكول API الذي يدعمه."
+    enter_value_first: "أدخل قيمة أولًا."
+    endpoint_answered_http: "استجاب {url} برمز HTTP {status}."
+    provider_verify_unreachable: "تعذّر الوصول إلى المزوّد للتحقق من المفتاح."
+    provider_key_rejected: "تم رفض مفتاح API هذا. تحقق منه وأعد المحاولة."
+    provider_key_http_error: "أعاد المزوّد رمز HTTP {status} لهذا المفتاح."
 
 secret_sources:
   bitwarden:

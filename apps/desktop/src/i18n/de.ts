@@ -501,7 +501,26 @@ export const deOverrides = {
       gatewayConnectionChanged: 'Hermes hat sich währenddessen neu verbunden. Versuchen Sie es erneut.',
       gatewayNotConnected: 'Hermes ist noch nicht verbunden. Versuchen Sie es gleich noch einmal.',
       gatewayUnreachable: 'Hermes ist nicht erreichbar. Prüfen Sie, ob es läuft, und versuchen Sie es dann erneut.',
-      gatewayRestarting: 'Hermes startet neu. Versuchen Sie es gleich noch einmal.'
+      gatewayRestarting: 'Hermes startet neu. Versuchen Sie es gleich noch einmal.',
+      providerRetriesExhausted: (reason, label, attempts, resetWindow) => {
+        const lead = {
+          rate_limit: `${label} hat alle ${attempts} Versuche per Ratenlimit blockiert`,
+          overloaded: `${label} meldete bei allen ${attempts} Versuchen Überlastung`,
+          server_error: `${label} gab bei allen ${attempts} Versuchen einen Serverfehler zurück`,
+          timeout: `${label} hat bei keinem der ${attempts} Versuche rechtzeitig geantwortet`,
+          unknown: `${label} hat nach ${attempts} Versuchen nicht geantwortet`
+        }[reason]
+
+        const situation = resetWindow
+          ? `das Nutzungslimit wird in ${resetWindow} zurückgesetzt. Sende danach /retry oder wechsle mit /model das Modell.`
+          : 'der Dienst scheint vorübergehend nicht erreichbar zu sein. Warte eine Minute und sende /retry oder wechsle mit /model das Modell.'
+
+        return `${lead} — ${situation} Um das künftig zu vermeiden, füge mit \`hermes fallback add\` einen Ersatzanbieter hinzu.`
+      },
+      providerSaid: summary => `Antwort des Anbieters: ${summary}`,
+      providerInvalidResponse: (label, attempts) =>
+        `${label} hat ${attempts}-mal eine leere oder fehlerhafte Antwort geliefert — der Dienst ist vermutlich überlastet oder drosselt Anfragen. Warte eine Minute und sende /retry oder wechsle mit /model das Modell.`,
+      errorDetailsLine: detail => `Details: ${detail}`
     },
     actions: {
       restartHermes: 'Hermes neu starten',
@@ -1654,6 +1673,24 @@ export const deOverrides = {
       endpointReachableModels: (reachable, count) => `${reachable} ${count} Modell${count === 1 ? '' : 'e'} gefunden.`,
       endpointValidationFailed: 'Die Validierung des Endpunkts ist fehlgeschlagen.',
       validationFailed: 'Validierung fehlgeschlagen',
+      enterUrlFirst: 'Geben Sie zuerst eine Endpunkt-URL ein.',
+      unreachable: url => `${url} ist nicht erreichbar.`,
+      authRejected: 'Der Endpunkt hat den API-Schlüssel abgelehnt.',
+      httpError: status => `Der Endpunkt hat HTTP ${status} zurückgegeben.`,
+      nonJsonBody: 'eine Nicht-JSON-Antwort',
+      nonJsonModelsResponse: (url, kind) =>
+        `Verbindung zu ${url} hergestellt, aber es wurde ${kind} statt einer JSON-Modellliste zurückgegeben — die URL ist möglicherweise ein SPA-Fallback oder eine falsche Basis-URL, keine OpenAI-kompatible API.`,
+      invalidModelsResponse: url =>
+        `Verbindung zu ${url} hergestellt, aber die Antwort ist keine OpenAI-kompatible Modellliste.`,
+      connectedNoModelsRetry: url =>
+        `Verbindung zu ${url} hergestellt, aber es wurden keine Modelle gemeldet. Starten Sie ein Modell auf diesem Endpunkt und versuchen Sie es erneut.`,
+      transportRouteUnsupported: (url, route, status, transport) =>
+        `${url}/models hat geantwortet, aber POST ${route} lieferte HTTP ${status}: Dieser Host unterstützt die ${transport}-API nicht. Wählen Sie das API-Protokoll, das er unterstützt.`,
+      enterValueFirst: 'Geben Sie zuerst einen Wert ein.',
+      endpointAnsweredHttp: (url, status) => `${url} antwortete mit HTTP ${status}.`,
+      providerVerifyUnreachable: 'Der Anbieter konnte zur Schlüsselprüfung nicht erreicht werden.',
+      providerKeyRejected: 'Dieser API-Schlüssel wurde abgelehnt. Prüfen Sie ihn und versuchen Sie es erneut.',
+      providerKeyHttpError: status => `Der Anbieter hat für diesen Schlüssel HTTP ${status} zurückgegeben.`,
       activationFailed: 'Aktivierung fehlgeschlagen',
       deleteConfirm: name => `${name} löschen?`,
       deleteFailed: 'Löschen fehlgeschlagen',

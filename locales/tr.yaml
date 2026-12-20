@@ -5170,6 +5170,21 @@ webapp:
   bundle_unavailable:
     title: "Hermes kullanılamıyor"
     ask_host: "Bu Hermes ana makinesini yöneten kişiden bu komutu çalıştırmasını isteyin, ardından bu sayfayı yeniden yükleyin."
+  endpoint_validation:
+    enter_url_first: "Önce bir uç nokta URL'si girin."
+    unreachable: "{url} adresine ulaşılamadı."
+    auth_rejected: "Uç nokta API anahtarını reddetti."
+    http_error: "Uç nokta HTTP {status} döndürdü."
+    non_json_body: "JSON olmayan bir gövde"
+    non_json_models: "{url} adresine bağlanıldı ancak JSON model listesi yerine {kind} döndürdü — URL bir SPA yedek rotası veya yanlış temel URL olabilir, OpenAI uyumlu bir API değil."
+    invalid_models: "{url} adresine bağlanıldı ancak yanıt OpenAI uyumlu bir model listesi değil."
+    no_models_retry: "{url} adresine bağlanıldı ancak hiçbir model bildirilmedi. Bu uç noktada bir model başlatıp tekrar deneyin."
+    transport_unsupported: "{url}/models yanıt verdi ancak POST {route} HTTP {status} döndürdü: bu ana makine {transport} API'sini sunmuyor. Desteklediği API modunu seçin."
+    enter_value_first: "Önce bir değer girin."
+    endpoint_answered_http: "{url} HTTP {status} ile yanıt verdi."
+    provider_verify_unreachable: "Anahtarı doğrulamak için sağlayıcıya ulaşılamadı."
+    provider_key_rejected: "Bu API anahtarı reddedildi. Kontrol edip tekrar deneyin."
+    provider_key_http_error: "Sağlayıcı bu anahtar için HTTP {status} döndürdü."
 
 secret_sources:
   bitwarden:

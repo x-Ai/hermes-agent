@@ -5170,6 +5170,21 @@ webapp:
   bundle_unavailable:
     title: "Hermes 暫時無法使用"
     ask_host: "請聯絡管理這台 Hermes 主機的人執行該指令，然後重新載入此頁面。"
+  endpoint_validation:
+    enter_url_first: "請先輸入端點 URL"
+    unreachable: "無法連線至 {url}"
+    auth_rejected: "端點拒絕了此 API 金鑰"
+    http_error: "端點傳回 HTTP {status}"
+    non_json_body: "非 JSON 內容"
+    non_json_models: "已連線至 {url}，但它傳回了 {kind}，而不是 JSON 模型清單。該網址可能是單頁應用的萬用路由或錯誤的基礎 URL，並非 OpenAI 相容介面"
+    invalid_models: "已連線至 {url}，但回應內容不是 OpenAI 相容的模型清單"
+    no_models_retry: "已連線至 {url}，但端點未宣告任何模型，請先在該端點啟動模型後再試"
+    transport_unsupported: "{url}/models 有回應，但 POST {route} 傳回 HTTP {status}：此主機不支援 {transport} API，請改選它支援的 API 協定"
+    enter_value_first: "請先輸入內容"
+    endpoint_answered_http: "{url} 傳回 HTTP {status}"
+    provider_verify_unreachable: "無法連線至供應商以驗證此金鑰"
+    provider_key_rejected: "該 API 金鑰遭到拒絕，請確認後再試"
+    provider_key_http_error: "驗證此金鑰時供應商傳回 HTTP {status}"
 
 secret_sources:
   bitwarden:

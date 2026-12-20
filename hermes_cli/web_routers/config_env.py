@@ -1564,11 +1564,12 @@ def _probe_request_headers(body: CustomEndpointUpdate, entry: dict[str, Any], mo
 async def validate_custom_endpoint(body: CustomEndpointUpdate, profile: Optional[str] = None):
     """Probe a custom endpoint with the request shape the runtime will use (auth scheme, stored
     ``extra_headers``, User-Agent), so "Test" passing means the saved endpoint works."""
-    base_url = (body.base_url or "").strip().rstrip("/")
-    if not base_url:
-        return {"ok": False, "reachable": True, "message": "Enter an endpoint URL first.", "models": []}
+    from agent.i18n import t
 
+    base_url = (body.base_url or "").strip().rstrip("/")
     with _config_profile_scope(profile):
+        if not base_url:
+            return {"ok": False, "reachable": True, "message": t("webapp.endpoint_validation.enter_url_first"), "models": []}
         _stored_key, entry = _resolve_custom_endpoint_entry(load_config().get("providers"), body.id or body.name or "")
         entry = entry if isinstance(entry, dict) else {}
         pinned_mode = _canonical_api_mode(body.api_mode or "").lower() or _endpoint_api_mode(entry)
@@ -1576,11 +1577,14 @@ async def validate_custom_endpoint(body: CustomEndpointUpdate, profile: Optional
 
         resolved, resp = await _probe_openai_compatible_models(base_url, headers)
         if resp is None:
-            return {"ok": False, "reachable": False, "message": f"Could not reach {base_url}/models.", "models": []}
+            return {"ok": False, "reachable": False,
+                    "message": t("webapp.endpoint_validation.unreachable", url=f"{base_url}/models"), "models": []}
         if resp.status_code in (401, 403):
-            return {"ok": False, "reachable": True, "message": "The endpoint rejected the API key.", "models": []}
+            return {"ok": False, "reachable": True,
+                    "message": t("webapp.endpoint_validation.auth_rejected"), "models": []}
         if not resp.is_success:
-            return {"ok": False, "reachable": True, "message": f"Endpoint returned HTTP {resp.status_code}.", "models": []}
+            return {"ok": False, "reachable": True,
+                    "message": t("webapp.endpoint_validation.http_error", status=resp.status_code), "models": []}
         # ``models`` stays the bare id list older clients read; ``model_details`` keeps the
         # alias metadata (``canonical_model`` / ``reasoning_effort``) the id list flattens, plus the
         # limits/capabilities each model resolves to and where each came from (the limits table).
@@ -1625,6 +1629,8 @@ def _no_models_probe_message(resp: Any, base_url: str) -> str:
     HTML for every route, so 200 proves nothing), a JSON body without a model list, and a
     genuinely empty list — mirroring the onboarding store's wording for the last case.
     """
+    from agent.i18n import t
+
     url = base_url + "/models"
     content_type = (resp.headers.get("content-type") or "").split(";")[0].strip()
     try:
@@ -1632,14 +1638,12 @@ def _no_models_probe_message(resp: Any, base_url: str) -> str:
     except ValueError:  # json.JSONDecodeError — a non-JSON body (HTML, plain text) is the case being named
         payload = None
     if not isinstance(payload, (dict, list)):
-        kind = content_type or "a non-JSON body"
-        return (f"Connected to {url}, but it returned {kind} instead of a JSON model list — "
-                "the URL may be an SPA catch-all or a wrong base URL, not an OpenAI-compatible API.")
+        kind = content_type or t("webapp.endpoint_validation.non_json_body")
+        return t("webapp.endpoint_validation.non_json_models", url=url, kind=kind)
     data = payload.get("data") if isinstance(payload, dict) else payload
     if not isinstance(data, list):
-        return f"Connected to {url}, but its response is not an OpenAI-compatible model list."
-    return (f"Connected to {url}, but it advertised no models. "
-            "Start a model on that endpoint and try again.")
+        return t("webapp.endpoint_validation.invalid_models", url=url)
+    return t("webapp.endpoint_validation.no_models_retry", url=url)
 
 
 async def _probe_openai_compatible_models(base_url: str, headers: Optional[dict]) -> tuple[str, Any]:
@@ -1699,8 +1703,15 @@ async def _probe_transport_route(client, base_url: str, mode: str, model: str, h
         return ""
     if resp.status_code not in (404, 405, 501):
         return ""
-    return (f"{base_url}/models answered, but POST {route} returned HTTP {resp.status_code}: this host "
-            f"does not serve the {_TRANSPORT_LABELS[mode]} API. Pick the API mode it does serve.")
+    from agent.i18n import t
+
+    return t(
+        "webapp.endpoint_validation.transport_unsupported",
+        url=base_url,
+        route=route,
+        status=resp.status_code,
+        transport=_TRANSPORT_LABELS[mode],
+    )
 
 
 def _endpoint_probe_client(url: str, timeout: float):
@@ -1724,11 +1735,12 @@ async def validate_provider_credential(body: EnvVarUpdate, request: Request):
     """
     _require_token(request)
     import httpx
+    from agent.i18n import t
 
     key = (body.key or "").strip()
     value = (body.value or "").strip()
     if not value:
-        return {"ok": False, "reachable": True, "message": "Enter a value first."}
+        return {"ok": False, "reachable": True, "message": t("webapp.endpoint_validation.enter_value_first")}
 
     # Local / custom endpoint: validate connectivity, not auth — any HTTP
     # response (even 401) proves the endpoint is up. Also surface the model ids
@@ -1741,13 +1753,15 @@ async def validate_provider_credential(body: EnvVarUpdate, request: Request):
         resolved, resp = await _probe_openai_compatible_models(value, headers)
         url = resolved + "/models"
         if resp is None:
-            return {"ok": False, "reachable": False, "message": f"Could not reach {url}."}
+            return {"ok": False, "reachable": False, "message": t("webapp.endpoint_validation.unreachable", url=url)}
         entries = resolve_custom_endpoint_model_details(_parse_model_entries(resp), endpoint_rows=raw_model_rows(resp))
         models = [e["id"] for e in entries]
         if not models and not resp.is_success:
             # A proxy/gateway error page parses as "no models"; name the status instead so the
             # GUI does not tell the user to "start a model" on a server that answered.
-            return {"ok": False, "reachable": True, "message": f"{url} answered HTTP {resp.status_code}.", "models": []}
+            return {"ok": False, "reachable": True,
+                    "message": t("webapp.endpoint_validation.endpoint_answered_http", url=url, status=resp.status_code),
+                    "models": []}
         return {"ok": True, "reachable": True, "message": "", "models": models, "model_details": entries,
                 "resolved_base_url": resolved}
 
@@ -1772,14 +1786,15 @@ async def validate_provider_credential(body: EnvVarUpdate, request: Request):
         async with httpx.AsyncClient(timeout=httpx.Timeout(10.0)) as client:
             resp = await client.get(url, headers=headers)
     except Exception:
-        return {"ok": False, "reachable": False, "message": "Could not reach the provider to verify the key."}
+        return {"ok": False, "reachable": False, "message": t("webapp.endpoint_validation.provider_verify_unreachable")}
 
     if resp.status_code in (401, 403):
-        return {"ok": False, "reachable": True, "message": "That API key was rejected. Double-check it and try again."}
+        return {"ok": False, "reachable": True, "message": t("webapp.endpoint_validation.provider_key_rejected")}
     if resp.status_code == 429 or resp.is_success:
         # 429 = key is valid but rate-limited; success = valid.
         return {"ok": True, "reachable": True, "message": ""}
-    return {"ok": False, "reachable": True, "message": f"Provider returned HTTP {resp.status_code} for this key."}
+    return {"ok": False, "reachable": True,
+            "message": t("webapp.endpoint_validation.provider_key_http_error", status=resp.status_code)}
 
 
 @router.delete("/api/env")

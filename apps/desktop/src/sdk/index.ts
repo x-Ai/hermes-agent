@@ -1723,6 +1723,8 @@ export {
   useI18nConfigStatus,
   usePluginI18n
 } from '@/i18n'
+/** Localize Hermes-owned API retry/exhaustion failure framing while keeping raw provider prose verbatim. */
+export { localizeApiErrorMessage } from '@/lib/api-error-messages'
 /** Subscribe to live Webapp UI-scale changes across the two-frame Blink settle window. */
 export { onBrowserZoomSettled } from '@/lib/browser-zoom'
 /** THE way to run a decorative rAF animation (avatars, shimmer, sprites):

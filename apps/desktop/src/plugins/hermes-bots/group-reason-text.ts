@@ -1,4 +1,9 @@
+import * as sdk from '@hermes/plugin-sdk'
+
 import type { GroupReasonMessages } from './group-reason-locales'
+
+const localizeApiErrorMessage =
+  typeof sdk === 'undefined' || !('localizeApiErrorMessage' in sdk) ? undefined : sdk.localizeApiErrorMessage
 
 // The gateway's shared bot failure vocabulary plus group scheduling reasons.
 const REASON_LABELS = new Map<string, keyof GroupReasonMessages>([
@@ -30,12 +35,17 @@ export function isKnownGroupReason(reason: string | undefined): boolean {
   return Boolean(reason && REASON_LABELS.has(reason.trim()))
 }
 
-/** Codes never reach the screen. Unknown codes add no detail; free text survives. */
-export function groupReasonText(reason: string | undefined, labels: GroupReasonMessages): string {
+/** Codes never reach the screen. Unknown codes add no detail; free text survives
+ *  with Hermes-owned API failure framing localized for the reader. */
+export function groupReasonText(reason: string | undefined, labels: GroupReasonMessages, locale?: string): string {
   const text = reason?.trim() ?? ''
   const key = REASON_LABELS.get(text)
 
   if (key) {return labels[key]}
 
-  return /^[a-z][\w.:-]*$/i.test(text) || text === 'member turn cancelled' ? '' : text
+  if (/^[a-z][\w.:-]*$/i.test(text) || text === 'member turn cancelled') {
+    return ''
+  }
+
+  return typeof localizeApiErrorMessage === 'function' ? localizeApiErrorMessage(text, locale as never) : text
 }

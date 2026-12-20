@@ -39,11 +39,11 @@ const EXHAUSTED_TAIL =
   /^(?:its usage limit resets in (~\d+(?:h| min))\. Send \/retry after that, or switch models with \/model\.|it looks temporarily unavailable\. Wait a minute and send \/retry, or switch models with \/model\.) To avoid this in future, add a backup provider with `hermes fallback add`\.$/
 
 const EXHAUSTED_COPY =
-  /^(.+?) — ((?:its usage limit resets in|it looks temporarily unavailable)[^\n]*)(?:\n\nProvider said: ([\s\S]*))?$/
+  /^(.+?) — ((?:its usage limit resets in|it looks temporarily unavailable)[^\n]*?)(?:(\n\n| )Provider said: ([\s\S]*))?$/
 
 // agent/turn_failure_copy.py `invalid_response` site copy.
 const INVALID_RESPONSE_COPY = new RegExp(
-  `^${LABEL} sent back an empty or broken reply (\\d+) times — it is probably overloaded or rate-limiting you\\. Wait a minute and send /retry, or switch models with /model\\.(?:\\n\\nDetails: ([\\s\\S]*))?$`
+  `^${LABEL} sent back an empty or broken reply (\\d+) times — it is probably overloaded or rate-limiting you\\. Wait a minute and send /retry, or switch models with /model\\.(?:(\\n\\n| )Details: ([\\s\\S]*))?$`
 )
 
 // `error`-field shapes: agent/turn_response_check.py still stamps the first;
@@ -66,6 +66,7 @@ interface ExhaustedCopy {
   attempts: string
   resetWindow: string | null
   summary: string | null
+  summarySep: string
 }
 
 function matchExhausted(text: string): ExhaustedCopy | null {
@@ -75,7 +76,7 @@ function matchExhausted(text: string): ExhaustedCopy | null {
     return null
   }
 
-  const [, leadText, tail, summary] = copy
+  const [, leadText, tail, summarySep, summary] = copy
   const tailMatch = EXHAUSTED_TAIL.exec(tail)
 
   if (!tailMatch) {
@@ -86,7 +87,14 @@ function matchExhausted(text: string): ExhaustedCopy | null {
     const lead = pattern.exec(leadText)
 
     if (lead) {
-      return { reason, label: lead[1], attempts: lead[2], resetWindow: tailMatch[1] ?? null, summary: summary ?? null }
+      return {
+        reason,
+        label: lead[1],
+        attempts: lead[2],
+        resetWindow: tailMatch[1] ?? null,
+        summary: summary ?? null,
+        summarySep: summarySep ?? '\n\n'
+      }
     }
   }
 
@@ -141,7 +149,7 @@ export function localizeApiErrorMessage(message: string, locale?: Locale, reason
 
     return exhausted.summary === null
       ? head
-      : `${head}\n\n${translate(locale, 'notifications.errors.providerSaid', exhausted.summary)}`
+      : `${head}${exhausted.summarySep}${translate(locale, 'notifications.errors.providerSaid', exhausted.summary)}`
   }
 
   const invalid = INVALID_RESPONSE_COPY.exec(text)
@@ -154,9 +162,9 @@ export function localizeApiErrorMessage(message: string, locale?: Locale, reason
       invalid[2]
     )
 
-    return invalid[3] === undefined
+    return invalid[4] === undefined
       ? head
-      : `${head}\n\n${translate(locale, 'notifications.errors.errorDetailsLine', localizeRetryHints(invalid[3], locale))}`
+      : `${head}${invalid[3]}${translate(locale, 'notifications.errors.errorDetailsLine', localizeRetryHints(invalid[4], locale))}`
   }
 
   return localizeRetryHints(

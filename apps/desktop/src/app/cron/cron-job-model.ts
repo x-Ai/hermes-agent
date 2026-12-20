@@ -1,3 +1,4 @@
+import { localizeApiErrorMessage } from '@/lib/api-error-messages'
 import type { CronJob, CronJobUpdates } from '@/types/cron'
 
 import { truncateText } from './job-state'
@@ -123,6 +124,8 @@ export function lastErrorSummary(lastError: string | null | undefined): string {
     previous = text
     text = text.replace(ERROR_MARKER_RE, '').replace(ERROR_EMOJI_RE, '').replace(ERROR_PREFIX_RE, '').trimStart()
   }
+
+  text = localizeApiErrorMessage(text)
 
   const sentenceEnd = text.search(/\. |\n/)
   const sentence = (sentenceEnd === -1 ? text : text.slice(0, sentenceEnd + 1)).trim()

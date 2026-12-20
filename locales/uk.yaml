@@ -5171,6 +5171,21 @@ webapp:
   bundle_unavailable:
     title: "Hermes недоступний"
     ask_host: "Попросіть того, хто керує цим хостом Hermes, виконати цю команду, а потім перезавантажте цю сторінку."
+  endpoint_validation:
+    enter_url_first: "Спочатку введіть URL ендпоінта."
+    unreachable: "Не вдалося зв’язатися з {url}."
+    auth_rejected: "Ендпоінт відхилив API-ключ."
+    http_error: "Ендпоінт повернув HTTP {status}."
+    non_json_body: "не-JSON відповідь"
+    non_json_models: "Підключено до {url}, але замість JSON-списку моделей отримано {kind} — можливо, це SPA-маршрут або неправильний базовий URL, а не OpenAI-сумісний API."
+    invalid_models: "Підключено до {url}, але відповідь не є OpenAI-сумісним списком моделей."
+    no_models_retry: "Підключено до {url}, але ендпоінт не повідомив жодної моделі. Запустіть модель на цьому ендпоінті та спробуйте ще раз."
+    transport_unsupported: "{url}/models відповів, але POST {route} повернув HTTP {status}: цей хост не підтримує API {transport}. Оберіть API-протокол, який він підтримує."
+    enter_value_first: "Спочатку введіть значення."
+    endpoint_answered_http: "{url} відповів HTTP {status}."
+    provider_verify_unreachable: "Не вдалося зв’язатися з провайдером для перевірки ключа."
+    provider_key_rejected: "Цей API-ключ відхилено. Перевірте його та спробуйте ще раз."
+    provider_key_http_error: "Провайдер повернув HTTP {status} для цього ключа."
 
 secret_sources:
   bitwarden:

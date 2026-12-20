@@ -66,7 +66,7 @@ export function GroupActivityPanel({
           {summary ? (
             <span
               className={cn('min-w-0 flex-1 truncate', groupActivityTone(summary.kind))}
-            >{`${groupActivityLabel(summary, group)} · ${relativeTime(summary.at, undefined, locale)}`}</span>
+            >{`${groupActivityLabel(summary, group, locale)} · ${relativeTime(summary.at, undefined, locale)}`}</span>
           ) : null}
         </RowButton>
         {running ? (
@@ -92,7 +92,7 @@ export function GroupActivityPanel({
                   name={GROUP_ACTIVITY_GLYPHS[event.kind] || 'circle-outline'}
                 />
                 <span className={cn('min-w-0 flex-1 truncate', groupActivityTone(event.kind))}>
-                  {groupActivityLabel(event, group)}
+                  {groupActivityLabel(event, group, locale)}
                 </span>
                 <span className="shrink-0 text-[0.625rem] text-(--ui-text-quaternary)">{relativeTime(event.at, undefined, locale)}</span>
                 {running && event.kind === 'working' ? (

@@ -11,6 +11,7 @@
  * unknown, with the rule spelled out, never retried.
  */
 
+import * as sdk from '@hermes/plugin-sdk'
 import {
   atom,
   Button,
@@ -32,6 +33,9 @@ import { botRosterMeta, requestForBot } from './routing'
 import { isDisplayUnavailable as isMissingMethod } from './screen-connection'
 import type { TeammateWaitMessages } from './teammate-wait-locales'
 import type { RosterRow } from './types'
+
+const localizeApiErrorMessage =
+  typeof sdk === 'undefined' || !('localizeApiErrorMessage' in sdk) ? undefined : sdk.localizeApiErrorMessage
 
 export type DeliveryState = 'claimed' | 'failed' | 'queued' | 'waiting_on_you' | 'working'
 
@@ -97,7 +101,13 @@ export function failureReasonText(
     return reasons[reason]
   }
 
-  return error?.trim() || reasons.unknown
+  const trimmed = error?.trim()
+
+  if (!trimmed) {
+    return reasons.unknown
+  }
+
+  return typeof localizeApiErrorMessage === 'function' ? localizeApiErrorMessage(trimmed) : trimmed
 }
 
 /** The target's own roster row on the sender's connection, or null while the roster has not
@@ -159,6 +169,9 @@ export function DeliveryRow({ now, row, sender, roster }: DeliveryRowProps) {
           : b.waiting.failed(failureReasonText(row.reason, row.error, b.waiting.reasons))
         : b.waiting[row.state]
 
+  const localizedError =
+    row.error && typeof localizeApiErrorMessage === 'function' ? localizeApiErrorMessage(row.error) : row.error
+
   return (
     <li className="flex min-w-0 items-center gap-2 py-0.5" data-delivery-state={row.state}>
       <BotBadge
@@ -171,7 +184,7 @@ export function DeliveryRow({ now, row, sender, roster }: DeliveryRowProps) {
       <span className="max-w-[9rem] shrink-0 truncate font-medium text-(--ui-text-secondary)">
         {teammate ? displayName(teammate, teammateMeta) : row.target_handle || row.target}
       </span>
-      <Tip label={row.error || row.preview || label}>
+      <Tip label={localizedError || row.preview || label}>
         <span
           className={
             row.state === 'waiting_on_you'

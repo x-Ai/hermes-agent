@@ -5169,6 +5169,21 @@ webapp:
   bundle_unavailable:
     title: "Hermes를 사용할 수 없어요"
     ask_host: "이 Hermes 호스트를 운영하는 사람에게 해당 명령을 실행해 달라고 요청한 다음 이 페이지를 새로고침하세요."
+  endpoint_validation:
+    enter_url_first: "먼저 엔드포인트 URL을 입력하세요."
+    unreachable: "{url}에 연결할 수 없습니다."
+    auth_rejected: "엔드포인트가 API 키를 거부했습니다."
+    http_error: "엔드포인트가 HTTP {status}을(를) 반환했습니다."
+    non_json_body: "JSON이 아닌 응답 본문"
+    non_json_models: "{url}에 연결되었지만 JSON 모델 목록 대신 {kind}이(가) 반환되었습니다. SPA 기본 라우트이거나 잘못된 기본 URL일 수 있으며 OpenAI 호환 API가 아닙니다."
+    invalid_models: "{url}에 연결되었지만 응답이 OpenAI 호환 모델 목록이 아닙니다."
+    no_models_retry: "{url}에 연결되었지만 제공되는 모델이 없습니다. 해당 엔드포인트에서 모델을 시작한 뒤 다시 시도하세요."
+    transport_unsupported: "{url}/models는 응답했지만 POST {route}가 HTTP {status}을(를) 반환했습니다. 이 호스트는 {transport} API를 지원하지 않습니다. 지원하는 API 모드를 선택하세요."
+    enter_value_first: "먼저 값을 입력하세요."
+    endpoint_answered_http: "{url}이(가) HTTP {status}로 응답했습니다."
+    provider_verify_unreachable: "키를 확인하기 위해 공급자에 연결할 수 없습니다."
+    provider_key_rejected: "해당 API 키가 거부되었습니다. 다시 확인한 후 재시도하세요."
+    provider_key_http_error: "이 키에 대해 공급자가 HTTP {status}을(를) 반환했습니다."
 
 secret_sources:
   bitwarden:

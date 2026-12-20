@@ -5171,6 +5171,21 @@ webapp:
   bundle_unavailable:
     title: "Hermes ist nicht verfügbar"
     ask_host: "Bitten Sie die Person, die diesen Hermes-Host betreibt, diesen Befehl auszuführen, und laden Sie diese Seite dann neu."
+  endpoint_validation:
+    enter_url_first: "Geben Sie zuerst eine Endpunkt-URL ein."
+    unreachable: "{url} ist nicht erreichbar."
+    auth_rejected: "Der Endpunkt hat den API-Schlüssel abgelehnt."
+    http_error: "Der Endpunkt hat HTTP {status} zurückgegeben."
+    non_json_body: "eine Nicht-JSON-Antwort"
+    non_json_models: "Verbindung zu {url} hergestellt, aber es wurde {kind} statt einer JSON-Modellliste zurückgegeben — die URL ist möglicherweise ein SPA-Fallback oder eine falsche Basis-URL, keine OpenAI-kompatible API."
+    invalid_models: "Verbindung zu {url} hergestellt, aber die Antwort ist keine OpenAI-kompatible Modellliste."
+    no_models_retry: "Verbindung zu {url} hergestellt, aber es wurden keine Modelle gemeldet. Starten Sie ein Modell auf diesem Endpunkt und versuchen Sie es erneut."
+    transport_unsupported: "{url}/models hat geantwortet, aber POST {route} lieferte HTTP {status}: Dieser Host unterstützt die {transport}-API nicht. Wählen Sie das API-Protokoll, das er unterstützt."
+    enter_value_first: "Geben Sie zuerst einen Wert ein."
+    endpoint_answered_http: "{url} antwortete mit HTTP {status}."
+    provider_verify_unreachable: "Der Anbieter konnte zur Schlüsselprüfung nicht erreicht werden."
+    provider_key_rejected: "Dieser API-Schlüssel wurde abgelehnt. Prüfen Sie ihn und versuchen Sie es erneut."
+    provider_key_http_error: "Der Anbieter hat für diesen Schlüssel HTTP {status} zurückgegeben."
 
 secret_sources:
   bitwarden:

@@ -5487,6 +5487,21 @@ webapp:
   bundle_unavailable:
     title: "Hermes est indisponible"
     ask_host: "Demandez à la personne qui gère cet hôte Hermes de lancer cette commande, puis rechargez cette page."
+  endpoint_validation:
+    enter_url_first: "Saisissez d’abord l’URL d’un point de terminaison."
+    unreachable: "Impossible de joindre {url}."
+    auth_rejected: "Le point de terminaison a refusé la clé API."
+    http_error: "Le point de terminaison a renvoyé HTTP {status}."
+    non_json_body: "une réponse non JSON"
+    non_json_models: "Connecté à {url}, mais il a renvoyé {kind} au lieu d’une liste de modèles JSON — l’URL est peut-être une route SPA générique ou une mauvaise URL de base, pas une API compatible OpenAI."
+    invalid_models: "Connecté à {url}, mais la réponse n’est pas une liste de modèles compatible OpenAI."
+    no_models_retry: "Connecté à {url}, mais aucun modèle n’a été annoncé. Démarrez un modèle sur ce point de terminaison et réessayez."
+    transport_unsupported: "{url}/models a répondu, mais POST {route} a renvoyé HTTP {status} : cet hôte ne prend pas en charge l’API {transport}. Choisissez le protocole d’API qu’il prend en charge."
+    enter_value_first: "Saisissez d’abord une valeur."
+    endpoint_answered_http: "{url} a répondu HTTP {status}."
+    provider_verify_unreachable: "Impossible de joindre le fournisseur pour vérifier la clé."
+    provider_key_rejected: "Cette clé API a été refusée. Vérifiez-la et réessayez."
+    provider_key_http_error: "Le fournisseur a renvoyé HTTP {status} pour cette clé."
 
 secret_sources:
   bitwarden:

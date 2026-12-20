@@ -5171,6 +5171,21 @@ webapp:
   bundle_unavailable:
     title: "Hermes is nie beskikbaar nie"
     ask_host: "Vra wie ook al hierdie Hermes-gasheer bestuur om daardie opdrag uit te voer, en laai dan hierdie bladsy weer."
+  endpoint_validation:
+    enter_url_first: "Voer eers 'n eindpunt-URL in."
+    unreachable: "Kon nie {url} bereik nie."
+    auth_rejected: "Die eindpunt het die API-sleutel verwerp."
+    http_error: "Eindpunt het HTTP {status} teruggestuur."
+    non_json_body: "'n nie-JSON-inhoud"
+    non_json_models: "Het aan {url} gekoppel, maar dit het {kind} in plaas van 'n JSON-modellys teruggestuur — die URL kan 'n SPA-terugvalroete of verkeerde basis-URL wees, nie 'n OpenAI-versoenbare API nie."
+    invalid_models: "Het aan {url} gekoppel, maar die antwoord is nie 'n OpenAI-versoenbare modellys nie."
+    no_models_retry: "Het aan {url} gekoppel, maar geen modelle is aangekondig nie. Begin 'n model op daardie eindpunt en probeer weer."
+    transport_unsupported: "{url}/models het geantwoord, maar POST {route} het HTTP {status} teruggestuur: hierdie gasheer ondersteun nie die {transport}-API nie. Kies die API-modus wat dit wel ondersteun."
+    enter_value_first: "Voer eers 'n waarde in."
+    endpoint_answered_http: "{url} het HTTP {status} geantwoord."
+    provider_verify_unreachable: "Kon nie die verskaffer bereik om die sleutel te verifieer nie."
+    provider_key_rejected: "Daardie API-sleutel is verwerp. Gaan dit weer na en probeer weer."
+    provider_key_http_error: "Verskaffer het HTTP {status} vir hierdie sleutel teruggestuur."
 
 secret_sources:
   bitwarden:

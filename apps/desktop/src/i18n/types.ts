@@ -690,6 +690,16 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       unreachable: (url: string) => string
       authRejected: string
       httpError: (status: number | string) => string
+      nonJsonBody: string
+      nonJsonModelsResponse: (url: string, kind: string) => string
+      invalidModelsResponse: (url: string) => string
+      connectedNoModelsRetry: (url: string) => string
+      transportRouteUnsupported: (url: string, route: string, status: number | string, transport: string) => string
+      enterValueFirst: string
+      endpointAnsweredHttp: (url: string, status: number | string) => string
+      providerVerifyUnreachable: string
+      providerKeyRejected: string
+      providerKeyHttpError: (status: number | string) => string
       activationFailed: string
       deleteConfirm: (name: string) => string
       deleteFailed: string

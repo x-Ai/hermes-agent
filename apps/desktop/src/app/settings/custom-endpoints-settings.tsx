@@ -16,6 +16,7 @@ import { useI18n } from '@/i18n'
 import type { Translations } from '@/i18n/types'
 import { triggerHaptic } from '@/lib/haptics'
 import { Check, Globe, Loader2, Plus, Save, Trash2, Zap } from '@/lib/icons'
+import { localizeEndpointValidationMessage } from '@/lib/provider-setup-errors'
 import { cn } from '@/lib/utils'
 import { confirm } from '@/store/confirm'
 import { notify, notifyError } from '@/store/notifications'
@@ -732,7 +733,7 @@ function RedesignCustomEndpoints({ count, editor, editorTitle, header, list, not
 }
 
 export function CustomEndpointsSettings({ header, onConfigSaved, onMainModelChanged }: CustomEndpointsSettingsProps) {
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
   const redesign = usePortalShell()
   const ce = t.settings.customEndpoints
   const copyRef = useRef(ce)
@@ -928,7 +929,9 @@ export function CustomEndpointsSettings({ header, onConfigSaved, onMainModelChan
       } else {
         notify({
           kind: response.reachable ? 'warning' : 'error',
-          message: response.message || ce.endpointValidationFailed
+          message: response.message
+            ? localizeEndpointValidationMessage(response.message, locale)
+            : ce.endpointValidationFailed
         })
       }
     } catch (err) {

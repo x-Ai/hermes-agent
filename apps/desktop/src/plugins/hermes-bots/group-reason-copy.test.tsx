@@ -13,6 +13,9 @@ vi.mock('./canonical-group-labels', async () => {
   return { useCanonicalGroupLabels: () => CANONICAL_GROUP_LOCALES[selection.locale as keyof typeof CANONICAL_GROUP_LOCALES] }
 })
 
+import { resolveTranslations } from '@/i18n'
+import { setRuntimeI18nLocale } from '@/i18n/runtime'
+
 import { CanonicalGroupHistory } from './canonical-group-history'
 import { CANONICAL_GROUP_LOCALES } from './canonical-group-locales'
 import { canonicalActivityFromEvent } from './canonical-room-model'
@@ -22,7 +25,7 @@ import { MemberStatusChip, memberStatusText } from './group-room-ui'
 import { translateBotsIn } from './i18n-test-helper'
 import { setPluginCtx } from './shared'
 
-afterEach(() => { cleanup(); setPluginCtx(null) })
+afterEach(() => { cleanup(); setPluginCtx(null); setRuntimeI18nLocale('en') })
 const binding = { connectionId: 'local', profile: 'team', roomId: 'copy' }
 
 const knownReasons = [
@@ -155,5 +158,56 @@ it.each(Object.keys(CANONICAL_GROUP_LOCALES) as (keyof typeof CANONICAL_GROUP_LO
   expect(groupActivityLabel({ at: 1, epoch: 0, ...rateActivity })).toBe(
     `Helper ${translateBotsIn(locale)('group.activityFailed')} — ${labels.reasonProviderRate}`
   )
+})
+
+it.each(Object.keys(CANONICAL_GROUP_LOCALES) as (keyof typeof CANONICAL_GROUP_LOCALES)[])('localizes exhausted custom endpoint API error copy across group activity, history, and chips in %s', locale => {
+  selection.locale = locale
+  setRuntimeI18nLocale(locale)
+  setPluginCtx({ i18n: { t: translateBotsIn(locale) } } as never)
+  const labels = CANONICAL_GROUP_LOCALES[locale as keyof typeof CANONICAL_GROUP_LOCALES]
+  const core = resolveTranslations(locale)
+  const summary = 'could not connect to stream: Bad Request {"error":{"message":"bad"}}'
+  const rawError =
+    "Custom endpoint didn't answer after 3 attempts — it looks temporarily unavailable. " +
+    'Wait a minute and send /retry, or switch models with /model. ' +
+    `To avoid this in future, add a backup provider with \`hermes fallback add\`.\n\nProvider said: ${summary}`
+  const expectedHead = core.notifications.errors.providerRetriesExhausted(
+    'unknown',
+    core.billingBlock.customProvider,
+    '3',
+    null
+  )
+  const expectedFull = `${expectedHead}\n\n${core.notifications.errors.providerSaid(summary)}`
+  const members = [{ name: 'Helper', title: '' }]
+  const failed = {
+    seq: 2,
+    kind: 'turn.failed',
+    payload: { member_id: 'Helper', discussion_event_id: 'discussion', reason_code: 'unknown', error: rawError }
+  }
+
+  const activity = canonicalActivityFromEvent(failed, members)!
+  const activityLine = groupActivityLabel({ at: 1, epoch: 0, ...activity }, undefined, locale)
+  expect(activityLine).toBe(`Helper ${translateBotsIn(locale)('group.activityFailed')} — ${expectedFull}`)
+
+  const history = render(<CanonicalGroupHistory binding={binding} events={[failed]} />)
+  expect(history.container.querySelector('[data-room-notice] p')?.textContent).toBe(
+    `${labels.turnFailed}: ${expectedFull}`
+  )
+  history.unmount()
+
+  const status = memberStatus('Helper', [], memberOutcomes([
+    { seq: 1, event_id: 'discussion', kind: 'message.user', payload: {} },
+    failed
+  ]))
+  expect(memberStatusText(status, labels)).toBe(`${labels.statusFailed} · ${expectedHead}`)
+  const chip = render(<MemberStatusChip avatar={null} labels={labels} name="Helper" status={status} />)
+  expect(chip.container.querySelector('[title]')?.getAttribute('title')).toBe(`Helper · ${expectedFull}`)
+  chip.unmount()
+
+  if (locale !== 'en') {
+    expect(activityLine).not.toContain('Custom endpoint')
+    expect(activityLine).not.toContain('temporarily unavailable')
+    expect(activityLine).not.toContain('Provider said:')
+  }
 })
 

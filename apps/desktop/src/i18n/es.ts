@@ -504,7 +504,26 @@ export const esOverrides = {
       gatewayConnectionChanged: 'Hermes se reconectó mientras esto estaba en curso. Inténtalo de nuevo.',
       gatewayNotConnected: 'Hermes aún no está conectado. Inténtalo de nuevo en un momento.',
       gatewayUnreachable: 'No se puede contactar con Hermes. Comprueba que está en ejecución e inténtalo de nuevo.',
-      gatewayRestarting: 'Hermes se está reiniciando. Inténtalo de nuevo en un momento.'
+      gatewayRestarting: 'Hermes se está reiniciando. Inténtalo de nuevo en un momento.',
+      providerRetriesExhausted: (reason, label, attempts, resetWindow) => {
+        const lead = {
+          rate_limit: `${label} aplicó límite de tasa en los ${attempts} intentos`,
+          overloaded: `${label} informó sobrecarga en los ${attempts} intentos`,
+          server_error: `${label} devolvió un error de servidor en los ${attempts} intentos`,
+          timeout: `${label} no respondió a tiempo en ninguno de los ${attempts} intentos`,
+          unknown: `${label} no respondió tras ${attempts} intentos`
+        }[reason]
+
+        const situation = resetWindow
+          ? `su límite de uso se restablece en ${resetWindow}. Envía /retry después o cambia de modelo con /model.`
+          : 'parece no estar disponible temporalmente. Espera un minuto y envía /retry, o cambia de modelo con /model.'
+
+        return `${lead} — ${situation} Para evitarlo en el futuro, añade un proveedor de respaldo con \`hermes fallback add\`.`
+      },
+      providerSaid: summary => `El proveedor dijo: ${summary}`,
+      providerInvalidResponse: (label, attempts) =>
+        `${label} devolvió una respuesta vacía o dañada ${attempts} veces — probablemente esté sobrecargado o limitando tus solicitudes. Espera un minuto y envía /retry, o cambia de modelo con /model.`,
+      errorDetailsLine: detail => `Detalles: ${detail}`
     },
     actions: {
       restartHermes: 'Reiniciar Hermes',
@@ -1658,6 +1677,24 @@ export const esOverrides = {
       endpointReachableModels: (reachable, count) => `${reachable} Se encontraron ${count} modelos.`,
       endpointValidationFailed: 'Falló la validación del endpoint.',
       validationFailed: 'Falló la validación',
+      enterUrlFirst: 'Introduce primero una URL de endpoint.',
+      unreachable: url => `No se pudo conectar con ${url}.`,
+      authRejected: 'El endpoint rechazó la clave API.',
+      httpError: status => `El endpoint devolvió HTTP ${status}.`,
+      nonJsonBody: 'un cuerpo que no es JSON',
+      nonJsonModelsResponse: (url, kind) =>
+        `Conectado a ${url}, pero devolvió ${kind} en lugar de una lista de modelos JSON — la URL puede ser una ruta genérica de una SPA o una URL base incorrecta, no una API compatible con OpenAI.`,
+      invalidModelsResponse: url =>
+        `Conectado a ${url}, pero su respuesta no es una lista de modelos compatible con OpenAI.`,
+      connectedNoModelsRetry: url =>
+        `Conectado a ${url}, pero no anunció ningún modelo. Inicia un modelo en ese endpoint y vuelve a intentarlo.`,
+      transportRouteUnsupported: (url, route, status, transport) =>
+        `${url}/models respondió, pero POST ${route} devolvió HTTP ${status}: este servidor no ofrece la API ${transport}. Elige el protocolo de API que sí ofrece.`,
+      enterValueFirst: 'Introduce primero un valor.',
+      endpointAnsweredHttp: (url, status) => `${url} respondió con HTTP ${status}.`,
+      providerVerifyUnreachable: 'No se pudo contactar con el proveedor para verificar la clave.',
+      providerKeyRejected: 'Esa clave API fue rechazada. Revísala e inténtalo de nuevo.',
+      providerKeyHttpError: status => `El proveedor devolvió HTTP ${status} para esta clave.`,
       activationFailed: 'Falló la activación',
       deleteConfirm: name => `¿Eliminar ${name}?`,
       deleteFailed: 'Error al eliminar',

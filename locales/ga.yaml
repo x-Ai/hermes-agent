@@ -5171,6 +5171,21 @@ webapp:
   bundle_unavailable:
     title: "Níl Hermes ar fáil"
     ask_host: "Iarr ar an duine a ritheann an t-óstach Hermes seo an t-ordú sin a rith, agus ansin athlódáil an leathanach seo."
+  endpoint_validation:
+    enter_url_first: "Cuir isteach URL críochphointe ar dtús."
+    unreachable: "Níorbh fhéidir {url} a shroicheadh."
+    auth_rejected: "Dhiúltaigh an críochphointe an eochair API."
+    http_error: "Thug an críochphointe HTTP {status} ar ais."
+    non_json_body: "corp nach JSON é"
+    non_json_models: "Ceangailte le {url}, ach thug sé {kind} ar ais in ionad liosta samhlacha JSON — b'fhéidir gur bealach SPA nó bun-URL mícheart é, seachas API atá comhoiriúnach le OpenAI."
+    invalid_models: "Ceangailte le {url}, ach ní liosta samhlacha comhoiriúnach le OpenAI a fhreagra."
+    no_models_retry: "Ceangailte le {url}, ach níor fhógair sé aon samhlacha. Tosaigh samhail ar an gcríochphointe sin agus bain triail eile as."
+    transport_unsupported: "D'fhreagair {url}/models, ach thug POST {route} HTTP {status} ar ais: ní fhreastalaíonn an t-óstach seo ar an API {transport}. Roghnaigh an modh API a fhreastalaíonn sé air."
+    enter_value_first: "Cuir isteach luach ar dtús."
+    endpoint_answered_http: "D'fhreagair {url} le HTTP {status}."
+    provider_verify_unreachable: "Níorbh fhéidir an soláthraí a shroicheadh chun an eochair a fhíorú."
+    provider_key_rejected: "Diúltaíodh don eochair API sin. Seiceáil arís í agus bain triail eile as."
+    provider_key_http_error: "Thug an soláthraí HTTP {status} ar ais don eochair seo."
 
 secret_sources:
   bitwarden:

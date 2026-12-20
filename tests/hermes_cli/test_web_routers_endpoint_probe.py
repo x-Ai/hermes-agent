@@ -244,3 +244,60 @@ def test_custom_endpoint_probe_passes_on_a_json_models_reply(monkeypatch):
     assert data["ok"] is True and data["reachable"] is True
     assert data["models"] == ["gpt-4o", "gpt-4o-mini"]
     assert data["message"] == ""
+
+
+def test_custom_endpoint_validation_messages_localize_in_active_language(monkeypatch, tmp_path):
+    """validate_custom_endpoint resolves webapp.endpoint_validation.* in the active language while
+    keeping English byte-identical."""
+    from agent import i18n
+    import hermes_cli.web_routers.config_env as mod
+    from hermes_cli.web_models import CustomEndpointUpdate
+
+    class _Resp:
+        def __init__(self, status):
+            self.status_code, self.is_success = status, False
+
+        def json(self):
+            return {"error": "unauthorized"}
+
+    class _Client:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def get(self, url, *a, **k):
+            return _Resp(401)
+
+    monkeypatch.setattr(mod, "_endpoint_probe_client", lambda url, timeout: _Client())
+    monkeypatch.delenv("HERMES_LANGUAGE", raising=False)
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    i18n.reset_language_cache()
+    req = CustomEndpointUpdate(id="", name="relay", base_url="https://relay.example/v1", api_key="bad", model="")
+    try:
+        en_data = asyncio.run(mod.validate_custom_endpoint(req))
+        assert en_data == {
+            "ok": False,
+            "reachable": True,
+            "message": "The endpoint rejected the API key.",
+            "models": [],
+        }
+
+        token = i18n.bind_client_language("zh")
+        try:
+            zh_data = asyncio.run(mod.validate_custom_endpoint(req))
+            assert zh_data["ok"] is False and zh_data["reachable"] is True
+            assert zh_data["message"] == "端点拒绝了该 API 密钥"
+            assert "rejected the API key" not in zh_data["message"]
+
+            zh_empty = asyncio.run(
+                mod.validate_custom_endpoint(
+                    CustomEndpointUpdate(id="", name="relay", base_url="", api_key="", model="")
+                )
+            )
+            assert zh_empty["message"] == "请先输入端点 URL"
+        finally:
+            i18n.reset_client_language(token)
+    finally:
+        i18n.reset_language_cache()

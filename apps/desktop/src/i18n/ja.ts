@@ -2140,6 +2140,19 @@ export const jaOverrides = {
       unreachable: url => `${url} に到達できませんでした。`,
       authRejected: 'エンドポイントが API キーを拒否しました。',
       httpError: status => `エンドポイントが HTTP ${status} を返しました。`,
+      nonJsonBody: 'JSON 以外の応答',
+      nonJsonModelsResponse: (url, kind) =>
+        `${url} に接続できましたが、JSON のモデル一覧ではなく ${kind} が返されました。SPA のフォールバックルートや誤ったベース URL の可能性があり、OpenAI 互換 API ではありません。`,
+      invalidModelsResponse: url => `${url} に接続できましたが、応答は OpenAI 互換のモデル一覧ではありません。`,
+      connectedNoModelsRetry: url =>
+        `${url} に接続できましたが、公開されているモデルがありません。そのエンドポイントでモデルを起動してから再試行してください。`,
+      transportRouteUnsupported: (url, route, status, transport) =>
+        `${url}/models は応答しましたが、POST ${route} が HTTP ${status} を返しました。このホストは ${transport} API に対応していません。対応している API プロトコルを選択してください。`,
+      enterValueFirst: '先に値を入力してください。',
+      endpointAnsweredHttp: (url, status) => `${url} が HTTP ${status} を返しました。`,
+      providerVerifyUnreachable: 'キーを検証するためにプロバイダーへ接続できませんでした。',
+      providerKeyRejected: 'その API キーは拒否されました。入力内容を確認してもう一度お試しください。',
+      providerKeyHttpError: status => `このキーに対してプロバイダーが HTTP ${status} を返しました。`,
       activationFailed: '有効化に失敗しました',
       deleteConfirm: name => `${name} を削除しますか？`,
       deleteFailed: '削除に失敗しました',
@@ -2168,7 +2181,7 @@ export const jaOverrides = {
       authSchemeHint:
         'すべての通信で API キーを送るヘッダーを指定します。自動検出では、OpenAI 互換ルートには Authorization: Bearer を送り、Anthropic 互換ルートでは既知ホストの一覧に従います。エンドポイントが 401/403 を返す場合は、x-api-key または Bearer に固定してください。',
       noModelCatalog: 'エンドポイントに到達できます。モデルカタログは公開されていません。',
-      connectedNoModels: url => `Connected to ${url}, but the endpoint advertised no models.`,
+      connectedNoModels: url => `${url} に接続できましたが、エンドポイントからモデルが公開されていません。`,
       defaultModelLabel: 'デフォルトモデル',
       contextLabel: 'モデルのトークン上限',
       contextHint: 'モデルごとに合計コンテキスト、最大入力、最大出力を設定します。空欄にすると自動検出に戻ります。',
