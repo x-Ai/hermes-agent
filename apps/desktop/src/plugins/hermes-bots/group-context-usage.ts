@@ -17,11 +17,16 @@
 import { atom, compactNumber, computed, host } from '@hermes/plugin-sdk'
 import type { ReadableAtom } from 'nanostores'
 
-import { $canonicalGroupBindings, canonicalGroupAliasKey, canonicalGroupKey } from './canonical-group-registry'
-import { $groupChats, $groupChatWorkspace, groupChatRoomKey } from './group-chat'
+import {
+  $canonicalGroupBindings,
+  canonicalGroupAliasKey,
+  canonicalGroupKey,
+  parseCanonicalGroupKey
+} from './canonical-group-registry'
+import { $groupChats, $groupChatWorkspace, groupChatDisplayName, groupChatRoomKey } from './group-chat'
 import type { GroupChatRoom } from './group-chat'
 import { gatewayGroupEngine } from './group-engine'
-import { groupMemberKey, groupSessionKey, groupSessionMemberKey, groupSessionThread } from './group-membership'
+import { groupMemberKey, groupSessionMemberKey, groupSessionThread } from './group-membership'
 import { $groupMainTabsRev, groupChatMainTabs, groupRoomPaneId } from './group-panes'
 import { normalizeGroupWorkspacePath } from './group-workspace'
 import { requestForBot } from './routing'
@@ -98,12 +103,123 @@ const finite = (value: unknown): number | undefined =>
 
 const flag = (value: unknown): boolean | undefined => (typeof value === 'boolean' ? value : undefined)
 
-function roomKeyOf(group: string): string {
-  return groupChatRoomKey(group, ($groupChats.get()[group] || {}) as GroupChatRoom)
+/** Resolved room target for a group key or name-opened hosted room alias. */
+export interface GroupContextTarget {
+  displayName: string
+  group: string
+  room: GroupChatRoom | undefined
 }
 
-function usageKey(group: string, thread: string, member: GroupMember): string {
-  return `${roomKeyOf(group)}|${groupSessionKey(thread, member)}`
+/** Resolve the authoritative room key, record, and display name for a group tab
+ *  in front: a direct canonical projection wins, else a recorded gateway owner's
+ *  `canonical:` key, else an active-route alias binding's `canonical:` key. */
+export function resolveGroupContextTarget(
+  group: null | string,
+  rooms: Record<string, GroupChatRoom> = $groupChats.get(),
+  bindings: Record<
+    string,
+    { connectionId: string; profile: string; roomId: string; roomName?: string }
+  > = $canonicalGroupBindings.get(),
+  connectionId: string = host.state?.connectionId?.get() ?? '',
+  profile: string = host.state?.gatewayProfile?.get() ?? ''
+): GroupContextTarget | null {
+  if (!group) {
+    return null
+  }
+
+  const direct = rooms[group]
+
+  if (direct?.canonical) {
+    return {
+      displayName: groupChatDisplayName(group, direct),
+      group,
+      room: direct
+    }
+  }
+
+  const owner = gatewayGroupEngine(direct).engine
+
+  if (owner) {
+    const canonicalKey = canonicalGroupKey(owner, owner.roomId)
+    const projected = rooms[canonicalKey]
+    const resolvedGroup = projected ? canonicalKey : group
+    const resolvedRoom = projected ?? direct
+    const bindingName = bindings[canonicalKey]?.roomName
+
+    return {
+      displayName: groupChatDisplayName(group, resolvedRoom ?? (bindingName ? { displayName: bindingName } : null)),
+      group: resolvedGroup,
+      room: resolvedRoom
+    }
+  }
+
+  const alias = bindings[canonicalGroupAliasKey({ connectionId, profile }, group)]
+
+  if (alias) {
+    const canonicalKey = canonicalGroupKey(alias, alias.roomId)
+    const projected = rooms[canonicalKey]
+    const resolvedGroup = projected ? canonicalKey : group
+    const resolvedRoom = projected ?? direct
+    const bindingName = bindings[canonicalKey]?.roomName ?? alias.roomName
+
+    return {
+      displayName: groupChatDisplayName(group, resolvedRoom ?? (bindingName ? { displayName: bindingName } : null)),
+      group: resolvedGroup,
+      room: resolvedRoom
+    }
+  }
+
+  const directBinding = bindings[group]
+
+  return {
+    displayName: groupChatDisplayName(
+      group,
+      direct ?? (directBinding?.roomName ? { displayName: directBinding.roomName } : null)
+    ),
+    group,
+    room: direct
+  }
+}
+
+/** Stable per-member key within a room's context usage store.
+ *  Desktop rooms can mix members across connections, so they key by
+ *  `groupMemberKey(member)`. Canonical (gateway-hosted) rooms key local
+ *  members by bare `member_id` (profile name) in `room.sessions` and
+ *  `canonicalRoomMembers`, while the live multi-source roster attaches
+ *  `sourceScoped: true` (and `remoteSource: true` for non-active sources) to
+ *  the same member. Normalizing hosted-room local members to `member.name`
+ *  keeps live `room.activity` readings, `refreshGroupSessionUsage`, and the
+ *  popover rows aligned on one key instead of duplicating or missing rows. */
+export function groupUsageMemberKey(
+  group: string,
+  member: GroupMember,
+  room: GroupChatRoom | undefined = resolveGroupContextTarget(group)?.room
+): string {
+  const canonicalConnection = room?.canonical?.connectionId ?? parseCanonicalGroupKey(group)?.connectionId
+
+  if (canonicalConnection) {
+    const isHostedLocal =
+      member.connectionId === canonicalConnection || (!member.connectionId && !member.remoteSource)
+
+    if (isHostedLocal) {
+      return member.name
+    }
+  }
+
+  return groupMemberKey(member)
+}
+
+function roomKeyOf(group: string, room?: GroupChatRoom): string {
+  const resolved = room ?? resolveGroupContextTarget(group)?.room
+  const roomId = resolved?.roomId || parseCanonicalGroupKey(group)?.roomId
+
+  return roomId ? `id:${roomId}` : groupChatRoomKey(group, (resolved || {}) as GroupChatRoom)
+}
+
+function usageKey(group: string, thread: string, member: GroupMember, room?: GroupChatRoom): string {
+  const resolved = room ?? resolveGroupContextTarget(group)?.room
+
+  return `${roomKeyOf(group, resolved)}|thread:${thread || 'legacy'}::${groupUsageMemberKey(group, member, resolved)}`
 }
 
 function pickUsage(raw: unknown): GroupSessionUsageStats | null {
@@ -238,7 +354,12 @@ export function noteGroupSessionSnapshot(
     runtimeOwners.set(runtime, key)
   }
 
-  commit(key, { group, memberKey: groupMemberKey(member), runtime, thread }, pickUsage(snapshot.info?.usage), null)
+  commit(
+    key,
+    { group, memberKey: groupUsageMemberKey(group, member), runtime, thread },
+    pickUsage(snapshot.info?.usage),
+    null
+  )
 }
 
 /** Index a runtime id minted for a member's session (a fresh `session.create`
@@ -255,7 +376,7 @@ export function noteGroupSessionRuntime(
 
   const key = usageKey(group, thread, member)
   runtimeOwners.set(runtime, key)
-  commit(key, { group, memberKey: groupMemberKey(member), runtime, thread }, null, null)
+  commit(key, { group, memberKey: groupUsageMemberKey(group, member), runtime, thread }, null, null)
 }
 
 /** The runtime id this window holds for `member`'s session in `thread`, if any. */
@@ -325,13 +446,39 @@ export function noteGroupSessionBreakdown(
 
   commit(
     key,
-    { group, memberKey: groupMemberKey(member), runtime, thread },
+    { group, memberKey: groupUsageMemberKey(group, member), runtime, thread },
     usage,
     deferred ? null : pickCategories(answer.categories)
   )
 }
 
 const REFRESH_RESUME_OPTIONS = { timeoutMs: 180_000 } as const
+
+/** Ensure a canonical room's local member dials the room's owning gateway even
+ *  when the caller passed an unscoped projection descriptor (before the live
+ *  roster hydrated, or on a non-active connection). Desktop-room members and
+ *  already-routed roster rows pass through unchanged. */
+function requestTargetForRoomMember(room: GroupChatRoom, member: GroupMember): GroupMember {
+  if (member.sourceScoped || member.remoteSource || !room.canonical?.connectionId) {
+    return member
+  }
+
+  const connectionId = member.connectionId || room.canonical.connectionId
+  const profile = member.name
+  const targetProfile = member.targetProfile || profile
+
+  return {
+    ...member,
+    connectionId,
+    route: member.route ?? {
+      connectionId,
+      mode: connectionId === 'local' ? 'local' : 'remote',
+      profile,
+      targetProfile
+    },
+    sourceScoped: true
+  }
+}
 
 function setRefreshing(group: string, refreshing: boolean): void {
   const current = $groupUsageRefreshing.get()
@@ -353,64 +500,74 @@ export async function refreshGroupSessionUsage(
   members: GroupMember[],
   options: { onlyMissing?: boolean } = {}
 ): Promise<void> {
-  if ($groupUsageRefreshing.get()[group]) {
+  const target = resolveGroupContextTarget(group)
+  const resolvedGroup = target?.group ?? group
+  const room = (target?.room || {}) as GroupChatRoom
+
+  if ($groupUsageRefreshing.get()[resolvedGroup]) {
     return
   }
 
-  const room = ($groupChats.get()[group] || {}) as GroupChatRoom
-  const byKey = new Map(members.map(member => [groupMemberKey(member), member] as const))
+  const byKey = new Map(members.map(member => [groupUsageMemberKey(resolvedGroup, member, room), member] as const))
   const targets: Array<{ member: GroupMember; stored: string; thread: string }> = []
 
   for (const [sessionKey, stored] of Object.entries(room.sessions || {})) {
-    const member = typeof stored === 'string' ? byKey.get(groupSessionMemberKey(sessionKey)) : undefined
+    if (typeof stored !== 'string' || !stored) {
+      continue
+    }
+
+    const member = byKey.get(groupSessionMemberKey(sessionKey))
 
     if (!member || member.sourceMissing || member.sourceReachable === false) {
       continue
     }
 
     const thread = groupSessionThread(sessionKey)
-    const known = $groupSessionUsage.get()[usageKey(group, thread, member)]
+    const known = $groupSessionUsage.get()[usageKey(resolvedGroup, thread, member, room)]
 
     if (options.onlyMissing && known?.usage.context_used !== undefined) {
       continue
     }
 
-    targets.push({ member, stored: stored as string, thread })
+    targets.push({ member, stored, thread })
   }
 
   if (!targets.length) {
     return
   }
 
-  setRefreshing(group, true)
+  setRefreshing(resolvedGroup, true)
 
   try {
     for (const { member, stored, thread } of targets) {
+      const requestTarget = requestTargetForRoomMember(room, member)
+
       try {
         const snapshot = await requestForBot<GroupSessionUsageSnapshot>(
-          member,
+          requestTarget,
           'session.resume',
           { omit_messages: true, profile: member.name, session_id: stored },
           REFRESH_RESUME_OPTIONS
         )
 
-        noteGroupSessionSnapshot(group, thread, member, snapshot)
+        noteGroupSessionSnapshot(resolvedGroup, thread, member, snapshot)
 
         if (!snapshot?.session_id) {
           continue
         }
 
-        const answer = await requestForBot<GroupSessionBreakdownAnswer>(member, 'session.context_breakdown', {
+        const answer = await requestForBot<GroupSessionBreakdownAnswer>(requestTarget, 'session.context_breakdown', {
+          profile: member.name,
           session_id: snapshot.session_id
         })
 
-        noteGroupSessionBreakdown(group, thread, member, snapshot.session_id, answer)
+        noteGroupSessionBreakdown(resolvedGroup, thread, member, snapshot.session_id, answer)
       } catch {
         /* gone (4007), busy, or an older gateway: the live path still feeds this row */
       }
     }
   } finally {
-    setRefreshing(group, false)
+    setRefreshing(resolvedGroup, false)
   }
 }
 
@@ -640,26 +797,38 @@ export function groupContextChipStores(): GroupContextChipStores {
 
   return {
     active: computed($groupRoomInFront, room => room !== null),
-    cacheHit: computed([$groupRoomInFront, $groupSessionUsage, $groupChats], (room, all) => {
-      const latest = latestInFront(room, all)
+    cacheHit: computed(
+      [$groupRoomInFront, $groupSessionUsage, $groupChats, $canonicalGroupBindings, $connectionId, $gatewayProfile],
+      (room, all) => {
+        const latest = latestInFront(room, all)
 
-      return latest ? groupCacheHitLabel(latest.usage) : ''
-    }),
-    detail: computed([$groupRoomInFront, $groupSessionUsage, $groupChats], (room, all) => {
-      const best = fullestInFront(room, all)
+        return latest ? groupCacheHitLabel(latest.usage) : ''
+      }
+    ),
+    detail: computed(
+      [$groupRoomInFront, $groupSessionUsage, $groupChats, $canonicalGroupBindings, $connectionId, $gatewayProfile],
+      (room, all) => {
+        const best = fullestInFront(room, all)
 
-      return best ? groupUsageDetail(best.usage) : ''
-    }),
-    label: computed([$groupRoomInFront, $groupSessionUsage, $groupChats], (room, all) => {
-      const best = fullestInFront(room, all)
+        return best ? groupUsageDetail(best.usage) : ''
+      }
+    ),
+    label: computed(
+      [$groupRoomInFront, $groupSessionUsage, $groupChats, $canonicalGroupBindings, $connectionId, $gatewayProfile],
+      (room, all) => {
+        const best = fullestInFront(room, all)
 
-      return best ? groupUsageLabel(best.usage) : ''
-    }),
-    tokensPerSecond: computed([$groupRoomInFront, $groupSessionUsage, $groupChats], (room, all) => {
-      const latest = latestInFront(room, all)
+        return best ? groupUsageLabel(best.usage) : ''
+      }
+    ),
+    tokensPerSecond: computed(
+      [$groupRoomInFront, $groupSessionUsage, $groupChats, $canonicalGroupBindings, $connectionId, $gatewayProfile],
+      (room, all) => {
+        const latest = latestInFront(room, all)
 
-      return latest ? groupTokensPerSecondLabel(latest.usage) : ''
-    }),
+        return latest ? groupTokensPerSecondLabel(latest.usage) : ''
+      }
+    ),
     workspace: computed(
       [$groupRoomInFront, $groupChats, $canonicalGroupBindings, $connectionId, $gatewayProfile],
       (room, rooms, bindings, connectionId, profile) => {

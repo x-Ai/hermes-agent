@@ -249,12 +249,21 @@ export function publishCanonicalRoom(key: string): void {
 
   updateGroupChat(key, () => projection, { sync: false })
 
-  // Usage rows resolve by runtime id: index each member's hidden session once it is known.
+  // Usage rows resolve by runtime id: index each member's hidden session (and logical root
+  // after compression, which live usage frames carry) once it is known.
   for (const session of state.sessions || []) {
     const member = projection.members?.find(m => m.name === session.member_id)
 
-    if (member && session.session_id) {
+    if (!member) {
+      continue
+    }
+
+    if (session.session_id) {
       noteGroupSessionRuntime(key, CANONICAL_USAGE_THREAD, member, session.session_id)
+    }
+
+    if (session.root_id && session.root_id !== session.session_id) {
+      noteGroupSessionRuntime(key, CANONICAL_USAGE_THREAD, member, session.root_id)
     }
   }
 }

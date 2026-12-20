@@ -285,7 +285,10 @@ describe('measuring on demand', () => {
     // Beta already had a reading; alpha's two thread sessions were measured
     // (the one the gateway no longer has stayed as it was).
     expect(resumed.sort()).toEqual(['sid-alpha-main', 'sid-alpha-t2'])
-    expect(requestForBot).toHaveBeenCalledWith(alpha, 'session.context_breakdown', { session_id: 'rt-sid-alpha-main' })
+    expect(requestForBot).toHaveBeenCalledWith(alpha, 'session.context_breakdown', {
+      profile: 'alpha',
+      session_id: 'rt-sid-alpha-main'
+    })
 
     const all = $groupSessionUsage.get()
 
@@ -510,6 +513,141 @@ describe('the room workspace', () => {
       } as never
     })
     expect(chip.workspace.get()).toBe('')
+
+    stop()
+  })
+})
+
+describe('canonical room context usage alignment', () => {
+  it('aligns canonical member readings across unscoped descriptors, source-scoped local rows, and remote-hosted rows', async () => {
+    const remoteKey = canonicalGroupKey({ connectionId: 'spark', profile: 'default' }, 'room-spark')
+    $groupChats.set({
+      [remoteKey]: {
+        canonical: { connectionId: 'spark', profile: 'default', roomId: 'room-spark' },
+        displayName: 'Spark team',
+        log: [],
+        members: [
+          { connectionId: 'spark', name: 'alpha', targetProfile: 'alpha' },
+          { connectionId: 'spark', name: 'beta', targetProfile: 'beta' }
+        ],
+        roomId: 'room-spark',
+        sessions: { alpha: 'sid-spark-alpha', beta: 'sid-spark-beta' }
+      } as never
+    })
+
+    // Live roster on a local-active desktop marks non-active connection rows with BOTH remoteSource and sourceScoped.
+    const liveAlpha: GroupMember = {
+      connectionId: 'spark',
+      name: 'alpha',
+      remoteSource: true,
+      route: { connectionId: 'spark', mode: 'remote', profile: 'alpha', targetProfile: 'alpha' },
+      sourceScoped: true,
+      targetProfile: 'alpha'
+    }
+    const unscopedBeta: GroupMember = {
+      connectionId: 'spark',
+      name: 'beta',
+      targetProfile: 'beta'
+    }
+
+    // Live activity recorded alpha via its unscoped canonicalRoomMembers descriptor.
+    noteGroupSessionSnapshot(remoteKey, 'legacy', { connectionId: 'spark', name: 'alpha' } as GroupMember, {
+      info: { usage: { context_max: 200_000, context_percent: 12, context_used: 24_000 } },
+      session_id: 'sid-spark-alpha'
+    })
+
+    requestForBot.mockImplementation(async (_member: GroupMember, method: string, params: Record<string, unknown>) => {
+      if (method === 'session.resume') {
+        return {
+          info: { usage: { context_max: 100_000, context_percent: 8, context_used: 8_000 } },
+          session_id: String(params.session_id)
+        }
+      }
+
+      if (method === 'session.context_breakdown') {
+        return {
+          categories: [{ color: 'c1', id: 'conversation', label: 'Conversation', tokens: 8_000 }],
+          context_max: 100_000,
+          context_percent: 8,
+          context_used: 8_000,
+          ready: true
+        }
+      }
+
+      return {}
+    })
+
+    await refreshGroupSessionUsage(remoteKey, [liveAlpha, unscopedBeta], { onlyMissing: true })
+
+    // Alpha already had a reading under the shared canonical key, so only beta was resumed.
+    const resumedCalls = requestForBot.mock.calls.filter(([, method]) => method === 'session.resume')
+    expect(resumedCalls).toHaveLength(1)
+    expect(resumedCalls[0][0]).toMatchObject({
+      connectionId: 'spark',
+      name: 'beta',
+      route: { connectionId: 'spark', mode: 'remote', profile: 'beta', targetProfile: 'beta' },
+      sourceScoped: true
+    })
+    expect(requestForBot).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'beta', sourceScoped: true }),
+      'session.context_breakdown',
+      { profile: 'beta', session_id: 'sid-spark-beta' }
+    )
+
+    // Both readings share canonical member keys with no duplicates.
+    const entries = groupRoomUsageEntries(remoteKey)
+    expect(entries.map(e => [e.memberKey, e.usage.context_used]).sort()).toEqual([
+      ['alpha', 24_000],
+      ['beta', 8_000]
+    ])
+
+    // Explicit refresh (onlyMissing: false) also matches liveAlpha (sourceScoped + remoteSource)
+    // against bare `room.sessions.alpha` and updates the same row without duplicating it.
+    requestForBot.mockClear()
+    await refreshGroupSessionUsage(remoteKey, [liveAlpha])
+    expect(requestForBot).toHaveBeenCalledWith(
+      liveAlpha,
+      'session.resume',
+      { omit_messages: true, profile: 'alpha', session_id: 'sid-spark-alpha' },
+      { timeoutMs: 180_000 }
+    )
+    expect(groupRoomUsageEntries(remoteKey).filter(entry => entry.memberKey === 'alpha')).toHaveLength(1)
+  })
+
+  it('resolves statusbar context chip readings for a canonical room opened by name alias', () => {
+    const $connectionId = atom<null | string>('local')
+    const $gatewayProfile = atom('default')
+    host.state = { connectionId: $connectionId, gatewayProfile: $gatewayProfile }
+
+    const route = { connectionId: 'local', profile: 'default' }
+    const canonicalKey = canonicalGroupKey(route, 'room-alias')
+    const stop = trackGroupRoomInFront()
+    const chip = groupContextChipStores()
+
+    visibility.set(groupRoomPaneId('AliasRoom'), atom(true))
+    recordGroupMainTab('AliasRoom', () => undefined)
+    $groupChats.set({
+      [canonicalKey]: {
+        canonical: { ...route, roomId: 'room-alias' },
+        displayName: 'AliasRoom',
+        log: [],
+        roomId: 'room-alias',
+        sessions: { alpha: 'sid-a' }
+      } as never
+    })
+    $canonicalGroupBindings.set({
+      [canonicalGroupAliasKey(route, 'AliasRoom')]: { ...route, roomId: 'room-alias', roomName: 'AliasRoom' }
+    })
+
+    noteGroupSessionSnapshot(canonicalKey, 'legacy', { connectionId: 'local', name: 'alpha' } as GroupMember, {
+      info: { usage: { avg_tps: 33, cache_hit_pct: 75, context_max: 100_000, context_percent: 30, context_used: 30_000 } },
+      session_id: 'sid-a'
+    })
+
+    expect(chip.label.get()).toBe('30k/100k')
+    expect(chip.detail.get()).toBe('[███░░░░░░░] 30%')
+    expect(chip.cacheHit.get()).toBe('75%')
+    expect(chip.tokensPerSecond.get()).toBe('33 t/s')
 
     stop()
   })

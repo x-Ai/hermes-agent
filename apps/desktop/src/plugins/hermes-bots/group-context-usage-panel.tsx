@@ -6,19 +6,23 @@
  * the popover measures the sessions this window has no reading for yet.
  */
 
-import { Codicon, Tip, useValue } from '@hermes/plugin-sdk'
+import { atom, Codicon, host, Tip, useValue } from '@hermes/plugin-sdk'
 import { useEffect } from 'react'
 
+import { $canonicalGroupBindings } from './canonical-group-registry'
 import { $botMeta, $lastRoster } from './data'
 import { $groupChats } from './group-chat'
+import type { GroupChatRoom } from './group-chat'
 import {
   $groupRoomInFront,
   $groupSessionUsage,
   $groupUsageRefreshing,
   groupRoomUsageEntries,
   groupUsageLabel,
+  groupUsageMemberKey,
   groupUsagePercent,
-  refreshGroupSessionUsage
+  refreshGroupSessionUsage,
+  resolveGroupContextTarget
 } from './group-context-usage'
 import type { GroupSessionUsage, GroupSessionUsageCategory } from './group-context-usage'
 import { groupChatMemberBots, groupMemberKey } from './group-membership'
@@ -28,6 +32,8 @@ import { botRosterMeta } from './routing'
 import type { RosterRow } from './types'
 
 const CONVERSATION_COLOR = 'var(--context-usage-conversation)'
+const $emptyConnectionId = atom<null | string>(null)
+const $emptyProfile = atom('')
 
 /** The bar's segments: the measured split projected onto the live occupancy
  *  (the conversation bucket absorbs what grew since the measurement, as the
@@ -58,9 +64,11 @@ export function groupUsageSegments(entry: GroupSessionUsage): GroupSessionUsageC
 /** The reading a member's row shows: its most recently measured thread session. */
 export function latestMemberUsage(
   entries: readonly GroupSessionUsage[],
-  member: RosterRow
+  member: RosterRow,
+  group?: string,
+  room?: GroupChatRoom
 ): { latest: GroupSessionUsage | null; threads: number } {
-  const memberKey = groupMemberKey(member)
+  const memberKey = group ? groupUsageMemberKey(group, member, room) : groupMemberKey(member)
   const mine = entries.filter(entry => entry.memberKey === memberKey).sort((a, b) => b.seq - a.seq)
 
   return { latest: mine[0] ?? null, threads: mine.length }
@@ -96,27 +104,48 @@ function UsageBar({ entry }: { entry: GroupSessionUsage | null }) {
 
 export function GroupContextUsagePanel() {
   const b = useBots()
-  const group = useValue($groupRoomInFront)
+  const front = useValue($groupRoomInFront)
   const all = useValue($groupSessionUsage)
   const refreshing = useValue($groupUsageRefreshing)
-  // Membership rides bot meta AND the room record.
-  useValue($groupChats)
+  // Membership and display name ride bot meta, the room record, and canonical bindings.
+  const rooms = useValue($groupChats)
+  const bindings = useValue($canonicalGroupBindings)
+  const connectionId =
+    useValue(typeof host.state?.connectionId?.listen === 'function' ? host.state.connectionId : $emptyConnectionId) ??
+    host.state?.connectionId?.get() ??
+    ''
+  const gatewayProfile =
+    useValue(typeof host.state?.gatewayProfile?.listen === 'function' ? host.state.gatewayProfile : $emptyProfile) ||
+    host.state?.gatewayProfile?.get() ||
+    ''
   const roster = useValue($lastRoster)
   const meta = useValue($botMeta)
+  const target = resolveGroupContextTarget(front, rooms, bindings, connectionId, gatewayProfile)
+  const group = target?.group ?? null
+  const room = target?.room
+  const title = target?.displayName ?? ''
   const members = group ? groupChatMemberBots(group, roster, meta) : []
   const entries = group ? groupRoomUsageEntries(group, all) : []
   const busy = Boolean(group && refreshing[group])
+  const sessionsKey = room?.sessions
+    ? Object.entries(room.sessions)
+        .filter(([, stored]) => typeof stored === 'string' && Boolean(stored))
+        .map(([key, stored]) => `${key}=${stored as string}`)
+        .sort()
+        .join('\n')
+    : ''
 
   // Opening the popover measures the sessions this window has no reading for
-  // yet (a room resumed after a backend restart); rows with a reading stay
-  // live through the turn polls and usage frames instead.
+  // yet (a room resumed after a backend restart); re-runs if member sessions
+  // arrive after the popover opened. Rows with a reading stay live through the
+  // turn polls and usage frames instead.
   useEffect(() => {
     if (group) {
       void refreshGroupSessionUsage(group, groupChatMemberBots(group, $lastRoster.get(), $botMeta.get()), {
         onlyMissing: true
       })
     }
-  }, [group])
+  }, [group, sessionsKey])
 
   if (!group) {
     return null
@@ -125,7 +154,7 @@ export function GroupContextUsagePanel() {
   return (
     <div className="flex w-80 flex-col gap-3 p-3 text-[0.75rem]" data-slot="group-context-usage-panel">
       <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 truncate font-medium text-foreground">{b.group.contextUsageTitle(group)}</p>
+        <p className="min-w-0 truncate font-medium text-foreground">{b.group.contextUsageTitle(title)}</p>
 
         <Tip label={b.group.contextUsageRefresh}>
           <button
@@ -149,7 +178,7 @@ export function GroupContextUsagePanel() {
       ) : (
         <ul className="flex flex-col gap-2.5">
           {members.map(member => {
-            const { latest, threads } = latestMemberUsage(entries, member)
+            const { latest, threads } = latestMemberUsage(entries, member, group, room)
             const percent = latest ? groupUsagePercent(latest.usage) : null
             // The live runtime's count, like the core popover: shown whenever the
             // session has a reading, zero included — a hidden zero read as "unknown".
