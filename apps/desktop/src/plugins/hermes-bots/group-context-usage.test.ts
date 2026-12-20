@@ -8,6 +8,7 @@ import type { PluginContext } from '@hermes/plugin-sdk'
 import { atom, type WritableAtom } from 'nanostores'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { $canonicalGroupBindings, canonicalGroupAliasKey, canonicalGroupKey } from './canonical-group-registry'
 import { $groupChats, $groupChatWorkspace } from './group-chat'
 import {
   $groupRoomInFront,
@@ -72,8 +73,10 @@ beforeEach(() => {
   requestForBot.mockReset()
   visibility.clear()
   listeners.clear()
+  $canonicalGroupBindings.set({})
   $groupChats.set({})
   $groupChatWorkspace.set(null)
+  delete host.state
 
   for (const group of [...groupChatMainTabs.keys()]) {
     dropGroupMainTab(group)
@@ -392,5 +395,122 @@ describe('the running member', () => {
     expect(first).not.toBe(second)
     expect(first.startsWith('plugin-workspace:hermes-bots:group:')).toBe(true)
     expect(second.startsWith('plugin-workspace:hermes-bots:group:')).toBe(true)
+  })
+})
+
+describe('the room workspace', () => {
+  it('follows the in-front room workspace, normalizes trailing slashes, and works without host.state', () => {
+    const stop = trackGroupRoomInFront()
+    const chip = groupContextChipStores()
+    const $alpha = atom(true)
+    visibility.set(groupRoomPaneId('Alpha'), $alpha)
+    recordGroupMainTab('Alpha', () => undefined)
+
+    // No room folder configured and no host.state: returns '' without throwing.
+    expect(chip.workspace.get()).toBe('')
+
+    $groupChats.set({
+      ...$groupChats.get(),
+      Alpha: { ...$groupChats.get().Alpha, workspace: '/work/qorix///' } as never
+    })
+    expect(chip.workspace.get()).toBe('/work/qorix')
+
+    // Clearing the room folder drops back to ''.
+    $groupChats.set({
+      ...$groupChats.get(),
+      Alpha: { ...$groupChats.get().Alpha, workspace: null } as never
+    })
+    expect(chip.workspace.get()).toBe('')
+
+    stop()
+    expect(chip.workspace.get()).toBe('')
+  })
+
+  it('resolves canonical rooms opened by key, gateway owner record, and active-route alias', () => {
+    const $connectionId = atom<null | string>('local')
+    const $gatewayProfile = atom('default')
+    host.state = { connectionId: $connectionId, gatewayProfile: $gatewayProfile }
+
+    const stop = trackGroupRoomInFront()
+    const chip = groupContextChipStores()
+    const route = { connectionId: 'local', profile: 'default' }
+    const canonicalKey = canonicalGroupKey(route, 'room-1')
+    const remoteRoute = { connectionId: 'box', profile: 'team' }
+    const remoteKey = canonicalGroupKey(remoteRoute, 'room-2')
+
+    // 1) Opened directly by canonical key.
+    visibility.set(groupRoomPaneId(canonicalKey), atom(true))
+    recordGroupMainTab(canonicalKey, () => undefined)
+    $groupChats.set({
+      [canonicalKey]: {
+        canonical: { ...route, roomId: 'room-1' },
+        log: [],
+        roomId: 'room-1',
+        sessions: {},
+        workspace: '/work/hosted-proj'
+      } as never
+    })
+    expect(chip.workspace.get()).toBe('/work/hosted-proj')
+
+    // 2) Opened by name with a recorded gateway owner pointing at the canonical projection.
+    dropGroupMainTab(canonicalKey)
+    visibility.set(groupRoomPaneId('OwnedRoom'), atom(true))
+    recordGroupMainTab('OwnedRoom', () => undefined)
+    $groupChats.set({
+      ...$groupChats.get(),
+      OwnedRoom: {
+        engine: { ...route, kind: 'gateway', roomId: 'room-1' },
+        log: [],
+        roomId: 'room-1',
+        sessions: {}
+      } as never
+    })
+    expect(chip.workspace.get()).toBe('/work/hosted-proj')
+
+    // 3) Opened by name via active-route alias binding, reacting to route changes.
+    dropGroupMainTab('OwnedRoom')
+    visibility.set(groupRoomPaneId('AliasRoom'), atom(true))
+    recordGroupMainTab('AliasRoom', () => undefined)
+    $groupChats.set({
+      [canonicalKey]: {
+        canonical: { ...route, roomId: 'room-1' },
+        log: [],
+        roomId: 'room-1',
+        sessions: {},
+        workspace: '/work/local-alias'
+      } as never,
+      [remoteKey]: {
+        canonical: { ...remoteRoute, roomId: 'room-2' },
+        log: [],
+        roomId: 'room-2',
+        sessions: {},
+        workspace: '/srv/remote-alias'
+      } as never
+    })
+    $canonicalGroupBindings.set({
+      [canonicalGroupAliasKey(route, 'AliasRoom')]: { ...route, roomId: 'room-1', roomName: 'AliasRoom' },
+      [canonicalGroupAliasKey(remoteRoute, 'AliasRoom')]: { ...remoteRoute, roomId: 'room-2', roomName: 'AliasRoom' }
+    })
+    expect(chip.workspace.get()).toBe('/work/local-alias')
+
+    $connectionId.set('box')
+    $gatewayProfile.set('team')
+    expect(chip.workspace.get()).toBe('/srv/remote-alias')
+
+    // 4) Once synced directly under the room name with canonical metadata, clearing its workspace
+    //    must win over any older canonical-keyed copy instead of falling back to stale data.
+    $groupChats.set({
+      ...$groupChats.get(),
+      AliasRoom: {
+        canonical: { ...remoteRoute, roomId: 'room-2' },
+        log: [],
+        roomId: 'room-2',
+        sessions: {},
+        workspace: null
+      } as never
+    })
+    expect(chip.workspace.get()).toBe('')
+
+    stop()
   })
 })

@@ -43,6 +43,7 @@ it('paints the focused session while no override is registered', () => {
   expect(isValidElement(result.current.contextChip.menuContent)).toBe(true)
   expect(result.current.cacheHit).toBe('87%')
   expect(result.current.tokensPerSecond).toBe('42 t/s')
+  expect(result.current.workspace).toBeNull()
 })
 
 it('an active override takes every readout and hands them back when it goes inactive', () => {
@@ -51,6 +52,7 @@ it('an active override takes every readout and hands them back when it goes inac
   const $detail = atom('[░░░░░░░░░░] 4%')
   const $cacheHit = atom('30%')
   const $tokensPerSecond = atom('12 t/s')
+  const $workspace = atom('  /work/group-project  ')
 
   dispose = registry.register({
     id: 'plugin:test:room',
@@ -61,7 +63,8 @@ it('an active override takes every readout and hands them back when it goes inac
       detail: $detail,
       label: $label,
       panel: () => <div data-testid="room-panel">room</div>,
-      tokensPerSecond: $tokensPerSecond
+      tokensPerSecond: $tokensPerSecond,
+      workspace: $workspace
     }
   })
 
@@ -70,6 +73,7 @@ it('an active override takes every readout and hands them back when it goes inac
   // Registered but inactive: the focused session keeps the items.
   expect(result.current.contextChip.label).toBe('200k/1M')
   expect(result.current.cacheHit).toBe('87%')
+  expect(result.current.workspace).toBeNull()
 
   act(() => $active.set(true))
 
@@ -77,24 +81,28 @@ it('an active override takes every readout and hands them back when it goes inac
   expect(result.current.contextChip.detail).toBe('[░░░░░░░░░░] 4%')
   expect(result.current.cacheHit).toBe('30%')
   expect(result.current.tokensPerSecond).toBe('12 t/s')
+  expect(result.current.workspace).toBe('/work/group-project')
 
   render(<>{result.current.contextChip.menuContent}</>)
   expect(screen.getByTestId('room-panel')).toBeTruthy()
 
-  // The override's own live atoms drive the items: another member takes over.
+  // The override's own live atoms drive the items: another member takes over, or the room clears its folder.
   act(() => {
     $tokensPerSecond.set('55 t/s')
     $label.set('')
+    $workspace.set('')
   })
   expect(result.current.tokensPerSecond).toBe('55 t/s')
   expect(result.current.contextChip.label).toBe('—')
+  expect(result.current.workspace).toBe('')
 
   act(() => $active.set(false))
   expect(result.current.contextChip.label).toBe('200k/1M')
   expect(result.current.tokensPerSecond).toBe('42 t/s')
+  expect(result.current.workspace).toBeNull()
 })
 
-it('an override without the rate atoms leaves those items on their placeholder, not the focused session', () => {
+it('an override without the rate or workspace atoms leaves rate items blank and keeps workspace unoverridden', () => {
   dispose = registry.register({
     id: 'plugin:test:context-only',
     area: STATUSBAR_CONTEXT_USAGE_AREA,
@@ -106,6 +114,7 @@ it('an override without the rate atoms leaves those items on their placeholder, 
   expect(result.current.contextChip.label).toBe('1k/8k')
   expect(result.current.cacheHit).toBe('')
   expect(result.current.tokensPerSecond).toBe('')
+  expect(result.current.workspace).toBeNull()
 })
 
 it('ignores a contribution that does not carry the override shape', () => {

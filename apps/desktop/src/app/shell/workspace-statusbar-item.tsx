@@ -34,6 +34,9 @@ interface WorkspaceStatusbarItemOptions {
   focusedWorkspaceRemote: boolean
   offerLocalReveal: boolean
   primaryFocused: boolean
+  /** True when a non-session plugin workspace (e.g. a group room) owns the chip:
+   *  session cwd-changing actions stay hidden so they cannot mutate the background chat. */
+  workspaceOverridden?: boolean
 }
 
 function markSectionStart(items: readonly StatusbarMenuItem[]): StatusbarMenuItem[] {
@@ -64,7 +67,8 @@ export function useWorkspaceStatusbarItem({
   focusedRuntimeId,
   focusedWorkspaceRemote,
   offerLocalReveal,
-  primaryFocused
+  primaryFocused,
+  workspaceOverridden = false
 }: WorkspaceStatusbarItemOptions): StatusbarItem {
   const { t } = useI18n()
   const copy = t.shell.statusbar
@@ -77,10 +81,10 @@ export function useWorkspaceStatusbarItem({
   const activeProjectId = isHome ? null : projectIdForCwd(currentCwd)
 
   const targetId = primaryFocused ? undefined : focusedRuntimeId || null
-  const canChangeWorkspace = targetId !== null && !focusedOnOtherGateway
+  const canChangeWorkspace = !workspaceOverridden && targetId !== null && !focusedOnOtherGateway
 
   const changeWorkspaceItem = useChangeWorkspaceItem(changeSessionCwd, currentCwd, busy, {
-    focusedOnOtherGateway,
+    focusedOnOtherGateway: workspaceOverridden || focusedOnOtherGateway,
     focusedRuntimeId,
     primaryFocused
   })

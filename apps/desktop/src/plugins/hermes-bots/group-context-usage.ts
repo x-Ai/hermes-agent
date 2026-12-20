@@ -17,10 +17,13 @@
 import { atom, compactNumber, computed, host } from '@hermes/plugin-sdk'
 import type { ReadableAtom } from 'nanostores'
 
+import { $canonicalGroupBindings, canonicalGroupAliasKey, canonicalGroupKey } from './canonical-group-registry'
 import { $groupChats, $groupChatWorkspace, groupChatRoomKey } from './group-chat'
 import type { GroupChatRoom } from './group-chat'
+import { gatewayGroupEngine } from './group-engine'
 import { groupMemberKey, groupSessionKey, groupSessionMemberKey, groupSessionThread } from './group-membership'
 import { $groupMainTabsRev, groupChatMainTabs, groupRoomPaneId } from './group-panes'
+import { normalizeGroupWorkspacePath } from './group-workspace'
 import { requestForBot } from './routing'
 import type { GroupMember } from './types'
 
@@ -575,19 +578,66 @@ export interface GroupContextChipStores {
   detail: ReadableAtom<string>
   label: ReadableAtom<string>
   tokensPerSecond: ReadableAtom<string>
+  workspace: ReadableAtom<string>
 }
 
 function latestInFront(room: null | string, all: Record<string, GroupSessionUsage>): GroupSessionUsage | null {
   return room ? latestGroupUsage(groupRoomUsageEntries(room, all)) : null
 }
 
+/** Resolve the room record for the group tab in front: a live canonical
+ *  projection under `room` wins directly (including after a workspace clear),
+ *  else a recorded gateway owner's `canonical:` key, else a direct workspace,
+ *  else the active-route alias binding's `canonical:` key. */
+function roomRecordInFront(
+  room: null | string,
+  rooms: Record<string, GroupChatRoom>,
+  bindings: Record<string, { connectionId: string; profile: string; roomId: string }>,
+  connectionId: string,
+  profile: string
+): GroupChatRoom | undefined {
+  if (!room) {
+    return undefined
+  }
+
+  const direct = rooms[room]
+
+  if (direct?.canonical) {
+    return direct
+  }
+
+  const owner = gatewayGroupEngine(direct).engine
+
+  if (owner) {
+    return rooms[canonicalGroupKey(owner, owner.roomId)] ?? direct
+  }
+
+  if (direct?.workspace) {
+    return direct
+  }
+
+  const alias = bindings[canonicalGroupAliasKey({ connectionId, profile }, room)]
+
+  if (alias) {
+    return rooms[canonicalGroupKey(alias, alias.roomId)] ?? direct
+  }
+
+  return direct
+}
+
 /** The chip override's contract (`STATUSBAR_CONTEXT_USAGE_AREA`): active while
  *  a room tab is in front; label and detail follow the fullest member, cache
- *  hit and tokens per second the member heard from last. The
- *  `$groupChats` input re-keys the readings when a room record changes. Built
- *  on demand (at plugin register), not at import: the room engine imports
- *  this module too, and its test doubles of the SDK stop at `atom`. */
+ *  hit and tokens per second the member heard from last, and workspace follows
+ *  the room's configured working directory. The `$groupChats` input re-keys
+ *  the readings when a room record changes. Built on demand (at plugin
+ *  register), not at import: the room engine imports this module too, and its
+ *  test doubles of the SDK stop at `atom`. */
 export function groupContextChipStores(): GroupContextChipStores {
+  const $connectionId =
+    typeof host.state?.connectionId?.listen === 'function' ? host.state.connectionId : atom<null | string>(null)
+  const $gatewayProfile =
+    typeof host.state?.gatewayProfile?.listen === 'function' ? host.state.gatewayProfile : atom('')
+
   return {
     active: computed($groupRoomInFront, room => room !== null),
     cacheHit: computed([$groupRoomInFront, $groupSessionUsage, $groupChats], (room, all) => {
@@ -609,7 +659,21 @@ export function groupContextChipStores(): GroupContextChipStores {
       const latest = latestInFront(room, all)
 
       return latest ? groupTokensPerSecondLabel(latest.usage) : ''
-    })
+    }),
+    workspace: computed(
+      [$groupRoomInFront, $groupChats, $canonicalGroupBindings, $connectionId, $gatewayProfile],
+      (room, rooms, bindings, connectionId, profile) => {
+        const record = roomRecordInFront(
+          room,
+          rooms,
+          bindings,
+          connectionId ?? host.state?.connectionId?.get() ?? '',
+          profile || host.state?.gatewayProfile?.get() || ''
+        )
+
+        return normalizeGroupWorkspacePath(record?.workspace) ?? ''
+      }
+    )
   }
 }
 

@@ -18,12 +18,13 @@ export const TITLEBAR_AREAS = { center: 'titleBar.center', left: 'titleBar.left'
 export { type ComposerSessionInfo, useComposerSession } from '@/app/chat/composer/scope'
 
 /** The statusbar's session readouts — the context-usage chip (label, detail,
- *  popover) and the cache-hit-rate / tokens-per-second items beside it — go
- *  to the first contribution here whose `active` atom is true: a plugin whose
- *  main-area workspace is not a session (a Bot Mode group room, whose members
- *  run in hidden sessions the core never measures) describes ITS sessions
- *  while it is in front, and the focused session's figures return the moment
- *  it isn't. Consumer: `app/shell/hooks/use-statusbar-readouts.tsx`. */
+ *  popover), the cache-hit-rate / tokens-per-second items beside it, and the
+ *  workspace chip's folder — go to the first contribution here whose `active`
+ *  atom is true: a plugin whose main-area workspace is not a session (a Bot
+ *  Mode group room, whose members run in hidden sessions the core never
+ *  measures) describes ITS sessions and folder while it is in front, and the
+ *  focused session's figures return the moment it isn't.
+ *  Consumer: `app/shell/hooks/use-statusbar-readouts.tsx`. */
 export const STATUSBAR_CONTEXT_USAGE_AREA = 'statusBar.contextUsage'
 
 /** `data` payload of a `STATUSBAR_CONTEXT_USAGE_AREA` contribution. */
@@ -40,6 +41,8 @@ export interface ContextUsageOverrideContribution {
   panel: () => ReactNode
   /** The `tokens-per-second` item while active, e.g. `42 t/s`; absent or '' paints its placeholder. */
   tokensPerSecond?: ReadableAtom<string>
+  /** The `workspace-cwd` chip's working directory while active; '' means no room folder is configured. */
+  workspace?: ReadableAtom<string>
 }
 
 /** Per-card labels on Kanban tiles: register a `KANBAN_CARD_AREAS.badges`

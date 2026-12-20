@@ -15,7 +15,7 @@ import type { ContextBreakdown, UsageStats } from '@/types/hermes'
 
 export type ContextUsageChipFace = Pick<StatusbarItem, 'detail' | 'label' | 'menuContent'>
 
-/** The three per-session statusbar readouts; '' is each item's waiting placeholder. */
+/** The per-session statusbar readouts; '' is each rate item's waiting placeholder. */
 export interface StatusbarReadouts {
   /** `87%` for the `cache-hit-rate` item. */
   cacheHit: string
@@ -23,6 +23,8 @@ export interface StatusbarReadouts {
   contextChip: ContextUsageChipFace
   /** `42 t/s` for the `tokens-per-second` item. */
   tokensPerSecond: string
+  /** Active non-session workspace override's folder (`workspace-cwd` chip); null when no override supplies one. */
+  workspace: null | string
 }
 
 interface ActiveOverride {
@@ -84,6 +86,8 @@ export function useStatusbarReadouts(
   const detail = useStore(active?.data.detail ?? $blank)
   const cacheHit = useStore(active?.data.cacheHit ?? $blank)
   const tokensPerSecond = useStore(active?.data.tokensPerSecond ?? $blank)
+  const workspace = useStore(active?.data.workspace ?? $blank)
+  const hasWorkspaceOverride = Boolean(active?.data.workspace)
 
   return useMemo<StatusbarReadouts>(() => {
     // Never self-hide: the user opted these items in (they're hidden-by-default),
@@ -101,7 +105,8 @@ export function useStatusbarReadouts(
             </ContribBoundary>
           )
         },
-        tokensPerSecond
+        tokensPerSecond,
+        workspace: hasWorkspaceOverride ? workspace.trim() : null
       }
     }
 
@@ -124,7 +129,22 @@ export function useStatusbarReadouts(
           />
         )
       },
-      tokensPerSecond: tokensPerSecondLabel(currentUsage)
+      tokensPerSecond: tokensPerSecondLabel(currentUsage),
+      workspace: null
     }
-  }, [active, breakdown, cacheHit, compact, currentUsage, detail, gaugeUsage, label, loading, routeCatalog, tokensPerSecond])
+  }, [
+    active,
+    breakdown,
+    cacheHit,
+    compact,
+    currentUsage,
+    detail,
+    gaugeUsage,
+    hasWorkspaceOverride,
+    label,
+    loading,
+    routeCatalog,
+    tokensPerSecond,
+    workspace
+  ])
 }

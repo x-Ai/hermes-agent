@@ -34,6 +34,7 @@ interface HarnessProps {
   focusedRuntimeId?: null | string
   portal?: boolean
   primaryFocused?: boolean
+  workspaceOverridden?: boolean
 }
 
 function WorkspaceBarHarness({
@@ -43,7 +44,8 @@ function WorkspaceBarHarness({
   focusedOnOtherGateway = false,
   focusedRuntimeId = null,
   portal = false,
-  primaryFocused = true
+  primaryFocused = true,
+  workspaceOverridden = false
 }: HarnessProps) {
   const item = useWorkspaceStatusbarItem({
     busy,
@@ -53,7 +55,8 @@ function WorkspaceBarHarness({
     focusedRuntimeId,
     focusedWorkspaceRemote: false,
     offerLocalReveal: true,
-    primaryFocused
+    primaryFocused,
+    workspaceOverridden
   })
 
   return (
@@ -302,4 +305,29 @@ describe('useWorkspaceStatusbarItem', () => {
       expect(tickedProjects()).toEqual(['Hermes Desktop'])
     }
   )
+
+  it.each([
+    ['classic statusbar', false],
+    ['portal statusbar', true]
+  ])('shows the overridden room folder while hiding session cwd-changing actions in %s', async (_surface, portal) => {
+    render(<WorkspaceBarHarness currentCwd="/work/qorix-room" portal={portal} workspaceOverridden />)
+
+    pressAndRelease(screen.getByRole('button', { name: 'qorix-room' }))
+
+    expect(await screen.findByRole('menuitem', { name: 'Copy path' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Home' })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: 'Docs Site' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Hermes Desktop' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Change working directory' })).toBeNull()
+  })
+
+  it('shows Home without session cwd-changing actions when an overridden room has no folder', async () => {
+    render(<WorkspaceBarHarness currentCwd="" portal workspaceOverridden />)
+
+    pressAndRelease(screen.getByRole('button', { name: 'Home' }))
+
+    expect(await screen.findByRole('menuitem', { name: 'Home' })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: 'Docs Site' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Change working directory' })).toBeNull()
+  })
 })
