@@ -4936,6 +4936,11 @@ core:
     situation_reset_window: "利用上限は {window} 後にリセットされます。その後に /retry を送るか、/model でモデルを切り替えてください。"
     situation_unavailable: "一時的に利用できないようです。1 分ほど待って /retry を送るか、/model でモデルを切り替えてください。"
     message: "{lead} — {situation}今後これを避けるには、`hermes fallback add` でバックアップのプロバイダーを追加してください。\n\nプロバイダーの応答: {summary}"
+  content_policy:
+    provider_fallback: "プロバイダー"
+    no_explanation: "モデルから説明は返されませんでした"
+    next_steps: "このメッセージは会話から除外されているため詰まることはありません。別の質問を送ればそのまま続けられます。表現を言い換える、機密性の高い添付ファイルを外す、または /model でモデルを切り替えるのも有効です。後のメッセージも拒否される場合は /new で新しいチャットを始めてください（ボットチャットではタブメニューからアーカイブできます）。"
+    message: "{label} のセーフティフィルターがこのリクエストを拒否したため、モデルは応答しませんでした。{next_steps}\n\nプロバイダーの応答: {summary}"
   retry_refusal:
     not_user_turn: "選択された行はユーザーが送信したターンではありません"
     non_text: "再試行はテキスト以外のコンテンツに対応していません"

@@ -518,6 +518,10 @@ export const deOverrides = {
         return `${lead} — ${situation} Um das künftig zu vermeiden, füge mit \`hermes fallback add\` einen Ersatzanbieter hinzu.`
       },
       providerSaid: summary => `Antwort des Anbieters: ${summary}`,
+      providerContentPolicyRefused: label =>
+        `Der Sicherheitsfilter von ${label} hat diese Anfrage abgelehnt, sodass das Modell nicht geantwortet hat. Diese Nachricht wurde aus dem Gespräch ausgeschlossen, du steckst also nicht fest — stell einfach eine andere Frage, um weiterzumachen. Umformulieren, das Entfernen sensibler Anhänge oder ein Modellwechsel mit /model kann ebenfalls helfen. Falls auch eine spätere Nachricht abgelehnt wird, starte mit /new einen neuen Chat (in einem Bot-Chat archiviere ihn über das Tab-Menü).`,
+      providerContentPolicyFallbackLabel: 'Der Anbieter',
+      providerContentPolicyNoExplanation: 'das Modell gab keine Erklärung zurück',
       providerInvalidResponse: (label, attempts) =>
         `${label} hat ${attempts}-mal eine leere oder fehlerhafte Antwort geliefert — der Dienst ist vermutlich überlastet oder drosselt Anfragen. Warte eine Minute und sende /retry oder wechsle mit /model das Modell.`,
       errorDetailsLine: detail => `Details: ${detail}`

@@ -996,7 +996,7 @@ class GatewayTurnPersistenceMixin:
             return None
         turn_agent = getattr(self._session_state(session_key).turn, "agent", None)
         provider = getattr(turn_agent, "provider", None)
-        label = provider_label_for(provider) if provider else "The provider"
+        label = provider_label_for(provider) if provider else ""
         return record_unexecuted_failure(
             "⚠️ " + content_policy_copy(label=label, summary=ApiErrorSummaryMixin._summarize_api_error(e)),
             "content_policy_blocked")

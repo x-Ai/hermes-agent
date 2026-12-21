@@ -19,7 +19,7 @@ import { setRuntimeI18nLocale } from '@/i18n/runtime'
 import { CanonicalGroupHistory } from './canonical-group-history'
 import { CANONICAL_GROUP_LOCALES } from './canonical-group-locales'
 import { canonicalActivityFromEvent } from './canonical-room-model'
-import { groupActivityLabel } from './group-activity'
+import { groupActivityLabel, groupFailureDetail } from './group-activity'
 import { memberOutcomes, memberStatus } from './group-room-status'
 import { MemberStatusChip, memberStatusText } from './group-room-ui'
 import { translateBotsIn } from './i18n-test-helper'
@@ -208,6 +208,33 @@ it.each(Object.keys(CANONICAL_GROUP_LOCALES) as (keyof typeof CANONICAL_GROUP_LO
     expect(activityLine).not.toContain('Custom endpoint')
     expect(activityLine).not.toContain('temporarily unavailable')
     expect(activityLine).not.toContain('Provider said:')
+  }
+})
+
+it.each(Object.keys(CANONICAL_GROUP_LOCALES) as (keyof typeof CANONICAL_GROUP_LOCALES)[])('localizes truncated and full safety-filter refusal copy across group activity in %s', locale => {
+  selection.locale = locale
+  setRuntimeI18nLocale(locale)
+  setPluginCtx({ i18n: { t: translateBotsIn(locale) } } as never)
+  const core = resolveTranslations(locale)
+  const rawError =
+    "⚠️ Custom endpoint's safety filter refused this request, so the model didn't answer. " +
+    "That message has been left out of this conversation, so you're not stuck — just ask something else and you can keep going. " +
+    'Rewording it, removing any sensitive attachments, or switching models with /model can also help. ' +
+    'If a later message is refused too, start a new chat with /new (in a Bot Chat, Archive it from its tab menu).\n\n' +
+    'Provider said: Content Exists Risk'
+  const expectedHead = `⚠️ ${core.notifications.errors.providerContentPolicyRefused(core.billingBlock.customProvider)}`
+  const truncatedReason = groupFailureDetail(rawError)
+  const activityLine = groupActivityLabel(
+    { at: 1, epoch: 0, kind: 'failed', member: 'Helper', reason: truncatedReason },
+    undefined,
+    locale
+  )
+
+  expect(activityLine).toBe(`Helper ${translateBotsIn(locale)('group.activityFailed')} — ${expectedHead}`)
+
+  if (locale !== 'en') {
+    expect(activityLine).not.toContain('Custom endpoint')
+    expect(activityLine).not.toContain('safety filter refused')
   }
 })
 

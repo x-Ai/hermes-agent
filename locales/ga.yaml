@@ -4938,6 +4938,11 @@ core:
     situation_reset_window: "athshocraíonn a theorainn úsáide i gceann {window}. Seol /retry ina dhiaidh sin, nó athraigh samhlacha le /model."
     situation_unavailable: "dealraíonn sé go bhfuil sé as fáil go sealadach. Fan nóiméad agus seol /retry, nó athraigh samhlacha le /model."
     message: "{lead} — {situation} Chun é seo a sheachaint amach anseo, cuir soláthraí cúltaca leis le `hermes fallback add`.\n\nDúirt an soláthraí: {summary}"
+  content_policy:
+    provider_fallback: "An soláthraí"
+    no_explanation: "níor thug an tsamhail aon mhíniú ar ais"
+    next_steps: "Fágadh an teachtaireacht sin as an gcomhrá seo ionas nach mbeidh tú i bhfostú — cuir ceist eile agus is féidir leat leanúint ar aghaidh. D'fhéadfadh athfhriotal, ceangaltáin íogaire a bhaint, nó athrú samhla le /model cabhrú freisin. Má dhiúltaítear do theachtaireacht níos déanaí freisin, tosaigh comhrá nua le /new (i gComhrá Bota, cuir sa chartlann é ó roghchlár a chluaisín)."
+    message: "Dhiúltaigh scagaire sábháilteachta {label} don iarratas seo, mar sin níor fhreagair an tsamhail. {next_steps}\n\nDúirt an soláthraí: {summary}"
   retry_refusal:
     not_user_turn: "ní babhta a sheol an t-úsáideoir é an ró roghnaithe"
     non_text: "ní thacaíonn athiarracht le hábhar nach téacs é"

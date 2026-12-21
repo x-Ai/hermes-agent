@@ -205,6 +205,60 @@ describe('retries-exhausted chat copy', () => {
   })
 })
 
+describe('content-policy safety filter refusal copy', () => {
+  const NEXT_STEPS =
+    "That message has been left out of this conversation, so you're not stuck — just ask " +
+    'something else and you can keep going. Rewording it, removing any sensitive attachments, ' +
+    'or switching models with /model can also help. If a later message is refused too, start a ' +
+    'new chat with /new (in a Bot Chat, Archive it from its tab menu).'
+
+  it('localizes full, collapsed, and truncated Custom endpoint safety filter refusals across all locales', () => {
+    const summary = 'Content Exists Risk'
+    const full = `⚠️ Custom endpoint's safety filter refused this request, so the model didn't answer. ${NEXT_STEPS}\n\nProvider said: ${summary}`
+    const collapsed = full.replace(/\n\n/g, ' ')
+    const truncated =
+      "⚠️ Custom endpoint's safety filter refused this request, so the model didn't answer. " +
+      "That message has been left out of this conversation, so you're not stuck – just ask something else and you can keep going. " +
+      'Rewording it, removing any sensitive attach…'
+
+    expect(localizeApiErrorMessage(full, 'en')).toBe(full)
+    expect(localizeApiErrorMessage(collapsed, 'en')).toBe(collapsed)
+    expect(isApiRetryFailure(full)).toBe(false)
+
+    for (const locale of LOCALES) {
+      const t = resolveTranslations(locale)
+      const head = `⚠️ ${t.notifications.errors.providerContentPolicyRefused(t.billingBlock.customProvider)}`
+      const expectedFull = `${head}\n\n${t.notifications.errors.providerSaid(summary)}`
+      const expectedCollapsed = `${head} ${t.notifications.errors.providerSaid(summary)}`
+
+      expect(localizeApiErrorMessage(full, locale)).toBe(expectedFull)
+      expect(localizeApiErrorMessage(collapsed, locale)).toBe(expectedCollapsed)
+      expect(localizeAgentStatusText(collapsed, locale)).toBe(expectedCollapsed)
+      expect(localizeApiErrorMessage(truncated, locale)).toBe(head)
+      expect(localizeAgentStatusText(truncated, locale)).toBe(head)
+
+      if (locale !== 'en') {
+        expect(expectedFull).not.toContain('Custom endpoint')
+        expect(expectedFull).not.toContain('safety filter refused')
+        expect(expectedFull).not.toContain('Provider said:')
+      }
+    }
+  })
+
+  it('localizes fallback provider label and empty explanation, while ignoring mid-sentence quotes', () => {
+    const raw = `⚠️ The provider's safety filter refused this request, so the model didn't answer. ${NEXT_STEPS}\n\nProvider said: the model returned no explanation`
+    const zh = resolveTranslations('zh')
+
+    expect(localizeApiErrorMessage(raw, 'zh')).toBe(
+      `⚠️ ${zh.notifications.errors.providerContentPolicyRefused(zh.notifications.errors.providerContentPolicyFallbackLabel)}\n\n${zh.notifications.errors.providerSaid(zh.notifications.errors.providerContentPolicyNoExplanation)}`
+    )
+
+    const quoted = `Example error: Custom endpoint's safety filter refused this request, so the model didn't answer. ${NEXT_STEPS}`
+
+    expect(localizeApiErrorMessage(quoted, 'zh')).toBe(quoted)
+  })
+})
+
 describe('invalid-response chat copy and error fields', () => {
   it.each(LOCALES)('localizes the invalid_response site copy in %s while keeping the detail', locale => {
     const detail = 'slow response (217s) — likely upstream timeout'

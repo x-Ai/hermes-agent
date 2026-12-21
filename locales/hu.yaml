@@ -4956,6 +4956,11 @@ core:
     situation_reset_window: "a használati korlát {window} múlva nullázódik. Utána küldj /retry parancsot, vagy válts modellt a /model paranccsal."
     situation_unavailable: "átmenetileg nem érhető el. Várj egy percet és küldj /retry parancsot, vagy válts modellt a /model paranccsal."
     message: "{lead} — {situation} Hogy ezt a jövőben elkerüld, adj hozzá tartalék szolgáltatót a `hermes fallback add` paranccsal.\n\nSzolgáltató válasza: {summary}"
+  content_policy:
+    provider_fallback: "A szolgáltató"
+    no_explanation: "a modell nem adott magyarázatot"
+    next_steps: "Ez az üzenet kimaradt a beszélgetésből, így nem akadtál el — kérdezz valami mást, és folytathatod. Az átfogalmazás, az érzékeny mellékletek eltávolítása vagy a modellváltás a /model paranccsal szintén segíthet. Ha egy későbbi üzenetet is elutasít, indíts új csevegést a /new paranccsal (Bot-csevegésben archiváld a fül menüjéből)."
+    message: "{label} biztonsági szűrője elutasította ezt a kérést, ezért a modell nem válaszolt. {next_steps}\n\nSzolgáltató válasza: {summary}"
   retry_refusal:
     not_user_turn: "a kijelölt sor nem a felhasználó által küldött kör"
     non_text: "az újrapróbálás nem támogatja a nem szöveges tartalmat"

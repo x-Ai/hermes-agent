@@ -133,6 +133,10 @@ export const arDiagnostics = {
         return `${lead} — ${situation} لتجنب ذلك مستقبلًا، أضف مزوّدًا احتياطيًا عبر \`hermes fallback add\`.`
       },
       providerSaid: summary => `ردّ المزوّد: ${summary}`,
+      providerContentPolicyRefused: label =>
+        `رفض مرشّح الأمان في ${label} هذا الطلب، لذلك لم يُجب النموذج. تم استبعاد تلك الرسالة من هذه المحادثة حتى لا تتعطل — ما عليك سوى طرح سؤال آخر للمتابعة. قد تساعد أيضًا إعادة الصياغة أو إزالة أي مرفقات حساسة أو تبديل النموذج عبر /model. إذا رُفضت رسالة لاحقة أيضًا، ابدأ محادثة جديدة عبر /new (وفي محادثة البوت، أرشِفها من قائمة التبويب).`,
+      providerContentPolicyFallbackLabel: 'المزوّد',
+      providerContentPolicyNoExplanation: 'لم يُعد النموذج أي تفسير',
       providerInvalidResponse: (label, attempts) =>
         `أعاد ${label} ردًا فارغًا أو معطوبًا ${AR_PLURAL(attempts, { one: 'مرة واحدة', two: 'مرتين', few: `${attempts} مرات`, many: `${attempts} مرة` })} — على الأرجح أنه محمّل فوق طاقته أو يقيّد معدل طلباتك. انتظر دقيقة ثم أرسل /retry، أو بدّل النموذج عبر /model.`,
       errorDetailsLine: detail => `التفاصيل: ${detail}`,

@@ -4938,6 +4938,11 @@ core:
     situation_reset_window: "sy gebruikslimiet stel binne {window} terug. Stuur daarna /retry of wissel modelle met /model."
     situation_unavailable: "dit lyk tydelik onbeskikbaar. Wag 'n minuut en stuur /retry, of wissel modelle met /model."
     message: "{lead} — {situation} Om dit voortaan te vermy, voeg 'n rugsteunverskaffer by met `hermes fallback add`.\n\nVerskaffer het gesê: {summary}"
+  content_policy:
+    provider_fallback: "Die verskaffer"
+    no_explanation: "die model het geen verduideliking teruggestuur nie"
+    next_steps: "Daardie boodskap is uit hierdie gesprek weggelaat sodat jy nie vasval nie — vra eenvoudig iets anders om voort te gaan. Om dit anders te stel, sensitiewe aanhegsels te verwyder of van model te wissel met /model kan ook help. As 'n latere boodskap ook geweier word, begin 'n nuwe klets met /new (in 'n Bot-klets, argiveer dit vanuit sy oortjie-kieslys)."
+    message: "{label} se veiligheidsfilter het hierdie versoek geweier, so die model het nie geantwoord nie. {next_steps}\n\nVerskaffer het gesê: {summary}"
   retry_refusal:
     not_user_turn: "die gekose ry is nie 'n beurt wat die gebruiker gestuur het nie"
     non_text: "herprobeer ondersteun nie inhoud wat nie teks is nie"

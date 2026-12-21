@@ -4936,6 +4936,11 @@ core:
     situation_reset_window: "사용량 한도가 {window} 후에 초기화됩니다. 그 후 /retry를 보내거나 /model로 모델을 전환하세요."
     situation_unavailable: "일시적으로 사용할 수 없는 상태입니다. 1분 정도 기다린 뒤 /retry를 보내거나 /model로 모델을 전환하세요."
     message: "{lead} — {situation} 앞으로 이를 방지하려면 `hermes fallback add`로 백업 공급자를 추가하세요.\n\n공급자 응답: {summary}"
+  content_policy:
+    provider_fallback: "공급자"
+    no_explanation: "모델이 설명을 반환하지 않았습니다"
+    next_steps: "이 메시지는 대화에서 제외되어 막히지 않으니 다른 질문을 입력해 계속 진행할 수 있습니다. 표현을 바꾸거나 민감한 첨부 파일을 제거하거나 /model로 모델을 전환하는 것도 도움이 됩니다. 이후 메시지도 거부되면 /new로 새 대화를 시작하세요(봇 채팅에서는 탭 메뉴에서 보관할 수 있습니다)."
+    message: "{label}의 안전 필터가 이 요청을 거부하여 모델이 응답하지 않았습니다. {next_steps}\n\n공급자 응답: {summary}"
   retry_refusal:
     not_user_turn: "선택한 행은 사용자가 보낸 턴이 아니에요"
     non_text: "다시 시도는 텍스트가 아닌 콘텐츠를 지원하지 않아요"

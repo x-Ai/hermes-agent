@@ -4938,6 +4938,11 @@ core:
     situation_reset_window: "das Nutzungslimit wird in {window} zurückgesetzt. Sende danach /retry oder wechsle mit /model das Modell."
     situation_unavailable: "der Dienst scheint vorübergehend nicht erreichbar zu sein. Warte eine Minute und sende /retry oder wechsle mit /model das Modell."
     message: "{lead} — {situation} Um das künftig zu vermeiden, füge mit `hermes fallback add` einen Ersatzanbieter hinzu.\n\nAntwort des Anbieters: {summary}"
+  content_policy:
+    provider_fallback: "Der Anbieter"
+    no_explanation: "das Modell gab keine Erklärung zurück"
+    next_steps: "Diese Nachricht wurde aus dem Gespräch ausgeschlossen, du steckst also nicht fest — stell einfach eine andere Frage, um weiterzumachen. Umformulieren, das Entfernen sensibler Anhänge oder ein Modellwechsel mit /model kann ebenfalls helfen. Falls auch eine spätere Nachricht abgelehnt wird, starte mit /new einen neuen Chat (in einem Bot-Chat archiviere ihn über das Tab-Menü)."
+    message: "Der Sicherheitsfilter von {label} hat diese Anfrage abgelehnt, sodass das Modell nicht geantwortet hat. {next_steps}\n\nAntwort des Anbieters: {summary}"
   retry_refusal:
     not_user_turn: "die ausgewählte Zeile ist kein vom Benutzer gesendeter Zug"
     non_text: "Wiederholen unterstützt keine Nicht-Text-Inhalte"

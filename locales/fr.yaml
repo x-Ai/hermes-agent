@@ -5254,6 +5254,11 @@ core:
     situation_reset_window: "sa limite d'utilisation se réinitialise dans {window}. Envoyez /retry ensuite ou changez de modèle avec /model."
     situation_unavailable: "le service semble temporairement indisponible. Attendez une minute et envoyez /retry, ou changez de modèle avec /model."
     message: "{lead} — {situation} Pour éviter cela à l'avenir, ajoutez un fournisseur de secours avec `hermes fallback add`.\n\nRéponse du fournisseur : {summary}"
+  content_policy:
+    provider_fallback: "Le fournisseur"
+    no_explanation: "le modèle n'a renvoyé aucune explication"
+    next_steps: "Ce message a été exclu de la conversation pour ne pas vous bloquer : posez simplement une autre question pour continuer. Le reformuler, retirer toute pièce jointe sensible ou changer de modèle avec /model peut aussi aider. Si un message ultérieur est également refusé, démarrez une nouvelle discussion avec /new (dans un chat de bot, archivez-le depuis le menu de son onglet)."
+    message: "Le filtre de sécurité de {label} a refusé cette requête, le modèle n'a donc pas répondu. {next_steps}\n\nRéponse du fournisseur : {summary}"
   retry_refusal:
     not_user_turn: "la ligne sélectionnée n'est pas un tour envoyé par l'utilisateur"
     non_text: "réessayer ne prend pas en charge le contenu non textuel"

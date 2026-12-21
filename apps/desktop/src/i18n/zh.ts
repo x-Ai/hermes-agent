@@ -682,6 +682,10 @@ export const zhOverrides = {
         return `${lead}——${situation}为避免后续中断，可运行 \`hermes fallback add\` 添加备用服务商。`
       },
       providerSaid: summary => `服务商返回：${summary}`,
+      providerContentPolicyRefused: label =>
+        `${label}的安全过滤器拒绝了这条请求，模型未作答。这条消息未保留在当前对话中，不会影响后续交流，直接换个问题就能继续。改写说法、移除敏感附件，或用 /model 切换模型通常也能绕过限制；如果后续消息仍被拒绝，可用 /new 开启新对话（在机器人对话中，可从标签页菜单将其归档）。`,
+      providerContentPolicyFallbackLabel: '模型服务商',
+      providerContentPolicyNoExplanation: '模型未返回说明',
       providerInvalidResponse: (label, attempts) =>
         `${label} 连续 ${attempts} 次返回了空的或损坏的回复——它可能已过载或正在对你限流，请稍等一分钟后发送 /retry，或使用 /model 切换模型`,
       errorDetailsLine: detail => `详情：${detail}`,

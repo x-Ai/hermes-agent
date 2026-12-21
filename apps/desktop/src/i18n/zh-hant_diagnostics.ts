@@ -111,6 +111,10 @@ export const zhHantDiagnostics = {
         return `${lead}——${situation}為避免再次發生，可透過 \`hermes fallback add\` 新增備用供應商。`
       },
       providerSaid: summary => `供應商回傳：${summary}`,
+      providerContentPolicyRefused: label =>
+        `${label}的安全過濾器拒絕了這則請求，因此模型未回應。該訊息已從此對話中移除，不會造成對話卡住，直接提出其他問題即可繼續。改寫內容、移除敏感附件，或透過 /model 切換模型通常也有幫助。若後續訊息仍被拒絕，請使用 /new 開啟新對話（在機器人對話中，可從分頁選單將其封存）。`,
+      providerContentPolicyFallbackLabel: '模型供應商',
+      providerContentPolicyNoExplanation: '模型未提供說明',
       providerInvalidResponse: (label, attempts) =>
         `${label} 連續 ${attempts} 次回傳了空的或損毀的回覆——它可能已過載，或正在對你進行速率限制。請稍候一分鐘後傳送 /retry，或使用 /model 切換模型。`,
       errorDetailsLine: detail => `詳細資訊：${detail}`,

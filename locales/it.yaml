@@ -4938,6 +4938,11 @@ core:
     situation_reset_window: "il limite di utilizzo si ripristina tra {window}. Invia /retry dopo, oppure cambia modello con /model."
     situation_unavailable: "sembra temporaneamente non disponibile. Attendi un minuto e invia /retry, oppure cambia modello con /model."
     message: "{lead} — {situation} Per evitarlo in futuro, aggiungi un provider di riserva con `hermes fallback add`.\n\nRisposta del provider: {summary}"
+  content_policy:
+    provider_fallback: "Il provider"
+    no_explanation: "il modello non ha fornito alcuna spiegazione"
+    next_steps: "Quel messaggio è stato escluso da questa conversazione così non resti bloccato: chiedi qualcos'altro e puoi continuare. Riformularlo, rimuovere allegati sensibili o cambiare modello con /model può aiutare. Se anche un messaggio successivo viene rifiutato, avvia una nuova chat con /new (in una Bot Chat, archivala dal menu della scheda)."
+    message: "Il filtro di sicurezza di {label} ha rifiutato questa richiesta, quindi il modello non ha risposto. {next_steps}\n\nRisposta del provider: {summary}"
   retry_refusal:
     not_user_turn: "la riga selezionata non è un turno inviato dall'utente"
     non_text: "il nuovo tentativo non supporta contenuti non testuali"

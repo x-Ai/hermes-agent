@@ -315,6 +315,10 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
         resetWindow: string | null
       ) => string
       providerSaid: (summary: string) => string
+      /** agent/turn_failure_copy.py::content_policy_copy (without its Provider said line). */
+      providerContentPolicyRefused: (label: string) => string
+      providerContentPolicyFallbackLabel: string
+      providerContentPolicyNoExplanation: string
       /** agent/turn_failure_copy.py `invalid_response` site copy (without its Details line). */
       providerInvalidResponse: (label: string, attempts: string) => string
       errorDetailsLine: (detail: string) => string

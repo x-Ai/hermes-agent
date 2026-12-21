@@ -518,6 +518,10 @@ export const frOverrides = {
         return `${lead} — ${situation} Pour éviter cela à l'avenir, ajoutez un fournisseur de secours avec \`hermes fallback add\`.`
       },
       providerSaid: summary => `Réponse du fournisseur : ${summary}`,
+      providerContentPolicyRefused: label =>
+        `Le filtre de sécurité de ${label} a refusé cette requête, le modèle n'a donc pas répondu. Ce message a été exclu de la conversation pour ne pas vous bloquer : posez simplement une autre question pour continuer. Le reformuler, retirer toute pièce jointe sensible ou changer de modèle avec /model peut aussi aider. Si un message ultérieur est également refusé, démarrez une nouvelle discussion avec /new (dans un chat de bot, archivez-le depuis le menu de son onglet).`,
+      providerContentPolicyFallbackLabel: 'Le fournisseur',
+      providerContentPolicyNoExplanation: "le modèle n'a renvoyé aucune explication",
       providerInvalidResponse: (label, attempts) =>
         `${label} a renvoyé une réponse vide ou corrompue ${attempts} fois — le service est probablement surchargé ou limite vos requêtes. Attendez une minute et envoyez /retry, ou changez de modèle avec /model.`,
       errorDetailsLine: detail => `Détails : ${detail}`

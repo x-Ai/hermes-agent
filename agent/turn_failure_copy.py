@@ -706,10 +706,23 @@ def nonretryable_copy(
     return f"{body}\n\nProvider said: {summary}"
 
 
+def content_policy_next_steps() -> str:
+    """Recovery guidance for a provider safety-filter refusal, in the profile's language."""
+    from agent.i18n import t
+
+    return t("core.content_policy.next_steps")
+
+
 def content_policy_copy(*, label: str, summary: str) -> str:
-    return (
-        f"{label}'s safety filter refused this request, so the model didn't answer. "
-        f"{CONTENT_POLICY_NEXT_STEPS}\n\nProvider said: {summary}"
+    from agent.i18n import t
+
+    resolved_label = label or t("core.content_policy.provider_fallback")
+    resolved_summary = summary or t("core.content_policy.no_explanation")
+    return t(
+        "core.content_policy.message",
+        label=resolved_label,
+        next_steps=content_policy_next_steps(),
+        summary=resolved_summary,
     )
 
 

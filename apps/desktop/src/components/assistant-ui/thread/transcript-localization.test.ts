@@ -54,6 +54,20 @@ describe('localizeAssistantTranscriptText', () => {
 
     expect(localizeAssistantTranscriptText(quoted, TRANSLATIONS.zh.assistant.thread, 'zh')).toBe(quoted)
   })
+
+  it('localizes stored multi-line safety-filter refusal messages in the UI language', () => {
+    const raw =
+      "⚠️ Custom endpoint's safety filter refused this request, so the model didn't answer. " +
+      "That message has been left out of this conversation, so you're not stuck — just ask something else and you can keep going. " +
+      'Rewording it, removing any sensitive attachments, or switching models with /model can also help. ' +
+      'If a later message is refused too, start a new chat with /new (in a Bot Chat, Archive it from its tab menu).\n\n' +
+      'Provider said: Content Exists Risk'
+    const zh = TRANSLATIONS.zh
+
+    expect(localizeAssistantTranscriptText(raw, zh.assistant.thread, 'zh')).toBe(
+      `⚠️ ${zh.notifications.errors.providerContentPolicyRefused(zh.billingBlock.customProvider)}\n\n${zh.notifications.errors.providerSaid('Content Exists Risk')}`
+    )
+  })
 })
 
 describe('localizeContentRefusedNotice', () => {

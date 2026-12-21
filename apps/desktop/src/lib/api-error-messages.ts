@@ -46,6 +46,75 @@ const INVALID_RESPONSE_COPY = new RegExp(
   `^${LABEL} sent back an empty or broken reply (\\d+) times — it is probably overloaded or rate-limiting you\\. Wait a minute and send /retry, or switch models with /model\\.(?:(\\n\\n| )Details: ([\\s\\S]*))?$`
 )
 
+// agent/turn_failure_copy.py::content_policy_copy — provider safety-filter refusal.
+const CONTENT_POLICY_NEXT_STEPS =
+  "That message has been left out of this conversation, so you're not stuck — just ask " +
+  'something else and you can keep going. Rewording it, removing any sensitive attachments, ' +
+  'or switching models with /model can also help. If a later message is refused too, start a ' +
+  'new chat with /new (in a Bot Chat, Archive it from its tab menu).'
+
+const CONTENT_POLICY_PREFIX = /^((?:⚠️|⚠)\s*)?([\s\S]*)$/u
+const CONTENT_POLICY_HEAD = new RegExp(
+  `^${LABEL}'s safety filter refused this request, so the model didn't answer\\. ([\\s\\S]+)$`
+)
+
+interface ContentPolicyCopy {
+  prefix: string
+  label: string
+  summary: string | null
+  summarySep: string
+}
+
+function matchContentPolicy(text: string): ContentPolicyCopy | null {
+  const prefixed = CONTENT_POLICY_PREFIX.exec(text)
+  const prefix = prefixed?.[1] ?? ''
+  const body = prefixed?.[2] ?? text
+  const head = CONTENT_POLICY_HEAD.exec(body)
+
+  if (!head) {
+    return null
+  }
+
+  const label = head[1]
+  const rest = head[2]
+  const normalizedRest = rest.replace(/[–—]/g, '—')
+
+  if (normalizedRest.startsWith(CONTENT_POLICY_NEXT_STEPS)) {
+    const tail = rest.slice(CONTENT_POLICY_NEXT_STEPS.length)
+
+    if (!tail) {
+      return { prefix, label, summary: null, summarySep: '\n\n' }
+    }
+
+    const said = /^(\n\n| )Provider said: ([\s\S]*)$/.exec(tail)
+
+    if (said) {
+      return { prefix, label, summary: said[2], summarySep: said[1] }
+    }
+
+    return null
+  }
+
+  // Group activity summaries (`groupFailureDetail`) cap long single-line errors with a trailing
+  // ellipsis before localization runs. Recognise a truncated prefix of the stock next-steps prose
+  // so those rows still translate instead of falling back to English.
+  const truncatedCandidate = normalizedRest.replace(/(?:…|\.{3})$/, '')
+
+  if (
+    truncatedCandidate.length >= 20 &&
+    !truncatedCandidate.includes('\n') &&
+    CONTENT_POLICY_NEXT_STEPS.startsWith(truncatedCandidate)
+  ) {
+    return { prefix, label, summary: null, summarySep: '\n\n' }
+  }
+
+  return null
+}
+
+export function isContentPolicyRefusalCopy(message: string): boolean {
+  return matchContentPolicy(message.trim()) !== null
+}
+
 // `error`-field shapes: agent/turn_response_check.py still stamps the first;
 // the second is the pre-September lead, kept for stored transcripts.
 const RETRY_ERROR_FIELD = /^(?:API call failed|Invalid API response) after \d+ retries:/i
@@ -128,7 +197,15 @@ function localizeRetryHints(message: string, locale?: Locale): string {
  *  (= the result's `failure_reason`): when present it picks the lead sentence
  *  instead of sniffing it from the English prose. */
 function localizeProviderLabel(label: string, locale?: Locale): string {
-  return label === 'Custom endpoint' ? translate(locale, 'billingBlock.customProvider') : label
+  if (label === 'Custom endpoint') {
+    return translate(locale, 'billingBlock.customProvider')
+  }
+
+  if (label === 'The provider') {
+    return translate(locale, 'notifications.errors.providerContentPolicyFallbackLabel')
+  }
+
+  return label
 }
 
 export function localizeApiErrorMessage(message: string, locale?: Locale, reasonCode?: null | string): string {
@@ -150,6 +227,27 @@ export function localizeApiErrorMessage(message: string, locale?: Locale, reason
     return exhausted.summary === null
       ? head
       : `${head}${exhausted.summarySep}${translate(locale, 'notifications.errors.providerSaid', exhausted.summary)}`
+  }
+
+  const contentPolicy = matchContentPolicy(text)
+
+  if (contentPolicy) {
+    const head = `${contentPolicy.prefix}${translate(
+      locale,
+      'notifications.errors.providerContentPolicyRefused',
+      localizeProviderLabel(contentPolicy.label, locale)
+    )}`
+
+    if (contentPolicy.summary === null) {
+      return head
+    }
+
+    const summary =
+      contentPolicy.summary === 'the model returned no explanation'
+        ? translate(locale, 'notifications.errors.providerContentPolicyNoExplanation')
+        : contentPolicy.summary
+
+    return `${head}${contentPolicy.summarySep}${translate(locale, 'notifications.errors.providerSaid', summary)}`
   }
 
   const invalid = INVALID_RESPONSE_COPY.exec(text)
@@ -191,7 +289,11 @@ export function localizeApiErrorMessage(message: string, locale?: Locale, reason
 /** Activity and persisted transcript text can also contain model output. Only
  * a complete, unquoted status line belongs to the error translation path. */
 export function localizeAgentStatusText(message: string, locale: Locale): string {
-  if (message === message.trim() && !/[\r\n]/u.test(message) && isApiRetryFailure(message)) {
+  if (
+    message === message.trim() &&
+    !/[\r\n]/u.test(message) &&
+    (isApiRetryFailure(message) || isContentPolicyRefusalCopy(message))
+  ) {
     return localizeApiErrorMessage(message, locale)
   }
 
@@ -233,7 +335,9 @@ export function localizeAsyncDelegationResultText(message: string, locale?: Loca
         return translate(locale, 'assistant.thread.asyncDelegationPartialOutput')
       }
 
-      return line === line.trimStart() && isApiRetryFailure(line) ? localizeApiErrorMessage(line, locale) : line
+      return line === line.trimStart() && (isApiRetryFailure(line) || isContentPolicyRefusalCopy(line))
+        ? localizeApiErrorMessage(line, locale)
+        : line
     })
     .join('')
 }

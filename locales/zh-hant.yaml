@@ -4936,6 +4936,11 @@ core:
     situation_reset_window: "用量限額將在 {window} 後重設。屆時請傳送 /retry，或使用 /model 切換模型。"
     situation_unavailable: "目前似乎暫時無法使用。請稍候一分鐘後傳送 /retry，或使用 /model 切換模型。"
     message: "{lead}——{situation}為避免再次發生，可透過 `hermes fallback add` 新增備用供應商。\n\n供應商回傳：{summary}"
+  content_policy:
+    provider_fallback: "模型供應商"
+    no_explanation: "模型未提供說明"
+    next_steps: "該訊息已從此對話中移除，不會造成對話卡住，直接提出其他問題即可繼續。改寫內容、移除敏感附件，或透過 /model 切換模型通常也有幫助。若後續訊息仍被拒絕，請使用 /new 開啟新對話（在機器人對話中，可從分頁選單將其封存）。"
+    message: "{label}的安全過濾器拒絕了這則請求，因此模型未回應。{next_steps}\n\n供應商回傳：{summary}"
   retry_refusal:
     not_user_turn: "所選訊息不是使用者傳送的"
     non_text: "重試不支援非文字內容"

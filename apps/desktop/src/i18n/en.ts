@@ -543,6 +543,10 @@ export const en: Translations = {
         return `${lead} — ${situation} To avoid this in future, add a backup provider with \`hermes fallback add\`.`
       },
       providerSaid: summary => `Provider said: ${summary}`,
+      providerContentPolicyRefused: label =>
+        `${label}'s safety filter refused this request, so the model didn't answer. That message has been left out of this conversation, so you're not stuck — just ask something else and you can keep going. Rewording it, removing any sensitive attachments, or switching models with /model can also help. If a later message is refused too, start a new chat with /new (in a Bot Chat, Archive it from its tab menu).`,
+      providerContentPolicyFallbackLabel: 'The provider',
+      providerContentPolicyNoExplanation: 'the model returned no explanation',
       providerInvalidResponse: (label, attempts) =>
         `${label} sent back an empty or broken reply ${attempts} times — it is probably overloaded or rate-limiting you. Wait a minute and send /retry, or switch models with /model.`,
       errorDetailsLine: detail => `Details: ${detail}`,

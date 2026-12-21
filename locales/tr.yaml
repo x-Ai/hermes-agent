@@ -4937,6 +4937,11 @@ core:
     situation_reset_window: "kullanım sınırı {window} içinde sıfırlanacak. Ardından /retry gönderin veya /model ile model değiştirin."
     situation_unavailable: "geçici olarak kullanılamıyor gibi görünüyor. Bir dakika bekleyip /retry gönderin veya /model ile model değiştirin."
     message: "{lead} — {situation} Bunu gelecekte önlemek için `hermes fallback add` ile yedek bir sağlayıcı ekleyin.\n\nSağlayıcı yanıtı: {summary}"
+  content_policy:
+    provider_fallback: "Sağlayıcı"
+    no_explanation: "model herhangi bir açıklama döndürmedi"
+    next_steps: "Bu mesaj sohbetten çıkarıldı, böylece takılı kalmazsınız — başka bir şey sorarak devam edebilirsiniz. İfadeyi değiştirmek, hassas ekleri kaldırmak veya /model ile model değiştirmek de yardımcı olabilir. Sonraki bir mesaj da reddedilirse /new ile yeni bir sohbet başlatın (Bot Sohbeti'nde sekme menüsünden arşivleyin)."
+    message: "{label} güvenlik filtresi bu isteği reddetti, bu yüzden model yanıt vermedi. {next_steps}\n\nSağlayıcı yanıtı: {summary}"
   retry_refusal:
     not_user_turn: "seçilen satır kullanıcının gönderdiği bir tur değil"
     non_text: "yeniden deneme metin dışı içeriği desteklemiyor"

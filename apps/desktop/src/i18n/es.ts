@@ -521,6 +521,10 @@ export const esOverrides = {
         return `${lead} — ${situation} Para evitarlo en el futuro, añade un proveedor de respaldo con \`hermes fallback add\`.`
       },
       providerSaid: summary => `El proveedor dijo: ${summary}`,
+      providerContentPolicyRefused: label =>
+        `El filtro de seguridad de ${label} rechazó esta solicitud, por lo que el modelo no respondió. Ese mensaje se ha excluido de esta conversación para que no te quedes bloqueado: solo haz otra pregunta y podrás continuar. Reformularlo, quitar archivos adjuntos sensibles o cambiar de modelo con /model también puede ayudar. Si un mensaje posterior también se rechaza, inicia un chat nuevo con /new (en un chat de bot, archívalo desde el menú de su pestaña).`,
+      providerContentPolicyFallbackLabel: 'El proveedor',
+      providerContentPolicyNoExplanation: 'el modelo no devolvió ninguna explicación',
       providerInvalidResponse: (label, attempts) =>
         `${label} devolvió una respuesta vacía o dañada ${attempts} veces — probablemente esté sobrecargado o limitando tus solicitudes. Espera un minuto y envía /retry, o cambia de modelo con /model.`,
       errorDetailsLine: detail => `Detalles: ${detail}`

@@ -37,7 +37,8 @@ from agent.thinking_timeout_guidance import build_thinking_timeout_guidance, is_
 from agent.turn_recovery_reasoning_echo import promote_reasoning_echo_route
 from agent.vision_message_prep import _provider_model_key
 from agent.turn_failure_copy import (
-    _NONRETRYABLE_LABELS, _REASON_EXTRA_LINES, CONTENT_POLICY_NEXT_STEPS, content_policy_copy, exhausted_copy, limit_reset_copy, nonretryable_copy,
+    _NONRETRYABLE_LABELS, _REASON_EXTRA_LINES, content_policy_copy, content_policy_next_steps, exhausted_copy,
+    limit_reset_copy, nonretryable_copy,
     provider_label_for, site_copy, stamp_failure,
 )
 from agent.route_verdicts import route_visit
@@ -1105,7 +1106,7 @@ def nonretryable_client_error_result(
     if classified.reason == FailoverReason.content_policy_blocked:
         _vlines(
             agent,
-            f"   💡 {CONTENT_POLICY_NEXT_STEPS}",
+            f"   💡 {content_policy_next_steps()}",
             "      To route future blocks to another provider automatically: hermes fallback add",
         )
     # Prompt-injection guardrail (OpenRouter Guardrails #155460): an account-level content filter

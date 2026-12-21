@@ -121,3 +121,46 @@ def test_exhausted_copy_is_localized_with_custom_endpoint_and_preserves_english(
         i18n.reset_language_cache()
 
 
+def test_content_policy_copy_is_localized_and_preserves_english(monkeypatch, tmp_path):
+    """content_policy_copy and content_policy_next_steps resolve core.content_policy.* in the active
+    language while keeping English byte-identical to the legacy constant."""
+    from agent.turn_failure_copy import (
+        CONTENT_POLICY_NEXT_STEPS, content_policy_copy, content_policy_next_steps, provider_label_for,
+    )
+
+    monkeypatch.delenv("HERMES_LANGUAGE", raising=False)
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    i18n.reset_language_cache()
+    try:
+        assert content_policy_next_steps() == CONTENT_POLICY_NEXT_STEPS
+        assert content_policy_copy(label=provider_label_for("custom"), summary="Content Exists Risk") == (
+            "Custom endpoint's safety filter refused this request, so the model didn't answer. "
+            f"{CONTENT_POLICY_NEXT_STEPS}\n\nProvider said: Content Exists Risk"
+        )
+        assert content_policy_copy(label="", summary="") == (
+            "The provider's safety filter refused this request, so the model didn't answer. "
+            f"{CONTENT_POLICY_NEXT_STEPS}\n\nProvider said: the model returned no explanation"
+        )
+
+        token = i18n.bind_client_language("zh")
+        try:
+            zh_text = content_policy_copy(label=provider_label_for("custom"), summary="Content Exists Risk")
+            assert "自定义端点" in zh_text
+            assert "安全过滤器" in zh_text
+            assert "Custom endpoint" not in zh_text
+            assert "safety filter refused" not in zh_text
+            assert "Provider said:" not in zh_text
+            assert "/model" in zh_text and "/new" in zh_text
+            assert "Content Exists Risk" in zh_text
+
+            zh_fallback = content_policy_copy(label="", summary="")
+            assert "模型服务商" in zh_fallback
+            assert "模型未返回说明" in zh_fallback
+            assert "The provider" not in zh_fallback
+            assert "no explanation" not in zh_fallback
+        finally:
+            i18n.reset_client_language(token)
+    finally:
+        i18n.reset_language_cache()
+
+

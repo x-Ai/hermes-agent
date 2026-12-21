@@ -297,6 +297,10 @@ export const jaOverrides = {
         return `${lead} — ${situation}今後これを避けるには、\`hermes fallback add\` でバックアップのプロバイダーを追加してください。`
       },
       providerSaid: summary => `プロバイダーの応答: ${summary}`,
+      providerContentPolicyRefused: label =>
+        `${label} のセーフティフィルターがこのリクエストを拒否したため、モデルは応答しませんでした。このメッセージは会話から除外されているため詰まることはありません。別の質問を送ればそのまま続けられます。表現を言い換える、機密性の高い添付ファイルを外す、または /model でモデルを切り替えるのも有効です。後のメッセージも拒否される場合は /new で新しいチャットを始めてください（ボットチャットではタブメニューからアーカイブできます）。`,
+      providerContentPolicyFallbackLabel: 'プロバイダー',
+      providerContentPolicyNoExplanation: 'モデルから説明は返されませんでした',
       providerInvalidResponse: (label, attempts) =>
         `${label} は ${attempts} 回連続で空または壊れた応答を返しました — 過負荷か、レート制限を受けている可能性があります。1 分ほど待って /retry を送るか、/model でモデルを切り替えてください。`,
       errorDetailsLine: detail => `詳細: ${detail}`,

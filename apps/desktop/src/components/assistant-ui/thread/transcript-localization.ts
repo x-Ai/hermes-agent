@@ -1,5 +1,5 @@
 import type { Locale, Translations } from '@/i18n'
-import { localizeAgentStatusText } from '@/lib/api-error-messages'
+import { isContentPolicyRefusalCopy, localizeAgentStatusText, localizeApiErrorMessage } from '@/lib/api-error-messages'
 
 type AssistantThreadCopy = Translations['assistant']['thread']
 
@@ -151,6 +151,10 @@ export function localizeAssistantTranscriptText(text: string, copy: AssistantThr
     if (match) {
       return candidate.format(match, copy)
     }
+  }
+
+  if (isContentPolicyRefusalCopy(trimmed)) {
+    return localizeApiErrorMessage(trimmed, locale)
   }
 
   return localizeAgentStatusText(text, locale)
