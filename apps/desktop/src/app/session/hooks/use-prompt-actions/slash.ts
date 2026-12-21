@@ -89,6 +89,7 @@ import { resolveTargetSessionId } from './resolve-target-session'
 import { desktopReadCommandHandlers } from './slash-desktop-commands'
 import { createSlashMessage, type SlashAttachmentSync } from './slash-message'
 import { sessionCommandHandlers } from './slash-session-commands'
+import { stopInterruptParams } from './stop-turn'
 import { captureSubmissionDestination } from './submission-destination'
 import {
   type GatewayRequest,
@@ -630,6 +631,61 @@ export function useSlashCommand(deps: SlashCommandDeps) {
 
         let slashExecError: unknown = null
 
+        // send / prefill carry an optional `notice` (e.g. "⊙ Goal set …")
+        // that the backend wants shown as a system line before the message
+        // is acted on. Mirrors the TUI's createSlashHandler — without it a
+        // `/goal <text>` looked like it did nothing.
+        const renderDispatchNotice = (dispatch: NonNullable<ReturnType<typeof parseCommandDispatch>>) => {
+          if ((dispatch.type === 'send' || dispatch.type === 'prefill') && dispatch.notice?.trim()) {
+            renderSlashOutput(dispatch.notice.trim(), 'chat-markdown')
+
+            // `/goal <text>` returns its "⊙ Goal set …" notice here and kicks
+            // off the first turn immediately; the backend only emits a
+            // `status.update kind:"goal"` after that turn's post-turn judge
+            // runs. Seed the goal store from the notice so the indicator shows
+            // the active goal right away instead of after the first turn.
+            if (name === 'goal') {
+              applyGoalStatusText(sessionId, dispatch.notice.trim())
+            }
+          }
+        }
+
+        const dispatchMessageText = (dispatch: NonNullable<ReturnType<typeof parseCommandDispatch>>) =>
+          ('message' in dispatch ? dispatch.message : '')?.trim() ?? ''
+
+        const parkQueuedKickoff = (
+          message: string,
+          displayText: string | undefined,
+          goalResume: string | undefined
+        ): boolean => {
+          const queued = options?.fromQueue
+            ? 'idle'
+            : queueKickoffIfSessionBusy({
+                displayText,
+                goalResume,
+                foregroundBusy: busyRef.current,
+                attachments: ctx.attachments,
+                id: submissionId,
+                sessionId,
+                storedSessionId,
+                text: message
+              })
+
+          if (queued === 'idle') {
+            return false
+          }
+
+          // A parked kickoff carries the attachments on its queue entry and sends them on
+          // drain; a 'busy' refusal sent nothing, so they stay with the caller.
+          if (queued === 'queued') {
+            markAttachmentsConsumed()
+          }
+
+          renderSlashOutput(queued === 'queued' ? copy.sessionBusyQueuedCommand : copy.sessionBusyInterruptCommand)
+
+          return true
+        }
+
         const handleDispatch = async (
           dispatch: NonNullable<ReturnType<typeof parseCommandDispatch>>
         ): Promise<void> => {
@@ -656,28 +712,9 @@ export function useSlashCommand(deps: SlashCommandDeps) {
             return
           }
 
-          // send / prefill carry an optional `notice` (e.g. "⊙ Goal set …")
-          // that the backend wants shown as a system line before the message
-          // is acted on. Mirrors the TUI's createSlashHandler — without it a
-          // `/goal <text>` looked like it did nothing.
-          const renderDispatchNotice = () => {
-            if ((dispatch.type === 'send' || dispatch.type === 'prefill') && dispatch.notice?.trim()) {
-              renderSlashOutput(dispatch.notice.trim(), 'chat-markdown')
+          renderDispatchNotice(dispatch)
 
-              // `/goal <text>` returns its "⊙ Goal set …" notice here and kicks
-              // off the first turn immediately; the backend only emits a
-              // `status.update kind:"goal"` after that turn's post-turn judge
-              // runs. Seed the goal store from the notice so the indicator shows
-              // the active goal right away instead of after the first turn.
-              if (name === 'goal') {
-                applyGoalStatusText(sessionId, dispatch.notice.trim())
-              }
-            }
-          }
-
-          renderDispatchNotice()
-
-          const message = ('message' in dispatch ? dispatch.message : '')?.trim() ?? ''
+          const message = dispatchMessageText(dispatch)
 
           // /undo returns a prefill directive: drop the backed-up message into
           // the composer for editing instead of submitting it immediately.
@@ -705,37 +742,13 @@ export function useSlashCommand(deps: SlashCommandDeps) {
           // invocation the gateway projected, or one read from the payload
           // when the backend is older than this app.
           const displayText = dispatchDisplayText(dispatch, message)
+          const goalResume = dispatch.type === 'send' ? dispatch.goalResume : undefined
 
           // Gate on the TARGET session's own busy state, not the foreground
           // view's — see isTargetSessionBusy. `busyRef` mirrors whatever chat
           // is on screen, while this command runs against the session
           // resolveTargetSessionId picked, routinely a different one.
-          //
-          // Parked on the same stored session the output writer is bound to
-          // rather than re-reading the globals — a session switch between
-          // dispatch and this branch would otherwise queue the kickoff on
-          // whichever chat is now in front (#63352).
-          const queued = options?.fromQueue
-            ? 'idle'
-            : queueKickoffIfSessionBusy({
-                displayText,
-                foregroundBusy: busyRef.current,
-                attachments: ctx.attachments,
-                id: submissionId,
-                sessionId,
-                storedSessionId,
-                text: message
-              })
-
-          if (queued !== 'idle') {
-            // A parked kickoff carries the attachments on its queue entry and sends them on
-            // drain; a 'busy' refusal sent nothing, so they stay with the caller.
-            if (queued === 'queued') {
-              markAttachmentsConsumed()
-            }
-
-            renderSlashOutput(queued === 'queued' ? copy.sessionBusyQueuedCommand : copy.sessionBusyInterruptCommand)
-
+          if (parkQueuedKickoff(message, displayText, goalResume)) {
             return
           }
 
@@ -756,6 +769,7 @@ export function useSlashCommand(deps: SlashCommandDeps) {
             sessionId,
             storedSessionId,
             displayText,
+            goalResume,
             submission_id: submissionId,
             destination
           })
@@ -957,7 +971,8 @@ export function useSlashCommand(deps: SlashCommandDeps) {
             ;({ sessionId: stopSessionId } = await withSessionNotFoundResume(
               initialSessionId,
               storedSessionId,
-              liveId => requestGateway('session.interrupt', { session_id: liveId }),
+              liveId =>
+                requestGateway('session.interrupt', stopInterruptParams(liveId, [storedSessionId, initialSessionId], 'slash')),
               {
                 requestGateway,
                 onRecovered: recoveredId => {

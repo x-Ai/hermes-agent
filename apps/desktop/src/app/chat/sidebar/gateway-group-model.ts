@@ -8,6 +8,7 @@ import type { SessionInfo } from '@/hermes'
 import { type Translations, useI18n } from '@/i18n'
 import { gatewayLabel } from '@/lib/connection-display'
 import { displayEntityName } from '@/lib/display-name'
+import { connectionMachineName } from '@/lib/machine-label'
 import { isBrowserHostedDesktop } from '@/lib/platform'
 import { resolveProfileColor } from '@/lib/profile-color'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
@@ -60,11 +61,21 @@ function ownerGroup(
   colors: Record<string, string>,
   t: Translations
 ): SidebarSessionGroup {
-  const name = displayEntityName(defaultAgentDisplayName(profile), t)
+  const gatewayName = connectionId ? gatewayLabel(connectionId, registry, t) : ''
+  const machine = connectionMachineName({
+    connectionId,
+    connections: registry?.connections,
+    isActiveConnection: false
+  })
+  const agentName = displayEntityName(defaultAgentDisplayName(profile, machine), t)
 
   return {
     id: JSON.stringify([connectionId, profile]),
-    label: connectionId ? `${gatewayLabel(connectionId, registry, t)} · ${name}` : name,
+    label: gatewayName
+      ? agentName.trim().toLowerCase() === gatewayName.trim().toLowerCase()
+        ? agentName
+        : `${gatewayName} · ${agentName}`
+      : agentName,
     connectionId,
     profile,
     mode: 'profile',
@@ -92,7 +103,11 @@ export function scopeGatewaySessionGroups(
   return groups.map(group => ({
     ...group,
     id: JSON.stringify([scope, group.id]),
-    label: mixed ? group.label : displayEntityName(defaultAgentDisplayName(group.profile!), t)
+    label: mixed
+      ? group.label
+      : group.profile === 'default' && !group.label.includes(' · ')
+        ? group.label
+        : displayEntityName(defaultAgentDisplayName(group.profile!), t)
   }))
 }
 

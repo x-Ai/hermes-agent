@@ -422,15 +422,15 @@ function TelegramQrPanel({ deepLink, expiresIn, onCancel, phase, qrDataUrl }: Te
       <img alt={q.qrCodeAlt} className="size-56 rounded-md bg-white p-2" src={qrDataUrl} />
       <Badge variant={expiresIn ? 'outline' : 'destructive'}>{expiresIn ? q.expiresIn(expiresIn) : q.expired}</Badge>
       <div className="flex flex-wrap justify-center gap-2">
-        <Button onClick={() => openExternalLink(deepLink)} size="sm" variant="secondary">
-          <ExternalLink />
-          {q.openTelegram}
-        </Button>
         {phase === 'waiting' && (
           <Button onClick={onCancel} size="sm" variant="ghost">
             {t.common.cancel}
           </Button>
         )}
+        <Button onClick={() => openExternalLink(deepLink)} size="sm" variant="secondary">
+          <ExternalLink />
+          {q.openTelegram}
+        </Button>
       </div>
     </div>
   )

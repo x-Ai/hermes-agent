@@ -174,6 +174,11 @@ export const arAssistant = {
       moreActions: 'إجراءات إضافية',
       branchNewChat: 'تفريع إلى محادثة جديدة',
       react: 'إضافة تفاعل',
+      reply: 'رد',
+      replyingTo: author => `الرد على ${author}`,
+      replyTargetUser: 'أنت',
+      replyTargetAgent: 'Hermes',
+      cancelReply: 'إلغاء الرد',
       dismissError: 'تجاهل الخطأ',
       errorLayers: {
         auth: 'مشكلة تسجيل الدخول',
@@ -520,7 +525,13 @@ export const arAssistant = {
       },
       device: {
         badge: 'حاسوبك',
-        badgeHint: 'تم التشغيل على حاسوبك، وليس على جهاز الوكيل.'
+        badgeHint: 'تم التشغيل على حاسوبك، وليس على جهاز الوكيل.',
+        askTitle: (agent, machine) => `السماح لـ ${agent} على ${machine} باستخدام هذا الحاسوب؟`,
+        askBody:
+          'سيتمكن من تشغيل الأوامر وتعديل الملفات واستخدام التطبيقات هنا، عبر موافقات الأوامر المعتادة. «عدم السماح» يوقف ذلك لهذا الوكيل؛ ويمكنك إعادة تشغيله من صفحته.',
+        allow: 'السماح',
+        deny: 'عدم السماح',
+        askFailed: 'تعذّر حفظ إجابتك'
       }
     },
     clarify: {

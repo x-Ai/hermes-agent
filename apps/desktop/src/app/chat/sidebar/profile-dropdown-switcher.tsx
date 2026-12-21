@@ -21,6 +21,7 @@ import { displayEntityName } from '@/lib/display-name'
 import { triggerHaptic } from '@/lib/haptics'
 import { hostHas } from '@/lib/host-capabilities'
 import { Loader2 } from '@/lib/icons'
+import { connectionMachineName } from '@/lib/machine-label'
 import { resolveProfileColor } from '@/lib/profile-color'
 import { cn } from '@/lib/utils'
 import {
@@ -113,6 +114,12 @@ export function ProfileSwitcher({ compact = false }: { compact?: boolean }) {
 
   const connections = registry?.connections
   const rowFacts = useMachineRowFactsOf()
+  const activeMachineName = connectionMachineName({
+    connectionId: activeConnectionId,
+    connections,
+    isActiveConnection: true,
+    sources: roster?.sources
+  })
 
   const restGroups = useMemo(
     () =>
@@ -186,7 +193,11 @@ export function ProfileSwitcher({ compact = false }: { compact?: boolean }) {
     })
   }
 
-  const triggerLabel = showAll ? p.allProfiles : active ? displayEntityName(profileLabel(active), t) : p.title
+  const triggerLabel = showAll
+    ? p.allProfiles
+    : active
+      ? displayEntityName(profileLabel(active, active.is_default ? activeMachineName : null), t)
+      : p.title
 
   return (
     <div
@@ -235,7 +246,7 @@ export function ProfileSwitcher({ compact = false }: { compact?: boolean }) {
                 connectionId={profile.is_default ? activeConnectionId : namedConnectionId}
                 isDefault={profile.is_default}
                 key={profile.name}
-                label={displayEntityName(profileLabel(profile), t)}
+                label={displayEntityName(profileLabel(profile, profile.is_default ? activeMachineName : null), t)}
                 launchMenu={browserHost}
                 name={profile.name}
                 unserved={unserved.has(normalizeProfileKey(profile.name))}

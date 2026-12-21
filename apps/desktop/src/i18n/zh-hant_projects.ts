@@ -90,5 +90,17 @@ export const zhHantProjects: NonNullable<TranslationOverrides['sidebar']>['proje
   toggle: (label, open) => `${open ? '顯示' : '隱藏'} ${label} 的工作階段`,
   back: '所有專案',
   showAllCount: count => `顯示全部 ${count} 個工作階段`,
-  moveBusy: '請先停止正在執行的回合，再移動該聊天'
+  moveBusy: '請先停止正在執行的回合，再移動該聊天',
+  shareAgents: '與代理分享…',
+  shareAgentsTitle: name => `分享「${name}」`,
+  shareAgentsHint: '選擇這台電腦上可以看到此專案的代理。',
+  shareAgentsRequired: '至少保留一個代理連結。',
+  shareAgentsSave: '儲存',
+  sharedWith: agents => `已與 ${agents} 分享`,
+  deleteSharedTitle: name => `刪除「${name}」？`,
+  deleteSharedBody: '此專案與多個代理分享。僅從此代理移除，或為所有代理刪除。',
+  removeFromAgent: agent => `從 ${agent} 移除`,
+  deleteForAllAgents: '為所有代理刪除',
+  createShareAgents: '與代理分享',
+  createShareHint: '選填 — 勾選的代理也會看到此專案。'
 }

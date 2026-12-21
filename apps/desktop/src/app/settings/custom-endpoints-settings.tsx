@@ -1315,7 +1315,13 @@ export function CustomEndpointsSettings({ header, onConfigSaved, onMainModelChan
           {ce.fields.discoverModels}
         </label>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
+        {editingId !== null && (
+          <Button className="me-auto" onClick={startAdding} type="button" variant="ghost">
+            <Plus />
+            {ce.newEndpoint}
+          </Button>
+        )}
         <Button disabled={testing || !form.baseUrl.trim()} onClick={() => void handleValidate()} variant="outline">
           {testing ? <Loader2 className="animate-spin" /> : <Zap />}
           {ce.test}
@@ -1324,12 +1330,6 @@ export function CustomEndpointsSettings({ header, onConfigSaved, onMainModelChan
           {saving ? <Loader2 className="animate-spin" /> : <Save />}
           {ce.save}
         </Button>
-        {editingId !== null && (
-          <Button onClick={startAdding} type="button" variant="ghost">
-            <Plus />
-            {ce.newEndpoint}
-          </Button>
-        )}
       </div>
     </>
   )

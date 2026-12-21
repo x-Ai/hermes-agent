@@ -1589,9 +1589,12 @@ export const setActiveSessionStoredIdRotation = (next: Updater<ActiveSessionStor
 // session-states.ts (live busy→idle edge), cleared here on session open.
 export const $unreadFinishedSessionIds = atom<string[]>([])
 
-/** Sidebar "mark all as read" — clears every finished-unread dot. Purely
- *  renderer-local, like the atom itself. */
+// Hidden owner-qualified chats have no list row to ack. Distinguish this
+// explicit gesture from the same transient reset during a gateway switch.
+export const $markAllReadVersion = atom(0)
+
 export function markAllSessionsRead() {
+  $markAllReadVersion.set($markAllReadVersion.get() + 1)
   if ($unreadFinishedSessionIds.get().length > 0) {
     $unreadFinishedSessionIds.set([])
   }
@@ -1965,23 +1968,13 @@ export const workspaceCwdForNewSession = (profile?: string): string => {
   // project/worktree attaches its cwd directly (startSessionInWorkspace), so the
   // "remember where I was when I'm in a project" case is unaffected.
   //
-  // This must behave identically in local and remote mode: the remembered CWD
-  // under the remote-keyed workspaceCwdKey() can be from a *different* project
-  // than the one the user is currently scoped into, and bare-new-session in
-  // the wrong workspace was the #57911 symptom. Resume/restore still reads
-  // the remembered cwd via ensureDefaultWorkspaceCwd (where it remains
-  // remote-keyed and intentionally sticky).
-  //
-  // A browser host stores that default folder per profile. The process cache
-  // holds the folder of the profile the window last synced (boot, a connection
-  // apply, Settings), and a rail switch does not refill it, so a browser new
-  // chat reads its own profile's key and stays detached when it never chose one.
+  // Same behavior in local and remote mode: remembered remote-keyed CWD may belong to a
+  // different project (#57911). Resume/restore still uses ensureDefaultWorkspaceCwd.
+  // A browser host stores default folders per profile; read this profile's own key.
   const owner = profile?.trim()
-
   if (owner && hostHas('originScopedPrefs')) {
     return readBrowserDefaultProjectDir(browserFolderBasePath($connection.get()?.connectionId), owner)
   }
-
   return getConfiguredDefaultProjectDir()
 }
 

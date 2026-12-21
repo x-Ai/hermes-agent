@@ -89,4 +89,19 @@ export interface SidebarProjectsTranslations {
   showAllCount: (count: number) => string
   back: string
   unavailableAllProfiles: string
+  /** Project menu: open the multi-agent share checklist. */
+  shareAgents: string
+  shareAgentsTitle: (name: string) => string
+  shareAgentsHint: string
+  shareAgentsRequired: string
+  shareAgentsSave: string
+  /** Row badge tooltip naming every agent a project is shared with. */
+  sharedWith: (agents: string) => string
+  deleteSharedTitle: (name: string) => string
+  deleteSharedBody: string
+  removeFromAgent: (agent: string) => string
+  deleteForAllAgents: string
+  /** New-project dialog: optional multi-agent checklist. */
+  createShareAgents: string
+  createShareHint: string
 }

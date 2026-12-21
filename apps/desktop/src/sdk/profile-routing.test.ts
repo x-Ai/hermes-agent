@@ -43,6 +43,7 @@ vi.mock('@/store/session', async () => {
     $currentCwd: atom(''),
     $currentModel: atom(''),
     $gatewayState: atom('open'),
+    $markAllReadVersion: atom(0),
     $messages: atom([]),
     $messagingSessions: atom([]),
     $selectedStoredSessionId: atom(null),
@@ -212,6 +213,7 @@ const profile = (name: string): ProfileInfo => ({
 afterEach(() => {
   vi.restoreAllMocks()
   vi.clearAllMocks()
+  vi.mocked(ensureGatewayProfile).mockReset()
   vi.mocked(sessionTileDelegate).mockReturnValue(null)
   vi.mocked(activeGatewayConnectionId).mockReturnValue('local')
   $connection.set(null)
@@ -1140,10 +1142,6 @@ describe('profile-aware plugin session opens', () => {
   })
 
   it('lets the latest rapid bot selection win and cancels the older hydration wait', async () => {
-    vi.mocked(ensureGatewayProfile).mockImplementation(async (target: null | string | undefined) => {
-      $activeGatewayProfile.set(target || 'default')
-    })
-
     const firstOutcome = host
       .openSession('chat-a', {
         profile: 'jimin',
@@ -1220,7 +1218,9 @@ describe('profile-aware plugin session opens', () => {
 
   it('still switches workspace when keepAllProfilesScope is false', async () => {
     $activeGatewayProfile.set('default')
-    vi.mocked(openGatewayForProfile).mockImplementationOnce(async () => undefined)
+    vi.mocked(ensureGatewayProfile).mockImplementationOnce(async target => {
+      $activeGatewayProfile.set(target || 'default')
+    })
 
     await host.openSession('stored-worker', {
       profile: 'worker',

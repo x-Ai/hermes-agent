@@ -1108,6 +1108,10 @@ export const zhHantCommandCenter = {
         label: 'Webhook 路徑',
         help: 'Webhook 監聽路徑（預設 /bluebubbles-webhook）。'
       },
+      BLUEBUBBLES_WEBHOOK_URL: {
+        label: 'Webhook 回呼 URL',
+        help: '供 BlueBubbles 呼叫的回呼網址，例如經由 TLS 代理或通道提供的 HTTPS 網址（預設由主機、連接埠與路徑組成）。'
+      },
       BLUEBUBBLES_SEND_READ_RECEIPTS: {
         label: '傳送已讀回條',
         help: '自動將收到的訊息標記為已讀（預設 true，需要 Private API 輔助程式）。'

@@ -6,7 +6,7 @@
  */
 
 import type { HermesApiRequest } from '@/global'
-import { translateNow } from '@/i18n'
+import { translateNow } from '@/i18n/runtime'
 
 /** Which gateway and profile a call acts on. Captured once per flow, so a profile switch
  *  mid-transfer cannot split it across two profiles. */

@@ -813,6 +813,10 @@ export const jaMessagingFieldCopy: Translations['messaging']['fieldCopy'] = {
     label: 'Webhook パス',
     help: 'Webhook リスナーのパス（デフォルト: /bluebubbles-webhook）。'
   },
+  BLUEBUBBLES_WEBHOOK_URL: {
+    label: 'Webhook コールバック URL',
+    help: 'BlueBubbles から呼び出すコールバック URL。TLS プロキシやトンネル経由の HTTPS など（デフォルトはホスト・ポート・パスから組み立て）。'
+  },
   BLUEBUBBLES_SEND_READ_RECEIPTS: {
     label: '既読通知を送信',
     help: '受信メッセージを自動的に既読にします（デフォルト: true。Private API ヘルパーが必要）。'

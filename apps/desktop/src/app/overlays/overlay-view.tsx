@@ -89,6 +89,9 @@ interface OverlayViewProps {
   /** Redesign page: a Back arrow at the card's top-start corner that leaves the page (`onClose`
    *  returns to the route it was opened from). Escape does the same. */
   back?: boolean
+  /** What the Back arrow does instead of `onClose` (Escape still closes): a detail page steps
+   *  back to its own home. */
+  onBack?: () => void
   closeLabel?: string
   contentClassName?: string
   /** Chrome pinned to the card's top edge, horizontally centered and riding
@@ -146,6 +149,7 @@ function PortalOverlayChrome({
   closeLabel,
   edgeBadge,
   hideClose = false,
+  onBack,
   onClose,
   titlebarActions
 }: {
@@ -153,6 +157,7 @@ function PortalOverlayChrome({
   closeLabel: string
   edgeBadge?: ReactNode
   hideClose?: boolean
+  onBack?: () => void
   onClose: () => void
   titlebarActions?: ReactNode
 }) {
@@ -190,7 +195,7 @@ function PortalOverlayChrome({
               aria-label={t.common.back}
               className="portal-chrome-button"
               data-slot="overlay-back"
-              onClick={onClose}
+              onClick={onBack ?? onClose}
               size="icon-titlebar"
               type="button"
               variant="ghost"
@@ -239,6 +244,7 @@ export function OverlayView({
   edgeBadge,
   headerContent,
   hideClose = false,
+  onBack,
   rootClassName,
   titlebarActions
 }: OverlayViewProps) {
@@ -296,7 +302,7 @@ export function OverlayView({
               // classic overlay keeps its floating card under the compact band.
               page
                 ? 'bottom-0 start-(--global-nav-width) end-0 top-0 bg-background outline-none'
-                : 'inset-0 bg-black/22 p-[calc(var(--titlebar-height)+0.625rem)] backdrop-blur-[0.125rem] sm:p-[calc(var(--titlebar-height)+0.875rem)]'
+                : 'inset-0 bg-black/22 p-[calc(var(--titlebar-height)+0.625rem)] sm:p-[calc(var(--titlebar-height)+0.875rem)]'
             ]
       )}
       // Every OverlayView-based overlay (settings, command-center, agents, cron,
@@ -380,6 +386,7 @@ export function OverlayView({
             closeLabel={closeLabel}
             edgeBadge={edgeBadge}
             hideClose={hideClose}
+            onBack={onBack}
             onClose={closeOverlay}
             titlebarActions={titlebarActions}
           />

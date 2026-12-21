@@ -94,5 +94,18 @@ export const ruProjects: NonNullable<TranslationOverrides['sidebar']>['projects'
   showAllCount: count => `Показать все сеансы (${count})`,
   back: 'Все проекты',
   unavailableAllProfiles: 'Проекты недоступны при просмотре всех профилей',
-  autoDiscovered: 'Автоматически обнаружено'
+  autoDiscovered: 'Автоматически обнаружено',
+  shareAgents: 'Поделиться с агентами…',
+  shareAgentsTitle: name => `Поделиться «${name}»`,
+  shareAgentsHint: 'Выберите, какие агенты на этой машине увидят этот проект.',
+  shareAgentsRequired: 'Оставьте хотя бы одного агента.',
+  shareAgentsSave: 'Сохранить',
+  sharedWith: agents => `Доступно агентам: ${agents}`,
+  deleteSharedTitle: name => `Удалить «${name}»?`,
+  deleteSharedBody:
+    'Этот проект доступен нескольким агентам. Отсоедините его только от этого агента или удалите для всех агентов.',
+  removeFromAgent: agent => `Отсоединить от ${agent}`,
+  deleteForAllAgents: 'Удалить для всех агентов',
+  createShareAgents: 'Поделиться с агентами',
+  createShareHint: 'Необязательно — отмеченные агенты тоже увидят этот проект.'
 }

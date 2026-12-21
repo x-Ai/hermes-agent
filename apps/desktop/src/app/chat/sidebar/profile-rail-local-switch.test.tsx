@@ -164,7 +164,7 @@ describe('ProfileRail switch onto This device', () => {
     await waitFor(() => expect(selectConnection).toHaveBeenCalledWith('local', { profile: 'builder' }))
     await waitFor(() => expect($notifications.get()).toHaveLength(1))
 
-    expect($notifications.get()[0]).toMatchObject({ kind: 'error', title: '无法连接到 本设备' })
+    expect($notifications.get()[0]).toMatchObject({ kind: 'error', message: '无法连接到 本设备' })
     expect(toastText()).not.toContain('This device')
   })
 })

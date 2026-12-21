@@ -17,7 +17,7 @@ import importlib
 import logging
 import os
 import threading
-from typing import Any, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from utils import env_var_enabled, is_truthy_value
 from agent.i18n import t
@@ -783,10 +783,11 @@ class _Unattended:
         return t("approval.blocked.unattended", subject=subject, clause=self.clause, advice=advice,
                  noun=noun, scope=self.scope, cfg_key=self.cfg_key)
 
-    def execute_code_message(self) -> str:
+    def execute_code_message(self, tool: str = "execute_code") -> str:
         clause = self.clause
-        return t("approval.blocked.execute_code_unattended", clause=f"{clause[:1].upper()}{clause[1:]}",
-                 cfg_key=self.cfg_key, trust=self.trust)
+        msg = t("approval.blocked.execute_code_unattended", clause=f"{clause[:1].upper()}{clause[1:]}",
+                cfg_key=self.cfg_key, trust=self.trust)
+        return msg.replace("execute_code", tool) if tool != "execute_code" else msg
 
 
 _SINGLE_QUERY_CTX = _Unattended("single_query", "single_query_mode", person_asked=True)
@@ -934,11 +935,13 @@ class _GateSpec:
     # (reading it logs when tripped).
     key: str
     smart_log: str            # {command}{description}{session_key}
+    tool: str = ""
 
     def message(self, outcome: str, **fmt: str) -> str:
         """The refusal for ``outcome`` in the user's language. Templates ignore the placeholders
         they do not show, so callers may pass the whole set."""
-        return t(f"approval.blocked.{self.key}.{outcome}", **fmt)
+        msg = t(f"approval.blocked.{self.key}.{outcome}", **fmt)
+        return msg.replace("execute_code", self.tool) if self.tool and self.tool != "execute_code" else msg
 
     def shows_breaker(self, outcome: str) -> bool:
         return "{breaker}" in t(f"approval.blocked.{self.key}.{outcome}", lang="en")
@@ -981,10 +984,18 @@ _COMMAND_GATE = _GateSpec(
     noun="command", transport=True, user_approved=True, redact_cli=False, pending_keys=True, key="command",
     smart_log="Smart approval: auto-approved '{command}' ({description})",
 )
-_EXECUTE_CODE_GATE = _GateSpec(
-    noun="code", transport=True, user_approved=True, redact_cli=True, pending_keys=True, key="code",
-    smart_log="Smart approval: auto-approved execute_code for session {session_key}",
-)
+def _code_gate(tool: str) -> _GateSpec:
+    """The whole-script gate for a tool that runs model-written Python on this host: execute_code, and
+    browser_exec, whose harness exec()s its code here (#157913), each under its own name and approval key."""
+    return _GateSpec(
+        noun="code", transport=True, user_approved=True, redact_cli=True, pending_keys=True, key="code",
+        smart_log=f"Smart approval: auto-approved {tool} for session {{session_key}}",
+        tool=tool,
+    )
+
+
+_EXECUTE_CODE_GATE = _code_gate("execute_code")
+_BROWSER_EXEC_GATE = _code_gate("browser_exec")
 # Plugin-escalated tool calls / protected writes: no transport, no breaker,
 # no user_approved marker (parity with the historical gate).
 _ACTION_GATE = _GateSpec(
@@ -1502,6 +1513,13 @@ _EXECUTE_CODE_DESCRIPTION = (
     "execute_code script execution. The script can spawn subprocesses or "
     "mutate files without passing through terminal command approval; approval is one-shot for this run."
 )
+_CODE_GATES = {
+    "execute_code": (_EXECUTE_CODE_GATE, _EXECUTE_CODE_DESCRIPTION),
+    "browser_exec": (_BROWSER_EXEC_GATE, (
+        "browser_exec script execution. The script runs as Python on this host (never inside the "
+        "terminal sandbox) and can spawn subprocesses or mutate files without passing through terminal "
+        "command approval; approval is one-shot for this run.")),
+}
 
 
 def _is_local_viewer_turn() -> bool:
@@ -1517,8 +1535,16 @@ def _is_local_viewer_turn() -> bool:
             and _gateway_notify_cb(get_current_session_key()) is not None)
 
 
-def check_execute_code_guard(code: str, env_type: str, has_host_access: bool = False) -> dict:
+def check_execute_code_guard(code: str | Callable[[], str], env_type: str, has_host_access: bool = False,
+                             tool: str = "execute_code") -> dict:
     """Approve an execute_code script before its child process is spawned.
+
+    ``tool="browser_exec"`` applies the same gate to browser_exec's harness script, which runs
+    on this host whatever the terminal backend (pass ``env_type="local"``), under its own key.
+    ``code`` may be a callable that builds the text to assess and show (browser_exec's code plus the
+    workspace files its harness loads); it is called only where someone is asked (a person or the
+    smart approver), never under a configured decision or an earlier grant, and may raise to refuse the call
+    (#157913).
 
     The script can call ``subprocess``/``os.system``/``ctypes`` directly, none of which pass
     through ``terminal()`` / ``DANGEROUS_PATTERNS``; in gateway/ask contexts we fail closed by
@@ -1530,8 +1556,8 @@ def check_execute_code_guard(code: str, env_type: str, has_host_access: bool = F
     to require approval). See #30882. When several unattended contexts are active, any
     deny blocks; an earlier approve does not waive a later one (#156677).
     """
-    pattern_key = "execute_code"
-    description = _EXECUTE_CODE_DESCRIPTION
+    pattern_key = tool
+    gate_spec, description = _CODE_GATES[tool]
 
     # Isolated backends already sandbox the child.
     if _should_skip_container_guards(env_type, has_host_access=has_host_access):
@@ -1550,7 +1576,7 @@ def check_execute_code_guard(code: str, env_type: str, has_host_access: bool = F
     contexts, denial = _unattended_scan(
         [ctx for ctx in _unattended_contexts() if not (ctx.name == "unattended" and is_ask)])
     if denial is not None:
-        return _denied(denial.execute_code_message(),
+        return _denied(denial.execute_code_message(tool),
                        pattern_key=pattern_key, description=description, outcome="blocked", noun="code")
     if contexts:
         return _approved()
@@ -1567,24 +1593,26 @@ def check_execute_code_guard(code: str, env_type: str, has_host_access: bool = F
         return _approved()
 
     session_key = get_current_session_key()
-    # Built only past the early-return gates so common paths don't copy a potentially-large script into this string.
-    command = f"execute_code <<'PY'\n{code}\nPY"
-
     # Without this, "Approve session" / "Always" choices are stored but never
     # consulted, so every execute_code call re-prompts (#39275).
     if is_approved(session_key, pattern_key):
         return _approved()
+
+    # Built only past the early-return gates (a grant included) so common paths don't copy a potentially-large script
+    # into this string, and a callable script is built only where someone is asked.
+    script = code if isinstance(code, str) else code()
+    command = f"{tool} <<'PY'\n{script}\nPY"
 
     # Smart mode: an APPROVE only suppresses the redundant whole-script prompt; the per-call terminal() guards still
     # run independently. The gateway renders the pending payload to Discord/Slack, so the script body is redacted for
     # display; the raw code is what gets assessed and run.
     from agent.redact import redact_approval_display
     return _human_decision(
-        _EXECUTE_CODE_GATE, command=command, description=description, pattern_key=pattern_key,
+        gate_spec, command=command, description=description, pattern_key=pattern_key,
         pattern_keys=[pattern_key], session_key=session_key,
         approval_callback=approval_callback, is_cli=is_cli, is_gateway=is_gateway, is_ask=is_ask,
         smart=approval_mode == "smart",
-        pending_body=lambda: f"**Code:**\n```python\n{redact_approval_display(code)}\n```",
+        pending_body=lambda: f"**Code:**\n```python\n{redact_approval_display(script)}\n```",
     )
 
 

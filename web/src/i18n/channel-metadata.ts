@@ -59,6 +59,7 @@ const ZH_FIELD_LABELS: Record<string, string> = {
   BLUEBUBBLES_WEBHOOK_HOST: 'Webhook 主机',
   BLUEBUBBLES_WEBHOOK_PATH: 'Webhook 路径',
   BLUEBUBBLES_WEBHOOK_PORT: 'Webhook 端口',
+  BLUEBUBBLES_WEBHOOK_URL: 'Webhook 回调 URL',
   BUZZ_ALLOWED_USERS: '允许的用户',
   BUZZ_AUTH_TAG: 'NIP-OA 认证标签 JSON（或留空）',
   BUZZ_CHANNELS: '频道 UUID',

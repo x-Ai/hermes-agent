@@ -95,5 +95,18 @@ export const jaProjects: NonNullable<TranslationOverrides['sidebar']>['projects'
   moveToProject: 'プロジェクトに移動',
   movedTo: name => `${name} に移動しました`,
   reorder: label => `${label} を並べ替える`,
-  toggle: (label, open) => `${label} のセッションを${open ? '表示' : '非表示'}`
+  toggle: (label, open) => `${label} のセッションを${open ? '表示' : '非表示'}`,
+  shareAgents: 'エージェントと共有…',
+  shareAgentsTitle: name => `「${name}」を共有`,
+  shareAgentsHint: 'このマシンのどのエージェントがこのプロジェクトを表示できるか選択してください。',
+  shareAgentsRequired: '少なくとも1つのエージェントを接続したままにしてください。',
+  shareAgentsSave: '保存',
+  sharedWith: agents => `${agents} と共有中`,
+  deleteSharedTitle: name => `「${name}」を削除しますか？`,
+  deleteSharedBody:
+    'このプロジェクトは複数のエージェントと共有されています。このエージェントからのみ外すか、すべてのエージェントから削除してください。',
+  removeFromAgent: agent => `${agent} から外す`,
+  deleteForAllAgents: 'すべてのエージェントから削除',
+  createShareAgents: 'エージェントと共有',
+  createShareHint: '任意 — チェックしたエージェントもこのプロジェクトを表示します。'
 }

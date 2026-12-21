@@ -182,7 +182,7 @@ def close_discarded_turn(holder, conn, row, notice=None, *, replace_after=None, 
     the turn's error card from history (``agent.conversation_loop._failed_turn_display_metadata``)."""
     import time
     from agent.turn_failure_copy import partial_failed_turn_notice  # the hedge in the profile's language
-    from session_rules.turns import FAILED_TURN_DISPLAY_KIND
+    from session_rules.turns import FAILED_TURN_DISPLAY_KIND, needs_discard_boundary
     from ..conversation._store.messages import _append_messages_in_transaction, _encode_display_metadata
     from ._admission_store import _canonical_chain
     from ._local import local_physical_target
@@ -194,8 +194,8 @@ def close_discarded_turn(holder, conn, row, notice=None, *, replace_after=None, 
         conn.execute("UPDATE messages SET content=?, display_metadata=? WHERE id=?",
                      (notice, _encode_display_metadata(display_metadata), tail[2]))
         return True
-    if notice is None and (tail is None or not (
-            tail[0] == 'user' or (tail[0] == 'assistant' and tail[1] not in (None, '', '[]')))):
+    if notice is None and (tail is None or not needs_discard_boundary(
+            tail[0], tail[2], row['transcript_mark'], has_tool_calls=tail[1] not in (None, '', '[]'))):
         return False
     boundary = {'role': 'assistant', 'content': notice or partial_failed_turn_notice(), 'timestamp': time.time(),
                 'display_kind': FAILED_TURN_DISPLAY_KIND}

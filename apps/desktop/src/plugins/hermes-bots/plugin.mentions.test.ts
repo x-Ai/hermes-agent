@@ -255,17 +255,32 @@ describe('Bot Chat reset guard', () => {
 })
 
 describe('@-mention completions', () => {
+  it.each([
+    { connectionId: 'local', connectionLabel: 'Spark', name: 'default' },
+    { connectionId: 'mini', connectionLabel: 'Spark', name: 'default', remoteSource: true, title: 'Lucy' }
+  ])('round-trips a profile tag also claimed by a machine on $connectionId', async machine => {
+    const { provide, handler } = await contributions({
+      focused: 'writer',
+      profiles: [
+        machine,
+        { name: 'spark', connectionId: 'local', connectionLabel: 'Spark' }
+      ]
+    })
+    const item = provide('').find(row => row.insert.startsWith('@spark'))!
+    expect((await handler({ text: item.insert })).text).toContain('agent profile "spark"')
+  })
+
   it('offers the remote @name-device handle from the suffixed cache entry', async () => {
     const { provide } = await contributions()
 
-    expect(provide('').map(item => item.insert)).toContain('@default-vera')
+    expect(provide('').map(item => item.insert)).toContain('@vera')
   })
 
   it('still resolves when the only cached roster is under another connection id', async () => {
     // The window moved connections; the stale entry is the only one cached.
     const { provide } = await contributions({ cacheKeyConnection: 'vera' })
 
-    expect(provide('').map(item => item.insert)).toContain('@default-vera')
+    expect(provide('').map(item => item.insert)).toContain('@vera')
   })
 
   it('surfaces default as @hermes and prefix-filters on the handle', async () => {
@@ -308,7 +323,7 @@ describe('@-mention completions', () => {
 
     // 'default' on the LIVE connection is the active bot; only the Vera twin
     // is a real handoff target.
-    expect(provide('').map(item => item.insert)).toEqual(['@default-vera'])
+    expect(provide('').map(item => item.insert)).toEqual(['@vera'])
   })
 
   it('lists a group chat named in another script under its derived handle', async () => {
@@ -331,15 +346,14 @@ describe('@-mention completions', () => {
   it('narrows on the typed prefix and labels the source device', async () => {
     const { provide } = await contributions()
 
-    expect(provide('default-v')[0]).toMatchObject({ insert: '@default-vera', meta: expect.stringContaining('Vera') })
+    expect(provide('v')[0]).toMatchObject({ insert: '@vera', meta: expect.stringContaining('Vera') })
     expect(provide('zzz')).toEqual([])
   })
 
   it("names This device's untitled default, and what it is, in the UI language from a remote window", async () => {
-    // On a remote window This device's own default is a thin row from another
-    // source, and an untitled one is named after its gateway. That label is
-    // registry data: English "This device" whatever language the UI runs in.
-    // The row's kind used to be a literal "Bot" in every language too.
+    // On a remote window This device's own default has generic connectionLabel "This device",
+    // which is not a machine name, so its bot name stays "Hermes" while its gateway label is
+    // localized as "本设备" (and its kind as "机器人").
     const { provide } = await contributions({
       cacheKeyConnection: 'vera',
       connection: 'vera',
@@ -358,7 +372,7 @@ describe('@-mention completions', () => {
       translate: translateBotsIn('zh')
     })
 
-    expect(provide('')).toEqual([expect.objectContaining({ meta: '机器人 · 本设备 · 本设备' })])
+    expect(provide('')).toEqual([expect.objectContaining({ meta: '机器人 · Hermes · 本设备' })])
   })
 
   /** Local default plus two remote defaults, each titled on its own host

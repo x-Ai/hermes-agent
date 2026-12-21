@@ -395,6 +395,9 @@ export const arChat = {
       goalDoneTurns: turns => turnCount(turns),
       goalTurn: turn => `الدور ${turn}`,
       goalActions: 'إجراءات الهدف',
+      copyGoal: 'نسخ الهدف',
+      editGoal: 'تعديل الهدف',
+      stopGoal: 'إيقاف الهدف',
       viewDetails: 'عرض التفاصيل',
       addCriterion: 'إضافة معيار',
       addCriterionDialogTitle: 'إضافة معيار',
@@ -659,6 +662,7 @@ export const arChat = {
     sttCheckFailed: 'تعذر التحقق مما إذا كان تحويل الكلام إلى نص مفعّلًا لهذا الوكيل. حاول مرة أخرى.',
     stopFailed: 'فشل الإيقاف',
     stopRetry: 'إعادة المحاولة',
+    stopHoldNotStored: 'تم الإيقاف، لكن تعذّر حفظ إيقاف قائمة الانتظار مؤقتًا: إعادة تشغيل Hermes ستُشغّل الرسائل المنتظرة.',
     regenerateFailed: 'فشلت إعادة التوليد',
     editFailed: 'فشل التحرير',
     editTurnUnavailable: 'لم يعد هذا الدور في سجل الخادم (ربما أُزيل بالضغط).',
@@ -667,6 +671,9 @@ export const arChat = {
     readOnlyTranscriptBody:
       'لم تتبنَّ أي واجهة خلفية متصلة هذه المحادثة القديمة بعد، لذا فُتحت كسجل للقراءة فقط. محتواها سليم، والإرسال معطّل حتى تتبنّاها واجهة خلفية.',
     readOnlyTranscriptSendBlocked: 'هذه المحادثة مفتوحة كسجل للقراءة فقط — الإرسال معطّل.',
+    machineUnreachable: machine => (machine ? `تعذّر الوصول إلى ${machine}` : 'تعذّر الوصول إلى الجهاز'),
+    chatUpdatesPaused: 'التحديثات والإرسال متوقفان مؤقتًا',
+    sessionReconnectFailed: 'تعذّر إعادة الاتصال بهذه الجلسة',
     resumeStrandedTitle: 'تعذّر تحميل هذه الجلسة',
     resumeStrandedBody: 'فشل الاتصال بهذه الجلسة وتوقفت إعادة المحاولة التلقائية. تأكد من تشغيل البوابة، ثم حاول مجددا.',
     poolSlotTimeoutBody:

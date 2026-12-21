@@ -248,6 +248,17 @@ registry.registerMany([
 // tool panel has one shared width (redesign/developer-tool-panel.ts), classic sizes each pane on its
 // own. A shell flip re-registers them in place; the render functions are shared constants, so the
 // panes keep their mounted bodies.
+//
+// The right panel folds on a deep sash drag exactly like the chat sidebar (mirror of the left, which
+// the redesign folds via --sessions-pane-collapse-width): dragging its seam well under the minimum
+// hides the tool through its OWN store, so a later Show reopens the panel at the width it had — the
+// fold writes no size. The fold width var is defined only under the portal shell; in classic it
+// resolves to nothing and the sash stops at the minimum instead.
+const toolFoldChrome = (hide: () => void) => ({
+  dragCollapseBelow: 'var(--developer-tool-panel-collapse-width, 0px)',
+  onDragCollapse: hide
+})
+
 const renderOverviewPane = () => idle(<OverviewPane />)
 const renderTerminalPane = () => <WiredPane part="terminal" />
 const renderFilesPane = () => idle(<FilesPane />)
@@ -269,6 +280,7 @@ const toolPanes = (portal: boolean) => [
       ...(portal
         ? developerToolSizing('17.5rem')
         : { width: FILE_BROWSER_DEFAULT_WIDTH, minWidth: FILE_BROWSER_MIN_WIDTH, maxWidth: FILE_BROWSER_MAX_WIDTH }),
+      ...toolFoldChrome(closeOverviewPane),
       tabLead: portal ? () => <Codicon name="dashboard" size="0.8125rem" /> : undefined,
       tabTitle: () => <LocalizedTabTitle select={t => t.portalUi.overview.label} />,
       tabTitleText: () => translateNow('portalUi.overview.label')
@@ -285,6 +297,7 @@ const toolPanes = (portal: boolean) => [
       ...(portal
         ? developerToolSizing('var(--terminal-panel-min-width, 0px)')
         : { minWidth: 'var(--terminal-panel-min-width, 0px)' }),
+      ...toolFoldChrome(() => setTerminalTakeover(false)),
       height: '20vh',
       maxHeight: '80vh',
       lifecycleKeepAlive: true,
@@ -307,6 +320,7 @@ const toolPanes = (portal: boolean) => [
       ...(portal
         ? developerToolSizing(FILE_BROWSER_MIN_WIDTH)
         : { width: FILE_BROWSER_DEFAULT_WIDTH, minWidth: FILE_BROWSER_MIN_WIDTH, maxWidth: FILE_BROWSER_MAX_WIDTH }),
+      ...toolFoldChrome(() => setFileBrowserOpen(false)),
       tabLead: portal ? () => <Codicon name="files" size="0.8125rem" /> : undefined,
       tabTitle: () => <LocalizedTabTitle select={t => t.sidebar.files} />,
       tabTitleText: () => translateNow('sidebar.files')
@@ -326,6 +340,7 @@ const toolPanes = (portal: boolean) => [
       ...(portal
         ? developerToolSizing(FILE_BROWSER_MIN_WIDTH)
         : { width: FILE_BROWSER_DEFAULT_WIDTH, minWidth: FILE_BROWSER_MIN_WIDTH, maxWidth: FILE_BROWSER_MAX_WIDTH }),
+      ...toolFoldChrome(() => $reviewOpen.set(false)),
       tabLead: portal ? () => <Codicon name="git-compare" size="0.8125rem" /> : undefined,
       tabTitle: () => <LocalizedTabTitle select={t => t.sidebar.review} />,
       tabTitleText: () => translateNow('sidebar.review')
@@ -588,7 +603,7 @@ const syncWorkspaceTitle = () => {
           : selected
             ? () => <PortalChatTabMark storedSessionId={selected} />
             : undefined
-        : () => <SessionStatusDot session={stored} storedSessionId={selected} />,
+        : () => <SessionStatusDot botChatTab={botChatTab} session={stored} storedSessionId={selected} />,
       // The spoken twin of that mark: a screen reader hears working /
       // needs-input / unread from the tab itself, not just the sidebar row.
       tabDescription:

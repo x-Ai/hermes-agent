@@ -3,7 +3,7 @@ import type { BackupTransferTranslations } from './types_backup_transfer'
 
 // الإعدادات ▸ النسخ الاحتياطي والنقل، يجمعها ar_settings.ts بوصفها `settings.backup`.
 export const arBackupTransfer: BackupTransferTranslations = {
-  intro: 'احفظ هذا الوكيل في ملف، أو انقله إلى وكيل على Hermes Cloud.',
+  intro: 'احفظ هذا الوكيل في ملف، أو انسخ وكلاءك إلى جهاز Hermes Cloud الخاص بك.',
   backupCommand: 'نسخ هذا الوكيل احتياطيًا',
   transferCommand: 'النقل إلى Hermes Cloud',
   backupTitle: 'نسخ هذا الوكيل احتياطيًا',
@@ -17,66 +17,68 @@ export const arBackupTransfer: BackupTransferTranslations = {
   backupKept: path => `محفوظ على الوكيل في ${path}`,
   backupFailed: 'لم يكتمل النسخ الاحتياطي',
   transferTitle: 'النقل إلى Hermes Cloud',
-  transferHelp: 'استبدل وكيلًا على Hermes Cloud بهذا الوكيل. لن يتغير شيء على هذا الحاسوب.',
+  transferHelp:
+    'انسخ وكلاءك إلى جهاز Hermes Cloud الخاص بك. ينضمّون إلى الوكلاء الموجودين هناك دون استبدال شيء، ولن يتغير شيء على هذا الحاسوب.',
   signInTitle: 'تسجيل الدخول إلى Hermes Cloud',
   signInHelp: 'استخدم حساب Nous الذي تتبعه وكلاؤك السحابيون.',
   signIn: 'تسجيل الدخول',
+  allowAccessTitle: 'السماح بالوصول إلى أجهزة Hermes Cloud الخاصة بك',
+  allowAccessHelp:
+    'أنت مسجّل الدخول إلى Nous Portal. اسمح لـ Hermes هذا مرة واحدة بفتح أجهزة Hermes Cloud الخاصة بك، وستظهر هنا.',
+  allowAccess: 'السماح بالوصول إلى أجهزة Hermes Cloud الخاصة بك',
   signInWebappHelp: 'سجّل الدخول إلى Nous Portal من الإعدادات ▸ المزوّدون، ثم عُد إلى هنا.',
   openProviders: 'فتح المزوّدين',
   pickOrg: 'اختر فريقًا',
-  chooseAgent: 'اختر الوكيل السحابي الذي سيُستبدل',
+  chooseAgent: 'اختر الجهاز السحابي',
   provisioning: 'جارٍ الإعداد…',
   down: 'غير متصل',
-  noAgentsTitle: 'لا يوجد وكلاء سحابيون بعد',
-  noAgentsHelp: 'أنشئ وكيلًا في Nous Portal، ثم عُد إلى هنا.',
+  noAgentsTitle: 'لا توجد أجهزة سحابية بعد',
+  noAgentsHelp: 'أنشئ واحدًا في Nous Portal، ثم عُد إلى هنا.',
   openPortal: 'فتح البوابة',
-  newAgentTitle: 'وكيل سحابي جديد',
-  newAgentHelp: 'أنشئ وكيلًا في Nous Portal، ثم عُد إلى هنا.',
-  confirmTitle: agent => `هل تريد استبدال ${agent} بهذا الوكيل؟`,
-  replacesTitle: 'ما يُستبدل على الوكيل السحابي',
-  replaces: [
-    'الذاكرة',
-    'الشخصية',
-    'المهارات',
-    'المحادثات',
-    'المهام المجدولة',
-    'الإعدادات',
-    'مفاتيح API وبيانات الدخول'
+  newAgentTitle: 'جهاز سحابي جديد',
+  machinesNotListed: 'تعذّر عرض أجهزتك السحابية حتى الآن.',
+  newAgentHelp: 'أنشئ واحدًا في Nous Portal، ثم عُد إلى هنا.',
+  pitchTitle: 'لماذا الانتقال إلى Hermes Cloud؟',
+  pitchPoints: [
+    'يعمل دائمًا: يواصل وكلاؤك العمل والرد وتشغيل المهام الروتينية حتى عندما يكون هذا الحاسوب في وضع السكون أو مطفأً.',
+    'سلس على تطبيق الجوال: تحدّث مع الوكلاء أنفسهم، مع سجلهم، من هاتفك.',
+    'الوكلاء أنفسهم في كل مكان: سطح المكتب والويب والجوال تتصل كلها بمكان واحد.',
+    'يبقى حاسوبك كما هو: هذا ينسخ وكلاءك ولا ينقلهم بعيدًا.'
   ],
-  keepsTitle: 'ما يحتفظ به الوكيل السحابي',
-  keeps: ['تسجيل دخوله إلى Nous Portal', 'نموذجه ومزوّده', 'أدوات Hermes Cloud', 'إعدادات المجدول الخاصة به'],
+  agentsTitle: 'الوكلاء المراد نسخهم',
+  collision: (cloud, name) => `لدى ${cloud} وكيل باسم ${name} بالفعل. اختر اسمًا جديدًا لهذا الوكيل.`,
+  invalidName: 'استخدم أحرفًا لاتينية صغيرة وأرقامًا و- و_ (وليس «default»).',
+  duplicateName: 'وكيل آخر هنا سيأخذ هذا الاسم بالفعل.',
+  renameLabel: agent => `اسم جديد لـ ${agent}`,
+  copyAgents: (count, cloud) => `نسخ ${count} من الوكلاء إلى ${cloud}`,
   botNote: agent =>
-    `تنتقل روبوتات المراسلة (Telegram وDiscord…) إلى ${agent} وهي متوقفة، فيظل هذا الحاسوب هو من يرد. حين تكون مستعدًا، حوّلها من صفحة المراسلة.`,
-  undoNote: agent => `تُؤخذ نسخة احتياطية من ${agent} أولًا، لذا يمكنك التراجع.`,
-  acknowledge: agent => `أفهم أن هذا سيستبدل ${agent}`,
-  replace: agent => `استبدال ${agent}`,
+    `تصل روبوتات المراسلة (Telegram وDiscord…) إلى ${agent} متوقفة وتصل المهام المجدولة موقوفة مؤقتًا، فيظل هذا الحاسوب هو من يرد. تبقى بيانات تسجيل الدخول هنا: سجّل الدخول مجددًا هناك.`,
   cancel: 'إلغاء',
-  stepBackup: 'جارٍ نسخ هذا الوكيل احتياطيًا',
+  stepBackup: 'جارٍ حزم وكلائك',
   stepUpload: 'جارٍ الرفع',
-  stepRestore: agent => `جارٍ الاستعادة على ${agent}`,
-  doneTitle: 'تم النقل',
-  doneHelp: agent => `أصبح ${agent} هو هذا الوكيل الآن.`,
+  stepRestore: agent => `جارٍ إضافتهم على ${agent}`,
+  doneTitle: 'تم النسخ',
+  doneAgents: (count, cloud) => `أصبح ${count} من الوكلاء على ${cloud}، بجانب الموجودين هناك.`,
+  signInsAgain: (providers, cloud) =>
+    `سجّل الدخول مجددًا على ${cloud} إلى ${providers}: بيانات تسجيل الدخول لا تغادر هذا الحاسوب أبدًا.`,
+  notAdded: (name, error) => `لم تتم الإضافة: ${name}. ${error}`,
   botsOff: (bots, agent) =>
     `انتقلت ${bots} إلى ${agent} وهي متوقفة. حين تكون مستعدًا، حوّلها من صفحة المراسلة: أوقفها هنا وشغّلها هناك.`,
   routinesPaused: (count, agent) =>
     `${AR_PLURAL(count, {
-      one: 'انتقلت مهمة مجدولة واحدة',
-      two: 'انتقلت مهمتان مجدولتان',
-      few: `انتقلت ${count} مهام مجدولة`,
-      many: `انتقلت ${count} مهمة مجدولة`
+      one: 'وصلت مهمة مجدولة واحدة',
+      two: 'وصلت مهمتان مجدولتان',
+      few: `وصلت ${count} مهام مجدولة`,
+      many: `وصلت ${count} مهمة مجدولة`
     })} إلى ${agent} وهي متوقفة مؤقتًا، لذا لا يزال كلٌّ منها يعمل هنا فقط. حين تكون مستعدًا، انقلها من صفحة المهام المجدولة: أوقفها مؤقتًا هنا واستأنفها هناك.`,
-  gatewayDown: agent =>
-    `وصلت الملفات، لكن ${agent} لم يُعِد التشغيل، لذا فإن روبوتاته ومهامه المجدولة لا تعمل. أعد تشغيله من بوابة Hermes Cloud، أو شغّل عليه \`hermes gateway start\`.`,
   undo: 'تراجع',
   undoing: 'جارٍ التراجع…',
   openAgent: 'فتح الوكيل',
   undoneTitle: 'تم التراجع',
-  undoneHelp: agent => `عاد ${agent} إلى حالته السابقة.`,
+  undoneHelp: agent => `أُزيل الوكلاء الذين أضافهم هذا النقل إلى ${agent}. لم يتغيّر شيء آخر هناك.`,
   startAgain: 'البدء من جديد',
   errorTitle: 'توقف النقل',
-  partialHelp: agent => `ربما استُبدل ${agent} جزئيًا. يعيده التراجع إلى ما كان عليه قبل النقل.`,
-  retry: 'إعادة المحاولة',
-  restoreUnknown:
-    'تعذّر التأكد من اكتمال الاستعادة. يظل الوكيل محجوزًا. يقرأ «تحقّق مجددًا» الحالة دون إعادة بدء الاستعادة.',
-  sourceChanged: 'تغيّر عنوان المصدر أو تعذّر التحقق منه. ابدأ من جديد لتأكيد المصدر قبل النقل.'
+  sourceChanged: 'تغيّر عنوان المصدر أو تعذّر التحقق منه. ابدأ من جديد لتأكيد المصدر قبل النقل.',
+  partialHelp: agent => `ربما يكون بعض الوكلاء قد أُضيفوا إلى ${agent} بالفعل. يزيل التراجع الوكلاء الذين أضافهم هذا النقل.`,
+  retry: 'إعادة المحاولة'
 }

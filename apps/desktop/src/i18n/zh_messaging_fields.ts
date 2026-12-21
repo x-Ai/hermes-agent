@@ -678,6 +678,10 @@ export const zhMessagingFieldCopy: Translations['messaging']['fieldCopy'] = {
     label: 'Webhook 路径',
     help: 'Webhook 监听路径（默认 /bluebubbles-webhook）'
   },
+  BLUEBUBBLES_WEBHOOK_URL: {
+    label: 'Webhook 回调 URL',
+    help: '供 BlueBubbles 调用的回调地址，例如经 TLS 代理或隧道提供的 HTTPS 地址（默认按主机、端口和路径拼接）'
+  },
   BLUEBUBBLES_SEND_READ_RECEIPTS: {
     label: '发送已读回执',
     help: '自动把收到的消息标记为已读（默认 true，需要 Private API 助手）'

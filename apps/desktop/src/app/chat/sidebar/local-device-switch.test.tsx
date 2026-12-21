@@ -72,7 +72,7 @@ describe('useLocalDeviceSwitch', () => {
     })
 
     expect(accepted).toBe(false)
-    expect($notifications.get()).toEqual([expect.objectContaining({ kind: 'error', title: '无法连接到 本设备' })])
+    expect($notifications.get()).toEqual([expect.objectContaining({ kind: 'error', message: '无法连接到 本设备' })])
     expect(toastText()).not.toContain('This device')
   })
 })
