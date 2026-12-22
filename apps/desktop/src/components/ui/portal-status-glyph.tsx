@@ -5,7 +5,7 @@ import { useMemo } from 'react'
 import { cn } from '@/lib/utils'
 import type { SessionDotState } from '@/store/session-dot-state'
 
-export type PortalGlyphState = SessionDotState | 'done' | 'failed' | 'paused'
+export type PortalGlyphState = SessionDotState | 'done' | 'failed'
 
 const SPIN_PERIOD_MS = 1200
 const ORBIT_PERIOD_MS = 2200
@@ -86,20 +86,6 @@ export function PortalStatusGlyph({ state, className }: { state: PortalGlyphStat
           strokeLinecap="round"
           strokeWidth="1.6"
         />
-      </svg>
-    )
-  }
-
-  // A group chat whose room is paused (group-room-row-status.ts): still, unlike the live glyphs.
-  if (state === 'paused') {
-    return (
-      <svg
-        aria-hidden="true"
-        className={cn('portal-indicator-glyph portal-indicator-paused', className)}
-        data-glyph="pause"
-        viewBox="0 0 10 10"
-      >
-        <path d="M3.5 2.5v5M6.5 2.5v5" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.6" />
       </svg>
     )
   }

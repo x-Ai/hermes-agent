@@ -77,7 +77,7 @@ export const $groupChats = atom<Record<string, GroupChatRoom>>({})
 /** Group whose room view is open in the Bots pane (secondary navigation
  *  inside the pane; a normal row click returns to the roster). */
 export const $groupChatWorkspace = atom<null | string>(null)
-/** Groups whose room, at rest, waits on the user's reply (`group-needs-you.ts`) — the needs-you badge. */
+/** Groups whose latest room activity mentions @user — the needs-you badge. */
 export const $groupNeedsYou = atom<Record<string, boolean>>({})
 // Pending prompts (clarify questions AND command approvals) raised inside
 // hidden group-member sessions, keyed `${group}::${memberKey}` (#90694).
@@ -1874,10 +1874,6 @@ export function setGroupChatHandle(group: string, handle: null | string | undefi
   })
 }
 
-function groupChatEntryId(): string {
-  return randomUuid()
-}
-
 /** The agent loop's "(empty)" terminal sentinel (empty_response_exhausted) is
  *  a FAILURE marker, never bot text. Mirror gateway/run.py's user-friendly
  *  substitution so the room log never shows the raw sentinel. */
@@ -1885,7 +1881,6 @@ const GROUP_EMPTY_SENTINEL = '(empty)'
 
 function normalizeGroupChatText(text: string): string {
   const trimmed = String(text || '').trim()
-
   return trimmed === GROUP_EMPTY_SENTINEL ? botsText().group.emptyResponse : trimmed
 }
 
@@ -1901,7 +1896,7 @@ export function appendGroupChatEntry(
   const lastEntry = priorLog[priorLog.length - 1]
 
   const entry: GroupMessage = {
-    id: groupChatEntryId(),
+    id: randomUuid(),
     // Strictly after the tail: the gateway mirror merge re-sorts the log by
     // `at` (id breaks ties), and watermarks are log INDICES. Two rows in one
     // millisecond (or a clock step back) would come back shuffled — a user
@@ -1945,6 +1940,11 @@ export function appendGroupChatEntry(
 
     return room
   })
+
+  // Needs-you: a member addressing @user badges the group header.
+  if (from.kind === 'member' && /@user\b/i.test(entry.text)) {
+    $groupNeedsYou.set({ ...$groupNeedsYou.get(), [group]: true })
+  }
 
   return entry
 }

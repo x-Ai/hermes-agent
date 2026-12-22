@@ -561,6 +561,23 @@ describe('round lifecycle', () => {
     expect(log(room, 'Flaky')).toHaveLength(1)
   })
 
+  it('badges needs-you when a member addresses @user, and clears it on the next user send', async () => {
+    const room = await loadRoom({
+      turn: ({ profile }) => (profile === 'research' ? 'Blocked on billing access — @user which account?' : '(pass)')
+    })
+
+    const member: GroupMember[] = [{ name: 'research', title: '' }]
+
+    room.rounds.sendToGroupChat('Escalate', member, 'sort out the invoices')
+    await settle(room, 'Escalate')
+
+    expect(room.chat.$groupNeedsYou.get().Escalate).toBe(true)
+
+    room.rounds.sendToGroupChat('Escalate', member, 'use the ops account')
+
+    expect(room.chat.$groupNeedsYou.get().Escalate).toBe(false)
+  })
+
   it('converts an "(empty)" member reply like the gateway does, never appending it raw', async () => {
     const room = await loadRoom({ turn: ({ profile }) => (profile === 'research' ? '(empty)' : '(pass)') })
 
