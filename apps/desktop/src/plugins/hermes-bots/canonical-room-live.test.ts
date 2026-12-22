@@ -140,6 +140,19 @@ describe('handleRoomActivity', () => {
     expect(canonicalTurnTraces(GROUP)['turn-1']?.parts.map(part => part.type)).toEqual(['text'])
   })
 
+  it('does not let an older turn reply kill a newer live turn', () => {
+    handleRoomActivity(
+      GROUP,
+      members,
+      frame('tool.started', { tool_id: 'c1', name: 'terminal' }, { turn_id: 'turn-2' })
+    )
+    noteCanonicalMemberReply(GROUP, ALPHA, 'turn-1')
+
+    expect(canonicalLiveTurn(GROUP)?.member.name).toBe('alpha')
+    expect($groupLiveTraces.get()[LIVE_KEY]?.parts.map(part => part.type)).toEqual(['tool-call'])
+    expect(canonicalTurnTraces(GROUP)['turn-1']).toBeUndefined()
+  })
+
   it('ignores frames for members outside the room', () => {
     handleRoomActivity(
       GROUP,
@@ -149,5 +162,29 @@ describe('handleRoomActivity', () => {
 
     expect(canonicalLiveTurn(GROUP)).toBeNull()
     expect($groupLiveTraces.get()).toEqual({})
+  })
+
+  it('deduplicates replayed frames with the same or older seq while applying newer frames', () => {
+    vi.useFakeTimers()
+    handleRoomActivity(GROUP, members, frame('reasoning.delta', { text: 'Plan: ' }, { seq: 10 }))
+    handleRoomActivity(GROUP, members, frame('tool.started', { tool_id: 'c1', name: 'read_file' }, { seq: 11 }))
+    vi.advanceTimersByTime(150)
+
+    // Reconnect replay resends seq 10 & 11, then a missed seq 12 lands.
+    handleRoomActivity(GROUP, members, frame('reasoning.delta', { text: 'Plan: ' }, { seq: 10 }))
+    handleRoomActivity(GROUP, members, frame('tool.started', { tool_id: 'c1', name: 'read_file' }, { seq: 11 }))
+    handleRoomActivity(
+      GROUP,
+      members,
+      frame('tool.completed', { tool_id: 'c1', name: 'read_file', result: 'ok' }, { seq: 12 })
+    )
+    vi.advanceTimersByTime(150)
+
+    const live = $groupLiveTraces.get()[LIVE_KEY]
+    expect(live?.parts.map(part => part.type)).toEqual(['reasoning', 'tool-call'])
+    const reasoning = live?.parts[0]
+    expect(reasoning?.type === 'reasoning' ? reasoning.text : '').toBe('Plan: ')
+    const tool = live?.parts[1]
+    expect(tool?.type === 'tool-call' ? tool.result : undefined).toBe('ok')
   })
 })

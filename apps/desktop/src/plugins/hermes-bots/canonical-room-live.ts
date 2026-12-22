@@ -33,6 +33,7 @@ type FrameHandler = (frame: { payload?: unknown; session_id?: string; type: stri
 
 interface LiveTurn {
   handlers: Map<string, Set<FrameHandler>>
+  lastSeq: null | number
   member: GroupMember
   recorder: GroupLiveTraceRecorder
   sessionId: string
@@ -178,6 +179,7 @@ function ensureLiveTurn(
 
   const turn: LiveTurn = {
     handlers,
+    lastSeq: null,
     member,
     recorder,
     sessionId: frame.session_id,
@@ -198,6 +200,11 @@ function finishLiveTurn(group: string, member: GroupMember, turnId: null | strin
   const turn = byMember?.get(memberKey)
 
   if (!turn) {
+    return
+  }
+
+  // An earlier turn's durable reply (e.g. initial log replay) must never kill a newer live turn.
+  if (turnId && turn.turnId && turn.turnId !== turnId) {
     return
   }
 
@@ -271,7 +278,22 @@ export function handleRoomActivity(
   const turn =
     type === 'message.delta' ? matchingLiveTurn(group, member, frame) : ensureLiveTurn(group, member, frame, hooks)
 
-  for (const handler of turn?.handlers.get(type) || []) {
+  if (!turn) {
+    return
+  }
+
+  // Reconnect replay carries the session's monotonic `seq`; skip frames this turn already applied.
+  const seq = typeof frame.seq === 'number' && Number.isFinite(frame.seq) ? frame.seq : null
+
+  if (seq !== null) {
+    if (turn.lastSeq !== null && seq <= turn.lastSeq) {
+      return
+    }
+
+    turn.lastSeq = seq
+  }
+
+  for (const handler of turn.handlers.get(type) || []) {
     handler({ payload: frame.payload, session_id: frame.session_id, type })
   }
 }

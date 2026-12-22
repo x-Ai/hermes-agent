@@ -21,6 +21,7 @@ import { useEffect } from 'react'
 import { $canonicalGroupBindings, registerCanonicalGroup } from './canonical-group-registry'
 import {
   type CanonicalGroupBinding,
+  canonicalGroupProfileRoute,
   canonicalGroupRequest,
   type CanonicalGroupRoute,
   type CanonicalRoom,
@@ -54,11 +55,13 @@ import { recordGroupActivity } from './group-activity'
 import { $groupChats, type GroupChatRoom, updateGroupChat } from './group-chat'
 import { noteGroupSessionRuntime } from './group-context-usage'
 import { type GroupLimits, type GroupLimitsWire, hostedGroupLimits } from './group-limits'
+import { retainRouteSocket } from './route-lease'
 import type { GroupMessage } from './types'
 
 export const CANONICAL_POLL_MS = 2000
 export const CANONICAL_BACKSTOP_MS = 15_000
 const EVENTS_RETAINED = 600
+const EARLY_ACTIVITY_LIMIT = 128
 
 /** `groups.state.driver_status` fields the room view reads beyond whether it works. */
 interface DriverStatus extends GroupLimitsWire {
@@ -75,8 +78,11 @@ interface RoomSyncState {
   changeEvents: boolean
   /** `groups.state.context`: purpose, notes and routing. */
   context: CanonicalRoomContext | null
+  /** `room.activity` frames heard before `room` loaded on a cold open, drained once `groups.state` lands. */
+  earlyActivity: RoomActivityFrame[]
   events: CanonicalRoomEvent[]
   latestSeq: number
+  leasingRoute: boolean
   live: CanonicalLiveTurn | null
   /** The caps in force (`HostedRoomState.limits`), from the driver and the room's settings. */
   limits?: GroupLimits
@@ -84,13 +90,19 @@ interface RoomSyncState {
   driverLimits: GroupLimitsWire | null
   maxContinues?: number
   pending: Map<string, GroupMessage>
+  releaseRoute: (() => void) | null
   room: CanonicalRoom | null
   routingModes: string[]
   sessions: CanonicalMemberSession[] | null
   settings: CanonicalRoomSettings | null
   syncing: null | Promise<void>
   timer: null | ReturnType<typeof setTimeout>
+  /** Open room views (mounted tabs, visible or hot-hidden): own the `groups.watch` + live trace lifetime. */
   viewers: number
+  /** Currently visible room views: own the periodic poll loop. */
+  visibleViewers: number
+  watchDesired: boolean
+  watchInFlight: boolean
   watching: boolean
   working: boolean
 }
@@ -99,6 +111,7 @@ const rooms = new Map<string, RoomSyncState>()
 const featureCache = new Map<string, { connectionId: string; features: Promise<Set<string>> }>()
 let activityTap: (() => void) | null = null
 let changeTap: (() => void) | null = null
+let readyTap: (() => void) | null = null
 let socketTap: (() => void) | null = null
 
 function routeKey(route: CanonicalGroupRoute): string {
@@ -173,10 +186,13 @@ function ensure(key: string, binding: CanonicalGroupBinding): RoomSyncState {
       changeEvents: false,
       context: null,
       driverLimits: null,
+      earlyActivity: [],
       events: [],
       latestSeq: 0,
+      leasingRoute: false,
       live: null,
       pending: new Map(),
+      releaseRoute: null,
       room: null,
       routingModes: [],
       sessions: null,
@@ -184,6 +200,9 @@ function ensure(key: string, binding: CanonicalGroupBinding): RoomSyncState {
       syncing: null,
       timer: null,
       viewers: 0,
+      visibleViewers: 0,
+      watchDesired: false,
+      watchInFlight: false,
       watching: false,
       working: false
     }
@@ -430,7 +449,7 @@ async function syncOnce(key: string, state: RoomSyncState, full: boolean): Promi
 
   const params = { room_id: binding.roomId }
 
-  const [settings, sessions, live] = await Promise.all([
+  const [settings, sessions, liveAnswer] = await Promise.all([
     features.has('room_settings')
       ? canonicalGroupRequest<{ settings: CanonicalRoomSettings }>(binding, 'groups.settings.get', params).then(
           a => a.settings
@@ -442,10 +461,8 @@ async function syncOnce(key: string, state: RoomSyncState, full: boolean): Promi
         )
       : Promise.resolve(state.sessions),
     features.has('room_live')
-      ? canonicalGroupRequest<{ current: CanonicalLiveTurn | null }>(binding, 'groups.live', params).then(
-          a => a.current
-        )
-      : Promise.resolve(state.live)
+      ? canonicalGroupRequest<{ current: CanonicalLiveTurn | null; watching?: boolean }>(binding, 'groups.live', params)
+      : Promise.resolve(null)
   ])
 
   state.settings = settings
@@ -455,11 +472,36 @@ async function syncOnce(key: string, state: RoomSyncState, full: boolean): Promi
       })
     : undefined
   state.sessions = sessions
-  state.live = live
+  state.live = liveAnswer ? liveAnswer.current : state.live
   noteCanonicalMemberDelegations(sessions)
+
+  let sawEarlyComplete = false
+
+  if (state.earlyActivity.length) {
+    const buffered = state.earlyActivity.splice(0)
+    const members = canonicalRoomMembers(snapshot.room, binding)
+
+    for (const frame of buffered) {
+      handleRoomActivity(key, members, frame, {
+        onTurnComplete: () => {
+          sawEarlyComplete = true
+        }
+      })
+    }
+  }
+
   // The activity list must see a room record: publish, then record what the new events say.
   publishCanonicalRoom(key)
   recordNewActivity(key, state, fresh)
+
+  if (liveAnswer?.watching === false && state.watchDesired && !state.watchInFlight) {
+    state.watching = false
+    void reconcileWatch(state).catch(() => undefined)
+  }
+
+  if (sawEarlyComplete) {
+    void syncCanonicalRoom(key, binding).catch(() => undefined)
+  }
 }
 
 /** Refresh one room; concurrent callers share the in-flight read. */
@@ -479,7 +521,7 @@ export function syncCanonicalRoom(
   return state.syncing
 }
 
-function onRoomActivity(frame: { payload?: unknown }): void {
+function onRoomActivity(frame: { connectionId?: string; payload?: unknown }): void {
   const payload = frame?.payload as RoomActivityFrame | undefined
 
   if (!payload || typeof payload !== 'object' || !payload.room_id) {
@@ -487,7 +529,19 @@ function onRoomActivity(frame: { payload?: unknown }): void {
   }
 
   for (const [key, state] of rooms) {
-    if (state.binding.roomId !== payload.room_id || !state.room) {
+    if (state.binding.roomId !== payload.room_id) {
+      continue
+    }
+
+    if (frame?.connectionId && frame.connectionId !== state.binding.connectionId) {
+      continue
+    }
+
+    if (!state.room) {
+      if (state.viewers > 0 && state.earlyActivity.length < EARLY_ACTIVITY_LIMIT) {
+        state.earlyActivity.push(payload)
+      }
+
       continue
     }
 
@@ -507,7 +561,7 @@ function onGroupsChanged(event: { connectionId?: string; payload?: unknown }): v
   const roomIds = Array.isArray(payload?.room_ids) ? payload.room_ids.map(String) : null
 
   for (const [key, state] of rooms) {
-    if (state.viewers <= 0) {
+    if (state.visibleViewers <= 0) {
       continue
     }
 
@@ -520,6 +574,33 @@ function onGroupsChanged(event: { connectionId?: string; payload?: unknown }): v
     }
 
     void syncCanonicalRoom(key, state.binding).catch(() => undefined)
+  }
+}
+
+function onGatewayReady(event: { connectionId?: string }): void {
+  for (const [key, state] of rooms) {
+    if (state.viewers <= 0) {
+      continue
+    }
+
+    if (event?.connectionId && event.connectionId !== state.binding.connectionId) {
+      continue
+    }
+
+    ensureRouteLease(state)
+
+    // On a secondary route without a socket lease, every request redials and fires gateway.ready:
+    // re-arming there would loop. Once leased (or on the foreground socket), ready means a real reconnect.
+    if (!onForeground(state.binding.connectionId) && !state.releaseRoute) {
+      continue
+    }
+
+    state.watching = false
+    void reconcileWatch(state).catch(() => undefined)
+
+    if (state.visibleViewers > 0) {
+      void syncCanonicalRoom(key, state.binding).catch(() => undefined)
+    }
   }
 }
 
@@ -543,23 +624,72 @@ function ensureActivityTap(): void {
       changeTap = null
     }
   }
+
+  if (!readyTap) {
+    try {
+      readyTap = host.onEvent('gateway.ready', onGatewayReady)
+    } catch {
+      readyTap = null
+    }
+  }
 }
 
-async function setWatch(state: RoomSyncState, on: boolean): Promise<void> {
-  const features = await canonicalRouteFeatures(state.binding).catch(() => new Set<string>())
-
-  if (!features.has('activity_watch')) {
+function ensureRouteLease(state: RoomSyncState): void {
+  if (state.releaseRoute || state.leasingRoute || state.viewers <= 0) {
     return
   }
 
-  await canonicalGroupRequest(state.binding, 'groups.watch', { on, room_id: state.binding.roomId })
-  state.watching = on
+  state.leasingRoute = true
+  void retainRouteSocket(canonicalGroupProfileRoute(state.binding)).then(release => {
+    state.leasingRoute = false
+
+    if (state.viewers <= 0) {
+      release?.()
+    } else {
+      state.releaseRoute = release
+    }
+  })
 }
 
-/** A window is showing the room: watch it and poll its log; returns the stop. Nothing here sees
- *  another connection's gateway restart, so a room there reads what its gateway advertises again
- *  each time a window starts showing it, as upstream keeps such a room's methods until it reopens. */
-export function startCanonicalRoomViewer(key: string, binding: CanonicalGroupBinding): () => void {
+function releaseRouteLease(state: RoomSyncState): void {
+  const release = state.releaseRoute
+  state.releaseRoute = null
+  release?.()
+}
+
+/** Reconcile the gateway's `groups.watch` state with `state.watchDesired`, one RPC at a time so an
+ *  earlier `on: false` can never overtake a newer `on: true`. */
+async function reconcileWatch(state: RoomSyncState): Promise<void> {
+  if (state.watchInFlight) {
+    return
+  }
+
+  state.watchInFlight = true
+
+  try {
+    while (state.watching !== state.watchDesired) {
+      const target = state.watchDesired
+      const features = await canonicalRouteFeatures(state.binding).catch(() => new Set<string>())
+
+      if (!features.has('activity_watch')) {
+        return
+      }
+
+      if (state.watchDesired !== target) {
+        continue
+      }
+
+      await canonicalGroupRequest(state.binding, 'groups.watch', { on: target, room_id: state.binding.roomId })
+      state.watching = target
+    }
+  } finally {
+    state.watchInFlight = false
+  }
+}
+
+/** Keep a mounted room tab watching `room.activity` (including while hidden behind another tab so
+ *  in-flight thinking and tool runs survive tab switches). Unmounts drop the watch and live traces. */
+export function startCanonicalRoomWatch(key: string, binding: CanonicalGroupBinding): () => void {
   const state = ensure(key, binding)
   state.viewers += 1
 
@@ -570,12 +700,46 @@ export function startCanonicalRoomViewer(key: string, binding: CanonicalGroupBin
       forgetCanonicalRouteFeatures(state.binding)
     }
 
-    void setWatch(state, true).catch(() => undefined)
+    ensureRouteLease(state)
+    state.watchDesired = true
+    void reconcileWatch(state).catch(() => undefined)
+  }
+
+  return () => {
+    state.viewers = Math.max(0, state.viewers - 1)
+
+    if (state.viewers === 0) {
+      state.watchDesired = false
+      state.earlyActivity.length = 0
+      void reconcileWatch(state)
+        .catch(() => undefined)
+        .finally(() => {
+          if (state.viewers === 0) {
+            releaseRouteLease(state)
+          }
+        })
+      stopCanonicalRoomLive(key)
+    }
+  }
+}
+
+/** Poll `groups.state` / `groups.log` / `groups.live` while a room tab is visible on screen; hiding
+ *  the tab pauses the poll timer without dropping the room's live activity watch. */
+export function startCanonicalRoomPolling(key: string, binding: CanonicalGroupBinding): () => void {
+  const state = ensure(key, binding)
+  state.visibleViewers += 1
+
+  if (state.visibleViewers === 1) {
+    ensureActivityTap()
+
+    if (state.watchDesired && !state.watching) {
+      void reconcileWatch(state).catch(() => undefined)
+    }
 
     const poll = async () => {
       await syncCanonicalRoom(key, binding).catch(() => undefined)
 
-      if (state.viewers > 0) {
+      if (state.visibleViewers > 0) {
         state.timer = setTimeout(() => void poll(), state.changeEvents ? CANONICAL_BACKSTOP_MS : CANONICAL_POLL_MS)
       }
     }
@@ -584,21 +748,31 @@ export function startCanonicalRoomViewer(key: string, binding: CanonicalGroupBin
   }
 
   return () => {
-    state.viewers = Math.max(0, state.viewers - 1)
+    state.visibleViewers = Math.max(0, state.visibleViewers - 1)
 
-    if (state.viewers === 0) {
-      if (state.timer) {
-        clearTimeout(state.timer)
-        state.timer = null
-      }
-
-      void setWatch(state, false).catch(() => undefined)
-      stopCanonicalRoomLive(key)
+    if (state.visibleViewers === 0 && state.timer) {
+      clearTimeout(state.timer)
+      state.timer = null
     }
   }
 }
 
-/** The room view's hook: no-op for a Desktop room (no binding). */
+/** A window is showing the room: watch it and poll its log; returns the stop. Nothing here sees
+ *  another connection's gateway restart, so a room there reads what its gateway advertises again
+ *  each time a window starts showing it, as upstream keeps such a room's methods until it reopens. */
+export function startCanonicalRoomViewer(key: string, binding: CanonicalGroupBinding): () => void {
+  const stopWatch = startCanonicalRoomWatch(key, binding)
+  const stopPoll = startCanonicalRoomPolling(key, binding)
+
+  return () => {
+    stopPoll()
+    stopWatch()
+  }
+}
+
+/** The room view's hook: no-op for a Desktop room (no binding). Watch and live traces follow the
+ *  mounted tab lifetime so switching to another tab and back never drops in-flight thinking or tool
+ *  execution; periodic polling runs only while the tab is visible. */
 export function useCanonicalRoomSync(
   group: string,
   binding: CanonicalGroupBinding | undefined,
@@ -607,12 +781,21 @@ export function useCanonicalRoomSync(
   const roomId = binding?.roomId
 
   useEffect(() => {
+    if (!binding || !roomId) {
+      return undefined
+    }
+
+    return startCanonicalRoomWatch(group, binding)
+    // The binding is frozen per room id; re-subscribing on every object identity would churn the watch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [group, roomId])
+
+  useEffect(() => {
     if (!binding || !roomId || !visible) {
       return undefined
     }
 
-    return startCanonicalRoomViewer(group, binding)
-    // The binding is frozen per room id; re-subscribing on every object identity would churn the watch.
+    return startCanonicalRoomPolling(group, binding)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [group, roomId, visible])
 }
@@ -689,6 +872,14 @@ export function forgetCanonicalRoom(key: string): void {
     clearTimeout(state.timer)
   }
 
+  if (state) {
+    state.viewers = 0
+    state.visibleViewers = 0
+    state.watchDesired = false
+    state.earlyActivity.length = 0
+    releaseRouteLease(state)
+  }
+
   stopCanonicalRoomLive(key)
   forgetCanonicalReplyActivity(key)
   forgetCanonicalRoomPrefs(key)
@@ -710,6 +901,8 @@ export function _resetCanonicalRoomSyncForTests(): void {
   activityTap = null
   changeTap?.()
   changeTap = null
+  readyTap?.()
+  readyTap = null
   socketTap?.()
   socketTap = null
 }

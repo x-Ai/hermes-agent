@@ -12,7 +12,11 @@ import { GroupChatWorkspace } from './group-chat-view'
 import { translateBots } from './i18n-test-helper'
 import type { RosterRow } from './types'
 
-const { reconcile, request } = vi.hoisted(() => ({ reconcile: vi.fn(), request: vi.fn() }))
+const { listeners, reconcile, request } = vi.hoisted(() => ({
+  listeners: new Map<string, Set<(event: { payload?: unknown; type?: string }) => void>>(),
+  reconcile: vi.fn(),
+  request: vi.fn()
+}))
 
 vi.mock('@hermes/plugin-sdk', async importOriginal => {
   const sdk = await importOriginal<typeof HermesSdk>()
@@ -29,6 +33,15 @@ vi.mock('@hermes/plugin-sdk', async importOriginal => {
     ),
     host: {
       ...sdk.host,
+      onEvent: (type: string, listener: (event: { payload?: unknown; type?: string }) => void) => {
+        const set = listeners.get(type) ?? new Set()
+        set.add(listener)
+        listeners.set(type, set)
+
+        return () => {
+          set.delete(listener)
+        }
+      },
       requestProfile: request,
       notify: vi.fn(),
       openWorkspace: vi.fn(() => () => undefined),
@@ -91,14 +104,27 @@ const ROWS = [
 // A background delegation the member's session dispatched, as its profile's ledger reports it.
 let DELEGATIONS: unknown[] = []
 
+function emit(type: string, payload: unknown) {
+  for (const listener of listeners.get(type) ?? []) {
+    listener({ payload, type })
+  }
+}
+
+let WORKING = false
+let LIVE_TURN: unknown = null
+
 function gateway() {
   request.mockImplementation(async (_route: unknown, method: string, params: Record<string, unknown> = {}) => {
     switch (method) {
       case 'groups.capabilities':
-        return { driver: true, features: ['room_identity', 'room_settings', 'member_sessions'], methods: [] }
+        return {
+          driver: true,
+          features: ['room_identity', 'room_settings', 'member_sessions', 'room_live', 'activity_watch'],
+          methods: []
+        }
 
       case 'groups.state':
-        return { room: ROOM, driver_status: { working: false } }
+        return { room: ROOM, driver_status: { working: WORKING } }
 
       case 'groups.log':
         return { events: EVENTS.filter(event => event.seq > Number(params.since_seq || 0)), has_more: false }
@@ -129,6 +155,12 @@ function gateway() {
             }
           ]
         }
+
+      case 'groups.live':
+        return { room_id: 'r1', current: LIVE_TURN, watching: true }
+
+      case 'groups.watch':
+        return { room_id: 'r1', watching: params.on !== false }
 
       case 'session.transcript':
         return { session_id: params.session_id, rows: ROWS, next_cursor: null, reset: true }
@@ -189,7 +221,10 @@ beforeEach(() => {
   $groupChatWorkspace.set(null)
   $botMeta.set({})
   request.mockReset()
+  listeners.clear()
   DELEGATIONS = []
+  WORKING = false
+  LIVE_TURN = null
   reconcile.mockReset()
   Element.prototype.scrollIntoView = vi.fn()
 })
@@ -258,4 +293,49 @@ it('hands a hosted replyâ€™s background children to the store under the memberâ€
       timeout: 5000
     }
   )
+})
+
+it('keeps live thinking and tool execution visible after switching to another tab and back', async () => {
+  WORKING = true
+  LIVE_TURN = { member_id: 'alpha', status: 'running', task_id: 'task-2', thread_id: 't1', turn_id: 'turn-2' }
+  gateway()
+
+  const view = render(<GroupChatWorkspace group={KEY} members={ROSTER} origin="key" visible />)
+  await screen.findByText('The plan holds.')
+
+  act(() => {
+    emit('room.activity', {
+      kind: 'tool.started',
+      member_id: 'alpha',
+      payload: { name: 'read_file', tool_id: 'c1' },
+      room_id: 'r1',
+      seq: 1,
+      session_id: 'sid-alpha',
+      thread_id: 't1',
+      turn_id: 'turn-2'
+    })
+  })
+
+  expect((await screen.findByTestId('activity-transcript')).textContent).toBe('tool-call')
+
+  // Switch away to another tab (pane stays mounted with visible=false) and receive another step.
+  view.rerender(<GroupChatWorkspace group={KEY} members={ROSTER} origin="key" visible={false} />)
+  act(() => {
+    emit('room.activity', {
+      kind: 'reasoning.available',
+      member_id: 'alpha',
+      payload: { text: 'Checking tests' },
+      room_id: 'r1',
+      seq: 2,
+      session_id: 'sid-alpha',
+      thread_id: 't1',
+      turn_id: 'turn-2'
+    })
+  })
+
+  // Switch back to the group chat tab: both earlier and hidden-window activity remain shown.
+  view.rerender(<GroupChatWorkspace group={KEY} members={ROSTER} origin="key" visible />)
+  await waitFor(() => {
+    expect(screen.getByTestId('activity-transcript').textContent).toBe('tool-call,reasoning')
+  })
 })

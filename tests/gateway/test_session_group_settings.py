@@ -145,7 +145,21 @@ async def test_canonical_group_settings_live_watch_and_member_sessions(tmp_path,
 
         unwatched = await connection.dispatch({"id": 9, "method": "groups.watch", "params": {"room_id": "room-1", "on": False}})
         assert unwatched["result"] == {"room_id": "room-1", "watching": False}
-        assert forward_canonical("sess-room-1", "tool.start", {"tool": "terminal"}) == 0
+        assert forward_canonical("sess-room-1", "reasoning.delta", {"text": "while hidden"}, seq=2) == 0
+
+        # Re-watching mid-turn replays the buffered activity (including steps missed while unwatched).
+        transport.frames.clear()
+        rewatched = await connection.dispatch({"id": 10, "method": "groups.watch", "params": {"room_id": "room-1", "on": True}})
+        assert rewatched["result"] == {"room_id": "room-1", "watching": True}
+        assert [f["params"]["payload"]["kind"] for f in transport.frames] == ["tool.started", "reasoning.delta"]
+        assert transport.frames[1]["params"]["payload"]["payload"]["text"] == "while hidden"
+
+        # Ending the canonical session clears the active-turn buffer so a later watch sees no stale replay.
+        bind_canonical_session("sess-room-1", None)
+        await connection.dispatch({"id": 11, "method": "groups.watch", "params": {"room_id": "room-1", "on": False}})
+        transport.frames.clear()
+        await connection.dispatch({"id": 12, "method": "groups.watch", "params": {"room_id": "room-1", "on": True}})
+        assert transport.frames == []
     finally:
         bind_canonical_session("sess-room-1", None)
         await connection.close()

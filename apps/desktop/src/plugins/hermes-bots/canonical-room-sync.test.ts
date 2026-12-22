@@ -47,7 +47,9 @@ import {
   hydrateCanonicalRoomPrefs,
   notePendingCanonicalSend,
   rekeyPendingCanonicalSend,
+  startCanonicalRoomPolling,
   startCanonicalRoomViewer,
+  startCanonicalRoomWatch,
   syncCanonicalRoom
 } from './canonical-room-sync'
 import { $groupActivity } from './group-activity'
@@ -524,6 +526,113 @@ describe("the features a hosted room's gateway advertises", () => {
     emit('groups.changed', { room_ids: ['r1'] })
     await vi.advanceTimersByTimeAsync(0)
     expect(readsOf('groups.state').length).toBe(afterInitial + 1)
+    stop()
+  })
+
+  it('keeps groups.watch and live traces alive while a mounted tab is hidden, pausing only the poll timer', async () => {
+    vi.useFakeTimers()
+    const calls = script({
+      live: { member_id: 'alpha', status: 'running', task_id: 'task', thread_id: 't1', turn_id: 'turn-2' },
+      working: true
+    })
+
+    const stopWatch = startCanonicalRoomWatch(KEY, binding)
+    let stopPoll = startCanonicalRoomPolling(KEY, binding)
+    await vi.advanceTimersByTimeAsync(0)
+
+    emit('room.activity', {
+      kind: 'reasoning.delta',
+      member_id: 'alpha',
+      payload: { text: 'Inspecting files' },
+      room_id: 'r1',
+      seq: 1,
+      session_id: 'sid-alpha',
+      thread_id: 't1',
+      turn_id: 'turn-2'
+    })
+    await vi.advanceTimersByTimeAsync(150)
+    expect($groupLiveTraces.get()[`${KEY}::alpha`]?.parts.map(part => part.type)).toEqual(['reasoning'])
+
+    // Switching to another tab stops polling but must keep the watch and live trace intact.
+    const stateReadsBeforeHide = readsOf('groups.state').length
+    stopPoll()
+    await vi.advanceTimersByTimeAsync(CANONICAL_POLL_MS * 2)
+    expect(readsOf('groups.state').length).toBe(stateReadsBeforeHide)
+    expect(calls.filter(([method, params]) => method === 'groups.watch' && params.on === false)).toEqual([])
+    expect($groupLiveTraces.get()[`${KEY}::alpha`]?.parts.map(part => part.type)).toEqual(['reasoning'])
+
+    // Tool activity emitted while hidden is still captured into the live trace.
+    emit('room.activity', {
+      kind: 'tool.started',
+      member_id: 'alpha',
+      payload: { name: 'read_file', tool_id: 'c1' },
+      room_id: 'r1',
+      seq: 2,
+      session_id: 'sid-alpha',
+      thread_id: 't1',
+      turn_id: 'turn-2'
+    })
+    expect($groupLiveTraces.get()[`${KEY}::alpha`]?.parts.map(part => part.type)).toEqual(['reasoning', 'tool-call'])
+
+    // Switching back resumes polling immediately with the full live trace still present.
+    stopPoll = startCanonicalRoomPolling(KEY, binding)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(readsOf('groups.state').length).toBe(stateReadsBeforeHide + 1)
+    expect($groupLiveTraces.get()[`${KEY}::alpha`]?.parts.map(part => part.type)).toEqual(['reasoning', 'tool-call'])
+
+    // Actually closing/unmounting the tab unwatches and clears the live trace.
+    stopPoll()
+    stopWatch()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(calls.filter(([method]) => method === 'groups.watch').at(-1)?.[1]).toMatchObject({ on: false })
+    expect($groupLiveTraces.get()[`${KEY}::alpha`]).toBeUndefined()
+  })
+
+  it('re-arms groups.watch on gateway.ready reconnect and buffers early frames until groups.state loads', async () => {
+    vi.useFakeTimers()
+    let resolveState: (() => void) | null = null
+    const calls = script({ working: true })
+    const scripted = host.requestProfile.getMockImplementation()!
+    host.requestProfile.mockImplementation(async (route, method, params) => {
+      if (method === 'groups.state' && resolveState === null) {
+        await new Promise<void>(resolve => {
+          resolveState = resolve
+        })
+      }
+
+      return scripted(route, method, params)
+    })
+
+    const stop = startCanonicalRoomViewer(KEY, binding)
+    await vi.advanceTimersByTimeAsync(0)
+
+    // Replay frame lands before groups.state resolves on a cold open.
+    emit('room.activity', {
+      kind: 'tool.started',
+      member_id: 'alpha',
+      payload: { name: 'terminal', tool_id: 'c1' },
+      room_id: 'r1',
+      seq: 1,
+      session_id: 'sid-alpha',
+      thread_id: 't1',
+      turn_id: 'turn-2'
+    })
+    expect($groupLiveTraces.get()[`${KEY}::alpha`]).toBeUndefined()
+
+    resolveState!()
+    await vi.advanceTimersByTimeAsync(0)
+    expect($groupLiveTraces.get()[`${KEY}::alpha`]?.parts.map(part => part.type)).toEqual(['tool-call'])
+
+    const watchesBeforeReconnect = calls.filter(
+      ([method, params]) => method === 'groups.watch' && params.on === true
+    ).length
+    emit('gateway.ready', { connectionId: 'local' })
+    await vi.advanceTimersByTimeAsync(0)
+    const watchesAfterReconnect = calls.filter(
+      ([method, params]) => method === 'groups.watch' && params.on === true
+    ).length
+    expect(watchesAfterReconnect).toBeGreaterThan(watchesBeforeReconnect)
+
     stop()
   })
 })

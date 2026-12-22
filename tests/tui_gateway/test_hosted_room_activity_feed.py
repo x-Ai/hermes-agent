@@ -32,6 +32,7 @@ HOSTED_TASK = {
 def quiet(monkeypatch):
     monkeypatch.setattr(server, "_stdio_transport", type("Sink", (), {"write": staticmethod(lambda _o: True)})())
     monkeypatch.setattr(feed, "_watches", type(feed._watches)())
+    monkeypatch.setattr(feed, "_active_turns", {})
     yield
 
 
@@ -121,3 +122,35 @@ def test_a_running_tools_live_progress_reaches_the_watchers(quiet):
     assert [f["params"]["payload"]["kind"] for f in watcher.frames] == ["tool.started", "tool.progress"]
     progress = watcher.frames[1]["params"]["payload"]["payload"]
     assert progress["tool_id"] == "call-1" and progress["percent"] == 40 and progress["message"] == "refining mesh"
+
+
+def test_watching_mid_turn_replays_coalesced_thinking_and_tools_once_and_clears_on_complete(quiet):
+    _session("room-sid", hosted=True)
+    try:
+        # Activity emitted while nobody is watching (e.g. tab parked or opened mid-turn).
+        server._emit("reasoning.delta", "room-sid", {"text": "Step 1. "})
+        server._emit("reasoning.delta", "room-sid", {"text": "Step 2."})
+        server._emit("tool.start", "room-sid", {"tool_id": "call-1", "name": "read_file", "args": {"path": "a.py"}})
+        server._emit("tool.progress", "room-sid", {"tool_id": "call-1", "name": "read_file", "progress": 1, "total": 2, "percent": 50})
+        server._emit("tool.complete", "room-sid", {"tool_id": "call-1", "name": "read_file", "result": "ok"})
+        server._emit("tool.start", "room-sid", {"tool_id": "call-2", "name": "terminal"})
+        server._emit("tool.progress", "room-sid", {"tool_id": "call-2", "name": "terminal", "progress": 1, "total": 10, "percent": 10})
+        server._emit("tool.progress", "room-sid", {"tool_id": "call-2", "name": "terminal", "progress": 8, "total": 10, "percent": 80})
+
+        late = _Watcher()
+        assert feed.watch(late, "room-a") is True
+        # Duplicate watch on the same transport must not replay again.
+        assert feed.watch(late, "room-a") is True
+
+        kinds = [f["params"]["payload"]["kind"] for f in late.frames]
+        assert kinds == ["reasoning.delta", "tool.started", "tool.completed", "tool.started", "tool.progress"]
+        assert late.frames[0]["params"]["payload"]["payload"]["text"] == "Step 1. Step 2."
+        assert late.frames[-1]["params"]["payload"]["payload"]["percent"] == 80
+
+        # Once the turn completes, a new watcher receives no stale replay.
+        server._emit("message.complete", "room-sid", {"usage": {"total_tokens": 20}})
+        after = _Watcher()
+        assert feed.watch(after, "room-a") is True
+        assert after.frames == []
+    finally:
+        _forget("room-sid")
