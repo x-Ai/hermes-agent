@@ -640,7 +640,9 @@ describe('canonical room context usage alignment', () => {
     })
 
     noteGroupSessionSnapshot(canonicalKey, 'legacy', { connectionId: 'local', name: 'alpha' } as GroupMember, {
-      info: { usage: { avg_tps: 33, cache_hit_pct: 75, context_max: 100_000, context_percent: 30, context_used: 30_000 } },
+      info: {
+        usage: { avg_tps: 33, cache_hit_pct: 75, context_max: 100_000, context_percent: 30, context_used: 30_000 }
+      },
       session_id: 'sid-a'
     })
 
@@ -650,5 +652,119 @@ describe('canonical room context usage alignment', () => {
     expect(chip.tokensPerSecond.get()).toBe('33 t/s')
 
     stop()
+  })
+
+  it('keeps cache hit and tokens/sec when another member only updates its runtime id or breakdown', () => {
+    const chip = groupContextChipStores()
+    visibility.set(groupRoomPaneId('Alpha'), atom(true))
+    const stop = trackGroupRoomInFront()
+    recordGroupMainTab('Alpha', () => undefined)
+
+    noteGroupSessionSnapshot('Alpha', 'legacy', alpha, {
+      info: { usage: { avg_tps: 44, cache_hit_pct: 88, context_max: 100_000, context_used: 20_000 } },
+      session_id: 'rt-a1'
+    })
+    expect(chip.cacheHit.get()).toBe('88%')
+    expect(chip.tokensPerSecond.get()).toBe('44 t/s')
+
+    // Another member's runtime indexing or breakdown (no avg_tps / cache_hit_pct) must not blank them.
+    noteGroupSessionSnapshot('Alpha', 'legacy', beta, { session_id: 'rt-b1' })
+    noteGroupSessionBreakdown('Alpha', 'legacy', beta, 'rt-b1', {
+      categories: [{ color: 'c1', id: 'conversation', label: 'Conversation', tokens: 5_000 }],
+      context_max: 100_000,
+      context_percent: 5,
+      context_used: 5_000,
+      ready: true
+    })
+
+    expect(chip.cacheHit.get()).toBe('88%')
+    expect(chip.tokensPerSecond.get()).toBe('44 t/s')
+
+    // Once beta reports its own rate, beta's newer reading takes over.
+    recordGroupSessionUsageEvent({
+      payload: { usage: { avg_tps: 19, cache_hit_pct: 61, context_max: 100_000, context_used: 6_000 } },
+      session_id: 'rt-b1'
+    })
+    expect(chip.cacheHit.get()).toBe('61%')
+    expect(chip.tokensPerSecond.get()).toBe('19 t/s')
+
+    stop()
+  })
+
+  it('auto-hydrates missing member usage when a room tab comes into front so Portal statusbar chips appear without opening the popover', async () => {
+    const $connectionId = atom<null | string>('local')
+    const $gatewayProfile = atom('default')
+    host.state = { connectionId: $connectionId, gatewayProfile: $gatewayProfile }
+
+    const route = { connectionId: 'local', profile: 'default' }
+    const canonicalKey = canonicalGroupKey(route, 'room-portal')
+
+    requestForBot.mockImplementation(async (_member: GroupMember, method: string, params: Record<string, unknown>) => {
+      if (method === 'session.resume') {
+        return {
+          info: {
+            usage: { avg_tps: 38, cache_hit_pct: 92, context_max: 200_000, context_percent: 15, context_used: 30_000 }
+          },
+          session_id: String(params.session_id)
+        }
+      }
+
+      if (method === 'session.context_breakdown') {
+        return {
+          categories: [{ color: 'c1', id: 'conversation', label: 'Conversation', tokens: 30_000 }],
+          context_max: 200_000,
+          context_percent: 15,
+          context_used: 30_000,
+          ready: true
+        }
+      }
+
+      return {}
+    })
+
+    const ctx = { register: vi.fn(() => vi.fn()) } as unknown as PluginContext
+    const stop = startGroupContextUsage(ctx)
+    const registration = (ctx.register as ReturnType<typeof vi.fn>).mock.calls[0][0] as {
+      data: {
+        cacheHit: { get: () => string }
+        label: { get: () => string }
+        tokensPerSecond: { get: () => string }
+      }
+    }
+
+    try {
+      visibility.set(groupRoomPaneId(canonicalKey), atom(true))
+      recordGroupMainTab(canonicalKey, () => undefined)
+      $groupChats.set({
+        [canonicalKey]: {
+          canonical: { ...route, roomId: 'room-portal' },
+          displayName: '引擎对比',
+          log: [],
+          members: [{ connectionId: 'local', name: 'alpha', targetProfile: 'alpha' }],
+          roomId: 'room-portal',
+          sessions: { alpha: 'sid-alpha' }
+        } as never
+      })
+
+      await vi.waitFor(() => {
+        expect(registration.data.label.get()).toBe('30k/200k')
+        expect(registration.data.cacheHit.get()).toBe('92%')
+        expect(registration.data.tokensPerSecond.get()).toBe('38 t/s')
+      })
+
+      const callsAfterHydrate = requestForBot.mock.calls.length
+
+      // Unrelated room log updates must not re-trigger session.resume polling.
+      $groupChats.set({
+        [canonicalKey]: {
+          ...$groupChats.get()[canonicalKey],
+          log: [{ at: 1, from: { kind: 'user', name: 'You' }, id: 'u1', text: 'hi' }]
+        } as never
+      })
+      await Promise.resolve()
+      expect(requestForBot.mock.calls.length).toBe(callsAfterHydrate)
+    } finally {
+      stop()
+    }
   })
 })

@@ -198,8 +198,7 @@ export function groupUsageMemberKey(
   const canonicalConnection = room?.canonical?.connectionId ?? parseCanonicalGroupKey(group)?.connectionId
 
   if (canonicalConnection) {
-    const isHostedLocal =
-      member.connectionId === canonicalConnection || (!member.connectionId && !member.remoteSource)
+    const isHostedLocal = member.connectionId === canonicalConnection || (!member.connectionId && !member.remoteSource)
 
     if (isHostedLocal) {
       return member.name
@@ -676,11 +675,20 @@ export function fullestGroupUsage(entries: readonly GroupSessionUsage[]): GroupS
 /** The member session most recently heard from — the one running now, or the
  *  last one that did. Its throughput and cache hit are what the statusbar's
  *  `tokens-per-second` / `cache-hit-rate` items show for the room: members
- *  overwrite each other as they take turns, by design. */
-export function latestGroupUsage(entries: readonly GroupSessionUsage[]): GroupSessionUsage | null {
+ *  overwrite each other as they take turns, by design. Pass `match` so a
+ *  member that only updated its runtime id or breakdown never blanks out
+ *  another member's live rate reading. */
+export function latestGroupUsage(
+  entries: readonly GroupSessionUsage[],
+  match?: (entry: GroupSessionUsage) => boolean
+): GroupSessionUsage | null {
   let latest: GroupSessionUsage | null = null
 
   for (const entry of entries) {
+    if (match && !match(entry)) {
+      continue
+    }
+
     if (!latest || entry.seq > latest.seq) {
       latest = entry
     }
@@ -738,8 +746,12 @@ export interface GroupContextChipStores {
   workspace: ReadableAtom<string>
 }
 
-function latestInFront(room: null | string, all: Record<string, GroupSessionUsage>): GroupSessionUsage | null {
-  return room ? latestGroupUsage(groupRoomUsageEntries(room, all)) : null
+function latestInFront(
+  room: null | string,
+  all: Record<string, GroupSessionUsage>,
+  match?: (entry: GroupSessionUsage) => boolean
+): GroupSessionUsage | null {
+  return room ? latestGroupUsage(groupRoomUsageEntries(room, all), match) : null
 }
 
 /** Resolve the room record for the group tab in front: a live canonical
@@ -800,7 +812,7 @@ export function groupContextChipStores(): GroupContextChipStores {
     cacheHit: computed(
       [$groupRoomInFront, $groupSessionUsage, $groupChats, $canonicalGroupBindings, $connectionId, $gatewayProfile],
       (room, all) => {
-        const latest = latestInFront(room, all)
+        const latest = latestInFront(room, all, entry => Boolean(groupCacheHitLabel(entry.usage)))
 
         return latest ? groupCacheHitLabel(latest.usage) : ''
       }
@@ -824,7 +836,7 @@ export function groupContextChipStores(): GroupContextChipStores {
     tokensPerSecond: computed(
       [$groupRoomInFront, $groupSessionUsage, $groupChats, $canonicalGroupBindings, $connectionId, $gatewayProfile],
       (room, all) => {
-        const latest = latestInFront(room, all)
+        const latest = latestInFront(room, all, entry => Boolean(groupTokensPerSecondLabel(entry.usage)))
 
         return latest ? groupTokensPerSecondLabel(latest.usage) : ''
       }
