@@ -14,6 +14,7 @@ from gateway.session_controls import AuthorityConnection
 from gateway.session_hosted_rpc import HostedRoomAuthorityRPC
 from gateway.session_contract import SessionActor
 from persistence_assembly import open_persistence, profile_scope, store_location
+from tests.fixtures.room_activity_watch import delivered
 from tests.fixtures.storage_seed import seed_session
 from tui_gateway.hosted_room_activity_feed import bind_canonical_session, forward_canonical
 
@@ -138,10 +139,11 @@ async def test_canonical_group_settings_live_watch_and_member_sessions(tmp_path,
             "execution_generation": 1,
         })
         assert forward_canonical("sess-room-1", "tool.start", {"tool": "terminal"}) == 1
-        assert len(transport.frames) == 1
-        assert transport.frames[0]["params"]["type"] == "room.activity"
-        assert transport.frames[0]["params"]["payload"]["room_id"] == "room-1"
-        assert transport.frames[0]["params"]["payload"]["kind"] == "tool.started"
+        frames = delivered(transport, "room-1")
+        assert len(frames) == 1
+        assert frames[0]["params"]["type"] == "room.activity"
+        assert frames[0]["params"]["payload"]["room_id"] == "room-1"
+        assert frames[0]["params"]["payload"]["kind"] == "tool.started"
 
         unwatched = await connection.dispatch({"id": 9, "method": "groups.watch", "params": {"room_id": "room-1", "on": False}})
         assert unwatched["result"] == {"room_id": "room-1", "watching": False}
@@ -151,15 +153,16 @@ async def test_canonical_group_settings_live_watch_and_member_sessions(tmp_path,
         transport.frames.clear()
         rewatched = await connection.dispatch({"id": 10, "method": "groups.watch", "params": {"room_id": "room-1", "on": True}})
         assert rewatched["result"] == {"room_id": "room-1", "watching": True}
-        assert [f["params"]["payload"]["kind"] for f in transport.frames] == ["tool.started", "reasoning.delta"]
-        assert transport.frames[1]["params"]["payload"]["payload"]["text"] == "while hidden"
+        frames = delivered(transport, "room-1")
+        assert [f["params"]["payload"]["kind"] for f in frames] == ["tool.started", "reasoning.delta"]
+        assert frames[1]["params"]["payload"]["payload"]["text"] == "while hidden"
 
         # Ending the canonical session clears the active-turn buffer so a later watch sees no stale replay.
         bind_canonical_session("sess-room-1", None)
         await connection.dispatch({"id": 11, "method": "groups.watch", "params": {"room_id": "room-1", "on": False}})
         transport.frames.clear()
         await connection.dispatch({"id": 12, "method": "groups.watch", "params": {"room_id": "room-1", "on": True}})
-        assert transport.frames == []
+        assert delivered(transport, "room-1") == []
     finally:
         bind_canonical_session("sess-room-1", None)
         await connection.close()
@@ -237,12 +240,14 @@ def test_hosted_room_info_and_results_keep_active_turn_bound_across_prior_termin
 
         assert forward_canonical(sid, "reasoning.delta", {"text": "exploring"}, seq=1) == 1
         assert forward_canonical(sid, "tool.start", {"tool_id": "c1", "name": "terminal"}, seq=2) == 1
-        assert [f["params"]["payload"]["kind"] for f in watcher.frames] == ["reasoning.delta", "tool.started"]
-        assert watcher.frames[0]["params"]["payload"]["task_id"] == "task-2"
+        frames = delivered(watcher, "room-1")
+        assert [f["params"]["payload"]["kind"] for f in frames] == ["reasoning.delta", "tool.started"]
+        assert frames[0]["params"]["payload"]["task_id"] == "task-2"
 
         # Replay buffer for a watcher joining mid-turn must still hold turn 2's frames.
         assert watch(late_watcher, "room-1", on=True) is True
-        assert [f["params"]["payload"]["kind"] for f in late_watcher.frames] == ["reasoning.delta", "tool.started"]
+        assert [f["params"]["payload"]["kind"] for f in delivered(late_watcher, "room-1")] == [
+            "reasoning.delta", "tool.started"]
 
         # Once turn 2 itself settles, polling info() unbinds it and clears its replay buffer.
         claimed2 = store.admissions.claim(epoch=authority.epoch, session_id=sid)
@@ -254,7 +259,7 @@ def test_hosted_room_info_and_results_keep_active_turn_bound_across_prior_termin
         rpc.info(profile="default", session_id=sid, source="bot_room")
         assert forward_canonical(sid, "tool.start", {"tool_id": "c2", "name": "terminal"}, seq=3) == 0
         assert watch(after_watcher, "room-1", on=True) is True
-        assert after_watcher.frames == []
+        assert delivered(after_watcher, "room-1") == []
     finally:
         bind_canonical_session(sid, None)
         watch(watcher, "room-1", on=False)

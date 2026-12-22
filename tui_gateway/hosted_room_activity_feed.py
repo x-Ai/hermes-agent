@@ -10,20 +10,25 @@ re-emitted to the watching transports as one ``room.activity`` event stamped wit
 Watches die with their transport; nothing is persisted to disk, while a bounded in-memory buffer of the
 currently in-flight turn is replayed once when a transport starts watching mid-turn and cleared as soon
 as the turn ends.
+
+Delivery never waits on a socket. ``forward_canonical`` runs inside ``SessionEvents.publish`` with the
+member session's event lock held, usually on the model's streaming thread; a ``WSTransport.write`` from
+there blocks until the loop sends, while the loop may be waiting on that same lock (a hosted
+``info``/``history`` poll reads ``tool_records_for``), and the gateway froze until its liveness watchdog
+killed it. Each watching connection therefore gets its own ``FanoutTransport`` mailbox, the bounded,
+ordered queue the session's own viewers use, and only that mailbox's drain thread waits on the socket.
 """
 
 from __future__ import annotations
 
-import logging
 import threading
 import time
 import weakref
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, cast
 
 from tui_gateway.hosted_room_member_activity import KIND_BY_FRAME_TYPE, KIND_BY_REQUEST_METHOD
-
-logger = logging.getLogger(__name__)
+from tui_gateway.transport import FanoutTransport, Transport
 
 EVENT_TYPE = "room.activity"
 #: Beyond upstream's activity projection: the frames the usage chips are fed from, a whole reasoning
@@ -41,7 +46,24 @@ _MAX_REASONING_CHARS = 32_768
 _ACTIVE_TURN_TTL_SECONDS = 1800.0
 
 _lock = threading.Lock()
-_watches: weakref.WeakKeyDictionary[Any, set[str]] = weakref.WeakKeyDictionary()
+
+
+class _Watch:
+    """One watching connection: the rooms it watches and its own ordered, non-blocking mailbox."""
+
+    __slots__ = ("mailbox", "rooms")
+
+    def __init__(self, transport: Any) -> None:
+        # A proxy: the mailbox's strong reference would otherwise keep this watch's own weak key alive.
+        self.mailbox = FanoutTransport(cast(Transport, weakref.proxy(transport)))
+        self.rooms: set[str] = set()
+
+    def live(self) -> bool:
+        """False once the mailbox dropped its socket (a failed send or an overflowed backlog)."""
+        return self.mailbox.has_transports()
+
+
+_watches: weakref.WeakKeyDictionary[Any, _Watch] = weakref.WeakKeyDictionary()
 # Active hosted-room coordinates for canonical ``bot_room`` sessions (``SessionAuthority``).
 _canonical_sessions: dict[str, dict[str, Any]] = {}
 # Bounded in-flight activity frames per (room_id, member_id) for mid-turn watch replay.
@@ -180,38 +202,34 @@ def _snapshot_active_room_frames_locked(room_id: str) -> list[dict[str, Any]]:
     return replayed
 
 
+def _drop_watch_locked(transport: Any) -> None:
+    current = _watches.pop(transport, None)
+    if current is not None:
+        current.mailbox.close()
+
+
 def watch(transport: Any, room_id: str, *, on: bool = True) -> bool:
     """Start (or stop) forwarding ``room_id``'s member activity to ``transport``; returns the new state."""
     room = str(room_id or "")
     if transport is None or not room:
         return False
-    replay: list[dict[str, Any]] = []
     with _lock:
-        rooms = _watches.get(transport)
-        if on:
-            already = rooms is not None and room in rooms
-            if rooms is None:
-                rooms = _watches[transport] = set()
-            rooms.add(room)
-            if not already:
-                replay = _snapshot_active_room_frames_locked(room)
-        else:
-            if rooms is not None:
-                rooms.discard(room)
-                if not rooms:
-                    _watches.pop(transport, None)
+        current = _watches.get(transport)
+        if not on:
+            if current is not None:
+                current.rooms.discard(room)
+                if not current.rooms:
+                    _drop_watch_locked(transport)
             return False
-    for event in replay:
-        try:
-            ok = bool(transport.write(event))
-        except Exception:
-            logger.debug("room activity watcher replay failed", exc_info=True)
-            ok = False
-        if not ok:
-            with _lock:
-                _watches.pop(transport, None)
-            return False
-    return True
+        if current is None or not current.live():
+            _drop_watch_locked(transport)
+            current = _watches[transport] = _Watch(transport)
+        if room not in current.rooms:
+            current.rooms.add(room)
+            # Queued under the lock, so every live frame of the room queues behind the replay.
+            for event in _snapshot_active_room_frames_locked(room):
+                current.mailbox.write(event)
+        return current.live()
 
 
 def unwatch_transport(transport: Any) -> None:
@@ -220,7 +238,7 @@ def unwatch_transport(transport: Any) -> None:
         return
     with _lock:
         try:
-            _watches.pop(transport, None)
+            _drop_watch_locked(transport)
         except TypeError:
             pass
 
@@ -268,12 +286,13 @@ def watched_rooms(transport: Any) -> frozenset[str]:
     if transport is None:
         return frozenset()
     with _lock:
-        return frozenset(_watches.get(transport) or ())
+        current = _watches.get(transport)
+        return frozenset(current.rooms) if current is not None and current.live() else frozenset()
 
 
 def watcher_count(room_id: str) -> int:
     with _lock:
-        return sum(1 for rooms in _watches.values() if room_id in rooms)
+        return sum(1 for current in _watches.values() if room_id in current.rooms and current.live())
 
 
 def _emit_room_activity(coordinates: Mapping[str, Any], *, kind: str, sid: str, seq: Any, payload: Any) -> int:
@@ -281,23 +300,16 @@ def _emit_room_activity(coordinates: Mapping[str, Any], *, kind: str, sid: str, 
     if not room_id:
         return 0
     event = _build_activity_event(coordinates, kind=kind, sid=sid, seq=seq, payload=payload)
+    delivered = 0
     with _lock:
         _record_active_frame_locked(coordinates, kind=kind, sid=sid, seq=seq, payload=payload, event=event)
-        targets = [transport for transport, rooms in list(_watches.items()) if room_id in rooms]
-    if not targets:
-        return 0
-    delivered = 0
-    for transport in targets:
-        try:
-            ok = bool(transport.write(event))
-        except Exception:
-            logger.debug("room activity watcher write failed", exc_info=True)
-            ok = False
-        if ok:
-            delivered += 1
-        else:
-            with _lock:
-                _watches.pop(transport, None)
+        for transport, current in list(_watches.items()):
+            if room_id not in current.rooms:
+                continue
+            if current.mailbox.write(event):
+                delivered += 1
+            else:
+                _drop_watch_locked(transport)
     return delivered
 
 
