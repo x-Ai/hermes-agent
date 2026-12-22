@@ -1,16 +1,16 @@
 /**
  * The room's working line while a turn runs. Each member whose activity is live gets its own typing
  * row with that activity under it, drawn by the chat's renderer (`group-trace-view.tsx`), oldest turn
- * first, so parallel members never mix. The member on turn without activity yet keeps the plain
- * typing row (`group-chat-legacy-parts.tsx`), and a wait for the user's answer keeps its line. Split
- * out of `GroupChatWorkspace`, which sits at the code-health line cap.
+ * first, so parallel members never mix. Each member on turn without activity yet keeps a plain typing
+ * row (`group-chat-legacy-parts.tsx`) — several at once in a parallel first round — and a wait for the
+ * user's answer keeps its line. Split out of `GroupChatWorkspace`, which sits at the code-health line cap.
  */
 
 import type { ReactNode } from 'react'
 
 import type { GroupActivityEntry } from './group-activity'
 import { LegacyTypingRow, LegacyWorkingRow, workingSince } from './group-chat-legacy-parts'
-import { groupMemberKey } from './group-membership'
+import { groupMemberKey, groupMembersOnTurn } from './group-membership'
 import { GroupLiveActivity, useGroupLiveActivities } from './group-trace-view'
 import { useBots } from './i18n'
 import { displayName } from './labels'
@@ -25,7 +25,7 @@ interface GroupWorkingLineProps {
   group: string
   /** The room's members, to name and draw the member behind each live activity. */
   members: GroupMember[]
-  room: { members?: GroupMember[]; running?: boolean; turn?: GroupMember | null }
+  room: { members?: GroupMember[]; running?: boolean; turn?: GroupMember | null; turns?: Record<string, GroupMember> }
   /** A member's question or command approval is waiting on the user. */
   waiting: boolean
 }
@@ -47,8 +47,8 @@ export function GroupWorkingLine({ activity, allMeta, avatar, group, members, ro
     return member ? [{ entry, member }] : []
   })
 
-  const turnKey = room.turn ? groupMemberKey(room.turn) : null
-  const turnShown = shown.some(({ member }) => groupMemberKey(member) === turnKey)
+  const shownKeys = new Set(shown.map(({ member }) => groupMemberKey(member)))
+  const unshown = waiting ? [] : groupMembersOnTurn(room).filter(member => !shownKeys.has(groupMemberKey(member)))
 
   return (
     <>
@@ -62,15 +62,18 @@ export function GroupWorkingLine({ activity, allMeta, avatar, group, members, ro
           <GroupLiveActivity entry={entry} previewOnly={Boolean(member.remoteSource)} />
         </LegacyTypingRow>
       ))}
-      {waiting || !shown.length || (room.turn && !turnShown) ? (
+      {unshown.map(member => (
+        <LegacyTypingRow
+          avatar={avatar(member)}
+          key={groupMemberKey(member)}
+          name={nameOf(member)}
+          since={workingSince(activity, member)}
+        />
+      ))}
+      {waiting || (!shown.length && !unshown.length) ? (
         <LegacyWorkingRow
-          activity={activity}
-          avatar={avatar}
           clarifying={waiting}
           labels={{ roomWorking: b.group.roomWorking, waitingForAnswer: b.group.waitingForAnswer }}
-          nameOf={nameOf}
-          running
-          turn={turnShown ? null : room.turn}
         />
       ) : null}
     </>

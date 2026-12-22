@@ -190,6 +190,18 @@ function answeredSinceLastUser(log: GroupMessage[], member: GroupMember, thread:
   return false
 }
 
+/** Drop one finished turn: its `turns` entry, and `turn` when it was the latest, which passes to a
+ *  member still in flight. A newer descriptor for the same member is left alone. */
+function releaseMemberTurn(room: GroupChatRoom, key: string, turn: GroupMember): GroupChatRoom {
+  const turns = { ...room.turns }
+
+  if (turns[key] === turn) {
+    delete turns[key]
+  }
+
+  return { ...room, turns, turn: room.turn === turn ? (Object.values(turns).at(-1) ?? null) : room.turn }
+}
+
 /** Each invocation owns its descriptor, so an old completion cannot clear a newer turn. */
 async function runVisibleMemberTurn(
   context: GroupRoundMemberContext,
@@ -199,13 +211,18 @@ async function runVisibleMemberTurn(
   sink?: GroupTurnTraceSink
 ) {
   const turn = { ...member }
-  updateGroupChat(context.group, (room: GroupChatRoom) => ({ ...room, turn }), { sync: false })
+  const key = groupMemberKey(member)
+  updateGroupChat(context.group, (room: GroupChatRoom) => ({ ...room, turn, turns: { ...room.turns, [key]: turn } }), {
+    sync: false
+  })
 
   try {
     return await runGroupChatMemberTurn(context.group, member, prompt, context.thread, images, sink)
   } finally {
-    if (context.binding.isLive() && $groupChats.get()[context.group]?.turn === turn) {
-      updateGroupChat(context.group, (room: GroupChatRoom) => ({ ...room, turn: null }), { sync: false })
+    const room = $groupChats.get()[context.group]
+
+    if (context.binding.isLive() && (room?.turn === turn || room?.turns?.[key] === turn)) {
+      updateGroupChat(context.group, (current: GroupChatRoom) => releaseMemberTurn(current, key, turn), { sync: false })
     }
   }
 }

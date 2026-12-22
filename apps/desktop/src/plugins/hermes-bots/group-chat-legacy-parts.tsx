@@ -43,32 +43,14 @@ export function LegacyTypingRow({
   )
 }
 
-/** While the room runs: the member on turn as a typing row, else waiting-for-you / working. */
+/** While the room runs with no member's typing row to show: waiting-for-you, else working. */
 export function LegacyWorkingRow({
-  activity,
-  avatar,
   clarifying,
-  labels,
-  nameOf,
-  running,
-  turn
+  labels
 }: {
-  activity: GroupActivityEntry[]
-  avatar: (turn: GroupMember) => ReactNode
   clarifying: boolean
   labels: { roomWorking: string; waitingForAnswer: string }
-  nameOf: (turn: GroupMember) => string
-  running: boolean
-  turn?: GroupMember | null
 }) {
-  if (!running) {
-    return null
-  }
-
-  if (turn && !clarifying) {
-    return <LegacyTypingRow avatar={avatar(turn)} name={nameOf(turn)} since={workingSince(activity, turn)} />
-  }
-
   return (
     <RoomActivityRow icon={clarifying ? 'question' : 'loading'}>
       {clarifying ? labels.waitingForAnswer : labels.roomWorking}

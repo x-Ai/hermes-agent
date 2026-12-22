@@ -5,7 +5,7 @@
  */
 
 import { $botMeta, botFriendlyNames, botHandle, botMentionTag, botMetaKey, botRosterKey } from './data'
-import { $groupChats, groupChatRoomKey } from './group-chat'
+import { $groupChats, type GroupChatRoom, groupChatRoomKey } from './group-chat'
 import { botConnectionRoute, botRosterMeta, resolveBotConnectionRoute } from './routing'
 import type { BotMeta, GroupChat, GroupMember, GroupMessageAuthor, RosterRow } from './types'
 
@@ -55,6 +55,18 @@ export function groupWorkspaceOwnerKey(group: string) {
  *  local `dixie` never share watermarks or sessions. */
 export function groupMemberKey(member: GroupMember): string {
   return member?.sourceScoped || member?.remoteSource ? botRosterKey(member) : member?.name
+}
+
+/** Every member whose turn is in flight, once each: several during a parallel first round
+ *  (group-round-wave.ts), at most one otherwise. */
+export function groupMembersOnTurn(room: Pick<GroupChatRoom, 'turn' | 'turns'>): GroupMember[] {
+  const byKey = new Map<string, GroupMember>()
+
+  for (const member of [...Object.values(room.turns ?? {}), ...(room.turn ? [room.turn] : [])]) {
+    byKey.set(groupMemberKey(member), member)
+  }
+
+  return [...byKey.values()]
 }
 
 /** The `from` stamp for a member's appended reply. Every member that knows

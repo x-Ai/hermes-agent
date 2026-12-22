@@ -20,15 +20,17 @@ import {
   updateGroupChat
 } from './group-chat'
 import type { GroupChatRoom, GroupHoldStamp } from './group-chat'
-import { groupChatLimits } from './group-limits'
+import { groupChatLimits, type GroupLimits } from './group-limits'
 import {
   durableGroupChatMembers,
   followGroupChat,
   groupMemberKey,
+  groupMembersOnTurn,
   groupSessionKey,
   hasThreadScopedGroupSession
 } from './group-membership'
 import { type GroupRoundMemberContext, runGroupContinuationMembers, runGroupRoundMember } from './group-round-members'
+import { groupParallelWave, runGroupParallelWave } from './group-round-wave'
 import { rejectGroupSlashCommand } from './group-slash'
 import { GROUP_TURN_HARD_CAP_MS, harvestStrandedGroupReply } from './group-turns'
 import { withGroupThreadWorkspace } from './group-workspace'
@@ -40,14 +42,15 @@ import type { Attachment, GroupMember, GroupMessage } from './types'
 //
 // Behavioral model (clean-room): a group conversation is ONE ordered room log
 // owned by the plugin. A user send triggers at most the room's round cap
-// serial round-robin rounds over the member roster — never parallel, no LLM
-// router. Who speaks each round is a deterministic @mention parse since the
-// last user message (mentioned members only, else everyone); whether a member
-// actually speaks is its own turn's choice — replying with exactly "(pass)"
-// (or nothing, or failing) is silence. Hard caps end every turn; a round in
-// which everyone passed means the conversation settled. Each member runs its
-// turn in its OWN persistent per-group Hermes session and is fed only the
-// room messages that are NEW since it last saw the room.
+// serial round-robin rounds over the member roster — no LLM router; only the
+// first round's members the send @-mentioned together start at once
+// (group-round-wave.ts). Who speaks each round is a deterministic @mention
+// parse since the last user message (mentioned members only, else everyone);
+// whether a member actually speaks is its own turn's choice — replying with
+// exactly "(pass)" (or nothing, or failing) is silence. Hard caps end every
+// turn; a round in which everyone passed means the conversation settled. Each
+// member runs its turn in its OWN persistent per-group Hermes session and is
+// fed only the room messages that are NEW since it last saw the room.
 
 /** Deterministic @mention parse. Handles @name, @"two words" via display
  *  titles, and @everyone/@all. Names match case-insensitively against member
@@ -538,11 +541,12 @@ export function unaddressedGroupMentions(group: string, members: GroupMember[], 
  *     future turns stay skipped until the user explicitly releases (resume /
  *     @all resume / direct mention). Rooms that disable automatic holds still
  *     stop the active run through the epoch and interrupt legs.
- *  3. Sends session.interrupt to the member currently ON TURN (room.turn,
- *     runtime-only) via its own route, so the in-flight model call actually
- *     dies instead of grinding to completion in the background. Best-effort:
- *     an unreachable member still leaves the room stopped — the poll loop's
- *     staleness check (epoch moved AND member held) abandons the turn.
+ *  3. Sends session.interrupt to every member currently ON TURN (room.turns,
+ *     runtime-only; several during a parallel first round) via its own route,
+ *     so the in-flight model calls actually die instead of grinding to
+ *     completion in the background. Best-effort: an unreachable member still
+ *     leaves the room stopped — the poll loop's staleness check (epoch moved
+ *     AND member held) abandons the turn.
  *
  *  `members` is the live roster when the caller has one (the workspace);
  *  falls back to the room's durable roster so a two-arg call still works. */
@@ -555,7 +559,7 @@ export async function stopGroupThread(group: string, thread: null | string, memb
   }
 
   const roster = Array.isArray(members) && members.length ? members : room.members || []
-  const onTurn = room.turn || null
+  const onTurn = groupMembersOnTurn(room)
   groupChatDrives.get(groupChatRoomKey(group, room))?.pending.clear()
 
   const stamp: GroupHoldStamp = {
@@ -569,6 +573,7 @@ export async function stopGroupThread(group: string, thread: null | string, memb
     r.stoppedEpoch = r.epoch
     r.running = false
     r.turn = null
+    r.turns = {}
 
     // Same hold shape applyGroupHoldDirective mints for "@all stop" — unless
     // this room disabled hold detection. An existing hold keeps its stamp.
@@ -598,26 +603,35 @@ export async function stopGroupThread(group: string, thread: null | string, memb
     thread: thread || null
   })
 
-  // The captured descriptor owns routing even if the roster has changed.
-  // Sessions are per thread, so a stop targets the session of the thread it
-  // was issued from; an unmigrated room still answers on its bare pointer.
-  const sessions = room.sessions || {}
-  const onTurnKey = onTurn ? groupMemberKey(onTurn) : ''
+  // The captured descriptors own routing even if the roster has changed.
+  await Promise.all(onTurn.map(member => interruptGroupMemberTurn(member, room.sessions || {}, thread)))
+}
 
-  const sessionId = onTurn
-    ? sessions[groupSessionKey(thread || 'legacy', onTurn)] ||
-      (hasThreadScopedGroupSession(sessions, onTurnKey) ? null : sessions[onTurnKey])
-    : null
+/** Best-effort session.interrupt for one member on turn. Sessions are per
+ *  thread, so a stop targets the session of the thread it was issued from; an
+ *  unmigrated room still answers on its bare pointer. */
+async function interruptGroupMemberTurn(
+  member: GroupMember,
+  sessions: NonNullable<GroupChatRoom['sessions']>,
+  thread: null | string
+) {
+  const key = groupMemberKey(member)
 
-  if (onTurn && sessionId) {
-    try {
-      await requestForBot(onTurn, 'session.interrupt', {
-        session_id: sessionId
-      })
-    } catch {
-      /* best-effort — the epoch/hold legs above already stopped the room;
-         the abandoned poll loop exits on its staleness check */
-    }
+  const sessionId =
+    sessions[groupSessionKey(thread || 'legacy', member)] ||
+    (hasThreadScopedGroupSession(sessions, key) ? null : sessions[key])
+
+  if (!sessionId) {
+    return
+  }
+
+  try {
+    await requestForBot(member, 'session.interrupt', {
+      session_id: sessionId
+    })
+  } catch {
+    /* best-effort — the epoch/hold legs above already stopped the room;
+       the abandoned poll loop exits on its staleness check */
   }
 }
 
@@ -646,9 +660,67 @@ async function harvestGroupRoundMembers(context: GroupRoundMemberContext): Promi
   return true
 }
 
+/** The drive's context as its rounds read it: the send's addresses and the room's caps are always set. */
+type GroupDriveContext = GroupRoundMemberContext & { addressedKeys: Set<string>; readonly limits: GroupLimits }
+
+/** What one round's turns came to: how many members spoke, and whether the
+ *  drive ends here — `capped` at the message cap, `ended` when it was
+ *  cancelled, superseded or the room went away. */
+interface GroupRoundOutcome {
+  end: 'capped' | 'ended' | null
+  spoke: number
+}
+
+/** Run one round's responders: the members the send addressed together all
+ *  at once (group-round-wave.ts), then the rest one at a time, each checked
+ *  against the drive's epoch and the message cap before it starts. `posted`
+ *  is what the drive had already posted before this round. */
+async function runGroupRoundResponders(
+  context: GroupDriveContext,
+  responders: GroupMember[],
+  round: number,
+  posted: number
+): Promise<GroupRoundOutcome> {
+  const wave = groupParallelWave(round, responders, context.addressedKeys, context.limits.maxMessages - posted)
+  const waveSpoke = await runGroupParallelWave(context, wave)
+
+  if (waveSpoke === null) {
+    return { end: 'ended', spoke: 0 }
+  }
+
+  let spoke = waveSpoke
+
+  for (const member of responders.filter(responder => !wave.includes(responder))) {
+    if (!context.isCurrent()) {
+      recordGroupActivity(context.group, {
+        kind: 'cancelled',
+        member: null,
+        thread: context.thread
+      })
+
+      return { end: 'ended', spoke }
+    }
+
+    if (posted + spoke >= context.limits.maxMessages) {
+      return { end: 'capped', spoke }
+    }
+
+    const result = await runGroupRoundMember(context, member)
+
+    if (!context.binding.isLive() || result === null) {
+      return { end: 'ended', spoke }
+    }
+
+    spoke += result ? 1 : 0
+  }
+
+  return { end: null, spoke }
+}
+
 /** Drive one bounded round-robin turn for ONE THREAD. Serial — one member at
- *  a time. User follow-ups queue behind this drive; Stop invalidates its
- *  epoch and discards queued continuations.
+ *  a time — except the first round's parallel wave of members the send
+ *  addressed together (group-round-wave.ts). User follow-ups queue behind
+ *  this drive; Stop invalidates its epoch and discards queued continuations.
  *  Watermarks are per thread+member (`${thread}::${memberKey}`), so parallel
  *  topics never eat each other's deltas. */
 export async function runGroupChatRounds(
@@ -728,34 +800,18 @@ export async function runGroupChatRounds(
         (member: GroupMember) => !Object.prototype.hasOwnProperty.call(strandedNow, groupMemberKey(member))
       )
 
-      let spokeThisRound = 0
+      const outcome = await runGroupRoundResponders(context, responders, round, posted)
 
-      for (const member of responders) {
-        if (!isCurrent() || posted >= context.limits.maxMessages) {
-          if (!isCurrent()) {
-            recordGroupActivity(group, {
-              kind: 'cancelled',
-              member: null,
-              thread
-            })
-          } else {
-            exitKind = 'capped' // message cap, not consensus (#94478)
-          }
-
-          return
-        }
-
-        const result = await runGroupRoundMember(context, member)
-
-        if (!binding.isLive() || result === null) {
-          return
-        }
-
-        if (result) {
-          posted += 1
-          spokeThisRound += 1
-        }
+      if (outcome.end === 'capped') {
+        exitKind = 'capped' // message cap, not consensus (#94478)
       }
+
+      if (outcome.end) {
+        return
+      }
+
+      posted += outcome.spoke
+      let spokeThisRound = outcome.spoke
 
       if (spokeThisRound === 0) {
         // #94478: "everyone passed" is NOT the only way a round can go quiet —
@@ -812,6 +868,7 @@ export async function runGroupChatRounds(
       updateGroupChat(group, (r: GroupChatRoom) => {
         r.running = false
         r.turn = null
+        r.turns = {}
 
         return r
       })
@@ -1057,7 +1114,7 @@ function queueGroupChatDrive(group: string, members: GroupMember[], thread: stri
           thread: currentThread,
           ...(reason ? { reason } : {})
         })
-        updateGroupChat(group, room => ({ ...room, running: false, turn: null }))
+        updateGroupChat(group, room => ({ ...room, running: false, turn: null, turns: {} }))
       }
     } finally {
       binding.dispose()

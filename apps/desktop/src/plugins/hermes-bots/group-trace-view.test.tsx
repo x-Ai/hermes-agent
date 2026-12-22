@@ -199,7 +199,10 @@ const live = (member: GroupMember, startedAt: number, group = 'Room'): GroupLive
   thread: 't1'
 })
 
-async function renderWorkingLine(room: { running?: boolean; turn?: GroupMember | null }, waiting = false) {
+async function renderWorkingLine(
+  room: { running?: boolean; turn?: GroupMember | null; turns?: Record<string, GroupMember> },
+  waiting = false
+) {
   const { GroupWorkingLine } = await import('./group-working-line')
 
   return render(
@@ -261,6 +264,26 @@ describe('GroupWorkingLine', () => {
     expect(rows).toHaveLength(2)
     expect(rows[1].querySelector('[data-avatar]')?.getAttribute('data-avatar')).toBe('helper')
     expect(within(rows[1]).queryByTestId('activity-transcript')).toBeNull()
+  })
+
+  it('gives every member on turn its own typing row while several work at once', async () => {
+    const { $groupLiveTraces } = await import('./group-trace-live')
+
+    $groupLiveTraces.set({})
+
+    const { container } = await renderWorkingLine({
+      running: true,
+      turn: SCOUT,
+      turns: { helper: HELPER, scout: SCOUT }
+    })
+
+    const rows = [...container.querySelectorAll('[data-room-typing]')] as HTMLElement[]
+
+    expect(rows.map(row => row.querySelector('[data-avatar]')?.getAttribute('data-avatar'))).toEqual([
+      'helper',
+      'scout'
+    ])
+    expect(screen.queryByText(translateBots('group.roomWorking'))).toBeNull()
   })
 
   it('keeps the waiting line beside the live activity while a member waits on the user', async () => {

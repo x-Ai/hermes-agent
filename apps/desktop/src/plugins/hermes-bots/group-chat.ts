@@ -1816,16 +1816,16 @@ export interface GroupHoldStamp extends GroupHold {
   thread?: null | string
 }
 
-/** The room record as the coordination engine handles it: `GroupChat` plus
- *  runtime-only turn/cancellation state. Like `running`/`epoch` these fields
- *  never persist, so they have no place in the durable shape. Holds carry the
- *  fuller live stamp. */
+/** The room record as the coordination engine handles it: `GroupChat` plus runtime-only turn/cancellation
+ *  state that, like `running`/`epoch`, never persists. Holds carry the fuller live stamp. */
 export interface GroupChatRoom extends GroupChat {
   holds?: Record<string, GroupHoldStamp>
   /** Epoch minted by the latest explicit Stop action. A turn dispatched under
    *  an older epoch is cancelled even when sticky hold detection is disabled. */
   stoppedEpoch?: number
+  /** The member whose turn started last; `turns` has every turn in flight by member key (group-round-wave.ts). */
   turn?: GroupMember | null
+  turns?: Record<string, GroupMember>
 }
 
 /** Toggle automatic text-to-hold detection for one room. Turning it off also
