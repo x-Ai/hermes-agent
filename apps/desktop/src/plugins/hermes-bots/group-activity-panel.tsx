@@ -30,6 +30,8 @@ function unresolvedFailure(events: readonly GroupActivityEntry[]): GroupActivity
   return [...failures.values()].at(-1)
 }
 
+const MAX_VISIBLE_ACTIVITY_ROWS = 5
+
 export function GroupActivityPanel({
   activity,
   group,
@@ -48,9 +50,10 @@ export function GroupActivityPanel({
   const [open, setOpen] = useState(false)
   const latest = activity.length ? activity[activity.length - 1] : null
   const summary = (!running && unresolvedFailure(activity)) || latest
+  const scrollable = activity.length > MAX_VISIBLE_ACTIVITY_ROWS
 
   return (
-    <div className="border-b border-(--ui-stroke-tertiary) px-4" data-room-activity-panel="">
+    <div className="shrink-0 border-b border-(--ui-stroke-tertiary) px-4" data-room-activity-panel="">
       <div
         className="mx-auto flex w-full max-w-[var(--portal-conversation-column,48rem)] items-center gap-1"
         data-room-activity-inner=""
@@ -80,31 +83,43 @@ export function GroupActivityPanel({
       </div>
       {open ? (
         <div
-          className="mx-auto grid w-full max-w-[var(--portal-conversation-column,48rem)] gap-0.5 px-2.5 pb-1.5"
+          className="mx-auto w-full max-w-[var(--portal-conversation-column,48rem)] px-2.5 pb-1.5"
           data-room-activity-inner=""
           id={`group-activity:${group}`}
         >
           {activity.length ? (
-            [...activity].reverse().map((event, i) => (
-              <div className="flex items-center gap-1.5 text-[0.7rem]" key={`${event.at}:${i}`}>
-                <Codicon
-                  className={cn('shrink-0 text-[0.65rem]', groupActivityTone(event.kind))}
-                  name={GROUP_ACTIVITY_GLYPHS[event.kind] || 'circle-outline'}
-                />
-                <span className={cn('min-w-0 flex-1 truncate', groupActivityTone(event.kind))}>
-                  {groupActivityLabel(event, group, locale)}
-                </span>
-                <span className="shrink-0 text-[0.625rem] text-(--ui-text-quaternary)">{relativeTime(event.at, undefined, locale)}</span>
-                {running && event.kind === 'working' ? (
-                  <Tip label={b.group.stopHint}>
-                    <Button className="shrink-0 text-(--ui-accent)" onClick={onStop} size="micro" variant="ghost">
-                      <Codicon name="debug-stop" />
-                      {b.group.stop}
-                    </Button>
-                  </Tip>
-                ) : null}
-              </div>
-            ))
+            <div
+              className={cn(
+                'grid grid-cols-[minmax(0,1fr)] gap-0.5',
+                scrollable &&
+                  'max-h-[calc(5*1.25rem+4*0.125rem)] overflow-x-hidden overflow-y-auto overscroll-contain pr-1'
+              )}
+              data-room-activity-list=""
+              data-scrollable={scrollable ? '' : undefined}
+            >
+              {[...activity].reverse().map((event, i) => (
+                <div className="flex h-5 min-w-0 items-center gap-1.5 text-[0.7rem] leading-5" key={`${event.at}:${i}`}>
+                  <Codicon
+                    className={cn('shrink-0 text-[0.65rem]', groupActivityTone(event.kind))}
+                    name={GROUP_ACTIVITY_GLYPHS[event.kind] || 'circle-outline'}
+                  />
+                  <span className={cn('min-w-0 flex-1 truncate', groupActivityTone(event.kind))}>
+                    {groupActivityLabel(event, group, locale)}
+                  </span>
+                  <span className="shrink-0 text-[0.625rem] text-(--ui-text-quaternary)">
+                    {relativeTime(event.at, undefined, locale)}
+                  </span>
+                  {running && event.kind === 'working' ? (
+                    <Tip label={b.group.stopHint}>
+                      <Button className="shrink-0 text-(--ui-accent)" onClick={onStop} size="micro" variant="ghost">
+                        <Codicon name="debug-stop" />
+                        {b.group.stop}
+                      </Button>
+                    </Tip>
+                  ) : null}
+                </div>
+              ))}
+            </div>
           ) : (
             <div className="px-0.5 pb-0.5 text-[0.625rem] text-(--ui-text-quaternary)">{b.group.noActivityYet}</div>
           )}

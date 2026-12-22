@@ -1725,6 +1725,15 @@ body.guest-pointer-lock :is(webview, iframe) {
     display: none;
   }
 
+  /* Group activity list (>5 entries): show a resting thumb so overflow is visible before hover. */
+  [data-room-activity-list][data-scrollable]::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--dt-scrollbar-thumb) 22%, transparent);
+  }
+
+  [data-room-activity-list][data-scrollable]::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--dt-scrollbar-thumb) 40%, transparent);
+  }
+
   /* Retain the existing opt-in class as an alias for the global behavior. */
   .scrollbar-fade::-webkit-scrollbar-thumb,
   .scrollbar-dt .scrollbar-fade::-webkit-scrollbar-thumb {
@@ -1838,6 +1847,11 @@ body.guest-pointer-lock :is(webview, iframe) {
 
     .scrollbar-fade:hover {
       scrollbar-color: color-mix(in srgb, var(--dt-scrollbar-thumb) 18%, transparent) transparent;
+    }
+
+    [data-room-activity-list][data-scrollable] {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--dt-scrollbar-thumb) 22%, transparent) transparent;
     }
   }
 }

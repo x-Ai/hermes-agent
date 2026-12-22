@@ -1490,28 +1490,34 @@
    same token: ink-28 holds its contrast on the navy stage and on light's near-white. Classic
    never matches this gate. */
 @supports not selector(::-webkit-scrollbar) {
-  :root[data-shell='portal'] [data-slot='aui_thread-content'] [data-slot='aui_thinking-body'] {
+  :root[data-shell='portal'] [data-slot='aui_thread-content'] [data-slot='aui_thinking-body'],
+  :root[data-shell='portal'] [data-room-activity-list][data-scrollable] {
     scrollbar-width: thin;
     scrollbar-color: var(--portal-stroke-strong) transparent;
   }
 }
 
-:root[data-shell='portal'] [data-slot='aui_thread-content'] [data-slot='aui_thinking-body']::-webkit-scrollbar {
+:root[data-shell='portal'] [data-slot='aui_thread-content'] [data-slot='aui_thinking-body']::-webkit-scrollbar,
+:root[data-shell='portal'] [data-room-activity-list][data-scrollable]::-webkit-scrollbar {
   width: var(--portal-scrollbar-size);
   height: var(--portal-scrollbar-size);
 }
 
 :root[data-shell='portal'] [data-slot='aui_thread-content'] [data-slot='aui_thinking-body']::-webkit-scrollbar-track,
-:root[data-shell='portal'] [data-slot='aui_thread-content'] [data-slot='aui_thinking-body']::-webkit-scrollbar-corner {
+:root[data-shell='portal'] [data-slot='aui_thread-content'] [data-slot='aui_thinking-body']::-webkit-scrollbar-corner,
+:root[data-shell='portal'] [data-room-activity-list][data-scrollable]::-webkit-scrollbar-track,
+:root[data-shell='portal'] [data-room-activity-list][data-scrollable]::-webkit-scrollbar-corner {
   background: transparent;
 }
 
-:root[data-shell='portal'] [data-slot='aui_thread-content'] [data-slot='aui_thinking-body']::-webkit-scrollbar-thumb {
+:root[data-shell='portal'] [data-slot='aui_thread-content'] [data-slot='aui_thinking-body']::-webkit-scrollbar-thumb,
+:root[data-shell='portal'] [data-room-activity-list][data-scrollable]::-webkit-scrollbar-thumb {
   border-radius: var(--portal-radius-round);
   background: var(--portal-stroke-strong);
 }
 
-:root[data-shell='portal'] [data-slot='aui_thread-content'] [data-slot='aui_thinking-body']::-webkit-scrollbar-button {
+:root[data-shell='portal'] [data-slot='aui_thread-content'] [data-slot='aui_thinking-body']::-webkit-scrollbar-button,
+:root[data-shell='portal'] [data-room-activity-list][data-scrollable]::-webkit-scrollbar-button {
   display: none;
 }
 
