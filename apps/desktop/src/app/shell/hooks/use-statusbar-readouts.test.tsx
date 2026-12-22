@@ -19,6 +19,7 @@ import { useStatusbarReadouts } from './use-statusbar-readouts'
 const usage: UsageStats = {
   avg_tps: 41.6,
   cache_hit_pct: 87.4,
+  cache_warm_until: 0,
   calls: 3,
   context_max: 1_000_000,
   context_percent: 20,
@@ -42,6 +43,7 @@ it('paints the focused session while no override is registered', () => {
   expect(isValidElement(result.current.contextChip.detail)).toBe(true)
   expect(isValidElement(result.current.contextChip.menuContent)).toBe(true)
   expect(result.current.cacheHit).toBe('87%')
+  expect(result.current.cacheWarmUntil).toBe(0)
   expect(result.current.tokensPerSecond).toBe('42 t/s')
   expect(result.current.workspace).toBeNull()
 })
@@ -73,6 +75,7 @@ it('an active override takes every readout and hands them back when it goes inac
   // Registered but inactive: the focused session keeps the items.
   expect(result.current.contextChip.label).toBe('200k/1M')
   expect(result.current.cacheHit).toBe('87%')
+  expect(result.current.cacheWarmUntil).toBe(0)
   expect(result.current.workspace).toBeNull()
 
   act(() => $active.set(true))
@@ -80,6 +83,7 @@ it('an active override takes every readout and hands them back when it goes inac
   expect(result.current.contextChip.label).toBe('~45k/1M')
   expect(result.current.contextChip.detail).toBe('[░░░░░░░░░░] 4%')
   expect(result.current.cacheHit).toBe('30%')
+  expect(result.current.cacheWarmUntil).toBeUndefined()
   expect(result.current.tokensPerSecond).toBe('12 t/s')
   expect(result.current.workspace).toBe('/work/group-project')
 
@@ -98,6 +102,7 @@ it('an active override takes every readout and hands them back when it goes inac
 
   act(() => $active.set(false))
   expect(result.current.contextChip.label).toBe('200k/1M')
+  expect(result.current.cacheWarmUntil).toBe(0)
   expect(result.current.tokensPerSecond).toBe('42 t/s')
   expect(result.current.workspace).toBeNull()
 })
@@ -113,6 +118,7 @@ it('an override without the rate or workspace atoms leaves rate items blank and 
 
   expect(result.current.contextChip.label).toBe('1k/8k')
   expect(result.current.cacheHit).toBe('')
+  expect(result.current.cacheWarmUntil).toBeUndefined()
   expect(result.current.tokensPerSecond).toBe('')
   expect(result.current.workspace).toBeNull()
 })

@@ -1,6 +1,6 @@
 import type { ModelOptionsResult, PlanUsage } from '@hermes/shared'
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
-import type { WritableAtom } from 'nanostores'
+import { atom, type WritableAtom } from 'nanostores'
 import { isValidElement, type ReactNode } from 'react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,12 +9,14 @@ import { setApiRequestConnection, setApiRequestProfile } from '@/api/client'
 import { StatusbarControls } from '@/app/shell/statusbar-controls'
 import { group } from '@/components/pane-shell/tree/model'
 import { $layoutTree, noteActiveTreeGroup } from '@/components/pane-shell/tree/store'
+import { registry } from '@/contrib/registry'
 import { en } from '@/i18n/en'
 import { createClientSessionState } from '@/lib/chat-runtime'
 import type * as DesktopFs from '@/lib/desktop-fs'
 import { modelOptionsQueryKey } from '@/lib/model-options'
 import { queryClient } from '@/lib/query-client'
 import { usageContextLabel } from '@/lib/statusbar'
+import { STATUSBAR_CONTEXT_USAGE_AREA } from '@/sdk/areas'
 import { $backendUpdateWait, resetBackendUpdateWait } from '@/store/backend-update-wait'
 import { $freeTierStatus } from '@/store/free-tier'
 import { INTERFACE_MODES, setInterfaceMode } from '@/store/interface-mode'
@@ -33,11 +35,7 @@ import {
 } from '@/store/session'
 import { $focusedTreePaneId as $focusedTreePaneIdMock } from '@/store/session-focus'
 import { $sessionStates, $sessionTiles } from '@/store/session-states'
-import {
-  $statusbarHiddenIds,
-  $statusbarVisible,
-  setStatusbarItemVisible
-} from '@/store/statusbar-prefs'
+import { $statusbarHiddenIds, $statusbarVisible, setStatusbarItemVisible } from '@/store/statusbar-prefs'
 import {
   $backendUpdateApply,
   $backendUpdateStatus,
@@ -333,7 +331,7 @@ describe('statusbar workspace menu — rows on the gateway in front', () => {
     expect(workspaceMenuIds()).toContain('change-workspace-path')
   })
 
-  it('keeps Electron unchanged for untagged local rows and for another gateway\'s rows', () => {
+  it("keeps Electron unchanged for untagged local rows and for another gateway's rows", () => {
     $connection.set({ mode: 'local' } as never)
     $sessions.set([{ cwd: '/srv/atlas', id: 'existing' }] as never)
 
@@ -790,7 +788,9 @@ describe('backend statusbar pill when /api/status reports an unknown version', (
 const EMPTY_USAGE = { calls: 0, input: 0, output: 0, total: 0 }
 const SESSION_GAUGE = { id: 'day', label: 'today', resets_at_ms: null, used_bp: 1_000 }
 const WINDOW_PLAN: PlanUsage = {
-  gauges: [{ label: 'day', left_fraction: 0.58, resets_at_ms: 4_000_000_000_000, scope: 'all', style: 'green', title: 'today' }],
+  gauges: [
+    { label: 'day', left_fraction: 0.58, resets_at_ms: 4_000_000_000_000, scope: 'all', style: 'green', title: 'today' }
+  ],
   kind: 'usage_window'
 }
 
@@ -933,5 +933,78 @@ describe('plan usage chip', () => {
 
     expect(item?.hidden).toBe(true)
     expect(item?.toggleLabel).toBeUndefined()
+  })
+})
+
+describe('prompt cache chip under workspace overrides', () => {
+  let dispose: (() => void) | null = null
+
+  beforeEach(() => {
+    $statusbarHiddenIds.set([])
+    setActiveSessionId(null)
+    $selectedStoredSessionId.set(null)
+    $currentUsage.set(EMPTY_USAGE)
+  })
+
+  afterEach(() => {
+    dispose?.()
+    dispose = null
+    cleanup()
+  })
+
+  it('hides the background session prompt-cache pill while a non-session workspace override is active and restores it after', () => {
+    $currentUsage.set({ ...EMPTY_USAGE, cache_hit_pct: 87, cache_warm_until: 0 })
+    const $active = atom(false)
+
+    dispose = registry.register({
+      area: STATUSBAR_CONTEXT_USAGE_AREA,
+      data: {
+        active: $active,
+        cacheHit: atom('99%'),
+        label: atom('222.4k/1M'),
+        panel: () => null
+      },
+      id: 'plugin:test:group-room-cache'
+    })
+
+    const { result } = renderHook(
+      () =>
+        useStatusbarItems({
+          agentsOpen: false,
+          changeSessionCwd: async () => {},
+          chatOpen: true,
+          commandCenterOpen: false,
+          extraLeftItems: [],
+          extraRightItems: [],
+          freshDraftReady: false,
+          gatewayState: 'ready',
+          inferenceStatus: null,
+          openAgents: () => {},
+          openCommandCenterSection: () => {},
+          requestGateway: async () => undefined as never,
+          statusSnapshot: null,
+          toggleCommandCenter: () => {}
+        }),
+      { wrapper }
+    )
+
+    const cacheItem = () => result.current.statusbarItems.find(item => item.id === 'prompt-cache')
+    const hitItem = () => result.current.statusbarItems.find(item => item.id === 'cache-hit-rate')
+
+    expect(cacheItem()?.hidden).toBe(false)
+    expect(cacheItem()?.label).toBe(en.shell.statusbar.promptCacheCold)
+    expect(hitItem()?.label).toBe('87%')
+
+    act(() => $active.set(true))
+
+    expect(cacheItem()?.hidden).toBe(true)
+    expect(cacheItem()?.toggleLabel).toBe(en.shell.statusbar.togglePromptCache)
+    expect(hitItem()?.label).toBe('99%')
+
+    act(() => $active.set(false))
+
+    expect(cacheItem()?.hidden).toBe(false)
+    expect(cacheItem()?.label).toBe(en.shell.statusbar.promptCacheCold)
+    expect(hitItem()?.label).toBe('87%')
   })
 })

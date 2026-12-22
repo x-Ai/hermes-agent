@@ -19,6 +19,8 @@ export type ContextUsageChipFace = Pick<StatusbarItem, 'detail' | 'label' | 'men
 export interface StatusbarReadouts {
   /** `87%` for the `cache-hit-rate` item. */
   cacheHit: string
+  /** Epoch seconds when the prompt cache goes cold (`0` = cold now); undefined while unknown or overridden. */
+  cacheWarmUntil: number | undefined
   /** Label, `[bar] N%` detail and popover of the `context-usage` item. */
   contextChip: ContextUsageChipFace
   /** `42 t/s` for the `tokens-per-second` item. */
@@ -96,6 +98,10 @@ export function useStatusbarReadouts(
     if (active) {
       return {
         cacheHit,
+        // Multi-member workspaces (such as group rooms) do not expose a single
+        // cache countdown; suppress the pill rather than leaking the background
+        // chat's live/cold state next to the foreground room's cache hit rate.
+        cacheWarmUntil: undefined,
         contextChip: {
           detail: detail || undefined,
           label: label || '—',
@@ -116,6 +122,7 @@ export function useStatusbarReadouts(
       // Both ride the same usage payload the context meter does (session.usage
       // ticks mid-turn, message.complete after) — no extra RPC, no polling.
       cacheHit: cacheHitLabel(currentUsage),
+      cacheWarmUntil: currentUsage.cache_warm_until,
       contextChip: {
         detail: bar ? <ContextMeterDetail bar={bar} compressions={gaugeUsage.compressions} /> : undefined,
         label: usageContextLabel(gaugeUsage) || '—',
