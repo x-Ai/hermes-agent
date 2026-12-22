@@ -93,6 +93,26 @@ def test_launch_default_reads_the_local_key():
     assert launch_shows_reasoning(_Policy({'show_reasoning': False}), None) is False
 
 
+def test_bot_room_launch_default_follows_show_reasoning():
+    """Hosted room member sessions (``bot_room``) follow each profile's ``display.show_reasoning``."""
+    from gateway.local_viewer_events import launch_shows_reasoning
+
+    class _Policy:
+        source = 'bot_room'
+
+        def __init__(self, display):
+            self._display = display
+
+        def config(self, _authority, secrets=False):
+            return {'display': self._display}
+
+    assert launch_shows_reasoning(_Policy({}), None) is True
+    assert launch_shows_reasoning(_Policy({'show_reasoning': True}), None) is True
+    assert launch_shows_reasoning(_Policy({'show_reasoning': False}), None) is False
+    assert launch_shows_reasoning(_Policy({'show_reasoning': True, 'platforms': {'cli': {'show_reasoning': False}}}),
+                                  None) is False
+
+
 def test_quoted_local_false_stays_off():
     """A quoted ``"false"`` under the local key is off on every surface, not a truthy string."""
     from gateway.display_config import local_display_config

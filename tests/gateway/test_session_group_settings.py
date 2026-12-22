@@ -190,3 +190,73 @@ def test_hosted_room_authority_rpc_set_workspace_rehomes_session(hosted_owner, t
     assert result["cwd"] == str(target_dir.resolve())
     from gateway.session_policy import restore_policy
     assert restore_policy(authority.persistence.bindings.receipt(sid).policy).cwd == str(target_dir.resolve())
+
+
+def test_hosted_room_info_and_results_keep_active_turn_bound_across_prior_terminal_rows(hosted_owner):
+    """Polling info()/results() while a new turn runs must not unbind it via older terminal rows."""
+    from persistence.gateway.hosted_rooms import HostedTaskIdentity
+    from tui_gateway.hosted_room_activity_feed import watch
+
+    authority, loop, principal, _agent = hosted_owner
+    rpc = HostedRoomAuthorityRPC(
+        authority, loop, room_id="room-1", member_id="pathfinder", profile="default",
+        principal=principal, authorize=lambda *args: True,
+    )
+    created = rpc.create(profile="default", title="Group: room-1", source="bot_room")
+    sid = created["session_id"]
+    store = authority.persistence
+
+    task1 = HostedTaskIdentity(room_id="room-1", thread_id="t1", turn_id="turn-1", task_id="task-1")
+    r1 = rpc.submit(
+        profile="default", session_id=sid, prompt="turn 1", source="bot_room",
+        task=task1, execution_generation=1, on_terminal=lambda _receipt: None,
+    )
+    # Settle task 1 as a completed historical admission row.
+    claimed1 = store.admissions.claim(epoch=authority.epoch, session_id=sid)
+    assert claimed1 is not None and claimed1.admission_id == r1["admission_id"]
+    store.admissions.settle(
+        epoch=authority.epoch, admission_id=claimed1.admission_id, generation=claimed1.generation,
+        outcome="completed", result={"result": {"final_response": "done 1"}},
+    )
+    rpc.info(profile="default", session_id=sid, source="bot_room")
+
+    watcher = _FakeTransport()
+    late_watcher = _FakeTransport()
+    after_watcher = _FakeTransport()
+    try:
+        assert watch(watcher, "room-1", on=True) is True
+
+        # Start turn 2, then poll info() and results() just as hosted_room_driver does every 250ms.
+        task2 = HostedTaskIdentity(room_id="room-1", thread_id="t1", turn_id="turn-2", task_id="task-2")
+        r2 = rpc.submit(
+            profile="default", session_id=sid, prompt="turn 2", source="bot_room",
+            task=task2, execution_generation=1, on_terminal=lambda _receipt: None,
+        )
+        rpc.info(profile="default", session_id=sid, source="bot_room")
+        rpc.results(profile="default", session_id=sid, source="bot_room")
+
+        assert forward_canonical(sid, "reasoning.delta", {"text": "exploring"}, seq=1) == 1
+        assert forward_canonical(sid, "tool.start", {"tool_id": "c1", "name": "terminal"}, seq=2) == 1
+        assert [f["params"]["payload"]["kind"] for f in watcher.frames] == ["reasoning.delta", "tool.started"]
+        assert watcher.frames[0]["params"]["payload"]["task_id"] == "task-2"
+
+        # Replay buffer for a watcher joining mid-turn must still hold turn 2's frames.
+        assert watch(late_watcher, "room-1", on=True) is True
+        assert [f["params"]["payload"]["kind"] for f in late_watcher.frames] == ["reasoning.delta", "tool.started"]
+
+        # Once turn 2 itself settles, polling info() unbinds it and clears its replay buffer.
+        claimed2 = store.admissions.claim(epoch=authority.epoch, session_id=sid)
+        assert claimed2 is not None and claimed2.admission_id == r2["admission_id"]
+        store.admissions.settle(
+            epoch=authority.epoch, admission_id=claimed2.admission_id, generation=claimed2.generation,
+            outcome="completed", result={"result": {"final_response": "done 2"}},
+        )
+        rpc.info(profile="default", session_id=sid, source="bot_room")
+        assert forward_canonical(sid, "tool.start", {"tool_id": "c2", "name": "terminal"}, seq=3) == 0
+        assert watch(after_watcher, "room-1", on=True) is True
+        assert after_watcher.frames == []
+    finally:
+        bind_canonical_session(sid, None)
+        watch(watcher, "room-1", on=False)
+        watch(late_watcher, "room-1", on=False)
+        watch(after_watcher, "room-1", on=False)

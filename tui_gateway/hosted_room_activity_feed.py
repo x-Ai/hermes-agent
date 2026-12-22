@@ -225,18 +225,40 @@ def unwatch_transport(transport: Any) -> None:
             pass
 
 
-def bind_canonical_session(session_id: str, coordinates: Mapping[str, Any] | None) -> None:
-    """Associate a canonical ``bot_room`` session with its active room-task coordinates (None clears)."""
+def bind_canonical_session(
+    session_id: str,
+    coordinates: Mapping[str, Any] | None,
+    *,
+    expected_task_id: str | None = None,
+    expected_execution_generation: int | None = None,
+) -> None:
+    """Associate a canonical ``bot_room`` session with its active room-task coordinates (None clears).
+
+    When clearing (``coordinates is None``), optional ``expected_task_id`` and
+    ``expected_execution_generation`` fence the unbind so scanning older terminal rows
+    cannot clear a newer running turn's binding or replay buffer.
+    """
     sid = str(session_id or "")
     if not sid:
         return
     with _lock:
         if coordinates is None:
+            current = _canonical_sessions.get(sid)
+            if current is None:
+                return
+            if expected_task_id is not None and current.get("task_id") != expected_task_id:
+                return
+            if (expected_execution_generation is not None
+                    and current.get("execution_generation") != expected_execution_generation):
+                return
             previous = _canonical_sessions.pop(sid, None)
             if previous is not None:
                 key = (str(previous.get("room_id") or ""), str(previous.get("member_id") or ""))
                 existing = _active_turns.get(key)
-                if existing is not None and existing.get("session_id") == sid:
+                prev_turn = previous.get("turn_id")
+                if (existing is not None
+                        and existing.get("session_id") == sid
+                        and (prev_turn is None or existing.get("turn_id") in (None, prev_turn))):
                     _active_turns.pop(key, None)
         else:
             _canonical_sessions[sid] = {field: coordinates.get(field) for field in _COORDINATE_FIELDS}

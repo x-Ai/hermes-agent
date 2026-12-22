@@ -154,3 +154,28 @@ def test_watching_mid_turn_replays_coalesced_thinking_and_tools_once_and_clears_
         assert after.frames == []
     finally:
         _forget("room-sid")
+
+
+def test_fenced_canonical_unbind_ignores_stale_task_and_clears_matching_task(quiet):
+    watcher = _Watcher()
+    feed.watch(watcher, "room-a")
+    try:
+        feed.bind_canonical_session("canon-sid", {
+            "room_id": "room-a", "thread_id": "t1", "member_id": "pathfinder",
+            "turn_id": "turn-2", "task_id": "task-2", "execution_generation": 2,
+        })
+        # Stale task_id or execution_generation must leave the active binding and replay buffer intact.
+        feed.bind_canonical_session("canon-sid", None, expected_task_id="task-1", expected_execution_generation=1)
+        feed.bind_canonical_session("canon-sid", None, expected_task_id="task-2", expected_execution_generation=1)
+        assert feed.forward_canonical("canon-sid", "tool.start", {"tool_id": "c1", "name": "terminal"}, seq=1) == 1
+        assert len(watcher.frames) == 1
+
+        # Matching task_id + execution_generation clears both binding and replay buffer.
+        feed.bind_canonical_session("canon-sid", None, expected_task_id="task-2", expected_execution_generation=2)
+        assert feed.forward_canonical("canon-sid", "tool.complete", {"tool_id": "c1", "name": "terminal"}, seq=2) == 0
+        late = _Watcher()
+        assert feed.watch(late, "room-a") is True
+        assert late.frames == []
+    finally:
+        feed.bind_canonical_session("canon-sid", None)
+        feed.watch(watcher, "room-a", on=False)

@@ -58,12 +58,13 @@ def wire(turn, agent) -> dict:
 
 
 # Launch sources whose viewer never sets the session flag; main's TUI gateway defaulted it from config.
-_CONFIG_DEFAULT_SOURCES = frozenset({"tui", "gui"})
+# ``bot_room`` hidden sessions have no client config.set either and follow each member profile's display.show_reasoning.
+_CONFIG_DEFAULT_SOURCES = frozenset({"tui", "gui", "bot_room"})
 
 
 def show_reasoning(turn) -> bool:
     """The session's ``show_reasoning`` display flag (``config.set``, ``/reasoning show|hide``); unset on an
-    Ink or Desktop launch, its ``display.show_reasoning`` (default on), as main's TUI gateway resolved it."""
+    Ink, Desktop, or hosted-room launch, its ``display.show_reasoning`` (default on), as main's TUI gateway resolved it."""
     owner = getattr(turn, "_approval_owner", None)
     live = owner[0].sessions.get(owner[1]) if owner is not None else None
     flag = getattr(live, "show_reasoning", None)
@@ -79,7 +80,7 @@ def _config_default_launch() -> bool:
 
 
 def launch_shows_reasoning(policy, authority) -> bool:
-    """An unset session flag: ``display.show_reasoning`` for an Ink or Desktop launch, else off."""
+    """An unset session flag: ``display.show_reasoning`` for an Ink, Desktop, or hosted-room launch, else off."""
     if getattr(policy, "source", None) not in _CONFIG_DEFAULT_SOURCES:
         return False
     from gateway.display_config import local_display_config

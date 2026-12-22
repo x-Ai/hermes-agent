@@ -159,7 +159,12 @@ class HostedRoomAuthorityRPC:
                 receipt['tools_omitted'] = omitted
         callback = self.callbacks.pop(row['admission_id'], None)
         from tui_gateway.hosted_room_activity_feed import bind_canonical_session
-        bind_canonical_session(self.ref.session_id, None)
+        bind_canonical_session(
+            self.ref.session_id,
+            None,
+            expected_task_id=task.task_id,
+            expected_execution_generation=generation,
+        )
         if callback is not None and notify:
             callback(receipt)
         return receipt
@@ -203,14 +208,6 @@ class HostedRoomAuthorityRPC:
         from gateway.session_hosted_attachments import prepare_before_submit, submission_payload
         from gateway.session_ingress_media import capture_lease
         from tui_gateway.hosted_room_activity_feed import bind_canonical_session
-        bind_canonical_session(self.ref.session_id, {
-            'room_id': self.room_id,
-            'thread_id': task.thread_id,
-            'member_id': self.member_id,
-            'turn_id': task.turn_id,
-            'task_id': task.task_id,
-            'execution_generation': generation,
-        })
         # One lease from capture through the admission commit: documents ride in the prompt text,
         # so submit's own lease does not hold them, and an older row's release could unlink a
         # shared content-addressed capture in between.
@@ -218,8 +215,25 @@ class HostedRoomAuthorityRPC:
             payload = await asyncio.to_thread(prepare_before_submit, partial(
                 submission_payload, self, params['prompt'], params.get('attachments')))
             hosted = self.hosted_guard(task, generation) if self.hosted_guard is not None else None
-            receipt = await self.authority.submit(self.principal, Submission(
-                request_id, self.ref, payload, 'queue'), hosted=hosted)
+            bind_canonical_session(self.ref.session_id, {
+                'room_id': self.room_id,
+                'thread_id': task.thread_id,
+                'member_id': self.member_id,
+                'turn_id': task.turn_id,
+                'task_id': task.task_id,
+                'execution_generation': generation,
+            })
+            try:
+                receipt = await self.authority.submit(self.principal, Submission(
+                    request_id, self.ref, payload, 'queue'), hosted=hosted)
+            except BaseException:
+                bind_canonical_session(
+                    self.ref.session_id,
+                    None,
+                    expected_task_id=task.task_id,
+                    expected_execution_generation=generation,
+                )
+                raise
         self.callbacks[receipt.admission_id] = params['on_terminal']
         if receipt.status in {'queued', 'started'}:
             waiter = self.authority.waiters.get(receipt.admission_id)
