@@ -394,9 +394,9 @@ const zh: DiscoveryCopy = {
   routineResult: { description: (agent, when) => `${agent} · ${when} 完成`, action: '打开' },
   mobileApp: {
     title: 'Hermes Mobile 应用来了！',
-    description: '在 iOS 和 Android 手机上与你的智能体聊天。',
+    description: '在 iOS 和 Android 手机上与你的智能体聊天',
     action: '获取应用',
-    cloudDescription: '在手机上与你的智能体聊天。你的套餐包含 Hermes Cloud：把智能体复制过去，即可始终在线，在应用中随时可用。',
+    cloudDescription: '在手机上与你的智能体聊天。你的套餐包含 Hermes Cloud：把智能体复制过去，即可始终在线，在应用中随时可用',
     cloudAction: '将智能体转移到 Hermes Cloud'
   },
   newVersion: {
