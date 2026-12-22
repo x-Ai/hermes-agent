@@ -31,6 +31,7 @@ import {
   seatableGroupBots,
   useGroupCapability
 } from './canonical-group-capabilities'
+import { $canonicalGroupBindings, canonicalGroupDisplayName } from './canonical-group-registry'
 import {
   $botMeta,
   $lastRoster,
@@ -334,16 +335,21 @@ interface GroupMemberPickerProps {
   members: RosterRow[]
   onClose: () => void
   open: boolean
+  roomName?: string
 }
 
 /** Room-side membership editor (#91329, #110736): the New Group Chat picker's
  *  checklist, pre-checked with the room's current seats. Nothing is written
  *  until Save; Cancel leaves membership untouched. */
-export function GroupMemberPicker({ group, members, open, onClose }: GroupMemberPickerProps) {
+export function GroupMemberPicker({ group, members, open, onClose, roomName }: GroupMemberPickerProps) {
   const b = useBots()
   const { t } = useI18n()
   const allMeta: Record<string, BotMeta> = useValue($botMeta)
   const liveRoster: RosterRow[] = useValue($lastRoster)
+  const rooms: Record<string, GroupChatRoom> = useValue($groupChats)
+  const bindings = useValue($canonicalGroupBindings)
+  const resolvedGroupName = canonicalGroupDisplayName(group, rooms, bindings)
+  const displayGroupName = roomName && roomName !== group ? roomName : resolvedGroupName
 
   const { connectionId, mode, seatable } = useGroupCapability(open)
 
@@ -391,7 +397,9 @@ export function GroupMemberPicker({ group, members, open, onClose }: GroupMember
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>{b.group.manageMembers}</DialogTitle>
-          <DialogDescription>{b.group.manageMembersDescription(GROUP_CHAT_MAX_MEMBERS, group)}</DialogDescription>
+          <DialogDescription>
+            {b.group.manageMembersDescription(GROUP_CHAT_MAX_MEMBERS, displayGroupName)}
+          </DialogDescription>
         </DialogHeader>
         <div className="grid max-h-80 gap-0.5 overflow-y-auto" data-testid="group-member-picker">
           {roster.map(bot => {

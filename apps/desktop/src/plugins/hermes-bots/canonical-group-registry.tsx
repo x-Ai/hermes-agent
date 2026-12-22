@@ -5,7 +5,13 @@ import { useEffect, useMemo } from 'react'
 import type { CanonicalGroupMessages } from './canonical-group-locales'
 import { disbandCanonicalGroup, discoverCanonicalGroups, listAllCanonicalRooms, listCanonicalRooms } from './canonical-groups'
 import type { CanonicalGroupBinding, CanonicalGroupRoute, CanonicalRoom, CanonicalRoomMember } from './canonical-groups'
-import { $groupChats, uniqueGroupChatName, updateGroupChat } from './group-chat'
+import {
+  $groupChats,
+  groupChatDisplayName,
+  type GroupChatRoom,
+  uniqueGroupChatName,
+  updateGroupChat
+} from './group-chat'
 import { liveGroupChatNames } from './group-membership'
 import { closeGroupChatMainTab } from './group-panes'
 import { rpcMethodMissing } from './rpc-errors'
@@ -57,6 +63,17 @@ export function forgetCanonicalGroup({ connectionId, profile, roomId }: Canonica
  *  outside the registry (History) can test a room against `$disbandedGatewayRooms` the same way. */
 export function canonicalGroupKey(route: CanonicalGroupRoute, roomId: string): string {
   return `canonical:${encodeURIComponent(route.connectionId)}:${encodeURIComponent(route.profile)}:${roomId}`
+}
+
+/** The name a room or key shows to the user: the projection's `displayName`, else its binding's `roomName`, else the key. */
+export function canonicalGroupDisplayName(
+  group: string,
+  rooms: Record<string, Pick<GroupChatRoom, 'displayName'>> = $groupChats.get(),
+  bindings: Record<string, Pick<CanonicalGroupBinding, 'roomName'>> = $canonicalGroupBindings.get()
+): string {
+  const room = rooms[group]
+
+  return groupChatDisplayName(group, room?.displayName ? room : { displayName: bindings[group]?.roomName })
 }
 
 export function registerCanonicalGroup(route: CanonicalGroupRoute, room: CanonicalRoom, { created = false } = {}): string {

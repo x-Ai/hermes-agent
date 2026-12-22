@@ -5,6 +5,7 @@
  */
 import { host } from '@hermes/plugin-sdk'
 
+import { canonicalGroupDisplayName } from './canonical-group-registry'
 import { sendToCanonicalRoom, stopCanonicalRoom } from './canonical-room-actions'
 import { botFriendlyNames, botHandle, botMentionTag, mentionNameForms } from './data'
 import { groupFailureReason, recordGroupActivity } from './group-activity'
@@ -935,7 +936,7 @@ export function sendToGroupChat(
   if (!members.length) {
     host.notify({
       kind: 'error',
-      message: botsText().group.noMembersToSend(group)
+      message: botsText().group.noMembersToSend(canonicalGroupDisplayName(group))
     })
 
     return null

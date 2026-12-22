@@ -40,6 +40,7 @@ import type { CanonicalGroupOrigin } from './canonical-group-registry'
 import {
   $canonicalGroupBindings,
   canonicalGroupBindingFor,
+  canonicalGroupDisplayName,
   canonicalGroupKey,
   canonicalGroupKeyRoute
 } from './canonical-group-registry'
@@ -412,11 +413,12 @@ function GroupChatSettingsDialog({
   const { t } = useI18n()
   const b = useBots()
   const rooms: Record<string, GroupChatRoom> = useValue($groupChats)
+  const bindings = useValue($canonicalGroupBindings)
   const current = (rooms[group] || {}).image || null
   const currentHoldDetection = (rooms[group] || {}).holdDetection !== false
   const currentHandle = (rooms[group] || {}).handle || ''
   // A hosted room's key is opaque (`canonical:…`); the name field edits the name it is shown by.
-  const currentName = groupChatDisplayName(group, rooms[group])
+  const currentName = canonicalGroupDisplayName(group, rooms, bindings)
   const [name, setName] = useState(currentName)
   const [image, setImage] = useState(current)
   const [holdDetection, setHoldDetection] = useState(currentHoldDetection)
@@ -784,7 +786,7 @@ function GroupChatRoomView({
   visible = true
 }: GroupChatWorkspaceProps & {
   /** A hosted room's gateway route; a Desktop room has none and follows the window's. */
-  route?: { connectionId: string; profile: string }
+  route?: { connectionId: string; profile: string; roomName?: string }
 }) {
   const { locale, t } = useI18n()
   const b = useBots()
@@ -794,7 +796,7 @@ function GroupChatRoomView({
   const liveRoster: RosterRow[] = useValue($lastRoster)
 
   const room: GroupChatRoom = rooms[group] || { log: [], running: false }
-  const roomName = groupChatDisplayName(group, room)
+  const roomName = groupChatDisplayName(group, room.displayName ? room : { displayName: route?.roomName })
   const composerKey = groupComposerDraftKey(group, room)
   const composerKeyRef = useRef(composerKey)
   const [composerDraft, setComposerDraft] = useState(() => groupComposerDraftSnapshot(composerKey))
@@ -932,7 +934,7 @@ function GroupChatRoomView({
           kind: 'success',
           message: botsText().group.browserCommentsAdded(
             Number(request.count) || attachments.length,
-            groupChatDisplayName(group, $groupChats.get()[group])
+            canonicalGroupDisplayName(group)
           )
         })
         send({
@@ -1133,7 +1135,7 @@ function GroupChatRoomView({
     await stopGroupThread(group, activityEvents.at(-1)?.thread || null, memberDescriptors())
     host.notify({
       kind: 'success',
-      message: b.group.stopped(group)
+      message: b.group.stopped(roomName)
     })
   }
 
@@ -1667,6 +1669,7 @@ function GroupChatRoomView({
         members={members}
         onClose={() => setMemberPickerOpen(false)}
         open={memberPickerOpen}
+        roomName={roomName}
       />
       <ConfirmDialog
         busyLabel={b.group.disbanding}

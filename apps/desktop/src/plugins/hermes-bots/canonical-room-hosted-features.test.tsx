@@ -508,3 +508,13 @@ it("Group settings offers no caps where the gateway cannot keep a room's own", a
 
   expect(screen.queryByTestId('group-limits-field')).toBeNull()
 })
+
+it('Manage members shows a hosted room by its display name instead of its canonical key', async () => {
+  await openRoom(gateway())
+
+  fireEvent.click(screen.getByRole('button', { name: botsText().group.manageMembersAria }))
+
+  const description = await screen.findByText(botsText().group.manageMembersDescription(6, 'Release room'))
+  expect(description.textContent).toContain('Release room')
+  expect(description.textContent).not.toContain(KEY)
+})

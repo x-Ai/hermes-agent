@@ -56,7 +56,11 @@ import {
   useGroupCapability
 } from './canonical-group-capabilities'
 import { peerSetupText, usePeerTargets } from './canonical-group-peers'
-import type { CanonicalGroupOrigin } from './canonical-group-registry'
+import {
+  $canonicalGroupBindings,
+  canonicalGroupDisplayName,
+  type CanonicalGroupOrigin
+} from './canonical-group-registry'
 import { canonicalGroupCreateError, canonicalGroupCreateNotice } from './canonical-groups'
 import type { GroupCreationIntent } from './canonical-groups'
 import { canCreateCanonicalRoom, createCanonicalRoomWithSettings } from './canonical-room-actions'
@@ -1194,6 +1198,8 @@ interface GroupDialogProps {
 export function GroupDialog({ bot, onClose, onCreated }: GroupDialogProps) {
   const b = useBots()
   const meta = useValue($botMeta)
+  const rooms = useValue($groupChats)
+  const bindings = useValue($canonicalGroupBindings)
   const [name, setName] = useState('')
   const connectionId = useValue(host.state.connectionId)
   const roster: RosterRow[] = useValue($lastRoster)
@@ -1219,7 +1225,11 @@ export function GroupDialog({ bot, onClose, onCreated }: GroupDialogProps) {
       return false
     }
 
-    host.notify({ kind: 'info', message: enabled ? b.group.memberAdded(botName, group) : b.group.memberRemoved(botName, group) })
+    const groupName = canonicalGroupDisplayName(group, rooms, bindings)
+    host.notify({
+      kind: 'info',
+      message: enabled ? b.group.memberAdded(botName, groupName) : b.group.memberRemoved(botName, groupName)
+    })
 
     return true
   }
@@ -1242,6 +1252,7 @@ export function GroupDialog({ bot, onClose, onCreated }: GroupDialogProps) {
           <div className="grid gap-1.5">
             {groups.map(group => {
               const enabled = current.includes(group)
+              const groupName = canonicalGroupDisplayName(group, rooms, bindings)
 
               return (
                 <label
@@ -1253,7 +1264,7 @@ export function GroupDialog({ bot, onClose, onCreated }: GroupDialogProps) {
                     disabled={locked}
                     onCheckedChange={checked => void setMembership(group, checked === true)}
                   />
-                  <span>{group}</span>
+                  <span>{groupName}</span>
                 </label>
               )
             })}
@@ -1522,6 +1533,8 @@ export function CreateGroupChatDialog({ open, roster, onClose, onCreated, seed }
   const { t } = useI18n()
   const b = useBots()
   const allMeta: Record<string, BotMeta> = useValue($botMeta)
+  const rooms = useValue($groupChats)
+  const bindings = useValue($canonicalGroupBindings)
   const [peerCheck, setPeerCheck] = useState(0)
   const { capability, connectionId, mode, seatable, source } = useGroupCapability(open, peerCheck)
   // The redesign (Bots live on its Agents page, no pane) names the agents the picker leaves out.
@@ -1861,7 +1874,7 @@ export function CreateGroupChatDialog({ open, roster, onClose, onCreated, seed }
                 const { shape, color, image } = botAppearance(bot.name, meta)
                 const isChecked = Boolean(checked[botRosterKey(bot)])
                 const disabled = !isChecked && atCap
-                const currentGroups = botGroups(meta)
+                const currentGroups = botGroups(meta).map(group => canonicalGroupDisplayName(group, rooms, bindings))
 
                 return (
                   <label

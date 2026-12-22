@@ -11,8 +11,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import type { WritableAtom } from 'nanostores'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import { $canonicalGroupBindings } from './canonical-group-registry'
 import { GroupDialog } from './create-dialog'
 import { $botMeta, $lastRoster } from './data'
+import { $groupChats } from './group-chat'
 import { GroupMemberPicker } from './group-chat-view-members'
 import { botsText } from './i18n'
 import { translateBots, translateBotsIn } from './i18n-test-helper'
@@ -89,6 +91,9 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   $lastRoster.set([])
+  $botMeta.set({})
+  $groupChats.set({})
+  $canonicalGroupBindings.set({})
 })
 
 it('Manage members offers the seatable rows plus the current members, never a route-disagreeing row', async () => {
@@ -246,4 +251,48 @@ it('New Group Chat stays offered for a selection that can span connections', asy
   expect(item.hasAttribute('data-disabled')).toBe(false)
   fireEvent.click(item)
   expect(setGroupCreateOpen).toHaveBeenCalledOnce()
+})
+
+it('Manage members shows a hosted room display name from the binding or projection instead of its canonical key', async () => {
+  i18n.locale = 'zh'
+  const canonicalKey = 'canonical:local:default:c9404b7a-1962-45c3-b3c8-4b5f43121ab0'
+  $lastRoster.set([alpha, beta])
+  $canonicalGroupBindings.set({
+    [canonicalKey]: {
+      connectionId: 'local',
+      profile: 'default',
+      roomId: 'c9404b7a-1962-45c3-b3c8-4b5f43121ab0',
+      roomName: '研发群'
+    }
+  })
+
+  render(<GroupMemberPicker group={canonicalKey} members={[alpha, beta]} onClose={vi.fn()} open />)
+
+  await waitFor(() => expect(request.mock.calls.map(call => call[1])).toContain('groups.capabilities'))
+  await act(async () => {})
+
+  expect(screen.getByText(translateZh('group.manageMembersDescription', 6, '研发群'))).toBeTruthy()
+  expect(screen.queryByText(content => content.includes(canonicalKey))).toBeNull()
+
+  $groupChats.set({
+    [canonicalKey]: { displayName: '核心研发群', log: [], running: false, watermarks: {} }
+  })
+
+  await waitFor(() => {
+    expect(screen.getByText(translateZh('group.manageMembersDescription', 6, '核心研发群'))).toBeTruthy()
+  })
+})
+
+it('Manage groups displays a hosted room name instead of its raw canonical key', () => {
+  const canonicalKey = 'canonical:local:default:r1'
+  $lastRoster.set([alpha, beta])
+  $botMeta.set({ alpha: { groups: [canonicalKey] } })
+  $groupChats.set({
+    [canonicalKey]: { displayName: 'Release room', log: [], running: false, watermarks: {} }
+  })
+
+  render(<GroupDialog bot={alpha} onClose={vi.fn()} />)
+
+  expect(screen.getByText('Release room')).toBeTruthy()
+  expect(screen.queryByText(canonicalKey)).toBeNull()
 })
