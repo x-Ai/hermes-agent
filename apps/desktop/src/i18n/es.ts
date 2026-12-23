@@ -6125,6 +6125,11 @@ export const esOverrides = {
           pending: 'Buscar en el historial de sesiones',
           pendingAction: 'Buscando'
         },
+        skill_manage: {
+          done: 'Skill gestionado',
+          pending: 'Gestionando skill',
+          pendingAction: 'Gestionando'
+        },
         terminal: {
           done: 'Comando ejecutado',
           pending: 'Ejecutar comando',

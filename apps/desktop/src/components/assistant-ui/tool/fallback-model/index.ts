@@ -218,6 +218,7 @@ const TOOL_META: Record<ToolTitleKey, ToolMetaSpec> = {
     icon: 'search',
     tone: 'agent'
   },
+  skill_manage: { icon: 'tools', tone: 'agent' },
   skill_view: {
     tone: 'default'
   },

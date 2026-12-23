@@ -903,6 +903,11 @@ export const arAssistant = {
           pending: 'جارٍ البحث في سجل الجلسات',
           pendingAction: 'جارٍ البحث'
         },
+        skill_manage: {
+          done: 'تمت إدارة المهارة',
+          pending: 'جارٍ إدارة المهارة',
+          pendingAction: 'جارٍ إدارة'
+        },
         skill_view: {
           done: 'تم تحميل المهارة',
           pending: 'جارٍ تحميل المهارة',

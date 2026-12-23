@@ -6263,6 +6263,11 @@ export const jaOverrides = {
           pending: 'セッション履歴を検索中',
           pendingAction: '検索中'
         },
+        skill_manage: {
+          done: 'スキルを管理しました',
+          pending: 'スキルを管理中',
+          pendingAction: '管理中'
+        },
         skill_view: {
           done: 'スキルを読み込みました',
           pending: 'スキルを読み込み中',

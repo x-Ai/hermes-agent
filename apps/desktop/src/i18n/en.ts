@@ -6429,6 +6429,11 @@ export const en: Translations = {
           pending: 'Searching session history',
           pendingAction: 'Searching'
         },
+        skill_manage: {
+          done: 'Managed skill',
+          pending: 'Managing skill',
+          pendingAction: 'Managing'
+        },
         skill_view: {
           done: 'Loaded skill',
           pending: 'Loading skill',

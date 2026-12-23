@@ -6150,6 +6150,11 @@ export const frOverrides = {
           pending: "Recherche dans l'historique de session en cours",
           pendingAction: 'Recherche en cours'
         },
+        skill_manage: {
+          done: 'Skill géré',
+          pending: 'Gestion du skill',
+          pendingAction: 'Gestion'
+        },
         terminal: {
           done: 'Commande exécutée',
           pending: 'Exécution de la commande en cours',

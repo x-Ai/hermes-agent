@@ -813,6 +813,11 @@ export const zhHantAssistant = {
           pending: '正在搜尋工作階段歷史',
           pendingAction: '正在搜尋'
         },
+        skill_manage: {
+          done: '已管理技能',
+          pending: '正在管理技能',
+          pendingAction: '正在管理'
+        },
         skill_view: {
           done: '已載入技能',
           pending: '正在載入技能',

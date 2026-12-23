@@ -6477,6 +6477,11 @@ export const ruOverrides = {
           pending: 'Ищу в истории сеансов',
           pendingAction: 'Ищу'
         },
+        skill_manage: {
+          done: 'Навык обработан',
+          pending: 'Управляю навыком',
+          pendingAction: 'Управляю'
+        },
         skill_view: {
           done: 'Навык загружен',
           pending: 'Загружаю навык',

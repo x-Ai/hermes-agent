@@ -7038,6 +7038,11 @@ export const zhOverrides = {
           pending: '正在搜索会话历史',
           pendingAction: '正在搜索'
         },
+        skill_manage: {
+          done: '已管理技能',
+          pending: '正在管理技能',
+          pendingAction: '正在管理'
+        },
         skill_view: {
           done: '已加载技能',
           pending: '正在加载技能',

@@ -6144,6 +6144,11 @@ export const deOverrides = {
           pending: 'Durchsucht Session-Verlauf',
           pendingAction: 'Durchsucht'
         },
+        skill_manage: {
+          done: 'Skill verwaltet',
+          pending: 'Verwaltet Skill',
+          pendingAction: 'Verwaltet'
+        },
         terminal: {
           done: 'Befehl ausgeführt',
           pending: 'Führt Befehl aus',

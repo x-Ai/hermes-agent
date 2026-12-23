@@ -104,6 +104,7 @@ export type ToolTitleKey =
   | 'read_file'
   | 'search_files'
   | 'session_search'
+  | 'skill_manage'
   | 'skill_view'
   | 'terminal'
   | 'todo'
