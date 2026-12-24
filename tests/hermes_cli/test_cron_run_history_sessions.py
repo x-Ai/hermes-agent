@@ -250,3 +250,32 @@ async def test_an_overlapping_attempt_claimed_before_a_runs_doc_keeps_its_own_ro
     assert [r['source'] for r in runs] == ['cron_output', 'cron'], runs
     assert runs[0]['title'].startswith('FAILED') and runs[0]['preview'] == 'owner_unavailable', runs
     assert (runs[1]['id'], runs[1]['cron_execution_id']) == (session_id, fire)
+
+
+def test_script_only_rows_report_the_span_their_attempt_ran(owner, clock):
+    """A fire with no session behind it has only the ledger to time it: its row, the output doc
+    or the ledger's own, reports the span its attempt ran (started running, then settled). A slot
+    the scheduler missed never ran, so its row has no end rather than a zero-length run."""
+    job = jobs.create_job(prompt='sync', schedule='every 1m', deliver='local')['id']
+    ran = executions.create_execution(job, source='test')['id']
+    clock['seconds'] = 1
+    executions.mark_execution_running(ran)
+    clock['seconds'] = 4
+    jobs.save_job_output(job, '# Cron Job: sync\n\nsynced')
+    executions.finish_execution(ran, success=True)
+    clock['seconds'] = 60
+    failed = executions.create_execution(job, source='test')['id']
+    clock['seconds'] = 62
+    executions.mark_execution_running(failed)
+    clock['seconds'] = 65
+    executions.finish_execution(failed, success=False, error='script exited 1')
+    clock['seconds'] = 120
+    executions.record_missed_occurrences(job, count=1, first_instant=None, detail='gateway down')
+
+    rows = {row['title'].split(' · ')[0]: row for row in _runs(job)}
+
+    assert rows.keys() == {'MISSED', 'FAILED', 'COMPLETED'}, rows
+    assert all(row['source'] == 'cron_output' for row in rows.values())
+    assert rows['COMPLETED']['ended_at'] - rows['COMPLETED']['started_at'] == pytest.approx(3, abs=0.5)
+    assert rows['FAILED']['ended_at'] - rows['FAILED']['started_at'] == pytest.approx(3, abs=0.5)
+    assert rows['MISSED']['ended_at'] is None

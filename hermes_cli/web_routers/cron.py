@@ -303,13 +303,14 @@ def _cron_output_status_label(job: Optional[dict[str, Any]]) -> str:
 
 
 def _cron_output_run_row(started_at: float, title: str, preview: Optional[str]) -> dict[str, Any]:
+    """A script-only run at one moment; its span is unknown until ``_with_attempt_span`` times it."""
     return {
         "title": title,
         "preview": preview or None,
         "source": "cron_output",
         "started_at": started_at,
         "last_active": started_at,
-        "ended_at": started_at,
+        "ended_at": None,
         "input_tokens": 0,
         "output_tokens": 0,
         "message_count": 0,
@@ -351,6 +352,7 @@ def _owner_profile_executions(canonical_job_id: str) -> list[dict[str, Any]]:
         terminal.append({
             "id": str(row.get("id") or ""),
             "claimed_at": _iso_to_epoch(row.get("claimed_at")) or 0.0,
+            "started_at": _iso_to_epoch(row.get("started_at")),
             "finished_at": _iso_to_epoch(row.get("finished_at")),
             "status": str(row.get("status") or ""),
             "delivery_outcome": row.get("delivery_outcome"),
@@ -627,7 +629,8 @@ def _reconcile_cron_runs(
         represented.add(index)
         if attempt["id"] in by_execution or matches(doc_ts, legacy):
             continue
-        merged.append({**doc, "title": _execution_status_title(attempt["status"], attempt["error"], doc["title"])})
+        merged.append(_with_attempt_span(
+            {**doc, "title": _execution_status_title(attempt["status"], attempt["error"], doc["title"])}, attempt))
 
     # Attempts with neither a session nor a surviving doc (pruned, or the run never wrote one,
     # e.g. a failed fire) are still real executions: each keeps its own ledger row instead of
@@ -639,13 +642,23 @@ def _reconcile_cron_runs(
         if matches(when, legacy):
             continue
         error = attempt["error"]
-        merged.append({
+        merged.append(_with_attempt_span({
             "id": f"cron_output:{canonical_job_id}:exec:{index}",
             **_cron_output_run_row(
                 when, _execution_status_title(attempt["status"], error, "Script-only run"), error or None),
-        })
+        }, attempt))
     merged.sort(key=lambda r: float(r.get("started_at") or 0), reverse=True)
     return merged[:limit]
+
+
+def _with_attempt_span(row: dict[str, Any], attempt: dict[str, Any]) -> dict[str, Any]:
+    """A script-only row timed by the ledger attempt it stands for: when it started running and
+    when it settled. An attempt that never ran (missed, refused before start) has no span, so the
+    row keeps its moment and an unknown end."""
+    start, finish = attempt["started_at"], attempt["finished_at"]
+    if start is None or finish is None or finish < start:
+        return row
+    return {**row, "started_at": start, "last_active": finish, "ended_at": finish}
 
 
 def _with_execution_outcomes(

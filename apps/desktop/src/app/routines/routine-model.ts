@@ -379,13 +379,19 @@ export function outputRunStatus(run: Pick<SessionInfo, 'title'>): { chip: RunChi
   return chip ? { chip, reason: match[2] } : null
 }
 
-/** Seconds a closed run took, or null when the row cannot say. */
+/** Seconds a closed run took, or null when the row cannot say. A script-only (`cron_output`) row
+ *  is timed by its ledger attempt's span; a backend from before that stamps its end at the row's
+ *  single moment, which says nothing about how long the run took. */
 export function runDurationSeconds(run: Pick<SessionInfo, 'ended_at' | 'source' | 'started_at'>): null | number {
-  if (run.source !== 'cron' || run.ended_at == null || !run.started_at) {
+  if (run.ended_at == null || !run.started_at) {
     return null
   }
 
   const seconds = run.ended_at - run.started_at
+
+  if (run.source === 'cron_output' && seconds === 0) {
+    return null
+  }
 
   return seconds >= 0 ? seconds : null
 }

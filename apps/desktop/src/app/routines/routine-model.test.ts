@@ -15,6 +15,7 @@ import {
   routineStatus,
   routineTitle,
   runChip,
+  runDurationSeconds,
   runLimit,
   toggleDelivery,
   withRememberLastRun
@@ -242,5 +243,20 @@ describe('run chips', () => {
     const older = run({ title: 'CANCELLED · Stopped by the user' })
 
     expect(runChip(older, job({ latest_execution: { id: 'exec-new', status: 'failed' } }))).toBe('stopped')
+  })
+})
+
+describe('run duration', () => {
+  const run = (patch: Partial<CronRunRow>) => ({ id: 'r', source: 'cron', started_at: 100, ...patch }) as CronRunRow
+
+  it('times a script-only run by the span its backend reports, like an agent run', () => {
+    expect(runDurationSeconds(run({ ended_at: 160 }))).toBe(60)
+    expect(runDurationSeconds(run({ ended_at: 100.4, source: 'cron_output' }))).toBeCloseTo(0.4)
+  })
+
+  it('says nothing for a run with no known end, or a script-only row stamped at one moment', () => {
+    expect(runDurationSeconds(run({ ended_at: null }))).toBeNull()
+    expect(runDurationSeconds(run({ ended_at: null, source: 'cron_output' }))).toBeNull()
+    expect(runDurationSeconds(run({ ended_at: 100, source: 'cron_output' }))).toBeNull()
   })
 })
