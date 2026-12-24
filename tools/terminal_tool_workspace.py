@@ -14,6 +14,7 @@ import os
 import posixpath
 from typing import Any, Optional
 
+from terminal_backends.backends import _container_config_from_config
 from terminal_backends.config import (
     _is_container_backend, _is_host_cwd, _is_unusable_container_cwd, _tenv, profile_container_key,
 )
@@ -291,3 +292,18 @@ def _resolve_task_host_cwd(config: dict[str, Any], task_id: Optional[str]) -> Op
             return None
         return config.get("host_cwd")
     return _session_workspace_mount_source(task_id)
+
+
+def probe_container_settings(env_type: str, config: dict) -> tuple[Optional[dict], Optional[str]]:
+    """``(container_config, host_cwd)`` for a system-prompt backend probe.
+
+    A probe is an observation, not a workspace: a container probe never inherits the user's
+    long-lived container lifecycle, binds their launch/project directory or forwards their
+    credentials just to run `uname`, and with a fixed name two sessions building prompts at once
+    would join and yank each other's container. Other backends keep the configured host_cwd.
+    """
+    if not _is_container_backend(env_type):
+        return None, config.get("host_cwd")
+    return {**_container_config_from_config(config), "container_persistent": False,
+            "docker_persist_across_processes": False, "docker_mount_cwd_to_workspace": False,
+            "docker_volumes": [], "docker_forward_env": [], "docker_env": {}}, None

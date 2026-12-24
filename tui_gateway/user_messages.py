@@ -33,7 +33,7 @@ _LAYER_KEYS = frozenset({"auth", "endpoint", "streaming", "disk", "gateway", "pr
 # ``hint_unrecoverable`` sibling, which names /model instead.
 _RETRY_LED_HINTS = frozenset({
     "default", "layer.streaming", "layer.gateway", "layer.provider",
-    # Switched off: nothing comes up on its own, so the hint names where to start it.
+    # Switched off or missing: nothing comes up on its own, so the hint names where to install or start it.
     "code.local_runtime_unavailable"})
 
 _DETAIL_LIMIT = 400

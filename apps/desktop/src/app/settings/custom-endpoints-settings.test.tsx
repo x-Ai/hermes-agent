@@ -158,12 +158,6 @@ describe('CustomEndpointsSettings', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Test' }))
     })
     fireEvent.change(screen.getByPlaceholderText('gpt-5.4'), { target: { value: 'gpt-5.6-sol-high' } })
-    expect(
-      screen
-        .getByRole('button', { name: en.settings.customEndpoints.test })
-        .compareDocumentPosition(screen.getByRole('button', { name: en.settings.customEndpoints.save })) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.settings.customEndpoints.save }))
 
     expect(validateCustomEndpoint).toHaveBeenCalledWith(

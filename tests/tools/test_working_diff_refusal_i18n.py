@@ -26,7 +26,7 @@ ENGLISH = f"git could not be run safely for this repository ({FILTER_DISCOVERY_F
 def refused_repo(tmp_path, monkeypatch):
     """git resolves, but the repository's filter drivers cannot be discovered: nothing is spawned."""
     monkeypatch.setattr(working_diff, "resolve_usable_git", lambda *_args, **_kwargs: "/usr/bin/git")
-    monkeypatch.setattr(working_diff, "noninteractive_repo_git_env", lambda cwd, base=None: None)
+    monkeypatch.setattr(working_diff, "workspace_git", lambda cwd, base=None: None)
 
     def no_spawn(*_args, **_kwargs):
         raise AssertionError("git must not be spawned when filter discovery fails")

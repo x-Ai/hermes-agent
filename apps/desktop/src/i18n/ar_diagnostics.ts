@@ -152,6 +152,7 @@ export const arDiagnostics = {
       methodNotAllowed:
         'الخدمة الخلفية لـ Hermes غير متوافقة مع التطبيق، على الأرجح بعد تحديث. أعد تشغيلها لإصلاح ذلك.',
       microphonePermission: 'تم رفض إذن الميكروفون.',
+      tooLarge: 'رسالة الخطأ أكبر من أن تُعرض.',
       errorPage: (status: null | number) =>
         status === null ? 'أعاد الخادم خطأً. حاول مرة أخرى.' : `أعاد الخادم خطأً (${status}). حاول مرة أخرى.`,
       openaiRejectedApiKey: 'لم يقبل OpenAI مفتاح API الخاص بك. حدّثه من الإعدادات ← المفاتيح ثم حاول مرة أخرى.',
@@ -238,6 +239,10 @@ export const arDiagnostics = {
       accessReadWriteBody: folder => `قراءة وكتابة: ${folder}`,
       networkTitle: 'مطلوب الوصول إلى موقع',
       networkTitleNamed: session => `مطلوب الوصول إلى موقع — ${session}`,
+      scheduleTitle: 'يريد Hermes جدولة مهمة',
+      scheduleTitleNamed: session => `يريد Hermes جدولة مهمة — ${session}`,
+      scheduleEditTitle: 'يريد Hermes تعديل مهمة',
+      scheduleEditTitleNamed: session => `يريد Hermes تعديل مهمة — ${session}`,
       allowAction: 'السماح',
       denyAction: 'رفض',
       inputTitle: 'مطلوب إدخال',

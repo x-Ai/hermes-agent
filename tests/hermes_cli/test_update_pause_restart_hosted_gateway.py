@@ -68,12 +68,16 @@ def test_a_gateway_hosted_by_the_manual_restart_fallback_is_paused_and_replayed_
         monkeypatch.setattr(gateway, "_get_service_pids", lambda **_: set())
         monkeypatch.setattr(update_cmd_fleet, "_scoped_manual_gateway_pids", lambda pids, **_: list(pids))
         monkeypatch.setattr(update_fleet_scope, "gateway_pid_home", lambda pid: str(home))
+        monkeypatch.setattr(m, "_home_of", lambda pid: str(home))  # a lookalike carries no launch identity
         monkeypatch.setattr(m, "_supervisor_markers", lambda pid: None)
         monkeypatch.setattr(m, "_discover_systemd", list)
         monkeypatch.setattr(m, "_discover_launchd", list)
         # The replay's readiness: a lookalike cannot register as a serving gateway, its report stands in.
-        monkeypatch.setattr(m, "_gateway_on_home", lambda _home, exclude: next(
-            (pid for pid in _reports(home) if pid not in exclude and psutil.pid_exists(pid)), None))
+        def gateway_on_home(_home, exclude_pid, _exclude_ct=None):
+            pid = next((pid for pid in _reports(home) if pid != exclude_pid and psutil.pid_exists(pid)), None)
+            return ("adopt", pid) if pid else ("absent", None)
+
+        monkeypatch.setattr(m, "_gateway_on_home", gateway_on_home)
 
         token = m._empty_token()
         m._pause(token)

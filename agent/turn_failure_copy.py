@@ -20,12 +20,14 @@ from persistence.conversation.messages import (
     CONTENT_REFUSED_DISPLAY_KIND, CONTENT_REFUSED_METADATA_KEY, CONTENT_REFUSED_NOTICE,
 )
 from persistence.core.errors import RewindRefused
-from session_rules.turns import FAILED_TURN_DISPLAY_KIND, PARTIAL_FAILED_TURN_NOTICE, RetryRefused
+from session_rules.retry_refusal import RetryRefused
+from session_rules.turns import FAILED_TURN_DISPLAY_KIND, PARTIAL_FAILED_TURN_NOTICE
 
 # Failure codes minted by loop sites that are not provider verdicts (see module docstring).
 SITE_FAILURE_CODES = frozenset({
     "context_overflow", "truncated", "invalid_response", "empty_response", "loop_error",
     "interpreter_shutdown", "session_busy", "gateway_connection", "host_error",
+    "malformed_tool_call",
 })
 
 
@@ -69,9 +71,16 @@ AUTOMATION_INTERRUPTED_NOTICE = (
     "An automated delivery was interrupted and was not run again. Some "
     "actions may already have run; verify their effects."
 )
-# A person's chat message (Telegram, Discord, Slack, ...) whose turn was lost when Hermes restarted
-# uncleanly: it settles interrupted, is never re-run, and the chat is told so and keeps going (#164405).
+# A person's chat message (Telegram, Discord, Slack, ...) whose turn was lost, across an unclean restart
+# or inside the running owner (a lost managed worker): it settles interrupted, is never re-run, and the
+# chat is told so and keeps going (#164405). Names no cause: the settlement does not know which it was.
 LOST_CHAT_TURN_NOTICE = (
+    "An earlier request in this chat was interrupted before Hermes finished it. It will not be run "
+    "again. It may have partly run: check what it did before you send it again. The conversation is "
+    "not paused, so your next message runs normally."
+)
+# The wording stored before the notice stopped blaming a restart; matched on read, never written.
+_STORED_LOST_CHAT_TURN_NOTICE = (
     "Hermes restarted before it finished your last message, so that request was stopped and will "
     "not be run again. It may have partly run: check what it did before you send it again. The "
     "conversation is not paused, so your next message runs normally."
@@ -94,6 +103,7 @@ def untyped_failed_turn_display_kind(role: Any, content: Any) -> Optional[str]:
     (exact notice text, so a real reply quoting it stays a reply); read-side only."""
     if role == "assistant" and isinstance(content, str) and content.strip() in (
         FAILED_TURN_NOTICE, PARTIAL_FAILED_TURN_NOTICE, AUTOMATION_INTERRUPTED_NOTICE, LOST_CHAT_TURN_NOTICE,
+        _STORED_LOST_CHAT_TURN_NOTICE,
     ):
         return FAILED_TURN_DISPLAY_KIND
     return None
@@ -112,6 +122,14 @@ def automation_interrupted_notice() -> str:
     from agent.i18n import t
 
     return t("core.failed_turn.automation_interrupted")
+
+
+def lost_chat_turn_notice() -> str:
+    """The lost-chat-turn boundary copy, in the profile's language (core.failed_turn.lost_chat_interrupted);
+    ``LOST_CHAT_TURN_NOTICE`` stays its English key."""
+    from agent.i18n import t
+
+    return t("core.failed_turn.lost_chat_interrupted")
 
 
 def restart_interrupt_notice() -> str:
@@ -393,6 +411,12 @@ _FAILURE_CODE_COPY: dict[str, str] = {
         "it enough automatically. Start a new session with /new (your history is kept), or try "
         "/compress once more. Switching to a model with a bigger context window also works."
     ),
+    "malformed_tool_call": (
+        "{model} kept sending tool calls whose arguments were not valid JSON objects, so those "
+        "malformed calls did not run, even after being shown the error. Earlier actions in this "
+        "turn may have completed. Switch to a different model with /model, or ask for the work in "
+        "smaller steps."
+    ),
     "truncated": (
         "The model's reply was cut off before it finished (it hit its output length limit), so "
         "Hermes didn't run the incomplete action. Nothing was changed. Send `continue`, ask for "
@@ -469,11 +493,17 @@ _ONE_OFF_COPY: dict[str, str] = {
     ),
 }
 _SITE_COPY: dict[str, str] = {**_FAILURE_CODE_COPY, **_ONE_OFF_COPY}
+# Codes the catalogs word in the profile's language; their English rows above stay the source text.
+_SITE_COPY_KEYS: dict[str, str] = {"malformed_tool_call": "core.failed_turn.malformed_tool_call"}
 
 
 def site_copy(code: str, **fields: Any) -> str:
     """Chat copy for a failure code or one-off loop outcome; unknown fields default to empty strings."""
     fields.setdefault("home", display_hermes_home())
+    if key := _SITE_COPY_KEYS.get(code):
+        from agent.i18n import t
+
+        return t(key, **fields)
     return _SITE_COPY[code].format_map(_Defaults(fields))
 
 

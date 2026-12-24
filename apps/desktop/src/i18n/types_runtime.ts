@@ -15,6 +15,8 @@ export interface TimelineEventsCopy {
   /** One completion's title; `command` may be empty, `exitCode` is set only for a nonzero exit. */
   backgroundProcessTitle: (outcome: BackgroundProcessOutcome, command: string, exitCode?: string) => string
   backgroundProcessesFinished: (count: number) => string
+  /** A notice folding several process results that arrived while the chat was busy. */
+  backgroundProcessResults: (count: number) => string
 }
 
 /** Messages the renderer throws from its own actions, plus backend details the toast summariser
@@ -146,4 +148,19 @@ export interface SharedProvidersCopy {
   keyHint: string
   accountBadge: string
   accountHint: string
+}
+
+/** The stale-OAuth toast and native notification (store/provider-auth-health.ts); `label` is the
+ *  provider's display name. */
+export interface ProviderAuthHealthCopy {
+  signIn: string
+  refresh: string
+  refreshing: string
+  refreshFailed: string
+  expiredTitle: (label: string) => string
+  expiredMessage: (label: string) => string
+  unreachableTitle: (label: string) => string
+  unreachableMessage: (label: string) => string
+  restored: (label: string) => string
+  nativeExpiredBody: (label: string) => string
 }

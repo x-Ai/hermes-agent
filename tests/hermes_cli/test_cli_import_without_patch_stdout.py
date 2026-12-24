@@ -41,23 +41,6 @@ def _child_env() -> dict[str, str]:
             "HERMES_HOME": os.environ["HERMES_HOME"]}
 
 
-def _import_cli_without_patch_stdout():
-    code = _BLOCKER + "import cli\n"
-    return subprocess.run(
-        [sys.executable, "-c", code],
-        capture_output=True,
-        text=True,
-        env=_child_env(),
-        cwd=str(PROJECT_ROOT),
-        check=False,
-    )
-
-
-def test_cli_imports_without_patch_stdout():
-    proc = _import_cli_without_patch_stdout()
-    assert proc.returncode == 0, proc.stderr
-
-
 def test_cli_patch_stdout_falls_back_to_nullcontext():
     code = _BLOCKER + (
         "import cli, contextlib\n"

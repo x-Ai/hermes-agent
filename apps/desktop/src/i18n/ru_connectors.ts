@@ -5,6 +5,7 @@ export const ruConnectors = {
     title: 'Подключите приложения',
     connect: 'Подключить',
     skip: 'Не сейчас',
+    skipRemaining: 'Пропустить остальные',
     cancel: 'Не ждать',
     retry: 'Повторить',
     grant: 'Подключить заново',

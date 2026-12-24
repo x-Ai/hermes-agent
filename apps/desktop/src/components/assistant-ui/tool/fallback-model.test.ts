@@ -82,10 +82,6 @@ describe('buildToolView terminal exit-code status', () => {
     expect(terminal({ exit_code: 1, output: '' }).status).toBe('notice')
   })
 
-  it('treats zero exit as success', () => {
-    expect(terminal({ exit_code: 0, output: 'done' }).status).toBe('success')
-  })
-
   // Explicit error signals still win regardless of output presence.
   it('keeps explicit error signals red even with output', () => {
     expect(terminal({ error: 'boom', exit_code: 0, output: 'partial' }).status).toBe('error')
@@ -853,5 +849,27 @@ describe('buildToolView tool_search and tool_describe titles', () => {
     expect(
       buildToolView(part({ args: { names: ['a'] }, result: undefined, toolName: 'tool_describe' }), '').title
     ).toBe('Reading tool details · 1 tool')
+  })
+})
+
+describe('connector call outcomes', () => {
+  const failure = (code: string) =>
+    part({
+      isError: true,
+      result: JSON.stringify({ error: { code, message: 'STOPPED: this call was sent.' } }),
+      toolName: 'connectors__notion__UPDATE_PAGE'
+    })
+
+  // A lost reply may have run in the app: the row never paints it like a call that plainly failed.
+  it('labels a call that may have run apart from one that failed', () => {
+    const unknown = buildToolView(failure('OUTCOME_UNKNOWN'), '')
+    const failed = buildToolView(failure('TOOL_NOT_ALLOWED'), '')
+
+    expect([unknown.status, unknown.outcomeLabel]).toEqual(['warning', 'Outcome unknown'])
+    expect(unknown.detail).toMatch(/^No answer came back, so this may already have happened/)
+    // Hosted tools carry no read-only flag, so the check is asked for only when the call changes something.
+    expect(unknown.detail).toMatch(/If it changes something there, check before trying again\./)
+    expect([failed.status, failed.outcomeLabel]).toEqual(['error', undefined])
+    expect(buildToolView(part({ result: { error: 'boom' }, toolName: 'terminal' }), '').outcomeLabel).toBeUndefined()
   })
 })

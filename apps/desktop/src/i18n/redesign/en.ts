@@ -879,6 +879,7 @@ export const enRedesign: RedesignOverlay = {
   },
   assistant: {
     thread: {
+      cronDelivery: (title: string) => `Routine delivery: ${title}`,
       loadingResponse: 'The agent is loading a response',
       errorLayers: {
         generic: "The agent couldn't finish this reply",
@@ -932,6 +933,20 @@ export const enRedesign: RedesignOverlay = {
       targetProfile: profile => `Installs for your ${profile} agent`
     },
     tool: {
+      cronRow: {
+        running: 'Setting up a routine',
+        leftOutUnnamed: 'Left out a routine',
+        done: {
+          create: name => `Set up "${name}"`
+        },
+        unnamed: {
+          create: 'Set up a routine',
+          update: 'Updated a routine',
+          remove: 'Removed a routine',
+          pause: 'Paused a routine',
+          resume: 'Resumed a routine'
+        }
+      },
       titles: {
         cronjob: {
           done: 'Routine',

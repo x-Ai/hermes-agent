@@ -7,7 +7,7 @@ export const deSharedMetrics = {
   collectedActivity: 'Sitzungen: Dauer, Ergebnis, Fehlertyp, aktive Zeit pro Tag',
   collectedModels: 'Modelle, Token-Summen, Welcome- oder Portal-Routen, erneute Versuche und Ausweichrouten. Außerdem: Auslöser von Installationen, unterbrochene Aufgaben und Übertragungsstatus der Metriken',
   collectedNames:
-    'Funktionen: genutzte integrierte Tools, Befehle und App-Bereiche sowie geänderte oder abgeschaltete Einstellungen',
+    'Funktionen: genutzte integrierte Tools, Befehle und App-Bereiche sowie geänderte oder abgeschaltete Einstellungen. Tägliches Layout: klassische oder neue Oberfläche, gespeicherter Seitenleistenstil sowie Dichte der Oberfläche und der Sitzungsliste (einschließlich Standardwerten)',
   collectedMilestones:
     'Einrichtung: welche Schritte abgeschlossen sind, Anbieterverbindungen, wie viele Skills, Plugins und Jobs',
   collectedReliability:

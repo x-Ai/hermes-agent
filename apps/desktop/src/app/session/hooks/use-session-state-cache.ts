@@ -9,6 +9,7 @@ import { migrateInFlightTurnJournal, persistInFlightTurnState } from '@/lib/infl
 import { setMutableRef } from '@/lib/mutable-ref'
 import { $currentReasoningEfforts, setCurrentReasoningEfforts } from '@/store/composer-route-efforts'
 import { adoptPendingRuntimeTabs, rekeyPreviewTabsSession } from '@/store/preview'
+import { markTranscriptReleased } from '@/store/released-transcripts'
 import {
   $activeSessionId,
   $currentFastMode,
@@ -238,7 +239,20 @@ export function useSessionStateCache({
           runtimeIdByStoredSessionIdRef.current.delete(state.storedSessionId)
         }
 
-        releaseSessionTranscript(runtimeId, state)
+        // A status poll can mark the chat running in the published store after the
+        // cache last saw it: keep that claim instead of publishing the stale idle copy.
+        // Only that direction: a stale busy copy releases as on main, so its
+        // unfinished rows never overwrite an already-settled saved tail.
+        const live = $sessionStates.get()[runtimeId]
+        const liveRunning = live && (live.busy || live.awaitingResponse) && !state.busy && !state.awaitingResponse
+
+        releaseSessionTranscript(
+          runtimeId,
+          liveRunning
+            ? { ...state, awaitingResponse: live.awaitingResponse, busy: live.busy, needsInput: live.needsInput }
+            : state
+        )
+        markTranscriptReleased(runtimeId)
       }
     })
   }

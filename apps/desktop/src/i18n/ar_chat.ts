@@ -34,7 +34,8 @@ export const arChat = {
         few: `انتهت ${count} عمليات في الخلفية`,
         many: `انتهت ${count} عملية في الخلفية`,
         other: `انتهت ${count} عملية في الخلفية`
-      })
+      }),
+    backgroundProcessResults: count => `نتائج العمليات في الخلفية: ${count}`
   },
   quickEntry: {
     label: 'إدخال سريع',
@@ -286,6 +287,8 @@ export const arChat = {
     attach: 'إرفاق',
     queued: count => `${count} في قائمة الانتظار`,
     queuedPaused: count => `${count} في قائمة الانتظار — متوقفة مؤقتًا`,
+    queuedAutomatic: count => `${count} تلقائي`,
+    queueAutomaticNote: 'تلقائي، ليس منك',
     attachmentOnly: 'دور بمرفقات فقط',
     emptyTurn: 'دور فارغ',
     hiddenQueued: 'ملاحظة إعداد',
@@ -421,6 +424,8 @@ export const arChat = {
       noCriteria: 'لا توجد معايير',
       goalDetailsTitle: 'تفاصيل الهدف',
       objectiveLabel: 'الهدف',
+      goalChangedReopen: 'تغيّر هذا الهدف منذ أن فتحت هذه النافذة. ألغِ وأعد فتحها لتعديل الهدف الحالي.',
+      dialogChangedWhileSaving: 'تغيّرت هذه النافذة أثناء الحفظ. راجعها واحفظ مرة أخرى.',
       contractOutcome: 'النتيجة',
       contractVerification: 'التحقق',
       contractConstraints: 'القيود',
@@ -673,6 +678,7 @@ export const arChat = {
     readOnlyTranscriptSendBlocked: 'هذه المحادثة مفتوحة كسجل للقراءة فقط — الإرسال معطّل.',
     machineUnreachable: machine => (machine ? `تعذّر الوصول إلى ${machine}` : 'تعذّر الوصول إلى الجهاز'),
     chatUpdatesPaused: 'التحديثات والإرسال متوقفان مؤقتًا',
+    chatReconnecting: 'جارٍ إعادة توصيل هذه المحادثة…',
     sessionReconnectFailed: 'تعذّر إعادة الاتصال بهذه الجلسة',
     resumeStrandedTitle: 'تعذّر تحميل هذه الجلسة',
     resumeStrandedBody: 'فشل الاتصال بهذه الجلسة وتوقفت إعادة المحاولة التلقائية. تأكد من تشغيل البوابة، ثم حاول مجددا.',

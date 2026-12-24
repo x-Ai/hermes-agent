@@ -10,7 +10,8 @@ export const jaRuntime = {
     backgroundProcessFinished: 'バックグラウンドプロセスが完了',
     backgroundProcessTitle: (outcome, command, exitCode) =>
       `バックグラウンドプロセスが${{ finished: '完了', failed: '失敗', terminated: '強制終了', lost: '消失' }[outcome]}${exitCode ? `（終了コード ${exitCode}）` : ''}${command ? `: ${command}` : ''}`,
-    backgroundProcessesFinished: (count: number) => `${count} 件のバックグラウンドプロセスが終了`
+    backgroundProcessesFinished: (count: number) => `${count} 件のバックグラウンドプロセスが終了`,
+    backgroundProcessResults: (count: number) => `${count} 件のバックグラウンドプロセスの結果`
   },
   runtimeErrors: {
     previewTargetUnavailable: (target: string) => `プレビュー対象を開けませんでした: ${target}`,
@@ -143,5 +144,20 @@ export const jaRuntime = {
     accountBadge: 'メインプロファイルのサインインを使用中',
     accountHint:
       'このサインインはメインプロファイルのものです。サインアウトはメインプロファイルで行ってください。ここでサインインすると、このプロファイル独自のアカウントになり、メインプロファイルに追従しなくなります'
+  },
+  providerAuthHealth: {
+    signIn: 'サインイン',
+    refresh: '更新',
+    refreshing: '更新中…',
+    refreshFailed: '更新に失敗しました。もう一度お試しください。',
+    expiredTitle: (label: string) => `${label} のサインインの有効期限が切れました`,
+    expiredMessage: (label: string) =>
+      `${label} のサインインの有効期限が切れました。もう一度サインインしてから「更新」をクリックしてください。`,
+    unreachableTitle: (label: string) => `${label} を確認できません`,
+    unreachableMessage: (label: string) =>
+      `サインインを確認するために ${label} に接続できませんでした。「更新」をクリックして再試行してください。`,
+    restored: (label: string) => `${label} に再接続しました。`,
+    nativeExpiredBody: (label: string) =>
+      `${label} の OAuth の有効期限が切れました。クリックしてサインインしてください。`
   }
-} satisfies Pick<TranslationOverrides, 'timelineEvents' | 'runtimeErrors' | 'sharedProviders'>
+} satisfies Pick<TranslationOverrides, 'timelineEvents' | 'runtimeErrors' | 'sharedProviders' | 'providerAuthHealth'>

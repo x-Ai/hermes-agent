@@ -15,6 +15,8 @@ export const zhLocalModels: TranslationOverride<Translations['settings']['localM
       '更大规模的混合专家模型，支持多词元预测和图像理解',
     'Mixture-of-experts with engram memory and multi-token prediction; sees images':
       '混合专家模型，支持 Engram 记忆、多词元预测和图像理解',
+    'Looped mixture-of-experts in a 3-bit build for 16 GB GPUs; sees images':
+      '循环式混合专家模型的 3 比特量化版本，适合 16 GB 显存的 GPU，支持图像理解',
     'Frontier-class model for machines with 128GB+ memory': '前沿级模型，适合配备 128 GB 及以上内存的机器'
   } as Record<string, string>,
   recommendedBuild: (quant, largeWindow) =>

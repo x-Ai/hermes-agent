@@ -126,5 +126,18 @@ export const arRuntime = {
     accountBadge: 'مسجَّل الدخول من الملف الشخصي الرئيسي',
     accountHint:
       'تسجيل الدخول هذا تابع للملف الشخصي الرئيسي؛ سجّل الخروج من هناك. أما تسجيل الدخول هنا فيمنح هذا الملف الشخصي حسابه الخاص، فلا يعود يتبع الملف الشخصي الرئيسي.'
+  },
+  providerAuthHealth: {
+    signIn: 'تسجيل الدخول',
+    refresh: 'تحديث',
+    refreshing: 'جارٍ التحديث…',
+    refreshFailed: 'فشل التحديث. حاول مرة أخرى.',
+    expiredTitle: (label: string) => `انتهت صلاحية تسجيل الدخول إلى ${label}`,
+    expiredMessage: (label: string) => `انتهت صلاحية تسجيل الدخول إلى ${label}. سجّل الدخول مجددًا، ثم انقر «تحديث».`,
+    unreachableTitle: (label: string) => `التحقق من ${label} غير متاح`,
+    unreachableMessage: (label: string) =>
+      `تعذّر الوصول إلى ${label} للتحقق من تسجيل الدخول. انقر «تحديث» لإعادة المحاولة.`,
+    restored: (label: string) => `أُعيد الاتصال بـ ${label}.`,
+    nativeExpiredBody: (label: string) => `انتهت صلاحية OAuth لـ ${label}. انقر لتسجيل الدخول.`
   }
-} satisfies Pick<TranslationOverrides, 'runtimeErrors' | 'sharedProviders'>
+} satisfies Pick<TranslationOverrides, 'runtimeErrors' | 'sharedProviders' | 'providerAuthHealth'>

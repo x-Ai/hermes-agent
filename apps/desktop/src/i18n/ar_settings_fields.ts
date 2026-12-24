@@ -61,6 +61,7 @@ export const arFieldLabels: TranslationOverride<Translations['settings']['fieldL
   'voice.maxRecordingSeconds': 'أقصى مدة للتسجيل',
   'voice.clientDirect': 'الاتصال بمزوّدي الصوت مباشرة',
   'voice.voiceChatMode': 'نوع المكالمة',
+  'voice.gptLive.model': 'نموذج GPT-Live',
   'voice.gptLive.voice': 'صوت GPT-Live',
   'voice.gptLive.instructions': 'شخصية GPT-Live',
   'voice.instructions': 'تعليمات الصوت',
@@ -214,6 +215,8 @@ export const arFieldDescriptions: TranslationOverride<Translations['settings']['
   'voice.conciseResponses':
     'يطلب بضع جمل قصيرة سهلة النطق (بلا جداول أو كتل شيفرة) عندما يُقرأ الرد بصوت عالٍ. أوقفه لمعاملة الإملاء الصوتي كإدخال مكتوب.',
   'voice.greeting': 'يقول الصوت المباشر تحية قصيرة («مرحبًا، كيف أساعدك؟») فور اتصال المكالمة.',
+  'voice.gptLive.model':
+    'نموذج الصوت المباشر من OpenAI. اتركه فارغًا لاستخدام gpt-live-1.2 مع أرصدة Nous وgpt-live-1.1 مع مفتاح OpenAI API؛ يستخدم تسجيل الدخول عبر ChatGPT نموذجه الخاص دائمًا. gpt-live-1 متوقف.',
   'voice.gptLive.voice': 'صوت نمط GPT-Live. تُقبل معرّفات الأصوات المخصصة.',
   'voice.gptLive.instructions':
     'جمل إضافية لشخصية الصوت المباشر (النبرة والإيقاع واللغة). يحتفظ Hermes بموجّه النظام الخاص به.',

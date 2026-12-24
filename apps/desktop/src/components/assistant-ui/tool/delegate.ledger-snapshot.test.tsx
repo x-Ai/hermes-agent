@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 
 import { I18nProvider } from '@/i18n/context'
@@ -48,7 +48,11 @@ const task = (index: number, status: string, extra: Record<string, unknown> = {}
   ...extra
 })
 
-const count = (label: string) => screen.queryAllByLabelText(label).length
+// Each task row reads its status aloud (`work-task.tsx`): checking while it works, then complete or failed.
+const count = (status: string) =>
+  screen
+    .queryAllByRole('status')
+    .filter(node => node.dataset.slot === 'aui_work-task-status' && node.dataset.status === status).length
 
 it('draws background children from a session’s durable task snapshot: running, then settled per child', async () => {
   // A session no chat surface shows, as a Bot Mode room draws its member's reply.
@@ -60,7 +64,7 @@ it('draws background children from a session’s durable task snapshot: running,
 
   // The dispatch alone: parked, the look that read as "stopped" while the children worked.
   await screen.findByText(GOALS[0])
-  expect([count('Running'), count('Done'), count('Error')]).toEqual([0, 0, 0])
+  expect([count('checking'), count('complete'), count('failed')]).toEqual([0, 0, 0])
 
   // One child of the batch already recorded its result; the other two are at work.
   act(() =>
@@ -70,7 +74,7 @@ it('draws background children from a session’s durable task snapshot: running,
       task(2, 'running')
     ])
   )
-  await waitFor(() => expect([count('Running'), count('Done'), count('Error')]).toEqual([2, 1, 0]))
+  await waitFor(() => expect([count('checking'), count('complete'), count('failed')]).toEqual([2, 1, 0]))
 
   act(() =>
     reconcileSubagentSnapshot(SESSION, [
@@ -79,6 +83,8 @@ it('draws background children from a session’s durable task snapshot: running,
       task(2, 'completed', { summary: 'prompts surveyed' })
     ])
   )
-  await waitFor(() => expect([count('Running'), count('Done'), count('Error')]).toEqual([0, 2, 1]))
+  await waitFor(() => expect([count('checking'), count('complete'), count('failed')]).toEqual([0, 2, 1]))
+  // The failed child's reason folds under its row, as every task's activity does.
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(GOALS[0]) }))
   expect(screen.getByText('HTTP 400: the endpoint rejected the request')).toBeTruthy()
 })

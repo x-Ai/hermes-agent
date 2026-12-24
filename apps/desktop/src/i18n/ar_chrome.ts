@@ -471,8 +471,6 @@ export const arChrome = {
       statusNeedsInput: 'يتطلب إدخالاً',
       statusDelegatingSimple: count => `${count} قيد التشغيل`,
       statusDelegatingAdvanced: count => arSubagents(count),
-      statusBackgroundSimple: 'قيد التشغيل',
-      statusBackgroundAdvanced: 'مهمة خلفية',
       popoverWorkingSimple: count => `جارٍ كتابة الرد · ${arTasks(count)} قيد التشغيل`,
       popoverWorkingAdvanced: count => `جارٍ كتابة الرد · ${arSubagents(count)} قيد التشغيل`,
       popoverDelegatingSimple: count => `قيد الإنهاء · متبقي ${count}`,
@@ -910,6 +908,7 @@ export const arChrome = {
     zoneMenuLabel: title => `خيارات المنطقة لـ ${title}`,
     lastTabKeptTitle: 'يبقى آخر تبويب',
     resizePanes: 'تغيير حجم الأجزاء',
+    closePane: 'إغلاق الجزء والاحتفاظ بعلامات التبويب',
     lastTabKeptBody:
       'تحتاج هذه المنطقة إلى تبويب مرئي واحد على الأقل. أظهر تبويبا آخر أولا، أو اطو الشريط الجانبي بأكمله.',
     toggleStripTab: title => `تبديل تبويب ${title}`,

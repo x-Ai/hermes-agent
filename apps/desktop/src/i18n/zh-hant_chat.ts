@@ -10,7 +10,8 @@ export const zhHantChat = {
     backgroundProcessFinished: '背景程序已完成',
     backgroundProcessTitle: (outcome, command, exitCode) =>
       `背景程序${{ finished: '已完成', failed: '失敗', terminated: '已終止', lost: '已遺失' }[outcome]}${exitCode ? `（結束代碼 ${exitCode}）` : ''}${command ? `：${command}` : ''}`,
-    backgroundProcessesFinished: count => `${count} 個背景程序已結束`
+    backgroundProcessesFinished: count => `${count} 個背景程序已結束`,
+    backgroundProcessResults: count => `${count} 個背景程序結果`
   },
   quickEntry: {
     label: '快速輸入',
@@ -259,6 +260,8 @@ export const zhHantChat = {
     attach: '附加',
     queued: count => `${count} 個排隊中`,
     queuedPaused: count => `${count} 個排隊中 — 已暫停`,
+    queuedAutomatic: count => `${count} 個自動`,
+    queueAutomaticNote: '自動加入，並非由你傳送',
     attachmentOnly: '僅附件回合',
     emptyTurn: '空回合',
     hiddenQueued: '設定注意事項',
@@ -377,6 +380,8 @@ export const zhHantChat = {
       noCriteria: '無條件',
       goalDetailsTitle: '目標詳細資訊',
       objectiveLabel: '目標內容',
+      goalChangedReopen: '開啟後此目標已變更。請取消並重新開啟，以編輯目前的目標。',
+      dialogChangedWhileSaving: '儲存期間此對話框有所變動。請檢查後再儲存一次。',
       contractOutcome: '預期成果',
       contractVerification: '驗證方式',
       contractConstraints: '限制條件',
@@ -583,6 +588,7 @@ export const zhHantChat = {
     readOnlyTranscriptSendBlocked: '此對話目前以唯讀逐字稿方式開啟——傳送已停用。',
     machineUnreachable: machine => (machine ? `無法連線至 ${machine}` : '無法連線至機器'),
     chatUpdatesPaused: '更新與傳送已暫停',
+    chatReconnecting: '正在重新連線此對話…',
     sessionReconnectFailed: '無法重新連線至此工作階段',
     resumeStrandedTitle: '無法載入此工作階段',
     resumeStrandedBody: '與此工作階段的連線失敗，自動重試已停止。請確認閘道正在執行，然後重試。',

@@ -328,6 +328,7 @@ export const ruOverrides = {
       methodNotAllowed:
         'Фоновая служба Hermes не согласована с приложением — вероятно, после обновления. Перезапустите её, чтобы это исправить.',
       microphonePermission: 'Доступ к микрофону запрещён.',
+      tooLarge: 'Сообщение об ошибке слишком большое, чтобы его показать.',
       errorPage: (status: null | number) =>
         status === null
           ? 'Сервер вернул ошибку. Попробуйте ещё раз.'
@@ -422,6 +423,10 @@ export const ruOverrides = {
       accessReadWriteBody: folder => `Чтение и запись: ${folder}`,
       networkTitle: 'Нужен доступ к сайту',
       networkTitleNamed: session => `Нужен доступ к сайту — ${session}`,
+      scheduleTitle: 'Hermes хочет запланировать задание',
+      scheduleTitleNamed: session => `Hermes хочет запланировать задание — ${session}`,
+      scheduleEditTitle: 'Hermes хочет изменить запланированное задание',
+      scheduleEditTitleNamed: session => `Hermes хочет изменить запланированное задание — ${session}`,
       allowAction: 'Разрешить',
       denyAction: 'Запретить',
       inputTitle: 'Требуется ввод',
@@ -1385,6 +1390,7 @@ export const ruOverrides = {
         clientDirect: 'Обращаться к голосовым провайдерам напрямую',
         voiceChatMode: 'Тип звонка',
         gptLive: {
+          model: 'Модель GPT-Live',
           voice: 'Голос GPT-Live',
           instructions: 'Персона GPT-Live'
         },
@@ -1626,6 +1632,8 @@ export const ruOverrides = {
         voiceChatMode:
           '«Авто» выбирает первый голос реального времени ниже, который может запуститься (GPT-Live, затем Grok Voice, затем Gemini Live), иначе — цепочку. Цепочка превращает вашу речь в текст для Hermes, а затем зачитывает ответ вслух через провайдеров ниже. GPT-Live, Grok Voice и Gemini Live говорят через одну голосовую модель реального времени, которая передаёт настоящие задачи Hermes. GPT-Live работает со входом ChatGPT или API-ключом OpenAI ($0,05 в минуту за голосовой слой), Grok Voice — со входом SuperGrok / X Premium+ или API-ключом xAI, Gemini Live — с API-ключом Gemini; аккаунты ниже определяют, что использует каждый. ElevenLabs Realtime выбирается, только если вы выберете его сами: он работает с вашим API-ключом ElevenLabs и кредитами тарифа ($0,08 в минуту плюс токены модели).',
         gptLive: {
+          model:
+            'Голосовая модель реального времени от OpenAI. Оставьте пустым, чтобы использовать gpt-live-1.2 на кредитах Nous и gpt-live-1.1 с API-ключом OpenAI; вход через ChatGPT всегда использует собственную модель. gpt-live-1 устарела.',
           voice: 'Голос для режима GPT-Live. Можно указать ID своего голоса.',
           instructions:
             'Дополнительные предложения для голосовой персоны (тон, темп, язык). Hermes сохраняет свой системный промпт.'
@@ -2013,6 +2021,7 @@ export const ruOverrides = {
       connectedTo: (baseUrl, version) => `Подключено к ${baseUrl}${version ? ` · Hermes ${version}` : ''}`,
       reachableTitle: 'Удалённый шлюз доступен',
       signedOutTitle: 'Выход выполнен',
+      signOutUnconfirmed: 'Локальный сеанс завершён. Завершение удалённого сеанса не подтверждено.',
       signedOutMessage: 'Сеанс удалённого шлюза сброшен.',
       failedLoad: 'Не удалось загрузить настройки шлюза',
       signInFailed: 'Не удалось войти',
@@ -2055,6 +2064,7 @@ export const ruOverrides = {
         'Hermes не установлен на удалённом хосте. Установите его там (curl -fsSL https://hermes-agent.nousresearch.com/install.sh | sh) или задайте путь к Hermes.',
       sshErrPlatform:
         'Неподдерживаемая удалённая платформа. SSH-режим Hermes Desktop поддерживает удалённые хосты Linux, macOS и Windows.',
+      sshRetryPaused: (seconds: number) => `Повторная попытка приостановлена на ${seconds} с.`,
       sshErrTimeout:
         'Истекло время ожидания SSH-подключения. Хост может быть недоступен или находиться в спящем режиме.',
       sshErrUpdateRequired: 'Перед подключением через SSH обновите Hermes на удалённом хосте.',
@@ -4269,8 +4279,6 @@ export const ruOverrides = {
       statusNeedsInput: 'Нужен ввод',
       statusDelegatingSimple: count => `${count} в работе`,
       statusDelegatingAdvanced: count => `${count} ${RU_PLURAL(count, 'субагент', 'субагента', 'субагентов')}`,
-      statusBackgroundSimple: 'Выполняется',
-      statusBackgroundAdvanced: 'Фоновая задача',
       popoverWorkingSimple: count => `Пишет ответ · ${count} ${RU_PLURAL(count, 'задача', 'задачи', 'задач')} в работе`,
       popoverWorkingAdvanced: count =>
         `Пишет ответ · ${count} ${RU_PLURAL(count, 'субагент', 'субагента', 'субагентов')} в работе`,
@@ -4600,6 +4608,8 @@ export const ruOverrides = {
     attach: 'Прикрепить',
     queued: count => `${count} в очереди`,
     queuedPaused: count => `${count} в очереди — пауза`,
+    queuedAutomatic: count => `автоматических: ${count}`,
+    queueAutomaticNote: 'Автоматически, не от вас',
     attachmentOnly: 'Ход только с вложениями',
     emptyTurn: 'Пустой ход',
     hiddenQueued: 'Примечание по настройке',
@@ -4627,6 +4637,16 @@ export const ruOverrides = {
     workerReadFailed: 'Не удалось прочитать сохранённые данные.',
     restoreImageDraft: 'Восстановить черновик с изображением',
     queueCancelFailed: 'Не удалось удалить ход из очереди',
+    steerAnsweredTitle: 'Исправление дошло до агента',
+    steerAnsweredBody: 'Соединение прервалось, но Hermes сообщает, что агент получил ваше исправление и ответил после него до завершения хода. Повторно оно не отправлялось — проверьте по ответу, подействовало ли оно.',
+    steerUnansweredTitle: 'Исправление отправлено, ответа нет',
+    steerUnansweredBody: 'Ваше исправление отправлено, но ход завершился до ответа агента. Повторно оно не отправлялось — проверьте, подействовало ли оно, прежде чем повторять.',
+    steerUnknownTitle: 'Не удалось подтвердить исправление',
+    steerUnknownBody: 'Соединение прервалось до того, как Hermes подтвердил ваше исправление, и доставку проверить нельзя. Повторно оно не отправлялось — проверьте чат, прежде чем повторять.',
+    steerRanSeparatelyTitle: 'Отправлено отдельным сообщением',
+    steerRanSeparatelyBody: 'Соединение прервалось до того, как Hermes направил ваше исправление в текущий ход, поэтому очередь выполнила его отдельным ходом. Оно доставлено и повторно не отправляется — ответ в чате.',
+    steerRanSeparatelyFailedTitle: 'Отправлено отдельным сообщением, с ошибкой',
+    steerRanSeparatelyFailedBody: 'Соединение прервалось до того, как Hermes направил ваше исправление в текущий ход, поэтому очередь выполнила его отдельным ходом, и этот ход завершился ошибкой. Оно доставлено и повторно не отправляется — посмотрите ошибку в чате.',
     queueLostDiscard: 'Отбросить',
     queueLostDiscardTip:
       'Шлюз перезапустился посреди хода и не может его завершить. Отбросьте его, чтобы очередь продолжилась.',
@@ -4738,6 +4758,8 @@ export const ruOverrides = {
       noCriteria: 'Нет критериев',
       goalDetailsTitle: 'Детали цели',
       objectiveLabel: 'Задача',
+      goalChangedReopen: 'Эта цель изменилась с тех пор, как вы открыли это окно. Отмените и откройте его снова, чтобы изменить текущую цель.',
+      dialogChangedWhileSaving: 'Во время сохранения это окно изменилось. Проверьте его и сохраните снова.',
       contractOutcome: 'Результат',
       contractVerification: 'Проверка',
       contractConstraints: 'Ограничения',
@@ -5076,6 +5098,11 @@ export const ruOverrides = {
     viewDocs: 'Открыть документацию по установке',
     installTo: 'Будет установлено в',
     retryAfterRun: 'Команда выполнена — повторить',
+    chooseCloudAgents: 'Выберите агентов для подключения. Первым откроется тот, кого вы выберете первым.',
+    runLocally: 'Запустить Hermes локально',
+    fullDesktopDownload: 'Открыть страницу загрузки полной версии приложения для компьютера.',
+    remoteAccessOff: 'По умолчанию у удалённых агентов нет доступа к этому компьютеру.',
+    changeCloudAccount: 'Сменить аккаунт или команду',
     setupChoiceTitle: 'Настройка Hermes Desktop',
     setupChoiceDesc:
       'Подключите это приложение к уже работающему шлюзу Hermes или установите Hermes локально на этот компьютер.',
@@ -5640,6 +5667,7 @@ export const ruOverrides = {
     zoneMenuLabel: title => `Параметры зоны для ${title}`,
     lastTabKeptTitle: 'Последняя вкладка остаётся',
     resizePanes: 'Изменить размер панелей',
+    closePane: 'Закрыть панель и сохранить вкладки',
     lastTabKeptBody:
       'В этой зоне нужна хотя бы одна видимая вкладка. Сначала покажите другую вкладку или сверните всю боковую панель.',
     toggleStripTab: title => `Переключить вкладку ${title}`,
@@ -5760,6 +5788,7 @@ export const ruOverrides = {
       repliedTo: name => `Ответ агенту ${name}`,
       showReply: 'показать ответ',
       processOutput: 'вывод',
+      cronDelivery: title => `Доставка запланированной задачи: ${title}`,
       emojiSearch: 'Поиск…',
       emojiLoading: 'Загрузка эмодзи…',
       emojiEmpty: 'Эмодзи не найдены.',
@@ -5831,6 +5860,27 @@ export const ruOverrides = {
       activityWorkedFor: duration => `Работал ${duration}`,
       worked: 'Работал',
       workedFor: duration => `Работал ${duration}`,
+      work: {
+        authorized: name => `Авторизовано: ${name}`,
+        checkedConnections: 'Подключения проверены',
+        checking: 'Проверка',
+        complete: 'Готово',
+        connected: name => (name ? `Подключено: ${name}` : 'Подключено'),
+        couldNotConnect: name => (name ? `Не удалось подключить: ${name}` : 'Не удалось подключить'),
+        disabled: name => `Отключено: ${name}`,
+        dispatched: 'Передано',
+        enabled: name => `Включено: ${name}`,
+        failed: 'Ошибка',
+        installed: name => `Установлено: ${name}`,
+        openTask: goal => `Открыть «${goal}» в новом окне`,
+        reconnected: name => `Переподключено: ${name}`,
+        removed: name => `Удалено: ${name}`,
+        renamed: name => `Переименовано: ${name}`,
+        skipped: name => (name ? `Пропущено: ${name}` : 'Пропущено'),
+        tasksComplete: count =>
+          `${RU_PLURAL(count, 'Завершена', 'Завершены', 'Завершено')} ${count} ${RU_PLURAL(count, 'задача', 'задачи', 'задач')}`,
+        tasksFinished: (done, total) => `Завершено задач: ${done} из ${total}`
+      },
       turnDuration: duration => `Этот ход занял ${duration}`,
       reviewGroup: count => `${count} ${RU_PLURAL(count, 'проверка', 'проверки', 'проверок')} самоулучшения`,
       today: time => `Сегодня, ${time}`,
@@ -6092,7 +6142,7 @@ export const ruOverrides = {
           title: 'Не удаётся связаться с локальным сервером моделей',
           body: 'Локальный сервер моделей ещё не работает: возможно, он ещё запускается. Повторите попытку через минуту или переключитесь на другую модель.',
           bodyNoRetry:
-            'Локальный сервер моделей выключен. Запустите его в приложении Hermes Desktop или командой `hermes model` в терминале, либо переключитесь на другую модель.'
+            'В приложении Hermes Desktop выберите «Установить среду выполнения», если её нет, или «Включить», если она установлена. Также можно выполнить `hermes model` в терминале или переключиться на другую модель.'
         },
         session_read_only: {
           title: 'Этот чат только для чтения',
@@ -6376,6 +6426,28 @@ export const ruOverrides = {
         runningPrefixedTool: (prefix, action) => `Выполняю: ${prefix.toLowerCase()} ${action.toLowerCase()}`,
         runningTool: action => `Выполняю: ${action.toLowerCase()}`
       },
+      cronRow: {
+        savedNotScheduled: 'Сохранено, но не запланировано',
+        running: 'Планирую задачу',
+        leftOut: name => `Не выбрано: «${name}»`,
+        leftOutUnnamed: 'Задача не выбрана',
+        proposed: name => `Предложено: «${name}»`,
+        proposedUnnamed: 'Задача предложена',
+        done: {
+          create: name => `Запланировано: «${name}»`,
+          update: name => `Обновлено: «${name}»`,
+          remove: name => `Удалено: «${name}»`,
+          pause: name => `Приостановлено: «${name}»`,
+          resume: name => `Возобновлено: «${name}»`
+        },
+        unnamed: {
+          create: 'Задача запланирована',
+          update: 'Задача обновлена',
+          remove: 'Задача удалена',
+          pause: 'Задача приостановлена',
+          resume: 'Задача возобновлена'
+        }
+      },
       titles: {
         browser_click: {
           done: 'Нажат элемент страницы',
@@ -6543,7 +6615,12 @@ export const ruOverrides = {
         unavailable: 'Результат навыка недоступен'
       },
       resultUnavailable: 'Результат недоступен',
-      resultInterrupted: 'Прервано'
+      resultInterrupted: 'Прервано',
+      connectorOutcome: {
+        unknown: 'Результат неизвестен',
+        unknownDetail:
+          'Ответ не пришёл, поэтому действие, возможно, уже выполнено в приложении. Если оно что-то там меняет, проверьте это, прежде чем повторять.'
+      }
     }
   },
   prompts: {
@@ -6636,6 +6713,7 @@ export const ruOverrides = {
     readOnlyTranscriptSendBlocked: 'Этот чат открыт только для чтения — отправка отключена.',
     machineUnreachable: machine => (machine ? `Нет связи с ${machine}` : 'Нет связи с машиной'),
     chatUpdatesPaused: 'Обновления и отправка приостановлены',
+    chatReconnecting: 'Переподключение этого чата…',
     sessionReconnectFailed: 'Не удалось переподключиться к этому сеансу',
     resumeStrandedTitle: 'Не удалось загрузить этот сеанс',
     resumeStrandedBody:

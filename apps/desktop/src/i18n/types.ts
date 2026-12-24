@@ -51,7 +51,12 @@ import type {
 import type { PortalUiCopy } from './types_portal_ui'
 import type { SidebarProjectsTranslations } from './types_projects'
 import type { ProviderWaitThreadCopy } from './types_provider_wait'
-import type { RuntimeErrorsCopy, SharedProvidersCopy, TimelineEventsCopy } from './types_runtime'
+import type {
+  ProviderAuthHealthCopy,
+  RuntimeErrorsCopy,
+  SharedProvidersCopy,
+  TimelineEventsCopy
+} from './types_runtime'
 import type { SandboxCopy } from './types_sandbox'
 import type { SharedMetricsTranslations } from './types_shared_metrics'
 import type { ThemePickerCopy } from './types_theme_picker'
@@ -82,6 +87,8 @@ export interface ErrorCardCopy {
    *  otherwise tells the user to retry. */
   bodyNoRetry?: string | ((provider: string, model: string) => string)
 }
+
+export type CronRowAction = 'create' | 'pause' | 'remove' | 'resume' | 'update'
 
 export type ToolTitleKey =
   | 'browser_click'
@@ -335,6 +342,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       invalidPreviewUrl: string
       methodNotAllowed: string
       microphonePermission: string
+      tooLarge: string
       errorPage: (status: null | number) => string
       openaiRejectedApiKey: string
       openaiRejectedApiKeyWithStatus: (status: string) => string
@@ -426,6 +434,10 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       accessReadWriteBody: (folder: string) => string
       networkTitle: string
       networkTitleNamed: (session: string) => string
+      scheduleTitle: string
+      scheduleTitleNamed: (session: string) => string
+      scheduleEditTitle: string
+      scheduleEditTitleNamed: (session: string) => string
       allowAction: string
       denyAction: string
       inputTitle: string
@@ -637,6 +649,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
   timelineEvents: TimelineEventsCopy
   runtimeErrors: RuntimeErrorsCopy
   sharedProviders: SharedProvidersCopy
+  providerAuthHealth: ProviderAuthHealthCopy
   portalUi: PortalUiCopy
   quickEntry: {
     label: string
@@ -1484,6 +1497,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
         connectedTo: (baseUrl: string, version?: string) => string
         reachableTitle: string
         signedOutTitle: string
+        signOutUnconfirmed: string
         signedOutMessage: string
         failedLoad: string
         signInFailed: string
@@ -1520,6 +1534,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
         sshErrHostKey: string
         sshErrNotInstalled: string
         sshErrPlatform: string
+        sshRetryPaused: (seconds: number) => string
         sshErrTimeout: string
         sshErrUpdateRequired: string
         sshErrInteractiveAuth: string
@@ -2812,8 +2827,6 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       statusNeedsInput: string
       statusDelegatingSimple: (count: number) => string
       statusDelegatingAdvanced: (count: number) => string
-      statusBackgroundSimple: string
-      statusBackgroundAdvanced: string
       popoverWorkingSimple: (count: number) => string
       popoverWorkingAdvanced: (count: number) => string
       popoverDelegatingSimple: (count: number) => string
@@ -3008,6 +3021,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     attach: string
     queued: (count: number) => string
     queuedPaused: (count: number) => string
+    queuedAutomatic: (count: number) => string
+    queueAutomaticNote: string
     attachmentOnly: string
     emptyTurn: string
     hiddenQueued: string
@@ -3033,6 +3048,16 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     workerReadFailed: string
     restoreImageDraft: string
     queueCancelFailed: string
+    steerAnsweredTitle: string
+    steerAnsweredBody: string
+    steerUnansweredTitle: string
+    steerUnansweredBody: string
+    steerUnknownTitle: string
+    steerUnknownBody: string
+    steerRanSeparatelyTitle: string
+    steerRanSeparatelyBody: string
+    steerRanSeparatelyFailedTitle: string
+    steerRanSeparatelyFailedBody: string
     queueLostDiscard: string
     queueLostDiscardTip: string
     queueResume: string
@@ -3251,6 +3276,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
         repliedTo: (name: string) => string
         showReply: string
         processOutput: string
+        cronDelivery: (title: string) => string
         emojiSearch: string
         emojiLoading: string
         emojiEmpty: string
@@ -3308,6 +3334,26 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
         thoughtFor: (duration: string) => string
         worked: string
         workedFor: (duration: string) => string
+        work: {
+          authorized: (name: string) => string
+          checkedConnections: string
+          checking: string
+          complete: string
+          connected: (name: string) => string
+          couldNotConnect: (name: string) => string
+          disabled: (name: string) => string
+          dispatched: string
+          enabled: (name: string) => string
+          failed: string
+          installed: (name: string) => string
+          openTask: (goal: string) => string
+          reconnected: (name: string) => string
+          removed: (name: string) => string
+          renamed: (name: string) => string
+          skipped: (name: string) => string
+          tasksComplete: (count: number) => string
+          tasksFinished: (done: number, total: number) => string
+        }
         activityWorking: string
         activityWorked: string
         activityWorkedFor: (duration: string) => string
@@ -3538,6 +3584,19 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
         runningPrefixedTool: (prefix: string, action: string) => string
         runningTool: (action: string) => string
       }
+      /** The cron tool's row, direct or through the tool_call bridge: one label for both. */
+      cronRow: {
+        savedNotScheduled: string
+        running: string
+        /** A job the user unticked on a batched schedule card: neutral, never a failure. */
+        leftOut: (name: string) => string
+        leftOutUnnamed: string
+        proposed: (name: string) => string
+        proposedUnnamed: string
+        done: Record<CronRowAction, (name: string) => string>
+        /** The same, when the result names no job. */
+        unnamed: Record<CronRowAction, string>
+      }
       titles: Record<ToolTitleKey, ToolTitleCopy>
       failedCalls: (count: number) => string
       notRecordedCalls: (count: number) => string
@@ -3555,6 +3614,12 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       }
       resultUnavailable: string
       resultInterrupted: string
+      /** A failed app (connector) call that was sent with no answer showing how it ended (`OUTCOME_UNKNOWN`). */
+      connectorOutcome: {
+        unknown: string
+        /** One sentence in the expanded row: what the outcome means for the app. */
+        unknownDetail: string
+      }
     }
     approval: ApprovalCopy
     clarify: ClarifyCopy
@@ -3637,6 +3702,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     readOnlyTranscriptSendBlocked: string
     machineUnreachable: (machine: string) => string
     chatUpdatesPaused: string
+    chatReconnecting: string
     sessionReconnectFailed: string
     resumeStrandedTitle: string
     resumeStrandedBody: string
@@ -4527,6 +4593,8 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       noCriteria: string
       goalDetailsTitle: string
       objectiveLabel: string
+      goalChangedReopen: string
+      dialogChangedWhileSaving: string
       contractOutcome: string
       contractVerification: string
       contractConstraints: string
@@ -4657,6 +4725,11 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     viewDocs: string
     installTo: string
     retryAfterRun: string
+    chooseCloudAgents: string
+    runLocally: string
+    fullDesktopDownload: string
+    remoteAccessOff: string
+    changeCloudAccount: string
     setupChoiceTitle: string
     setupChoiceDesc: string
     connectExistingTitle: string
@@ -5201,6 +5274,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
     zoneMenuLabel: (title: string) => string
     lastTabKeptTitle: string
     resizePanes: string
+    closePane: string
     lastTabKeptBody: string
     toggleStripTab: (title: string) => string
     minimize: string

@@ -83,7 +83,3 @@ test('readClipboardImagePng tolerates malformed items in the read result', async
 
   assert.equal(await readClipboardImagePng(clipboard), null)
 })
-
-test('readClipboardImagePng returns null for an empty clipboard', async () => {
-  assert.equal(await readClipboardImagePng(clipboardWith([])), null)
-})

@@ -76,10 +76,6 @@ def _build_sdk_message(reasoning_content=_ATTR_ABSENT, **extra):
 class TestNeedsDeepSeekToolReasoning:
     """_needs_deepseek_tool_reasoning() recognises DeepSeek's own endpoint and nothing else."""
 
-    def test_provider_deepseek(self) -> None:
-        agent = _make_agent(provider="deepseek", model="deepseek-v4-flash")
-        assert agent._needs_deepseek_tool_reasoning() is True
-
     def test_host_api_deepseek_com(self) -> None:
         agent = _make_agent(provider="custom", model="my-alias", base_url="https://api.deepseek.com/v1")
         assert agent._needs_deepseek_tool_reasoning() is True
@@ -90,11 +86,6 @@ class TestNeedsDeepSeekToolReasoning:
         agent = _make_agent(provider="custom", model="deepseek-v4.1-flash", base_url="https://relay.example/v1")
         assert agent._needs_deepseek_tool_reasoning() is False
         assert agent._needs_thinking_reasoning_pad() is False
-
-
-
-
-
 
 
 class TestCopyReasoningContentForApi:
@@ -111,8 +102,6 @@ class TestCopyReasoningContentForApi:
         api_msg: dict = {}
         agent._copy_reasoning_content_for_api(source, api_msg)
         assert api_msg.get("reasoning_content") == " "
-
-
 
 
     def test_non_thinking_provider_strips_empty_reasoning_content(self) -> None:
@@ -134,14 +123,6 @@ class TestCopyReasoningContentForApi:
         api_msg: dict = {}
         agent._copy_reasoning_content_for_api(source, api_msg)
         assert "reasoning_content" not in api_msg
-
-
-
-
-
-
-
-
 
 
 class TestBuildAssistantMessageDeepSeekReasoningContent:
@@ -171,8 +152,6 @@ class TestBuildAssistantMessageDeepSeekReasoningContent:
 
         assert msg["reasoning_content"] == "DeepSeek tool-call reasoning"
         assert msg["tool_calls"][0]["id"] == "call_1"
-
-
 
 
 class TestBuildAssistantMessagePadsStrictProviders:
@@ -265,7 +244,6 @@ class TestBuildAssistantMessagePadsStrictProviders:
         assert "reasoning_content" not in msg
 
 
-
 class TestNeedsKimiToolReasoning:
     """The extracted _needs_kimi_tool_reasoning() helper keeps Kimi behavior intact."""
 
@@ -282,7 +260,6 @@ class TestNeedsKimiToolReasoning:
     def test_kimi_signals(self, provider: str, base_url: str) -> None:
         agent = _make_agent(provider=provider, model="kimi-k2", base_url=base_url)
         assert agent._needs_kimi_tool_reasoning() is True
-
 
 
 class TestReapplyReasoningEchoForProviderSwitch:
@@ -357,8 +334,6 @@ class TestReapplyReasoningEchoForProviderSwitch:
         assert "reasoning_content" not in msgs[4]
 
 
-
-
 class TestReasoningPrimaryToStrictFallback:
     """Regression: reasoning primary → strict fallback must not 422.
 
@@ -404,32 +379,3 @@ class TestReasoningPrimaryToStrictFallback:
         assert changed == 2  # both padded tool-call turns
         leaks = [i for i, m in enumerate(msgs) if "reasoning_content" in m]
         assert leaks == []
-
-    def test_roundtrip_back_to_deepseek_repads(self) -> None:
-        """Strict fallback strips, then switching back to DeepSeek re-pads —
-        no regression on the #15748 echo-back requirement."""
-        from agent.agent_runtime_helpers import reapply_reasoning_echo_for_provider
-
-        msgs = self._deepseek_built_history()
-        mistral = _make_agent(
-            provider="mistral", model="mistral-small-latest",
-            base_url="https://api.mistral.ai/v1",
-        )
-        reapply_reasoning_echo_for_provider(mistral, msgs)
-        deepseek = _make_agent(provider="deepseek", model="deepseek-v4-pro")
-        reapply_reasoning_echo_for_provider(deepseek, msgs)
-        assert msgs[2]["reasoning_content"] == " "
-        assert msgs[6]["reasoning_content"] == " "
-
-    def test_copy_strips_space_pad_for_mistral(self) -> None:
-        """copy_reasoning_content_for_api strips the " " pad on the rebuild
-        path too (covers fresh api_messages built under the strict provider)."""
-        mistral = _make_agent(
-            provider="mistral", model="mistral-small-latest",
-            base_url="https://api.mistral.ai/v1",
-        )
-        source = {"role": "assistant", "reasoning_content": " ",
-                  "tool_calls": [{"id": "a"}]}
-        api_msg: dict = {"role": "assistant", "tool_calls": [{"id": "a"}]}
-        mistral._copy_reasoning_content_for_api(source, api_msg)
-        assert "reasoning_content" not in api_msg

@@ -5,6 +5,7 @@ export const arConnectors = {
     title: 'ربط تطبيقاتك',
     connect: 'ربط',
     skip: 'ليس الآن',
+    skipRemaining: 'تخطي الباقي',
     cancel: 'إيقاف الانتظار',
     retry: 'إعادة المحاولة',
     grant: 'إعادة الربط',

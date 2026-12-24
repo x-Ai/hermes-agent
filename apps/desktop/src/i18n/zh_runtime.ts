@@ -10,7 +10,8 @@ export const zhRuntime = {
     backgroundProcessFinished: '后台进程已完成',
     backgroundProcessTitle: (outcome, command, exitCode) =>
       `后台进程${{ finished: '已完成', failed: '失败', terminated: '已终止', lost: '已丢失' }[outcome]}${exitCode ? `（退出码 ${exitCode}）` : ''}${command ? `：${command}` : ''}`,
-    backgroundProcessesFinished: (count: number) => `${count} 个后台进程已结束`
+    backgroundProcessesFinished: (count: number) => `${count} 个后台进程已结束`,
+    backgroundProcessResults: (count: number) => `${count} 个后台进程结果`
   },
   runtimeErrors: {
     previewTargetUnavailable: (target: string) => `无法打开预览目标：${target}`,
@@ -129,5 +130,17 @@ export const zhRuntime = {
     keyHint: '此密钥由主配置档案共享，请到主配置档案中修改',
     accountBadge: '沿用主配置档案的登录',
     accountHint: '此登录属于主配置档案，请到主配置档案中退出，在此配置档案登录后将改用自己的账号，不再跟随主配置档案'
+  },
+  providerAuthHealth: {
+    signIn: '登录',
+    refresh: '刷新',
+    refreshing: '正在刷新…',
+    refreshFailed: '刷新失败，请重试',
+    expiredTitle: (label: string) => `${label} 登录已过期`,
+    expiredMessage: (label: string) => `${label} 登录已过期，请重新登录，然后点击刷新`,
+    unreachableTitle: (label: string) => `无法验证 ${label}`,
+    unreachableMessage: (label: string) => `无法连接 ${label} 来验证登录状态，点击刷新重试`,
+    restored: (label: string) => `${label} 已重新连接`,
+    nativeExpiredBody: (label: string) => `${label} OAuth 已过期，点击登录`
   }
-} satisfies Pick<TranslationOverrides, 'timelineEvents' | 'runtimeErrors' | 'sharedProviders'>
+} satisfies Pick<TranslationOverrides, 'timelineEvents' | 'runtimeErrors' | 'sharedProviders' | 'providerAuthHealth'>

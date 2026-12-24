@@ -16,6 +16,8 @@ export const jaLocalModels: TranslationOverride<Translations['settings']['localM
       'マルチトークン予測を備えた、より大規模な混合エキスパートモデル。画像に対応',
     'Mixture-of-experts with engram memory and multi-token prediction; sees images':
       'Engram メモリとマルチトークン予測を備えた混合エキスパートモデル。画像に対応',
+    'Looped mixture-of-experts in a 3-bit build for 16 GB GPUs; sees images':
+      'ループ型の混合エキスパートモデルを 3 ビットに量子化した 16 GB GPU 向けビルド。画像に対応',
     'Frontier-class model for machines with 128GB+ memory': '128 GB 以上のメモリを搭載したマシン向けの最先端モデル'
   } as Record<string, string>,
   recommendedBuild: (quant, largeWindow) =>

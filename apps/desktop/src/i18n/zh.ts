@@ -699,6 +699,7 @@ export const zhOverrides = {
       invalidPreviewUrl: '预览链接无效',
       methodNotAllowed: 'Hermes 后台服务与应用程序不同步，可能是在更新后出现，重启它以解决此问题',
       microphonePermission: '麦克风权限已被拒绝',
+      tooLarge: '错误信息过大，无法显示',
       errorPage: (status: null | number) =>
         status === null ? '服务器返回了错误，请重试' : `服务器返回了错误（${status}），请重试`,
       openaiRejectedApiKey: 'OpenAI 未接受您的 API 密钥，在 设置 → 密钥 中更新后再试一次',
@@ -786,6 +787,10 @@ export const zhOverrides = {
       accessReadWriteBody: folder => `读写：${folder}`,
       networkTitle: '需要网站访问权限',
       networkTitleNamed: session => `需要网站访问权限 — ${session}`,
+      scheduleTitle: 'Hermes 想要安排一个任务',
+      scheduleTitleNamed: session => `Hermes 想要安排一个任务 — ${session}`,
+      scheduleEditTitle: 'Hermes 想要修改一个计划任务',
+      scheduleEditTitleNamed: session => `Hermes 想要修改一个计划任务 — ${session}`,
       allowAction: '允许',
       denyAction: '拒绝',
       inputTitle: '需要输入',
@@ -1717,6 +1722,7 @@ export const zhOverrides = {
         autoTts: '朗读回复',
         voiceChatMode: '通话类型',
         gptLive: {
+          model: 'GPT-Live 模型',
           voice: 'GPT-Live 音色',
           instructions: 'GPT-Live 人设'
         },
@@ -1951,6 +1957,8 @@ export const zhOverrides = {
         voiceChatMode:
           '自动：依次尝试下方的实时语音（GPT-Live、Grok Voice、Gemini Live），用第一个能启动的，都不行则用 Chained，Chained 把你的语音转成文字交给 Hermes，再用下方的提供商朗读回复，GPT-Live、Grok Voice 和 Gemini Live 由一个实时语音模型与你对话，并把实际任务交给 Hermes，GPT-Live 可用 ChatGPT 登录、OpenAI API 密钥（语音层每分钟 $0.05）或付费 Nous 账户额度（自动模式下先用登录，再用密钥，最后用 Nous 额度，按秒计费），Grok Voice 可用 SuperGrok / X Premium+ 登录或 xAI API 密钥，Gemini Live 使用 Gemini API 密钥，由下方的账户设置决定各自用哪个，ElevenLabs Realtime 仅在你手动选择时使用，消耗你的 ElevenLabs API 密钥和套餐额度（每分钟 $0.08 外加模型 Token）',
         gptLive: {
+          model:
+            'OpenAI 实时语音模型，留空时用 Nous 额度运行 gpt-live-1.2、用 OpenAI API 密钥运行 gpt-live-1.1，ChatGPT 登录始终使用其自带模型，gpt-live-1 已弃用',
           voice: 'GPT-Live 模式使用的音色，可填写自定义音色 ID',
           instructions: '附加到实时语音人设的句子（语气、语速、语言），Hermes 保留自己的系统提示词'
         },
@@ -2313,6 +2321,7 @@ export const zhOverrides = {
       connectedTo: (baseUrl, version) => `已连接到 ${baseUrl}${version ? ` · Hermes ${version}` : ''}`,
       reachableTitle: '远程网关可访问',
       signedOutTitle: '已退出登录',
+      signOutUnconfirmed: '已在本地退出登录，未能确认远程退出登录',
       signedOutMessage: '已清除远程网关会话',
       failedLoad: '网关设置加载失败',
       signInFailed: '登录失败',
@@ -2352,6 +2361,7 @@ export const zhOverrides = {
       sshErrNotInstalled:
         '远程主机上未安装 Hermes，请在远程安装（curl -fsSL https://hermes-agent.nousresearch.com/install.sh | sh）或设置 Hermes 路径',
       sshErrPlatform: '不支持的远程平台，Hermes Desktop 的 SSH 模式支持 Linux、macOS 和 Windows 远程主机',
+      sshRetryPaused: (seconds: number) => `重试已暂停，请在 ${seconds} 秒后重试`,
       sshErrTimeout: 'SSH 连接超时，主机可能无法访问或处于休眠状态',
       sshErrUpdateRequired: '使用 Desktop SSH 连接前，请更新远程主机上的 Hermes',
       sshErrInteractiveAuth:
@@ -5132,8 +5142,6 @@ export const zhOverrides = {
       statusNeedsInput: '需要输入',
       statusDelegatingSimple: count => `${count} 个运行中`,
       statusDelegatingAdvanced: count => `${count} 个子代理`,
-      statusBackgroundSimple: '运行中',
-      statusBackgroundAdvanced: '后台任务',
       popoverWorkingSimple: count => `正在撰写回复 · ${count} 个任务运行中`,
       popoverWorkingAdvanced: count => `正在撰写回复 · ${count} 个子代理运行中`,
       popoverDelegatingSimple: count => `正在收尾 · 剩余 ${count} 个任务`,
@@ -5456,6 +5464,8 @@ export const zhOverrides = {
     attach: '附加',
     queued: count => `${count} 条排队`,
     queuedPaused: count => `${count} 条排队 — 已暂停`,
+    queuedAutomatic: count => `${count} 条自动`,
+    queueAutomaticNote: '自动添加，并非由你发送',
     attachmentOnly: '仅附件回合',
     emptyTurn: '空回合',
     hiddenQueued: '设置说明',
@@ -5483,6 +5493,19 @@ export const zhOverrides = {
     workerReadFailed: '无法读取已保存的进度。',
     restoreImageDraft: '恢复图片草稿',
     queueCancelFailed: '无法移除排队的轮次',
+    steerAnsweredTitle: '更正已送达智能体',
+    steerAnsweredBody:
+      '连接中断了，但 Hermes 显示智能体已收到你的更正，并在本轮结束前对它作出了回复，未重新发送——请查看回复确认它是否生效',
+    steerUnansweredTitle: '更正已发送，但未获回复',
+    steerUnansweredBody: '你的更正已发送，但本轮在智能体回复前就结束了，未重新发送——重复之前请先确认它是否生效',
+    steerUnknownTitle: '无法确认更正',
+    steerUnknownBody: 'Hermes 确认你的更正之前连接已中断，无法核实是否送达，未重新发送——重复之前请先查看对话',
+    steerRanSeparatelyTitle: '已作为单独消息发送',
+    steerRanSeparatelyBody:
+      'Hermes 将你的更正引导进当前轮次之前连接已中断，因此队列改为把它作为单独的一轮运行，它已送达，不会再次发送——回复在对话中',
+    steerRanSeparatelyFailedTitle: '已作为单独消息发送，但运行失败',
+    steerRanSeparatelyFailedBody:
+      'Hermes 将你的更正引导进当前轮次之前连接已中断，因此队列改为把它作为单独的一轮运行，而该轮以错误结束，它已送达，不会再次发送——请在对话中查看错误',
     queueLostDiscard: '丢弃',
     queueLostDiscardTip: '网关在该轮次进行中重启，无法完成，丢弃后其后的排队轮次将继续执行',
     queueResume: '继续',
@@ -5588,6 +5611,8 @@ export const zhOverrides = {
       noCriteria: '无条件',
       goalDetailsTitle: '目标详情',
       objectiveLabel: '目标内容',
+      goalChangedReopen: '打开后此目标已更改，请取消并重新打开，以编辑当前目标',
+      dialogChangedWhileSaving: '保存期间此对话框有变动，请检查后再次保存',
       contractOutcome: '预期结果',
       contractVerification: '验证方式',
       contractConstraints: '约束条件',
@@ -5910,6 +5935,11 @@ export const zhOverrides = {
     viewDocs: '查看安装文档',
     installTo: '将安装到',
     retryAfterRun: '我已运行 -- 重试',
+    chooseCloudAgents: '选择一个或多个智能体，最先选中的会立即打开',
+    runLocally: '在本机运行 Hermes',
+    fullDesktopDownload: '下载完整版桌面应用',
+    remoteAccessOff: '远程智能体默认关闭对这台电脑的访问',
+    changeCloudAccount: '使用其他账号或团队',
     setupChoiceTitle: '设置 Hermes Desktop',
     setupChoiceDesc: '将此应用连接到你已运行的 Hermes 网关，或在这台电脑上本地安装 Hermes',
     connectExistingTitle: '连接到现有 Hermes',
@@ -6389,6 +6419,7 @@ export const zhOverrides = {
     zoneMenuLabel: title => `${title} 的区域选项`,
     lastTabKeptTitle: '保留最后一个标签',
     resizePanes: '调整窗格大小',
+    closePane: '关闭窗格并保留标签页',
     lastTabKeptBody: '该区域至少需要一个可见标签，请先显示另一个标签，或折叠整个侧边栏',
     toggleStripTab: title => `切换 ${title} 标签`,
     minimize: '最小化',
@@ -6498,6 +6529,7 @@ export const zhOverrides = {
       repliedTo: name => `已回复 ${name}`,
       showReply: '查看回复',
       processOutput: '输出',
+      cronDelivery: title => `定时任务投递：${title}`,
       emojiSearch: '搜索…',
       emojiLoading: '正在加载表情…',
       emojiEmpty: '未找到表情',
@@ -6566,6 +6598,26 @@ export const zhOverrides = {
       activityWorkedFor: duration => `工作了 ${duration}`,
       worked: '已工作',
       workedFor: duration => `工作了 ${duration}`,
+      work: {
+        authorized: name => `已授权 ${name}`,
+        checkedConnections: '已检查连接',
+        checking: '检查中',
+        complete: '已完成',
+        connected: name => (name ? `已连接 ${name}` : '已连接'),
+        couldNotConnect: name => (name ? `无法连接 ${name}` : '无法连接'),
+        disabled: name => `已禁用 ${name}`,
+        dispatched: '已派发',
+        enabled: name => `已启用 ${name}`,
+        failed: '失败',
+        installed: name => `已安装 ${name}`,
+        openTask: goal => `在新窗口中打开 ${goal}`,
+        reconnected: name => `已重新连接 ${name}`,
+        removed: name => `已移除 ${name}`,
+        renamed: name => `已重命名 ${name}`,
+        skipped: name => (name ? `已跳过 ${name}` : '已跳过'),
+        tasksComplete: count => `${count} 个任务已完成`,
+        tasksFinished: (done, total) => `已完成 ${done}/${total} 个任务`
+      },
       turnDuration: duration => `本轮耗时 ${duration}`,
       reviewGroup: count => `${count} 次自我改进回顾`,
       today: time => `今天，${time}`,
@@ -6937,6 +6989,28 @@ export const zhOverrides = {
         runningPrefixedTool: (prefix, action) => `正在运行 ${prefix} ${action}`,
         runningTool: action => `正在运行 ${action}`
       },
+      cronRow: {
+        savedNotScheduled: '已保存，但未排期',
+        running: '正在安排任务',
+        leftOut: name => `未选择"${name}"`,
+        leftOutUnnamed: '未选择任务',
+        proposed: name => `已提议"${name}"`,
+        proposedUnnamed: '已提议任务',
+        done: {
+          create: name => `已安排"${name}"`,
+          update: name => `已更新"${name}"`,
+          remove: name => `已移除"${name}"`,
+          pause: name => `已暂停"${name}"`,
+          resume: name => `已恢复"${name}"`
+        },
+        unnamed: {
+          create: '已安排任务',
+          update: '已更新任务',
+          remove: '已移除任务',
+          pause: '已暂停任务',
+          resume: '已恢复任务'
+        }
+      },
       titles: {
         browser_click: {
           done: '已点击页面元素',
@@ -7103,7 +7177,11 @@ export const zhOverrides = {
         unavailable: '技能结果不可用'
       },
       resultUnavailable: '结果不可用',
-      resultInterrupted: '已中断'
+      resultInterrupted: '已中断',
+      connectorOutcome: {
+        unknown: '结果未知',
+        unknownDetail: '没有收到回应，此操作可能已在应用中完成，如果它会更改应用中的内容，请先在应用中确认再重试'
+      }
     }
   },
   prompts: {
@@ -7192,6 +7270,7 @@ export const zhOverrides = {
     readOnlyTranscriptSendBlocked: '该会话目前以只读记录方式打开 — 发送已禁用',
     machineUnreachable: machine => (machine ? `无法连接到 ${machine}` : '无法连接到机器'),
     chatUpdatesPaused: '更新和发送已暂停',
+    chatReconnecting: '正在重新连接此对话…',
     sessionReconnectFailed: '无法重新连接此会话',
     resumeStrandedTitle: '无法加载此会话',
     resumeStrandedBody: '与此会话的连接失败，自动重试已停止，请确认网关正在运行，然后重试',

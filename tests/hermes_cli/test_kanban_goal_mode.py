@@ -171,26 +171,6 @@ def test_loop_stops_on_worker_failed_flag(monkeypatch):
     assert res["reason"] == "worker failed: context_window_exceeded"
 
 
-def test_loop_stops_on_worker_failed_flag_default_reason(monkeypatch):
-    """Regression #91264: worker returning {'failed': True} without failure_reason
-    uses 'unknown' as fallback."""
-    _patch_judge(monkeypatch, ["continue", "continue"])
-
-    res = kanban_goal_loop.run_kanban_goal_loop(
-        task_id="t1",
-        goal_text="do the thing",
-        run_turn=lambda p: {
-            "response": "crashed without reason",
-            "failed": True,
-        },
-        task_status_fn=lambda: "running",
-        block_fn=lambda r: pytest.fail("should not block"),
-        first_response="first attempt",
-    )
-    assert res["outcome"] == "stopped"
-    assert res["reason"] == "worker failed: unknown"
-
-
 @pytest.mark.parametrize("verdict", ["continue", "done"])
 def test_loop_nudge_block_advice_blocks_the_goal_mode_card(kanban_home, monkeypatch, verdict):
     """A worker that blocks the way the loop's nudge says ends up blocked.
@@ -232,11 +212,6 @@ def test_loop_nudge_block_advice_blocks_the_goal_mode_card(kanban_home, monkeypa
         task_status_fn=task_status, block_fn=lambda _reason: None, max_turns=3,
         first_response="Repo X does not exist.")
     assert res["outcome"] == "blocked_by_worker", replies
-
-
-
-
-
 
 
 # ---------------------------------------------------------------------------

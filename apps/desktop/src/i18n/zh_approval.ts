@@ -46,5 +46,63 @@ export const zhApproval: Partial<ApprovalCopy> = {
     allow: '允许',
     deny: '不允许',
     askFailed: '无法保存你的选择'
+  },
+  effect: {
+    sendsTo: '发送给',
+    draftFor: '草稿收件人',
+    draftNotSent: '仅保存为草稿，不会发送',
+    deletesIn: '删除位置',
+    actsAs: '操作身份',
+    accountUnknown: '已登录的账号（在此应用上运行一次调用前无法得知）',
+    undoable: '可以撤销',
+    notUndoable: '无法撤销',
+    recipientsUnread: 'Hermes 未读取收件人',
+    undoUnknown: 'Hermes 无法判断能否撤销',
+    unread: 'Hermes 未读取'
+  },
+  schedule: {
+    title: '安排此任务？',
+    allowSession: '在此对话中允许',
+    alwaysAllowMenu: '始终允许新任务…',
+    alwaysTitle: '始终允许新的计划任务？',
+    alwaysDescription:
+      'Hermes 建议的、只给你发消息的任务会不经询问直接保存，会发布到其他地方的任务以及对任务的任何修改仍会询问，要重新开启询问，请从 config.yaml 的 command_allowlist 中移除 cron_create',
+    timedOutSystemLine:
+      '审批已超时 — 任务未创建，请让 Hermes 重试，或在"设置 → 安全 → 审批超时"中提高上限',
+    editTitle: '修改此任务？',
+    editTimedOutSystemLine:
+      '审批已超时 — 任务未修改，请让 Hermes 重试，或在"设置 → 安全 → 审批超时"中提高上限',
+    batchTitle: '安排这些任务？',
+    batchSelected: (kept: number, total: number) => `已选 ${kept}/${total}`,
+    batchNone: '至少选择一个任务才能允许',
+    savedJob: (name: string) => `已保存"${name}"`,
+    undo: '撤销',
+    undone: '已删除',
+    undoFailed: '无法删除'
+  },
+  runsOn: {
+    device: '在你的电脑上运行',
+    deviceHint: '通过此应用运行，在智能体自己的机器或沙盒之外，只批准你希望在这台电脑上执行的操作',
+    ssh: '在智能体的 SSH 主机上运行',
+    docker: '在智能体的 Docker 容器中运行',
+    sandbox: '在智能体的云沙盒中运行',
+    other: name => `在智能体的 ${name} 环境中运行`,
+    agentHint: '可能影响挂载的文件'
+  },
+  boundary: {
+    hostLabel: '位置',
+    toolHost: '智能体的工具主机',
+    device: '你的电脑',
+    availabilityLabel: '可用性',
+    availability: { verified: '刚刚已验证', configured: '已配置，尚未检查', unavailable: '不可用', unknown: '未知' },
+    unavailableNotice: '当前不可用，此命令不会运行，Hermes 也不会改在其他地方运行它',
+    filesLabel: '文件',
+    files: { host: '那台机器的全部', device: '你的整台电脑', unknown: '未报告' },
+    filesNone: '未挂载文件夹',
+    filesMore: count => `另有 ${count} 个`,
+    hostAccess: '已启用主机访问',
+    networkLabel: '网络',
+    network: { unrestricted: '无沙盒限制', on: '开启', off: '关闭', unknown: '未报告' },
+    source: { verified: '已验证', configured: '已配置', unknown: '未知' }
   }
 }

@@ -21,7 +21,8 @@ export const enRuntime = {
     backgroundProcessFinished: 'background process finished',
     backgroundProcessTitle: (outcome: BackgroundProcessOutcome, command: string, exitCode?: string) =>
       `Background Process ${EN_PROCESS_OUTCOMES[outcome]}${exitCode ? ` (exit ${exitCode})` : ''}${command ? `: ${command}` : ''}`,
-    backgroundProcessesFinished: (count: number) => `${count} Background Processes Finished`
+    backgroundProcessesFinished: (count: number) => `${count} Background Processes Finished`,
+    backgroundProcessResults: (count: number) => `${count} background process results`
   },
   runtimeErrors: {
     previewTargetUnavailable: (target: string) => `Could not open preview target: ${target}`,
@@ -148,5 +149,17 @@ export const enRuntime = {
     accountBadge: 'Signed in from the main profile',
     accountHint:
       'This sign-in belongs to the main profile; sign out there. Signing in here gives this profile its own account, which no longer follows the main profile.'
+  },
+  providerAuthHealth: {
+    signIn: 'Sign in',
+    refresh: 'Refresh',
+    refreshing: 'Refreshing…',
+    refreshFailed: 'Refresh failed. Try again.',
+    expiredTitle: (label: string) => `${label} sign-in expired`,
+    expiredMessage: (label: string) => `${label} sign-in expired. Sign in again, then click Refresh.`,
+    unreachableTitle: (label: string) => `${label} verification unavailable`,
+    unreachableMessage: (label: string) => `Could not reach ${label} to verify sign-in. Click Refresh to retry.`,
+    restored: (label: string) => `${label} reconnected.`,
+    nativeExpiredBody: (label: string) => `${label} OAuth expired. Click to sign in.`
   }
-} satisfies Pick<Translations, 'timelineEvents' | 'runtimeErrors' | 'sharedProviders'>
+} satisfies Pick<Translations, 'timelineEvents' | 'runtimeErrors' | 'sharedProviders' | 'providerAuthHealth'>

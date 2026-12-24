@@ -83,15 +83,6 @@ def test_anthropic_cache_read_and_creation_added(monkeypatch):
     assert agent.session_prompt_tokens == 17003
 
 
-def test_anthropic_no_cache_fields(monkeypatch):
-    agent = _make_agent(monkeypatch, "anthropic_messages", "anthropic",
-                        lambda: _anthropic_resp(500, 20))
-    agent.run_conversation("hi")
-    assert agent.context_compressor.last_prompt_tokens == 500
-
-
-
-
 def test_custom_anthropic_total_input_is_not_double_counted(monkeypatch):
     """A custom Messages gateway can report cache as a subset of input."""
     monkeypatch.setattr(

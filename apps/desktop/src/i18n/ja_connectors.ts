@@ -5,6 +5,7 @@ export const jaConnectors = {
     title: 'アプリを接続',
     connect: '接続',
     skip: '今はしない',
+    skipRemaining: '残りをスキップ',
     cancel: '待機をやめる',
     retry: 'もう一度試す',
     grant: '再接続',

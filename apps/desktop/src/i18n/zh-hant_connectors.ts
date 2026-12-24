@@ -5,6 +5,7 @@ export const zhHantConnectors = {
     title: '連線你的應用程式',
     connect: '連線',
     skip: '暫時不要',
+    skipRemaining: '略過其餘',
     cancel: '停止等待',
     retry: '重試',
     grant: '重新連線',

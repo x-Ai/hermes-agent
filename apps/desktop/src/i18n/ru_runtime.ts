@@ -10,7 +10,8 @@ export const ruRuntime = {
     backgroundProcessFinished: 'фоновый процесс завершён',
     backgroundProcessTitle: (outcome, command, exitCode) =>
       `Фоновый процесс ${{ finished: 'завершён', failed: 'завершился с ошибкой', terminated: 'остановлен', lost: 'потерян' }[outcome]}${exitCode ? ` (код выхода ${exitCode})` : ''}${command ? `: ${command}` : ''}`,
-    backgroundProcessesFinished: (count: number) => `Завершено фоновых процессов: ${count}`
+    backgroundProcessesFinished: (count: number) => `Завершено фоновых процессов: ${count}`,
+    backgroundProcessResults: (count: number) => `Результаты фоновых процессов: ${count}`
   },
   runtimeErrors: {
     previewTargetUnavailable: (target: string) => `Не удалось открыть цель предпросмотра: ${target}`,
@@ -133,5 +134,18 @@ export const ruRuntime = {
     transferNoUndoBackup: 'Облачный агент не сохранил резервную копию для отмены.',
     transferNeedsUpdate: 'Этому облачному агенту нужно обновить Hermes, прежде чем он сможет принять перенос.',
     transferNoUndoPoint: 'Облачный агент не сообщил свою точку отмены.'
+  },
+  providerAuthHealth: {
+    signIn: 'Войти',
+    refresh: 'Обновить',
+    refreshing: 'Обновление…',
+    refreshFailed: 'Не удалось обновить. Попробуйте ещё раз.',
+    expiredTitle: (label: string) => `Срок входа в ${label} истёк`,
+    expiredMessage: (label: string) => `Срок входа в ${label} истёк. Войдите снова, затем нажмите «Обновить».`,
+    unreachableTitle: (label: string) => `Проверка ${label} недоступна`,
+    unreachableMessage: (label: string) =>
+      `Не удалось связаться с ${label}, чтобы проверить вход. Нажмите «Обновить», чтобы повторить.`,
+    restored: (label: string) => `${label}: подключение восстановлено.`,
+    nativeExpiredBody: (label: string) => `Срок OAuth для ${label} истёк. Нажмите, чтобы войти.`
   }
-} satisfies Pick<TranslationOverrides, 'timelineEvents' | 'runtimeErrors'>
+} satisfies Pick<TranslationOverrides, 'timelineEvents' | 'runtimeErrors' | 'providerAuthHealth'>

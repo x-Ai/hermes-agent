@@ -17,6 +17,8 @@ export const ruLocalModels: TranslationOverride<Translations['settings']['localM
       'Более крупная модель со смесью экспертов и предсказанием нескольких токенов; понимает изображения',
     'Mixture-of-experts with engram memory and multi-token prediction; sees images':
       'Модель со смесью экспертов, памятью Engram и предсказанием нескольких токенов; понимает изображения',
+    'Looped mixture-of-experts in a 3-bit build for 16 GB GPUs; sees images':
+      'Зацикленная модель со смесью экспертов в 3-битной сборке для GPU с 16 GB памяти; понимает изображения',
     'Frontier-class model for machines with 128GB+ memory': 'Передовая модель для компьютеров со 128 GB памяти и более'
   },
   recommendedBuild: (quant, largeWindow) =>

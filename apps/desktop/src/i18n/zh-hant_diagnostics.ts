@@ -129,6 +129,7 @@ export const zhHantDiagnostics = {
       invalidPreviewUrl: '預覽連結無效',
       methodNotAllowed: 'Hermes 的背景服務與應用程式不同步，可能是在更新後發生的。重新啟動它以修復此問題。',
       microphonePermission: '麥克風權限已被拒絕。',
+      tooLarge: '錯誤訊息過大，無法顯示。',
       errorPage: (status: null | number) =>
         status === null ? '伺服器傳回了錯誤。請再試一次。' : `伺服器傳回了錯誤（${status}）。請再試一次。`,
       openaiRejectedApiKey: 'OpenAI 未接受你的 API 金鑰。請在「設定 → 工具與金鑰」中更新，然後再試一次。',
@@ -222,6 +223,10 @@ export const zhHantDiagnostics = {
       accessReadWriteBody: folder => `讀寫：${folder}`,
       networkTitle: '需要網站存取權',
       networkTitleNamed: session => `需要網站存取權 — ${session}`,
+      scheduleTitle: 'Hermes 想要排定一項工作',
+      scheduleTitleNamed: session => `Hermes 想要排定一項工作 — ${session}`,
+      scheduleEditTitle: 'Hermes 想要修改一項排程工作',
+      scheduleEditTitleNamed: session => `Hermes 想要修改一項排程工作 — ${session}`,
       allowAction: '允許',
       denyAction: '拒絕',
       inputTitle: '需要輸入',

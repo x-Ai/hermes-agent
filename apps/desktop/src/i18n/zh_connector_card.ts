@@ -4,6 +4,7 @@ export const zhConnectorCard: TranslationOverrides['connectors'] = {
   title: '连接你的应用',
   connect: '连接',
   skip: '暂不连接',
+  skipRemaining: '跳过其余',
   cancel: '停止等待',
   retry: '重试',
   grant: '重新连接',

@@ -8,7 +8,7 @@ export const esSharedMetrics = {
   collectedModels:
     'Modelos, totales de tokens, rutas de Welcome o Portal, reintentos y rutas alternativas. También: origen de las instalaciones, tareas interrumpidas y estado del envío de métricas',
   collectedNames:
-    'Funciones: herramientas integradas, comandos y áreas de la app usados, ajustes cambiados o desactivados',
+    'Funciones: herramientas integradas, comandos y áreas de la app usados, ajustes cambiados o desactivados. Diseño diario: interfaz clásica o rediseñada, estilo guardado de la barra lateral y densidad de la interfaz y de la lista de sesiones (incluidos los valores predeterminados)',
   collectedMilestones:
     'Configuración: qué pasos se completaron, conexiones con proveedores, cuántos skills, plugins y tareas',
   collectedReliability:

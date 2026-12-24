@@ -118,5 +118,17 @@ export const zhHantRuntime = {
     keyHint: '此金鑰由主設定檔共享，請到主設定檔中修改。',
     accountBadge: '沿用主設定檔的登入',
     accountHint: '此登入屬於主設定檔，請到主設定檔中登出；在此設定檔登入後將改用自己的帳號，不再跟隨主設定檔。'
+  },
+  providerAuthHealth: {
+    signIn: '登入',
+    refresh: '重新整理',
+    refreshing: '正在重新整理…',
+    refreshFailed: '重新整理失敗，請再試一次。',
+    expiredTitle: (label: string) => `${label} 登入已過期`,
+    expiredMessage: (label: string) => `${label} 登入已過期。請重新登入，然後按一下「重新整理」。`,
+    unreachableTitle: (label: string) => `無法驗證 ${label}`,
+    unreachableMessage: (label: string) => `無法連線至 ${label} 以驗證登入狀態。按一下「重新整理」重試。`,
+    restored: (label: string) => `${label} 已重新連線。`,
+    nativeExpiredBody: (label: string) => `${label} OAuth 已過期。按一下即可登入。`
   }
-} satisfies Pick<TranslationOverrides, 'runtimeErrors' | 'sharedProviders'>
+} satisfies Pick<TranslationOverrides, 'runtimeErrors' | 'sharedProviders' | 'providerAuthHealth'>

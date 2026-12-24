@@ -16,6 +16,8 @@ export const arLocalModels: TranslationOverride<Translations['settings']['localM
       'نموذج مزيج خبراء أكبر مع توقع رموز متعددة؛ يفهم الصور',
     'Mixture-of-experts with engram memory and multi-token prediction; sees images':
       'نموذج مزيج خبراء مع ذاكرة Engram وتوقع رموز متعددة؛ يفهم الصور',
+    'Looped mixture-of-experts in a 3-bit build for 16 GB GPUs; sees images':
+      'نموذج مزيج خبراء حلقي في إصدار مكمّم بدقة 3 بت لوحدات GPU بذاكرة 16 GB؛ يفهم الصور',
     'Frontier-class model for machines with 128GB+ memory': 'نموذج متقدم للأجهزة المزودة بذاكرة 128 GB أو أكثر'
   },
   recommendedBuild: (quant, largeWindow) =>
