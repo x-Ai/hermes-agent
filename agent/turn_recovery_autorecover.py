@@ -77,8 +77,12 @@ def ladder_wait_seconds(cycle: int, api_error: Any) -> float:
     )
 
 
+def _platform(agent: Any) -> str:
+    return str(getattr(agent, "platform", "") or "").lower()
+
+
 def _stop_hint(agent: Any) -> str:
-    return _STOP_HINTS.get(str(getattr(agent, "platform", "") or "").lower(), _DEFAULT_STOP_HINT)
+    return _STOP_HINTS.get(_platform(agent), _DEFAULT_STOP_HINT)
 
 
 def _answer_streamed(agent: Any) -> bool:
@@ -105,7 +109,7 @@ def ladder_notice(agent: Any, *, wait_s: float, cycle: int, total: int) -> str:
 def ladder_notice_display(agent: Any, *, wait_s: float, cycle: int, total: int) -> str:
     """``ladder_notice`` in the user's language — what the CLI prints and the Desktop log shows."""
     from agent.i18n import t
-    key = _STOP_HINT_KEYS.get(str(getattr(agent, "platform", "") or "").lower(), _DEFAULT_STOP_HINT_KEY)
+    key = _STOP_HINT_KEYS.get(_platform(agent), _DEFAULT_STOP_HINT_KEY)
     fields = {"wait": f"{wait_s:.0f}", "cycle": cycle, "total": total}
     if not key:
         return t("core.recovery.ladder_notice", **fields)

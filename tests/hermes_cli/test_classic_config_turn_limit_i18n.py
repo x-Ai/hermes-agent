@@ -17,6 +17,7 @@ def test_unlimited_turn_budget_reads_in_the_profile_language(capsys, monkeypatch
         stand_in = HermesCLI.__new__(HermesCLI)
         stand_in.api_key, stand_in.agent = None, None
         stand_in.model, stand_in.base_url = "test/model", "local"
+        stand_in._provider_source = None
         stand_in.max_turns = resolve_turn_limit(None)
         stand_in.enabled_toolsets, stand_in.verbose = [], False
         stand_in.session_start = datetime(2026, 1, 1)

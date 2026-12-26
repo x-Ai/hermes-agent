@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DEFAULT_LOCALE, setRuntimeI18nLocale } from '@/i18n'
 
-// A failed profile switch or open toasts its title, and a non-English toast also shows that
-// title as its message (#81094 made these failures visible). The whole title is copy, and it
-// names the profile the way the sidebar does: the default profile is the brand name Hermes in
-// every locale, never the raw key "default", inside a Chinese sentence.
+// A failed profile switch or open toasts its title, and a non-English toast shows that sentence
+// once, as its message (#81094 made these failures visible). The whole title is copy, and it names
+// the profile the way the sidebar does: the default profile is the brand name Hermes in every
+// locale, never the raw key "default", inside a Chinese sentence.
 
 const ensureGatewayForProfile = vi.fn(async (_profile: string): Promise<void> => {
   throw new Error('backend unreachable')
@@ -42,7 +42,10 @@ async function toastTitleInChinese(fail: () => void): Promise<string> {
     fail()
     await vi.waitFor(() => expect($notifications.get()).toHaveLength(1))
 
-    return $notifications.get()[0].title ?? ''
+    // A toast whose message repeats its title shows that sentence once, as the message.
+    const { message, title } = $notifications.get()[0]
+
+    return title ?? message ?? ''
   } finally {
     setRuntimeI18nLocale(DEFAULT_LOCALE)
   }

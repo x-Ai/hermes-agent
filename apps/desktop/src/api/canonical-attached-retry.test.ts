@@ -25,6 +25,11 @@ async function wire(params: Record<string, unknown>, refuseSubmit: boolean) {
         return reply({ result: { server_requests: [] } })
       }
 
+      // The fork announces the UI language on every open; it is not a frame under test.
+      if (frame.method === 'i18n.client_locale') {
+        return reply({ result: {} })
+      }
+
       sent.push(frame)
 
       if (frame.method === 'session.resume') {

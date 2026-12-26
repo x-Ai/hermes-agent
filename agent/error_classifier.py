@@ -1633,7 +1633,8 @@ def _status_413(c: _Ctx) -> Verdict:
     """Route 413s by what they cap, keeping explicit context-window errors on token recovery."""
     if _BYTE_QUANTITY.search(c.msg) or any(p in c.msg for p in _PAYLOAD_TOO_LARGE_PATTERNS if p != "error code: 413"):
         return _V_PAYLOAD_TOO_LARGE
-    if _TOKEN_COUNT.search(c.msg) or any(pattern in c.msg for pattern in _CONTEXT_OVERFLOW_PATTERNS):
+    # A body echoing the request's ``max_tokens`` field names no cap, so that pattern alone does not compact.
+    if _TOKEN_COUNT.search(c.msg) or any(p in c.msg for p in _CONTEXT_OVERFLOW_PATTERNS if p != "max_tokens"):
         return _V_CONTEXT_OVERFLOW
     if any(p in c.msg for p in _RATE_LIMIT_PATTERNS):
         return _V_RATE_LIMIT

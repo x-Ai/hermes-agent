@@ -375,8 +375,8 @@ def _continue_text(st: _Trunc, _retry: TurnRetryState, assistant_message: Any) -
 def output_truncation_retry_limit(agent: Any) -> int:
     """Continuations allowed after an output-length stop: ``agent.output_truncation_retries``
     clamped to 0..3 (3 keeps the historical ladder: three nudges, then the ceiling exit)."""
-    value = getattr(agent, "_output_truncation_retries", 3)
-    if isinstance(value, bool) or not isinstance(value, int):  # unset / test doubles → full ladder
+    value = agent._output_truncation_retries
+    if isinstance(value, bool) or not isinstance(value, int):  # a mock double → full ladder
         return 3
     return max(0, min(3, value))
 

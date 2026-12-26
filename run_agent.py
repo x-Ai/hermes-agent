@@ -226,6 +226,13 @@ class AIAgent(
         "have been dropped to keep the conversation alive. See issue #15236.]"
     )
 
+    # The fork's retry budgets (agent_init reads them from config) and the per-request prompt-size
+    # hint, declared with their defaults so an agent built without __init__ reads the same values.
+    _output_truncation_retries: int = 3
+    _post_tool_empty_retry_budget: int = 1
+    _thinking_prefill_retry_budget: int = 2
+    _current_request_prompt_tokens_hint: int | None = None
+
     @property
     def base_url(self) -> str:
         return self._base_url

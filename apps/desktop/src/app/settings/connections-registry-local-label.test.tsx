@@ -13,6 +13,22 @@ import { ConnectionsRegistrySection } from './connections-registry'
 // label is English data ("This device"); every toast that names a connection
 // must name the local one in the UI language. Classic shell: its rows carry the Test button inline.
 
+// Update all asks each machine for its version first and updates only the ones behind: both are.
+vi.mock('@/api/system', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  checkHermesUpdate: () =>
+    Promise.resolve({
+      behind: -1,
+      can_apply: true,
+      current_version: '1.0.2',
+      install_method: 'git',
+      message: null,
+      source_version: '1.0.3',
+      update_available: true,
+      update_command: 'hermes update'
+    })
+}))
+
 const list = vi.fn()
 const test = vi.fn()
 const updateAll = vi.fn()
@@ -98,7 +114,10 @@ describe('ConnectionsRegistrySection toasts name This device in the UI language'
 
     await waitFor(() => expect($notifications.get()).toHaveLength(1))
     expect(test).toHaveBeenCalledWith('local')
-    expect($notifications.get()[0]).toMatchObject({ kind: 'error', title: '连接测试失败' })
+    const [toast] = $notifications.get()
+    expect(toast.kind).toBe('error')
+    // A toast whose message repeats its title shows that sentence once, as the message.
+    expect(toast.title ?? toast.message).toBe('连接测试失败')
     expect(toastText()).toContain('本设备')
     expect(toastText()).not.toContain('This device')
   })

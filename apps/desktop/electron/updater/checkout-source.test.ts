@@ -18,6 +18,9 @@ import { readSourceUpdate, sourceChannelName, type SourceUpdate } from './checko
 const execute: typeof execFile.__promisify__ = promisify(execFile)
 const repository: string = path.resolve(import.meta.dirname, '../../../..')
 const python: string = process.env.HERMES_PYTHON || 'python3'
+// Source releases publish from the fork's own repository (OFFICIAL_REPOSITORY in
+// hermes_cli/source_releases.py), so the channel records and GitHub answers name it.
+const PUBLICATION_REPOSITORY = 'x-Ai/hermes-agent'
 
 function buildId(channel: 'stable' | 'canary'): string {
   return (channel === 'stable' ? 'a' : 'b').repeat(32)
@@ -111,7 +114,7 @@ function channelRecord(channel: 'stable' | 'canary', sequence: number): FixtureR
   return {
     schema: 1,
     name: channel,
-    repository: 'NousResearch/hermes-agent',
+    repository: PUBLICATION_REPOSITORY,
     policy: channel === 'stable' ? 'stable-release' : 'canary-release',
     state: 'active',
     revision: 1,
@@ -161,7 +164,7 @@ function buildManifest(
       schema: 1,
       buildId: id,
       channel,
-      repository: 'NousResearch/hermes-agent',
+      repository: PUBLICATION_REPOSITORY,
       commit: sha,
       sourceVersion: releaseTagVersion(tag)!.split('+')[0],
       releaseTag: tag,
@@ -261,16 +264,16 @@ it.each(['stable', 'canary', 'main'] as const)('carries the %s install channel f
         })
       )
       responses.set(`/${manifestKey(channel)}`, body)
-      responses.set(`/repos/NousResearch/hermes-agent/releases/tags/${tags[channel]}`, {
+      responses.set(`/repos/${PUBLICATION_REPOSITORY}/releases/tags/${tags[channel]}`, {
         tag_name: tags[channel],
         draft: false,
         prerelease: channel === 'canary'
       })
-      responses.set(`/repos/NousResearch/hermes-agent/commits/${tags[channel]}`, { sha })
+      responses.set(`/repos/${PUBLICATION_REPOSITORY}/commits/${tags[channel]}`, { sha })
     }
 
     // Stable IS the latest published GitHub release; no R2 record is consulted for it.
-    responses.set('/repos/NousResearch/hermes-agent/releases/latest', {
+    responses.set(`/repos/${PUBLICATION_REPOSITORY}/releases/latest`, {
       tag_name: tags.stable,
       draft: false,
       prerelease: false

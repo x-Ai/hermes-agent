@@ -141,7 +141,7 @@ async function withLocalChat(
   server.on('connection', (socket: any) => {
     socket.on('message', (bytes: Buffer) => {
       const { id, method, params } = JSON.parse(bytes.toString())
-      if (method !== 'client.capabilities') { sent.push([method, params.profile]) }
+      if (method !== 'client.capabilities' && method !== 'i18n.client_locale') { sent.push([method, params.profile]) }
       const result = method === 'client.capabilities' ? { server_requests: [] }
         : method === 'prompt.submit' ? { admission_id: params.submission_id, status: 'queued', ref: { session_id: 's' } }
           : { session_id: 's', info: { profile_name: params.profile ?? launch }, revision: 1, execution_generation: 1, messages: [] }
@@ -201,7 +201,7 @@ test('a resolved segment keeps its confirmed owner across redial and a failed at
   server.on('connection', (socket: any) => {
     socket.on('message', (bytes: Buffer) => {
       const { id, method, params } = JSON.parse(bytes.toString())
-      if (method !== 'client.capabilities') { sent.push([method, params.profile, params.session_id]) }
+      if (method !== 'client.capabilities' && method !== 'i18n.client_locale') { sent.push([method, params.profile, params.session_id]) }
       if (method === 'session.resume' && params.profile === 'default') {
         socket.send(JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32000, message: 'not_found' } }))
         return

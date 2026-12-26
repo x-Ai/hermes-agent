@@ -37,7 +37,7 @@ def test_auxiliary_retry_uses_the_attempt_provider_for_both_signatures():
     request = {"model": "alias", "messages": [row]}
     with OpenAI(api_key="k", base_url="https://proxy.example/v1") as client:
         for provider, expected in (("custom", None), ("vertex", signature)):
-            req = _PreparedAuxRequest(client, "alias", request, "auto", provider, "alias", None, None, None, 10, {}, "")
+            req = _PreparedAuxRequest(client, "alias", request, "auto", provider, "alias", None, None, None, None, 10, {}, "")
             _, args, route = _ladder_step_call(_LadderStep("call", (client, request)), req, {}, {})
             wire = _relay_sync_completion(*args, **route, create=lambda body: body)["messages"][0]
             assert wire.get("extra_content") == expected

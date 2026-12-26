@@ -151,6 +151,7 @@ def test_websocket_close_prepares_profile_policy_off_loop(profile_home, monkeypa
     connection._siblings = {}
     connection.subscriptions = {"evicted-session": object()}  # its session is gone: no detach call
     connection.handed_back = set()
+    connection.transport = None  # the fork's room-watch teardown reads it; no watch to drop here
 
     async def drive_close():
         async def keep_loop_alive():
@@ -316,6 +317,7 @@ def test_websocket_close_finishes_teardown_when_cancelled_during_scope_preparati
     connection._siblings = {}
     connection.subscriptions = {"live-session": subscription}
     connection.handed_back = set()
+    connection.transport = None  # the fork's room-watch teardown reads it; no watch to drop here
 
     async def drive():
         closing = asyncio.create_task(connection.close())
@@ -362,6 +364,7 @@ def test_websocket_close_still_tears_down_when_a_sibling_close_fails(monkeypatch
     connection._siblings = {"other": _FailingSibling()}
     connection.subscriptions = {}
     connection.handed_back = set()
+    connection.transport = None  # the fork's room-watch teardown reads it; no watch to drop here
 
     asyncio.run(connection.close())
     assert unbound == ["primary"]
@@ -387,6 +390,7 @@ def test_websocket_close_with_nothing_to_detach_never_suspends(monkeypatch):
     connection._siblings = {}
     connection.subscriptions = {}
     connection.handed_back = set()
+    connection.transport = None  # the fork's room-watch teardown reads it; no watch to drop here
 
     with pytest.raises(StopIteration):
         connection.close().send(None)

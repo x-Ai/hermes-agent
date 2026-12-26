@@ -795,12 +795,6 @@ export class HermesGateway extends JsonRpcGatewayClient {
       params = this.routeUnpinnedSession(method, sid, params)
     }
 
-    if (typeof sid === 'string' && ['session.resume', 'session.activate'].includes(method)) {
-      // Live frames may precede the attachment ACK. Register its explicit route
-      // before the await; concurrent equal-ID mounts are reconciled above.
-      this.rememberSessionProfile(sid, params.profile)
-    }
-
     return params
   }
 

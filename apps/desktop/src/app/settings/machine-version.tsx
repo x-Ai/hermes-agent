@@ -88,7 +88,12 @@ export function machineUpdatePlanLine(version: MachineVersion | undefined, copy:
 
 /** Update all found nothing to run: say so only when every machine answered; otherwise name each
  *  one it could not check, since an unchecked machine may well be behind. */
-export function notifyNothingToUpdate(plan: UpdateAllPlan, copy: MachinePlanCopy, title: string): void {
+export function notifyNothingToUpdate(
+  plan: UpdateAllPlan,
+  copy: MachinePlanCopy,
+  title: string,
+  t: Translations
+): void {
   const unchecked = uncheckedMachines(plan)
 
   if (unchecked.length === 0) {
@@ -96,22 +101,24 @@ export function notifyNothingToUpdate(plan: UpdateAllPlan, copy: MachinePlanCopy
   }
 
   for (const connection of unchecked) {
-    notify({ title: connection.label, message: copy.updateAllUnknown })
+    notify({ title: displayConnectionLabel(connection, t), message: copy.updateAllUnknown })
   }
 }
 
-/** Every update-all row as its own toast, so one dead machine does not hide the others. */
-export function notifyMachineUpdateResults(
-  results: readonly DesktopConnectionUpdateResult[],
-  s: Translations['settings']['connections']
-): void {
+/** Every update-all row as its own toast, so one dead machine does not hide the others. Each names
+ *  its machine the way the list does: This device in the UI language, never the registry's English. */
+export function notifyMachineUpdateResults(results: readonly DesktopConnectionUpdateResult[], t: Translations): void {
+  const s = t.settings.connections
+
   for (const row of results) {
+    const label = displayConnectionLabel(row, t)
+
     if (row.ok) {
-      notify({ title: row.label, message: row.detail || s.updateAllDone })
+      notify({ title: label, message: row.detail || s.updateAllDone })
     } else if (row.skipped && row.reason === 'cloud-managed') {
-      notify({ title: row.label, message: s.updateSkippedCloud })
+      notify({ title: label, message: s.updateSkippedCloud })
     } else if (row.skipped && row.reason === 'target-changed') {
-      notify({ kind: 'warning', title: row.label, message: s.updateSkippedTargetChanged })
+      notify({ kind: 'warning', title: label, message: s.updateSkippedTargetChanged })
     } else if (
       row.skipped &&
       (row.reason === 'darwin-drain-unsupported' || row.reason === 'remote-gateway-attached') &&
@@ -119,9 +126,9 @@ export function notifyMachineUpdateResults(
     ) {
       // A deliberate per-row skip (a macOS SSH remote whose running serve Desktop cannot safely
       // stop, or a remote whose own gateway Desktop attached to and never restarts).
-      notify({ title: row.label, message: row.detail })
+      notify({ title: label, message: row.detail })
     } else {
-      notifyError(new Error(row.error || row.detail || row.reason || row.label), s.updateAllFailed)
+      notifyError(new Error(row.error || row.detail || row.reason || label), s.updateAllFailed)
     }
   }
 }
@@ -162,8 +169,7 @@ export async function updateMachine(
   row: DesktopRegistryConnection,
   version: MachineVersion | undefined,
   copy: MachineVersionCopy,
-  s: Translations['settings']['connections'],
-  cancelLabel: string
+  t: Translations
 ): Promise<void> {
   if (version?.state === 'known' && version.viaApp) {
     startActiveUpdate('client')
@@ -186,13 +192,15 @@ export async function updateMachine(
   // The confirm names what the machine says now (asked even when no socket holds it open).
   const fresh = await refreshMachineVersion(row, { interactive: true })
 
+  const label = displayConnectionLabel(row, t)
+
   const confirmed = await confirm({
-    cancelLabel,
+    cancelLabel: t.common.cancel,
     confirmLabel: copy.update,
     description: copy.confirmDesc,
     destructive: true,
-    details: [{ label: row.label, value: machineUpdatePlanLine(fresh.state === 'known' ? fresh : version, copy) }],
-    title: copy.confirmTitle(row.label)
+    details: [{ label, value: machineUpdatePlanLine(fresh.state === 'known' ? fresh : version, copy) }],
+    title: copy.confirmTitle(label)
   })
 
   if (!confirmed) {
@@ -202,7 +210,7 @@ export async function updateMachine(
   try {
     const { results } = await bridge.updateAll({ onlyTargets: [{ id: row.id, target: connectionTargetKey(row) }] })
 
-    notifyMachineUpdateResults(results, s)
+    notifyMachineUpdateResults(results, t)
   } catch (error) {
     notifyError(error, copy.failed)
   }
@@ -239,7 +247,7 @@ export function useUpdateAllMachines(connections: readonly DesktopRegistryConnec
     const planCopy = machinePlanCopy(locale, redesign, s)
 
     if (plan.run.length === 0) {
-      notifyNothingToUpdate(plan, planCopy, s.updateAll)
+      notifyNothingToUpdate(plan, planCopy, s.updateAll, t)
 
       return
     }
@@ -267,7 +275,7 @@ export function useUpdateAllMachines(connections: readonly DesktopRegistryConnec
         onlyTargets: plan.run.map(connection => ({ id: connection.id, target: connectionTargetKey(connection) }))
       })
 
-      notifyMachineUpdateResults(results, s)
+      notifyMachineUpdateResults(results, t)
       recheckAfterUpdate(plan.run)
     } catch (error) {
       notifyError(error, s.updateAllFailed)
@@ -297,7 +305,7 @@ export function MachineUpdateAction({ row }: { row: DesktopRegistryConnection })
     setBusy(true)
 
     try {
-      await updateMachine(row, version, copy, t.settings.connections, t.common.cancel)
+      await updateMachine(row, version, copy, t)
     } finally {
       setBusy(false)
     }

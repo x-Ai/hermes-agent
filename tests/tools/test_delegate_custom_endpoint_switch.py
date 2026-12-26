@@ -52,7 +52,9 @@ class TestCustomEndpointDelegationSwitch(unittest.TestCase):
         self.assertEqual(creds["base_url"], "http://127.0.0.1:9999/v1")
         self.assertEqual(creds["api_key"], "sk-endpoint")
         self.assertEqual(creds["model"], "acme-chat")
-        resolve.assert_called_once_with(requested="custom:acme", target_model="acme-chat")
+        # No explicit endpoint on the delegation config: the named provider supplies both.
+        resolve.assert_called_once_with(requested="custom:acme", target_model="acme-chat",
+                                        explicit_base_url=None, explicit_api_key=None)
 
     @patch(_RESOLVE, return_value=_ENDPOINT_RUNTIME)
     @patch(_FIND, return_value="custom:acme")

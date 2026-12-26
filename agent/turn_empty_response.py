@@ -325,14 +325,14 @@ def recover_empty_response(
     # Ollama puts <think> in content, not reasoning_content, so _has_structured misses
     # it; detect here to route to the thinking-only reminder.
     _has_inline_thinking = bool(_INLINE_THINK_RE.search(final_response or ""))
-    _post_tool_budget = getattr(agent, "_post_tool_empty_retry_budget", 1)
+    _post_tool_budget = agent._post_tool_empty_retry_budget
+    _post_tool_retry = getattr(agent, "_post_tool_empty_retry_count", 0)  # set at each tool round
     if (
         _prior_was_tool
-        and getattr(agent, "_post_tool_empty_retry_count", 0) < _post_tool_budget
+        and _post_tool_retry < _post_tool_budget
         and not _has_inline_thinking
     ):
-        agent._post_tool_empty_retry_count = getattr(agent, "_post_tool_empty_retry_count", 0) + 1
-        _post_tool_retry = agent._post_tool_empty_retry_count
+        _post_tool_retry = agent._post_tool_empty_retry_count = _post_tool_retry + 1
         # Clear stale narration so it doesn't resurface on a later empty response.
         agent._last_content_with_tools = None
         agent._last_content_tools_all_housekeeping = False
@@ -355,7 +355,7 @@ def recover_empty_response(
         or getattr(assistant_message, "reasoning_details", None)
         or _has_inline_thinking
     )
-    _thinking_prefill_budget = getattr(agent, "_thinking_prefill_retry_budget", 2)
+    _thinking_prefill_budget = agent._thinking_prefill_retry_budget
     if _has_structured and agent._thinking_prefill_retries < _thinking_prefill_budget:
         agent._thinking_prefill_retries += 1
         logger.info(

@@ -12,7 +12,6 @@ network the caller already paid for.
 from __future__ import annotations
 
 import logging
-import os
 from typing import Any, Iterable, Optional
 
 _log = logging.getLogger("hermes_cli.web_server")
@@ -196,9 +195,7 @@ def saved_endpoint_model_details(base_url: str, models: Iterable[str], entry: di
 
 def warm_models_dev_async() -> None:
     """Kick a background models.dev refresh when no cache exists yet, so the first Test after a fresh
-    install does not stay catalog-blind; a no-op under pytest and whenever a cache is already held."""
-    if os.environ.get("PYTEST_CURRENT_TEST"):
-        return
+    install does not stay catalog-blind; a no-op whenever a cache is already held."""
     try:
         from agent import models_dev
 

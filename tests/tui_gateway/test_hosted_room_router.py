@@ -217,8 +217,8 @@ def test_stop_between_the_answer_check_and_its_write_records_no_route(tmp_path, 
     gateway_id, epoch = service._owned_authority(ROOM_ID)
     read, stopped = service._policy_snapshot, []
 
-    def snapshot(room):
-        result = read(room)
+    def snapshot(room, **kwargs):  # the fork passes the room's own discussion limits
+        result = read(room, **kwargs)
         if threading.current_thread().name.startswith("hosted-room-router") and not stopped:
             stopped.append(hosted_rooms.request_room_stop(
                 service.store, placement=service.placement, room_id=ROOM_ID, cancel_id="stop-gap", expected_gateway_id=gateway_id,

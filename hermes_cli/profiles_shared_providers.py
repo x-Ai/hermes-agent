@@ -62,13 +62,25 @@ def _default_root() -> Path:
     return get_default_hermes_root()
 
 
+# path text -> its resolved path: ``load_config()``'s cache check asks on every call, including the
+# gateway's 0.5 s skin tick, which must not touch the filesystem for an unchanged home (#165013).
+_RESOLVED: dict[str, Path] = {}
+
+
+def _resolved(path: Path) -> Path:
+    key = str(path)
+    if (cached := _RESOLVED.get(key)) is None:
+        cached = _RESOLVED[key] = path.resolve()
+    return cached
+
+
 def is_default_root(home: Path) -> bool:
     """String equality first: ``load_config()`` asks on every call, and the default root is the common case."""
     home, root = Path(home), _default_root()
     if home == root:
         return True
     try:
-        return home.resolve() == root.resolve()
+        return _resolved(home) == _resolved(root)
     except OSError:
         return False
 

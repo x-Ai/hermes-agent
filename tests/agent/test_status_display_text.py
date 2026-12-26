@@ -156,7 +156,7 @@ def test_manual_compress_heartbeat_and_codex_compaction_reach_viewers_as_compact
     agent = _Agent()
     agent.session_id, agent.model, agent.context_compressor = "s1", "test-model", None
 
-    _announce_compression_start(agent, message_count=12, approx_tokens=1_000, focus_topic=None, force=True)
+    _announce_compression_start(agent, message_count=12, approx_tokens=1_000, focus_topic=None, force=True, deferred=False)
     _CompressionActivityHeartbeat(agent, emit_client_status=True)._emit_progress_status()
     assert _record_codex_app_server_compaction(agent, SimpleNamespace(compacted=True, thread_id="t", turn_id="u"))
 
