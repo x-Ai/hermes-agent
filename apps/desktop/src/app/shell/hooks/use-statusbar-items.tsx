@@ -516,7 +516,7 @@ export function useStatusbarItems({
   const approvalModeItem = useApprovalModeStatusbarItem(useFocusedApprovalOwner(), gatewayState, activeSocket)
 
   const systemResourcesItem = useSystemResourcesStatusbarItem()
-  const promptCacheItem = usePromptCacheStatusbarItem(readouts.cacheWarmUntil)
+  const promptCacheItem = usePromptCacheStatusbarItem(readouts.cacheWarmUntil, readouts.cacheMiss)
 
   const gatewayMenuContent = useMemo(
     () => (close: () => void) => (

@@ -15,6 +15,7 @@ export interface ApplicationMenuDeps {
   openFolder: () => void
   closePreview: () => void
   reloadPreview: () => void
+  selectAll?: () => void
   undo: () => void
   /** The focused window per Electron's click callback; main substitutes its primary window. */
   toggleDevTools: (window: BaseWindow | undefined) => void
@@ -95,7 +96,9 @@ export function applicationMenuTemplate(deps: ApplicationMenuDeps): MenuItemCons
       // terminal, preview, and other editable surfaces that need the strip.
       { label: m.pasteAndMatchStyle, role: 'pasteAndMatchStyle' },
       { label: m.delete, role: 'delete' },
-      { label: m.selectAll, role: 'selectAll' },
+      deps.selectAll
+        ? { accelerator: 'CmdOrCtrl+A', click: () => deps.selectAll?.(), label: m.selectAll }
+        : { label: m.selectAll, role: 'selectAll' },
       ...(isMac
         ? ([
             { type: 'separator' },

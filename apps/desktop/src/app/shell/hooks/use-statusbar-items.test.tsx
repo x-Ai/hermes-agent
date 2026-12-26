@@ -992,19 +992,19 @@ describe('prompt cache chip under workspace overrides', () => {
     const hitItem = () => result.current.statusbarItems.find(item => item.id === 'cache-hit-rate')
 
     expect(cacheItem()?.hidden).toBe(false)
-    expect(cacheItem()?.label).toBe(en.shell.statusbar.promptCacheCold)
+    expect(cacheItem()?.label).toBe(en.shell.statusbar.promptCache.cold)
     expect(hitItem()?.label).toBe('87%')
 
     act(() => $active.set(true))
 
     expect(cacheItem()?.hidden).toBe(true)
-    expect(cacheItem()?.toggleLabel).toBe(en.shell.statusbar.togglePromptCache)
+    expect(cacheItem()?.toggleLabel).toBe(en.shell.statusbar.promptCache.toggle)
     expect(hitItem()?.label).toBe('99%')
 
     act(() => $active.set(false))
 
     expect(cacheItem()?.hidden).toBe(false)
-    expect(cacheItem()?.label).toBe(en.shell.statusbar.promptCacheCold)
+    expect(cacheItem()?.label).toBe(en.shell.statusbar.promptCache.cold)
     expect(hitItem()?.label).toBe('87%')
   })
 })

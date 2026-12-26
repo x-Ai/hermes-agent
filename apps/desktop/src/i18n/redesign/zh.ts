@@ -365,11 +365,11 @@ export const zhRedesign: RedesignOverlay = {
     toolsets: {
       browserRealProfile: {
         description:
-          '把默认浏览器的登录信息和 Cookie 复制到托管快照，供智能体浏览和应用内浏览器登录使用，绝不直接打开你的真实配置文件，对新对话生效',
+          '把浏览器的登录信息和 Cookie 复制到托管快照，供智能体浏览和应用内浏览器登录使用，绝不直接打开你的真实配置文件，对新对话生效',
         prompt: {
-          body: '让智能体使用默认浏览器配置文件的快照进行浏览，无论是智能体自身还是应用内浏览器标签页，网站打开时即已登录'
+          body: '让智能体使用浏览器配置文件的快照进行浏览，无论是智能体自身还是应用内浏览器标签页，网站打开时即已登录'
         },
-        enabledMessage: '新对话将使用默认浏览器配置文件的快照进行浏览',
+        enabledMessage: '新对话将使用浏览器配置文件的快照进行浏览',
         disabledMessage: '配置文件快照将被删除，应用内浏览器也会退出这些登录；新对话使用干净的浏览器'
       },
       modelSelectedMessage: model => `${model} 将应用于新对话`,

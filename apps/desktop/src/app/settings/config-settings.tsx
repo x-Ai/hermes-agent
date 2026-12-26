@@ -967,6 +967,7 @@ function ConfigSettingsInner({
           enumOptions={enumOptionsForKey(key, field.options)}
           labelOverride={compactAgent ? agentRows[key]?.[0] : undefined}
           onChange={value => updateConfig(setConfigField(config, key, value))}
+          onOwnedSave={runOwnedSave}
           optionLabels={
             key === 'tts.elevenlabs.voice_id'
               ? elevenLabsVoiceLabels

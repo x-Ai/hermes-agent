@@ -704,6 +704,10 @@ export const arAssistant = {
           many: `فشلت ${count} خطوة`
         }),
       statusRunning: 'قيد التشغيل',
+      delegateDone: (done, total) => `اكتمل ${done} من ${total}`,
+      delegateRunning: count => `قيد التشغيل: ${count}`,
+      delegateWaiting: count => `في الانتظار: ${count}`,
+      delegateCancelled: count => `ملغاة: ${count}`,
       statusError: 'خطأ',
       statusRecovered: 'تم التعافي',
       statusDone: 'تم',

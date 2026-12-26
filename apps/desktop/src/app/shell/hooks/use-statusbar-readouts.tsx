@@ -1,4 +1,4 @@
-import type { ModelOptionsResult } from '@hermes/shared'
+import type { ModelOptionsResult, PromptCacheMiss } from '@hermes/shared'
 import { useStore } from '@nanostores/react'
 import { atom, computed } from 'nanostores'
 import { useMemo } from 'react'
@@ -19,6 +19,8 @@ export type ContextUsageChipFace = Pick<StatusbarItem, 'detail' | 'label' | 'men
 export interface StatusbarReadouts {
   /** `87%` for the `cache-hit-rate` item. */
   cacheHit: string
+  /** Last prompt-cache miss summary for the drilldown popover; undefined while overridden. */
+  cacheMiss: PromptCacheMiss | undefined
   /** Epoch seconds when the prompt cache goes cold (`0` = cold now); undefined while unknown or overridden. */
   cacheWarmUntil: number | undefined
   /** Label, `[bar] N%` detail and popover of the `context-usage` item. */
@@ -101,6 +103,7 @@ export function useStatusbarReadouts(
         // Multi-member workspaces (such as group rooms) do not expose a single
         // cache countdown; suppress the pill rather than leaking the background
         // chat's live/cold state next to the foreground room's cache hit rate.
+        cacheMiss: undefined,
         cacheWarmUntil: undefined,
         contextChip: {
           detail: detail || undefined,
@@ -122,6 +125,7 @@ export function useStatusbarReadouts(
       // Both ride the same usage payload the context meter does (session.usage
       // ticks mid-turn, message.complete after) — no extra RPC, no polling.
       cacheHit: cacheHitLabel(currentUsage),
+      cacheMiss: currentUsage.cache_miss,
       cacheWarmUntil: currentUsage.cache_warm_until,
       contextChip: {
         detail: bar ? <ContextMeterDetail bar={bar} compressions={gaugeUsage.compressions} /> : undefined,

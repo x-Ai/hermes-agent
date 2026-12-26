@@ -50,6 +50,7 @@ import type {
 } from './types_plugin_update'
 import type { PortalUiCopy } from './types_portal_ui'
 import type { SidebarProjectsTranslations } from './types_projects'
+import type { PromptCacheCopy } from './types_prompt_cache'
 import type { ProviderWaitThreadCopy } from './types_provider_wait'
 import type {
   ProviderAuthHealthCopy,
@@ -3515,6 +3516,12 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       failedOne: string
       failedMany: (count: number) => string
       statusRunning: string
+      /** Delegate card summary: settled children of the call, out of all of them. */
+      delegateDone: (done: number, total: number) => string
+      delegateRunning: (count: number) => string
+      /** Children not started yet (queued behind the call's running window) or not being watched. */
+      delegateWaiting: (count: number) => string
+      delegateCancelled: (count: number) => string
       statusError: string
       statusRecovered: string
       statusDone: string
@@ -4945,11 +4952,7 @@ export interface Translations extends NoticeTranslations, GoalStatusTranslations
       toggleApprovalMode: string
       toggleBackendVersion: string
       toggleCacheHitRate: string
-      promptCacheLive: string
-      promptCacheCold: string
-      promptCacheLiveTitle: (until: string) => string
-      promptCacheColdTitle: string
-      togglePromptCache: string
+      promptCache: PromptCacheCopy
       toggleCommandCenter: string
       toggleContextUsage: string
       toggleRunningTimer: string

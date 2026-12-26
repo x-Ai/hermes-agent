@@ -34,6 +34,7 @@ import { ruPluginSettings } from './ru_plugins'
 import { ruPortalUi } from './ru_portal_ui'
 import { ruPreviewWeb } from './ru_preview_web'
 import { ruProjects } from './ru_projects'
+import { ruPromptCache } from './ru_prompt_cache'
 import { ruProviderWait } from './ru_provider_wait'
 import { ruReportExport } from './ru_report_export'
 import { ruRuntime } from './ru_runtime'
@@ -2524,17 +2525,36 @@ export const ruOverrides = {
           'Снимок профиля будет удалён, а встроенный браузер выйдет из этих аккаунтов; в новых сеансах используется чистый браузер.',
         failedSave: 'Не удалось сохранить настройку настоящего профиля',
         reimportSignins: 'Импортировать входы заново',
+        importingSignins: 'Импорт входов…',
         signinsImportedTitle: 'Входы во встроенном браузере',
         signinsImported: count => `Встроенный браузер вошёл с cookie из профиля браузера: ${count}.`,
         signinsRemote:
           'Этот бэкенд работает на другом компьютере, поэтому его профиль браузера не импортируется во встроенный браузер.',
         signinsFailed: 'Не удалось импортировать входы во встроенный браузер',
+        picker: {
+          browserLabel: 'Браузер',
+          browserDescription: 'Установленный браузер, входы которого использует агент.',
+          profileLabel: 'Профиль браузера',
+          profileDescription: 'Профиль в этом браузере. Его cookie определяют, под какими учётными записями работает агент.',
+          systemDefault: 'Системный по умолчанию',
+          systemDefaultNamed: (browser: string) => `Системный по умолчанию (${browser})`,
+          lastUsed: 'Последний использованный',
+          lastUsedNamed: (profile: string) => `Последний использованный (${profile})`,
+          notInstalled: 'Не установлен',
+          noProfile: 'Ни разу не открывался',
+          noAccess: 'Нет доступа',
+          noAccessHelp: (browser: string) =>
+            `Hermes не может прочитать файлы ${browser}. Исправьте права доступа или выберите другой браузер.`,
+          failedLoad: 'Не удалось получить список браузеров на этом компьютере',
+          browsingAs: (target: string) => `Работает как ${target}`
+        },
         prompt: {
           title: 'Сохраните вход на своих сайтах',
           body: 'Разрешите Hermes работать в браузере со снимком профиля вашего браузера по умолчанию, чтобы на сайтах уже был выполнен вход — и для агента, и во вкладке встроенного браузера.',
           bulletSnapshot: 'Файлы cookie и логины копируются в управляемый снимок.',
           bulletLiveProfile: 'Сам профиль браузера никогда не открывается напрямую.',
           bulletLocal: 'Никакие данные не покидают этот компьютер.',
+          bulletTarget: (target: string) => `Используется ${target}. Это можно изменить в настройках в любое время.`,
           dontShowAgain: 'Больше не показывать',
           notNow: 'Не сейчас',
           enable: 'Использовать мой профиль'
@@ -5402,12 +5422,7 @@ export const ruOverrides = {
       closeCommandCenter: 'Закрыть командный центр',
       openCommandCenter: 'Открыть командный центр',
       showTerminal: 'Показать терминал',
-      promptCacheLive: 'Кэш активен',
-      promptCacheCold: 'Кэш остыл',
-      promptCacheLiveTitle: until =>
-        `Кэш промпта активен до ${until} — следующее сообщение использует его, обойдётся дешевле и начнётся быстрее`,
-      promptCacheColdTitle: 'Кэш промпта остыл — следующее сообщение заново обработает весь промпт по полной цене',
-      togglePromptCache: 'Кэш промпта',
+      promptCache: ruPromptCache,
       hideTerminal: 'Скрыть терминал',
       gateway: 'Шлюз',
       backend: 'Бэкенд',
@@ -6282,6 +6297,10 @@ export const ruOverrides = {
       failedOne: '1 шаг не удался',
       failedMany: count => `${count} ${RU_NOUN(count, 'шаг не удался', 'шага не удалось', 'шагов не удалось')}`,
       statusRunning: 'Выполняется',
+      delegateDone: (done, total) => `Готово: ${done} из ${total}`,
+      delegateRunning: count => `Выполняется: ${count}`,
+      delegateWaiting: count => `Ожидает: ${count}`,
+      delegateCancelled: count => `Отменено: ${count}`,
       statusError: 'Ошибка',
       statusRecovered: 'Восстановлено',
       statusDone: 'Готово',

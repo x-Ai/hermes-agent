@@ -129,6 +129,8 @@ const REDESIGN_KEEPS: Record<string, string> = {
     'settings.toolsets.browserRealProfile.failedSave',
     'settings.toolsets.browserRealProfile.signinsImported',
     'settings.toolsets.browserRealProfile.signinsRemote',
+    'settings.toolsets.browserRealProfile.picker.profileLabel',
+    'settings.toolsets.browserRealProfile.picker.profileDescription',
     'settings.toolsets.browserRealProfile.prompt.body',
     'settings.toolsets.browserRealProfile.prompt.bulletLiveProfile',
     'settings.toolsets.browserRealProfile.prompt.enable',
