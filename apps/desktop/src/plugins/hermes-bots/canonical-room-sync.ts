@@ -289,6 +289,15 @@ export function publishCanonicalRoom(key: string): void {
 
 /** A member reply of `key` with no activity in memory is on screen: rebuild its activity from the
  *  member's room session (`canonical-reply-activity.ts`) and republish the room when any arrived. */
+/** Seed a freshly created canonical room's projection into `$groupChats[key]` immediately without
+ *  extra RPCs, so `setGroupChatImage(key, image)` and callers reading `$groupChats.get()[key]`
+ *  see `canonical: binding` right away. */
+export function seedCreatedCanonicalRoom(key: string, binding: CanonicalGroupBinding, room: CanonicalRoom): void {
+  const state = ensure(key, binding)
+  state.room = room
+  publishCanonicalRoom(key)
+}
+
 export function requestCanonicalReplyActivity(key: string, entryId: string): void {
   const state = rooms.get(key)
 

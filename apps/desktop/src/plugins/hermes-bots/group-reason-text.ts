@@ -8,6 +8,7 @@ const localizeApiErrorMessage =
 // The gateway's shared bot failure vocabulary plus group scheduling reasons.
 const REASON_LABELS = new Map<string, keyof GroupReasonMessages>([
   ['member_unavailable', 'reasonMemberUnavailable'],
+  ['member_not_reached', 'reasonMemberUnavailable'],
   ['runtime_offline', 'reasonRuntimeOffline'],
   ['queued_expired', 'reasonQueuedExpired'],
   ['delivery_timeout', 'reasonDeliveryTimeout'],

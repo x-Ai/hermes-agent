@@ -46,6 +46,7 @@ import { jaSharedMetrics } from './ja_shared_metrics'
 import { jaThemePicker } from './ja_theme_picker'
 import { jaUpdateChannel } from './ja_update_channel'
 import { jaUpdateWait } from './ja_update_wait'
+import { jaVersionHistory } from './ja_version_history'
 import { portalComposerCopy } from './portal-composer-copy'
 import { simplifiedAgentsCopy } from './simplified-agents'
 
@@ -2016,6 +2017,8 @@ export const jaOverrides = {
       webappHostDesc:
         'Webapp は常に配信元の Hermes ホスト上で動作します。下の保存済み接続はこのマシンの一覧で、Hermes Desktop アプリと共有されます。他のゲートウェイにはこのホスト経由で接続します。',
       webappHostTitle: 'Hermes ホスト',
+      useTokenInstead: '代わりにセッショントークンを使う',
+      signInInstead: '代わりにサインインする',
       webappOauthPaste: {
         title: 'サインインを完了',
         description:
@@ -4497,6 +4500,7 @@ export const jaOverrides = {
   },
 
   composer: {
+    imageAttachmentLimit: limit => `1 件のメッセージに添付できる画像は ${limit} 枚までです。余分な画像を削除して、もう一度送信してください。`,
     ...portalComposerCopy.ja,
     message: 'メッセージ',
     botSelectionRequired: '先にボットを選択してから、新しいチャットを開始してください。',
@@ -5617,6 +5621,7 @@ export const jaOverrides = {
     largeBody: (label, size) => `${label} は ${size} です。大きなファイルの読み込みには少し時間がかかる場合があります。`,
     previewAnyway: 'とにかくプレビュー',
     truncated: 'サイズ上限でプレビューを省略しています。',
+    notUtf8: 'このファイルは UTF-8 ではないため、一部の文字を表示できません。ここでは読み取り専用です。',
     noInlineTitle: 'インラインプレビューなし',
     noInlineBody: mimeType => `${mimeType || 'このファイルタイプ'} はコンテキストとして添付できます。`,
     edit: '編集',
@@ -5650,7 +5655,8 @@ export const jaOverrides = {
       sentMessage: count => `${count} 件のログエントリーがコンポーザーに追加されました`
     },
     web: jaPreviewWeb,
-    reportExport: jaReportExport
+    reportExport: jaReportExport,
+    versionHistory: jaVersionHistory
   },
   interfaceMode: {
     title: 'インターフェースモード',

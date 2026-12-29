@@ -283,9 +283,7 @@ export function groupDrivenByDesktop(
   return room?.engine ? room.engine === 'desktop' : groupRoomRecorded(room) && spansConnections(members, connectionId)
 }
 
-/** True when every bot in `selection` lives on ONE connection other than `connectionId`: that
- *  connection's gateway, not this one, should own the group chat, so creation from here is refused
- *  and the person adds a bot from this connection or switches to that one. */
+/** True when every bot in `selection` lives on ONE connection other than `connectionId`. */
 export function groupSelectionElsewhere(selection: RosterRow[], connectionId: null | string): boolean {
   return (
     selection.length > 0 &&
@@ -294,16 +292,17 @@ export function groupSelectionElsewhere(selection: RosterRow[], connectionId: nu
   )
 }
 
-/** Upstream plans every new group chat on a gateway (`gateway`: bots on this connection only;
- *  `gateway-peer`: bots on other computers too, seated through their own gateways). `unavailable` names
- *  what is missing (`reason`) and on which connection, so the dialog can say so and offer Retry. This
- *  fork reads the plan in group-create-peer.ts, which adds its Desktop-room fallback. */
+/** Every new group chat is run by a gateway (`gateway`: bots on this connection only; `gateway-peer`:
+ *  bots on other computers too, seated through their own gateways). `unavailable` names what is
+ *  missing (`reason`) and on which connection, so the dialog can say so and offer Retry. */
 export type GroupCreationEngine = 'elsewhere' | 'gateway' | 'gateway-peer' | 'checking' | 'unavailable'
 export interface GroupCreationPlan {
   engine: GroupCreationEngine
   reason?: string
   connection?: string
   connectionId?: string
+  /** Hermes on that connection is too old to join over a saved machine. */
+  outdated?: boolean
 }
 
 /** Owning peers does not require the owner to lend its own Bot through RoomLink. */
@@ -318,8 +317,8 @@ export function groupSeatsPeers(value: unknown): boolean {
   )
 }
 
-/** Upstream's one decision point for creating a group chat: it only ever plans one on a gateway, never
- *  Desktop-driven (this fork's `groupCreateEngine` decides when a Desktop room runs instead). */
+/** Whether the gateway on `connectionId` can run a group chat of `selection` (canonical-group-host.ts
+ *  picks which one is asked): always on a gateway, never Desktop-driven. */
 export function groupCreationEngine(
   mode: GroupExecutionMode | 'checking',
   selection: RosterRow[],
@@ -401,7 +400,7 @@ function peerCreationPlan(
   }
 
   if (!target.ready) {
-    return { engine: 'unavailable', reason: target.reason, ...location }
+    return { engine: 'unavailable', reason: target.reason, outdated: target.outdated, ...location }
   }
 
   if (bot.installId && !samePeerInstallation(bot.installId, target.installationId)) {
@@ -450,10 +449,11 @@ export async function revalidateGroupCreation(
   return { plan, targets, sourceCurrent }
 }
 
-/** The name a person knows a bot's connection by; `thisDevice` names the local
- *  one in the UI language, where the registry's own label is always English. */
-export function connectionName(bot: RosterRow | undefined, thisDevice: string): string {
-  return botGatewayLabel(bot, thisDevice, bot?.connectionId)
+/** The name a person knows a bot's connection by; when `thisDevice` is given, local reads in the UI language. */
+export function connectionName(bot: RosterRow | undefined, thisDevice?: string): string {
+  return thisDevice
+    ? botGatewayLabel(bot, thisDevice, bot?.connectionId)
+    : String(bot?.connectionLabel || bot?.connectionId || '')
 }
 
 /** The roster rows New Group Chat may seat: never an outage placeholder. Bots on

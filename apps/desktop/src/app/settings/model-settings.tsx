@@ -56,6 +56,7 @@ import { useAgentSettingsLayoutCopy } from '../agent-settings/settings-layout-co
 import { agentSettingsSearch } from '../agent-settings/settings-routes'
 import { hermesConfigCacheWriter, invalidateHermesConfig, useHermesConfigRecord } from '../hooks/use-config-record'
 import { useOnProfileSwitch } from '../hooks/use-on-profile-switch'
+import { useSaveOnLeave } from '../hooks/use-save-on-leave'
 import { PanelEmpty } from '../overlays/panel'
 import { SETTINGS_ROUTE } from '../routes'
 
@@ -1058,14 +1059,15 @@ export function ModelSettings({
 
   const moaSaveTimer = useRef<number | null>(null)
 
-  useEffect(
-    () => () => {
-      if (moaSaveTimer.current) {
-        window.clearTimeout(moaSaveTimer.current)
-      }
-    },
-    []
-  )
+  const mounted = useRef(true)
+  useSaveOnLeave(() => moaPendingSave.current?.())
+
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- mount flag, not an atom mirror
+  useEffect(() => {
+    mounted.current = true
+
+    return () => void (mounted.current = false)
+  }, [])
 
   // Guard against stale save responses overwriting newer state.
   const moaSaveGeneration = useRef(0)
@@ -1117,8 +1119,15 @@ export function ModelSettings({
             }
           })
           .catch(err => {
-            if (moaSaveGeneration.current === generation) {
+            if (moaSaveGeneration.current !== generation) {
+              return
+            }
+
+            // The inline error is gone with the page: tell the user where they are now.
+            if (mounted.current) {
               setCaughtError(err, m.loadFailed)
+            } else {
+              notifyError(err, t.settings.config.autosaveFailed)
             }
           })
       }
@@ -1126,7 +1135,7 @@ export function ModelSettings({
       moaPendingSave.current = save
       moaSaveTimer.current = window.setTimeout(save, 600)
     },
-    [invalidateMoaPickerCatalog, m.loadFailed, scopeProfile, setCaughtError]
+    [invalidateMoaPickerCatalog, m.loadFailed, scopeProfile, setCaughtError, t.settings.config.autosaveFailed]
   )
 
   const updateMoaPreset = useCallback(

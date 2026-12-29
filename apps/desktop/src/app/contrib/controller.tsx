@@ -55,7 +55,7 @@ import { newSessionTitle, sessionTitle as storedSessionTitle } from '@/lib/chat-
 import { Download, FileText, LayoutDashboard, PanelBottom, PanelTop, Upload, Users, Zap } from '@/lib/icons'
 import { type KeybindContribution, KEYBINDS_AREA } from '@/lib/keybinds/actions'
 import { TRANSCRIPT_DIRECTIVE_AREA, type TranscriptDirectiveContribution } from '@/lib/transcript-directives'
-import { setYoloEnabled } from '@/lib/yolo-session'
+import { frontChatYolo, setYoloEnabled } from '@/lib/yolo-session'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { watchDeadSessionPrune } from '@/store/dead-session-prune'
 import { watchInbox } from '@/store/inbox'
@@ -84,7 +84,6 @@ import {
   $messagingSessions,
   $selectedStoredSessionId,
   $sessions,
-  $yoloActive,
   ownerLookupSessionRows,
   sessionMatchesStoredId
 } from '@/store/session'
@@ -864,7 +863,7 @@ registry.register(
     label: locale => translateForLocale(locale, 'paletteCommands.toggleYolo'),
     icon: Zap,
     keywords: ['yolo', 'approvals', 'auto-approve', 'bypass', 'dangerous', 'commands'],
-    get: () => $yoloActive.get(),
+    get: frontChatYolo,
     set: enabled => void setYoloEnabled(enabled).catch(() => undefined)
   })
 )

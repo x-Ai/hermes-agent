@@ -35,6 +35,7 @@ import { deSharedMetrics } from './de_shared_metrics'
 import { deThemePicker } from './de_theme_picker'
 import { deUpdateChannel } from './de_update_channel'
 import { deUpdateWait } from './de_update_wait'
+import { deVersionHistory } from './de_version_history'
 import { defineLocale, type TranslationOverrides } from './define-locale'
 import { introDe } from './intro-de'
 import { portalComposerCopy } from './portal-composer-copy'
@@ -2154,6 +2155,8 @@ export const deOverrides = {
       webappHostDesc:
         'Die Webapp läuft immer auf dem Hermes-Host, der sie bereitstellt. Die gespeicherten Verbindungen unten sind die Liste dieses Rechners, geteilt mit der Hermes-Desktop-App; andere Gateways werden über diesen Host erreicht.',
       webappHostTitle: 'Hermes-Host',
+      useTokenInstead: 'Stattdessen Session-Token verwenden',
+      signInInstead: 'Stattdessen anmelden',
       webappOauthPaste: {
         title: 'Anmeldung abschließen',
         description:
@@ -4303,6 +4306,7 @@ export const deOverrides = {
     markAllRead: 'Alle als gelesen markieren'
   },
   composer: {
+    imageAttachmentLimit: limit => `Eine Nachricht kann bis zu ${limit} Bilder enthalten. Entferne überzählige Bilder und sende sie erneut.`,
     ...portalComposerCopy.de,
     message: 'Nachricht',
     switchingProfile: profile => `Wechsel zu ${profile}…`,
@@ -5527,6 +5531,7 @@ export const deOverrides = {
     largeBody: (label, size) => `${label} ist ${size}. Große Dateien brauchen beim Laden eventuell einen Moment.`,
     previewAnyway: 'Trotzdem anzeigen',
     truncated: 'Vorschau am Größenlimit gekürzt.',
+    notUtf8: 'Diese Datei ist nicht UTF-8-kodiert: Einige Zeichen lassen sich nicht anzeigen, daher ist sie hier schreibgeschützt.',
     noInlineTitle: 'Keine Inline-Vorschau',
     noInlineBody: mimeType => `${mimeType || 'Dieser Dateityp'} kann trotzdem als Kontext angehängt werden.`,
     edit: 'Bearbeiten',
@@ -5561,7 +5566,8 @@ export const deOverrides = {
       sentMessage: count => `Einträge aus dem Log (${count}) wurden zum Composer hinzugefügt`
     },
     web: dePreviewWeb,
-    reportExport: deReportExport
+    reportExport: deReportExport,
+    versionHistory: deVersionHistory
   },
   interfaceMode: {
     title: 'Oberflächenmodus',

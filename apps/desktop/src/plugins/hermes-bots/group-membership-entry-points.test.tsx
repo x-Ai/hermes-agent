@@ -223,21 +223,12 @@ function renderToolbar(roster: RosterRow[]) {
   return setGroupCreateOpen
 }
 
-// Fork contract: a selection wholly on another connection is never refused here; it becomes a
-// Desktop room (create-dialog.tsx), so the menu item stays offered with no "elsewhere" note.
-it('New Group Chat stays offered when every seatable bot is on one other connection', async () => {
+it('New Group Chat is offered when every seatable bot is on one other connection: it is created there', async () => {
   // This connection's only bot is one the authority will not seat.
-  const setGroupCreateOpen = renderToolbar([
-    { name: 'parked', connectionId: 'local' },
-    remote('scout'),
-    remote('scribe')
-  ])
+  const setGroupCreateOpen = renderToolbar([{ name: 'parked', connectionId: 'local' }, remote('scout'), remote('scribe')])
 
   const item = await screen.findByRole('menuitem', { name: botsText().group.newTitle })
-  await waitFor(() => expect(request.mock.calls.map(call => call[1])).toContain('groups.capabilities'))
-  await act(async () => {})
-  expect(item.hasAttribute('data-disabled')).toBe(false)
-  expect(item.textContent).not.toContain(botsText().crossGateway.selectionElsewhere('Other box'))
+  await waitFor(() => expect(item.hasAttribute('data-disabled')).toBe(false))
   fireEvent.click(item)
   expect(setGroupCreateOpen).toHaveBeenCalledOnce()
 })

@@ -4,9 +4,11 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useSessionView } from '@/app/chat/session-view'
 import { DirectiveIcon, refAttrs } from '@/components/assistant-ui/directive-text'
 import { Tip } from '@/components/ui/tooltip'
+import { useTranscriptOrigin } from '@/hooks/use-local-file'
 import { useI18n } from '@/i18n'
-import { isDesktopFsRemoteMode } from '@/lib/desktop-fs'
+import { openExternalLink } from '@/lib/external-link'
 import { ArrowUpRight, Check, Download, Eye, EyeOff, FileText, FolderOpen, Loader2 } from '@/lib/icons'
+import { fileBelongsHere, type FileOrigin, findLocalFile, isUserDeviceFile } from '@/lib/local-file'
 import { normalizeOrLocalPreviewTarget } from '@/lib/local-preview'
 import { deferNetworkPreview, downloadGatewayMediaFile } from '@/lib/media'
 import { previewName } from '@/lib/preview-targets'
@@ -16,20 +18,28 @@ import { $previewTabSources, closePreviewForSource, openPreview } from '@/store/
 /** What the Electron main process said about this target's LOCAL filesystem
  * state (#101683). `null` keeps the stock card — remote-backend targets keep
  * Download, and a bridge-less dev server can't classify. */
-type LocalTargetState = { path: string; type: 'directory' | 'file' } | { type: 'missing' } | null
+type LocalTargetState =
+  /** `reached`: an agent on another machine put it here, so its gateway cannot preview or download it. */
+  { path: string; reached?: boolean; type: 'directory' | 'file' } | { type: 'missing' } | null
 
-async function classifyLocalTarget(rawTarget: string, cwd?: string | null): Promise<LocalTargetState> {
+async function classifyLocalTarget(rawTarget: string, origin: FileOrigin): Promise<LocalTargetState> {
   const bridge = window.hermesDesktop
 
-  // Only the Electron host's filesystem is knowable here; a remote backend's
-  // paths are not on this machine, so they keep the gateway-backed actions.
+  // Only files on this computer are knowable here; another machine's paths keep
+  // the gateway-backed actions, unless its agent put the file here itself.
   // As with inline media, defer network shares to an explicit action.
-  if (!bridge?.normalizePreviewTarget || isDesktopFsRemoteMode() || deferNetworkPreview(rawTarget)) {
+  if (!bridge?.normalizePreviewTarget || !fileBelongsHere(rawTarget, origin) || deferNetworkPreview(rawTarget)) {
     return null
   }
 
+  if (isUserDeviceFile(rawTarget, origin)) {
+    const file = await findLocalFile(rawTarget, origin)
+
+    return file && { path: file.path, reached: true, type: file.directory ? 'directory' : 'file' }
+  }
+
   try {
-    const resolved = await bridge.normalizePreviewTarget(rawTarget, cwd || undefined, 'automatic')
+    const resolved = await bridge.normalizePreviewTarget(rawTarget, origin.cwd || undefined, 'automatic')
 
     // A deferred automatic probe has no classification. Only a confirmed
     // miss should disable the explicit preview action.
@@ -56,11 +66,13 @@ async function classifyLocalTarget(rawTarget: string, cwd?: string | null): Prom
 }
 
 /** Opens `target` from one click, as the card's own actions would: a local directory in the file
- *  manager, a path missing from this computer reported instead of a broken tab, anything else through
- *  the view-time preview pipeline. Resolved against the session whose transcript holds the link. */
+ *  manager, a path missing from this computer reported instead of a broken tab, a user-device file
+ *  in its native app, anything else through the view-time preview pipeline. Resolved against the
+ *  session whose transcript holds the link. */
 export function useOpenFileTarget(): (target: string) => Promise<void> {
   const { t } = useI18n()
   const view = useSessionView()
+  const origin = useTranscriptOrigin()
   const cwd = useStore(view.$cwd)
   const storedId = useStore(view.$storedId)
   const runtimeId = useStore(view.$runtimeId)
@@ -68,7 +80,7 @@ export function useOpenFileTarget(): (target: string) => Promise<void> {
 
   return async target => {
     try {
-      const local = await classifyLocalTarget(target, cwd)
+      const local = await classifyLocalTarget(target, origin)
 
       if (local?.type === 'missing') {
         throw new Error(`${target} — ${t.preview.missingTarget}`)
@@ -80,6 +92,12 @@ export function useOpenFileTarget(): (target: string) => Promise<void> {
         if (!result?.ok) {
           throw new Error(result?.error || `Could not open directory: ${local.path}`)
         }
+
+        return
+      }
+
+      if (local?.type === 'file' && local.reached) {
+        openExternalLink(local.path)
 
         return
       }
@@ -126,11 +144,18 @@ export function FileRefLink({ children, target }: { children: ReactNode; target:
   )
 }
 
+/** The preview pane reads through the chat's gateway, which does not have a file its agent put on
+ *  this computer: that one opens in its own app. */
+const reachedPath = (target: LocalTargetState) =>
+  target?.type === 'file' && target.reached ? target.path : null
+
 export function PreviewAttachment({ target }: { target: string }) {
   const { t } = useI18n()
   // This link lives in one session's transcript; resolve it against THAT
   // session's cwd, not the primary chat's.
   const view = useSessionView()
+  const origin = useTranscriptOrigin()
+  const busy = useStore(view.$busy)
   const cwd = useStore(view.$cwd)
   const storedId = useStore(view.$storedId)
   const runtimeId = useStore(view.$runtimeId)
@@ -146,6 +171,7 @@ export function PreviewAttachment({ target }: { target: string }) {
   const targetRef = useRef(target)
   const name = previewName(target)
   const isActive = openSources.includes(target)
+  const reached = reachedPath(localTarget)
 
   cwdRef.current = cwd
   targetRef.current = target
@@ -164,15 +190,15 @@ export function PreviewAttachment({ target }: { target: string }) {
   useEffect(() => {
     requestTokenRef.current += 1
     setOpening(false)
+    setLocalTarget(null)
   }, [cwd, target])
 
   // Classify the target against the local filesystem so the card offers the
   // native action instead of a Download this machine already has (#101683).
   useEffect(() => {
     let current = true
-    setLocalTarget(null)
 
-    void classifyLocalTarget(target, cwd).then(state => {
+    void classifyLocalTarget(target, origin).then(state => {
       if (current) {
         setLocalTarget(state)
       }
@@ -181,7 +207,7 @@ export function PreviewAttachment({ target }: { target: string }) {
     return () => {
       current = false
     }
-  }, [cwd, target])
+  }, [busy, origin, target])
 
   async function openInFileManager(path: string, directory: boolean) {
     if (opening) {
@@ -359,9 +385,15 @@ export function PreviewAttachment({ target }: { target: string }) {
           {downloaded ? <Check /> : <Download />}
         </CardAction>
       )}
-      <CardAction disabled={opening} label={previewLabel} onClick={() => void togglePreview()}>
-        {opening ? <Loader2 className="animate-spin" /> : isActive ? <EyeOff /> : <Eye />}
-      </CardAction>
+      {reached ? (
+        <CardAction disabled={opening} label={t.artifactCard.open} onClick={() => openExternalLink(reached)}>
+          <ArrowUpRight />
+        </CardAction>
+      ) : (
+        <CardAction disabled={opening} label={previewLabel} onClick={() => void togglePreview()}>
+          {opening ? <Loader2 className="animate-spin" /> : isActive ? <EyeOff /> : <Eye />}
+        </CardAction>
+      )}
     </FileCard>
   )
 }

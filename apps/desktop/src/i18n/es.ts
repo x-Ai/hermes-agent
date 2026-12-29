@@ -36,6 +36,7 @@ import { esSharedMetrics } from './es_shared_metrics'
 import { esThemePicker } from './es_theme_picker'
 import { esUpdateChannel } from './es_update_channel'
 import { esUpdateWait } from './es_update_wait'
+import { esVersionHistory } from './es_version_history'
 import { introEs } from './intro-es'
 import { portalComposerCopy } from './portal-composer-copy'
 import { simplifiedAgentsCopy } from './simplified-agents'
@@ -2149,6 +2150,8 @@ export const esOverrides = {
       webappHostDesc:
         'La Webapp siempre se ejecuta en el host de Hermes que la sirve. Las conexiones guardadas de abajo son la lista de esta máquina, compartida con la app Hermes Desktop; los demás gateways se alcanzan a través de este host.',
       webappHostTitle: 'Host de Hermes',
+      useTokenInstead: 'Usar un token de sesión',
+      signInInstead: 'Iniciar sesión en su lugar',
       webappOauthPaste: {
         title: 'Terminar de iniciar sesión',
         description:
@@ -4290,6 +4293,7 @@ export const esOverrides = {
     markAllRead: 'Marcar todo como leído'
   },
   composer: {
+    imageAttachmentLimit: limit => `Un mensaje puede incluir hasta ${limit} imágenes. Quita las que sobren y vuelve a enviarlo.`,
     ...portalComposerCopy.es,
     message: 'Mensaje',
     switchingProfile: profile => `Cambiando a ${profile}…`,
@@ -5508,6 +5512,7 @@ export const esOverrides = {
     largeBody: (label, size) => `${label} pesa ${size}. Los archivos grandes pueden tardar un momento en cargarse.`,
     previewAnyway: 'Previsualizar de todos modos',
     truncated: 'Vista previa truncada en el límite de tamaño.',
+    notUtf8: 'Este archivo no está en UTF-8: algunos caracteres no se pueden mostrar, así que aquí es de solo lectura.',
     noInlineTitle: 'Sin vista previa inline',
     noInlineBody: mimeType => `${mimeType || 'Este tipo de archivo'} aún puede adjuntarse como contexto.`,
     edit: 'Editar',
@@ -5542,7 +5547,8 @@ export const esOverrides = {
         `${count} ${count === 1 ? 'entrada de registro añadida' : 'entradas de registro añadidas'} al compositor`
     },
     web: esPreviewWeb,
-    reportExport: esReportExport
+    reportExport: esReportExport,
+    versionHistory: esVersionHistory
   },
   interfaceMode: {
     title: 'Modo de interfaz',

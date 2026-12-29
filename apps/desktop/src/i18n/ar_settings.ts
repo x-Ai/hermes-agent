@@ -869,6 +869,8 @@ export const arSettings = {
       loading: 'جار تحميل إعدادات البوابة...',
       unavailableTitle: 'إعدادات البوابة غير متاحة',
       unavailableDesc: 'لا يمكن تغيير إعدادات الاتصال إلا من تطبيق Hermes Desktop على الحاسوب الذي يشغّله.',
+      useTokenInstead: 'استخدام رمز الجلسة بدلًا من ذلك',
+      signInInstead: 'تسجيل الدخول بدلًا من ذلك',
       title: 'اتصال البوابة',
       envOverride: 'تجاوز من البيئة',
       intro:

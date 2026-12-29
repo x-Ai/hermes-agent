@@ -18,6 +18,7 @@ export interface PluginUpdateTranslations {
   pinInspectionMismatch: (pin: string) => string
   updateToPin: (sha: string) => string
   updateFailed: (name: string) => string
+  updateDesktopHalfFailed: (name: string, reason: string) => string
   updated: (name: string) => string
   updateConsentTitle: (name: string) => string
   updateConsentBody: (name: string, sha: string) => string

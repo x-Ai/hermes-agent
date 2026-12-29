@@ -283,7 +283,7 @@ def _build_result_surface(result: dict, provider: str, model: str, provider_labe
 
         if is_free_model(model):
             surface["free_model"] = True
-    if reason == "invalid_provider" and error_text:
+    if reason in ("invalid_provider", "persistent_rejected") and error_text:
         # The resolver's sentence names the stale provider and where to pick another one.
         surface["message"] = error_text
     if surface.get("auth_kind") == "api_key" and result.get("auth_kind") == "oauth":

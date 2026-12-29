@@ -1,6 +1,7 @@
 import './light-welcome.css'
 
 import { useId, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { TermsNotice } from '@/app/shell/terms-butterbar'
 import { Button } from '@/components/ui/button'
@@ -30,8 +31,13 @@ export function LightWelcome() {
     return <FirstRunRemoteSetup lightWelcome onBack={() => setRemote(false)} />
   }
 
-  return (
-    <div className="light-setup fixed inset-0 z-(--z-setup) flex overflow-y-auto bg-background p-4" ref={setStage}>
+  // Keep the setup stage and its portaled account menu together above the modal shield.
+  return createPortal(
+    <div
+      className="light-setup fixed inset-0 z-(--z-setup) flex overflow-y-auto bg-background p-4"
+      data-modal-inert=""
+      ref={setStage}
+    >
       <SetupLocaleControl />
       <DialogPortalContainerContext.Provider value={stage}>
         <div
@@ -115,6 +121,7 @@ export function LightWelcome() {
           </footer>
         </div>
       </DialogPortalContainerContext.Provider>
-    </div>
+    </div>,
+    document.body
   )
 }

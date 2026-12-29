@@ -14,19 +14,28 @@
 
 import type { GroupCapabilityState, GroupCreationEngine, GroupCreationPlan } from './canonical-group-capabilities'
 import {
+  connectionName,
   groupCreationEngine,
   groupExecutionMode,
   groupSeatsPeers,
   groupSpansConnections,
   revalidateGroupCreation
 } from './canonical-group-capabilities'
+import { chooseGroupHost, type GroupHostPlan, revalidateGroupHost } from './canonical-group-host'
 import type { CanonicalGroupMessages } from './canonical-group-locales'
-import { createGroupAcrossConnections, readPeerTargets } from './canonical-group-peers'
+import { createGroupAcrossConnections, needsSignIn, readPeerTargets, seatsSavedMachines } from './canonical-group-peers'
 import { refreshGatewayGroupRooms, registerCanonicalGroup } from './canonical-group-registry'
 import type { CanonicalGroupRoute, CanonicalRoomMember, GroupCreationIntent } from './canonical-groups'
-import { canonicalGroupRequest } from './canonical-groups'
-import { applyCanonicalCreationSettings, type CanonicalRoomSettingsPatch } from './canonical-room-actions'
-import { durableGroupChatMembers } from './group-membership'
+import { canonicalGroupRequest, createCanonicalGroup } from './canonical-groups'
+import {
+  applyCanonicalCreationSettings,
+  canCreateCanonicalRoom,
+  type CanonicalRoomSettingsPatch,
+  createCanonicalRoomWithSettings
+} from './canonical-room-actions'
+import { seedCreatedCanonicalRoom, syncCanonicalRoom } from './canonical-room-sync'
+import { uniqueGroupChatName } from './group-chat'
+import { durableGroupChatMembers, liveGroupChatNames } from './group-membership'
 import type { RosterRow } from './types'
 
 /** What New group chat shows and creates for a selection. Upstream never plans a Desktop-driven
@@ -51,6 +60,193 @@ export function hostsRoomSettings(snapshot: unknown): boolean {
  *  way this fork hosts rooms: it seats peers (upstream's `groupSeatsPeers`) and keeps room settings. */
 export function hostsPeerRooms(snapshot: unknown): boolean {
   return groupSeatsPeers(snapshot) && hostsRoomSettings(snapshot)
+}
+
+/** Whether a gateway answering `snapshot` can host rooms here: either it keeps this fork's room
+ *  settings or it supports upstream's zero-setup saved-machine peer rooms. */
+export function hostsHostedRoom(snapshot: unknown): boolean {
+  return hostsRoomSettings(snapshot) || seatsSavedMachines(snapshot)
+}
+
+/** Upstream's multi-machine `GroupHostPlan`, read with this fork's room-settings & Desktop fallback:
+ *  a chosen remote host or a local host supporting room settings / saved-machine links runs the room
+ *  on that gateway; a hostable peer plan blocked on reachability/sign-in/route waits for Retry;
+ *  any legacy gateway or lender setup refusal falls back to a Desktop room. */
+export function hostCreateEngine(
+  plan: GroupHostPlan,
+  selection: RosterRow[],
+  connectionId: null | string,
+  activeSnapshot: unknown
+): GroupCreateEngine {
+  if (plan.engine === 'gateway' || plan.engine === 'gateway-peer') {
+    const onActive = !plan.host || plan.host.connectionId === connectionId
+
+    return !onActive || hostsHostedRoom(plan.snapshot ?? activeSnapshot) ? plan.engine : 'desktop'
+  }
+
+  if (plan.engine === 'checking') {
+    const spans = groupSpansConnections(selection, connectionId)
+
+    return selection.length >= 2 && (spans || hostsHostedRoom(activeSnapshot)) ? 'checking' : 'desktop'
+  }
+
+  const canSeatPeersHere = hostsPeerRooms(activeSnapshot) || seatsSavedMachines(activeSnapshot)
+  const retryableWait = PEER_PLAN_WAITS.has(plan.reason ?? '') || Boolean(plan.reason && needsSignIn(plan.reason))
+
+  if (plan.engine === 'unavailable' && retryableWait && canSeatPeersHere && groupSpansConnections(selection, connectionId)) {
+    return 'unavailable'
+  }
+
+  return 'desktop'
+}
+
+/** Before creating a Desktop room spanning connections on a peer-capable gateway, re-check whether
+ *  a gateway host can now run it (so a stale Desktop fallback refreshes for another deliberate Create). */
+export async function hostedPeerHostNowPossible(
+  route: CanonicalGroupRoute,
+  selection: RosterRow[]
+): Promise<boolean> {
+  try {
+    const snapshot = await canonicalGroupRequest<unknown>(route, 'groups.capabilities')
+
+    if (!hostsPeerRooms(snapshot) && !seatsSavedMachines(snapshot)) {
+      return false
+    }
+
+    const plan = await chooseGroupHost(selection, route, snapshot)
+
+    return hostCreateEngine(plan, selection, route.connectionId, snapshot) === 'gateway-peer'
+  } catch {
+    return false
+  }
+}
+
+/** Human-readable name for the host chosen for a new group chat. */
+export function hostOwnerLabel(
+  roster: RosterRow[],
+  connectionId: null | string,
+  hostId: null | string,
+  thisDevice: string
+): string {
+  const matched = roster.find(bot => (bot.connectionId ?? connectionId) === hostId && bot.connectionLabel)
+
+  return connectionName(matched, thisDevice) || (hostId === 'local' ? thisDevice : hostId || thisDevice)
+}
+
+export interface HostedGroupRoomDraft {
+  capability: GroupCapabilityState | null
+  entered: string
+  fallback: string
+  intent: GroupCreationIntent
+  labels: CanonicalGroupMessages
+  onStalePlan: () => void
+  plan: GroupHostPlan
+  route: CanonicalGroupRoute
+  selection: RosterRow[]
+  sentName: (name: string) => string
+  settings: CanonicalRoomSettingsPatch
+  source: string
+}
+
+function hasCustomRoomSettings(settings: CanonicalRoomSettingsPatch): boolean {
+  return Boolean(
+    settings.handle ||
+      settings.workspace ||
+      settings.max_rounds !== undefined ||
+      settings.max_messages !== undefined ||
+      settings.turn_timeout_minutes !== undefined
+  )
+}
+
+/** Revalidate the chosen host plan, create the room on its gateway, seed its projection, and apply
+ *  custom room settings when the host supports `room_settings`. Returns null if the window left the
+ *  source that approved creation. */
+export async function createHostedGroupRoom(draft: HostedGroupRoomDraft): Promise<HostedPeerRoom | null> {
+  const { capability, entered, fallback, intent, labels, onStalePlan, plan, route, selection, sentName, settings, source } = draft
+
+  const {
+    engine: fresh,
+    host: home,
+    selection: freshSelection,
+    snapshot: hostSnapshot,
+    targets,
+    sourceCurrent
+  } = await revalidateGroupHost(route, capability, source, selection, plan, labels.driverUnavailable).catch(error => {
+    onStalePlan()
+    throw error
+  })
+
+  if (!sourceCurrent()) {
+    throw new Error(labels.driverUnavailable)
+  }
+
+  const members = durableGroupChatMembers(freshSelection)
+
+  const created =
+    fresh === 'gateway-peer'
+      ? await createGroupAcrossConnections(home, entered, members, targets, intent, sentName)
+      : {
+          ...(await createCanonicalGroup(home, entered, members, intent, typed =>
+            uniqueGroupChatName(typed || fallback, new Set(liveGroupChatNames()))
+          )),
+          unjoined: []
+        }
+
+  if (!sourceCurrent()) {
+    return null
+  }
+
+  const key = registerCanonicalGroup(home, created.room)
+  seedCreatedCanonicalRoom(key, created.binding, created.room)
+
+  if (hostsRoomSettings(hostSnapshot) && hasCustomRoomSettings(settings)) {
+    await applyCanonicalCreationSettings(created.binding, settings)
+    await syncCanonicalRoom(key, created.binding, { full: true })
+  }
+
+  refreshGatewayGroupRooms()
+
+  return { key, unjoined: created.unjoined }
+}
+
+/** If Create ran while the dialog's initial `groups.capabilities` read was still in flight, check
+ *  the local gateway directly before falling back to a Desktop room so a fast click on a
+ *  settings-capable gateway still creates a hosted room. */
+export async function createLocalHostedIfReady(
+  route: CanonicalGroupRoute,
+  entered: string,
+  selected: RosterRow[],
+  settings: CanonicalRoomSettingsPatch,
+  intent: GroupCreationIntent,
+  sentName: (name: string) => string
+): Promise<string | null> {
+  if (!(await canCreateCanonicalRoom(route, selected))) {
+    return null
+  }
+
+  return createCanonicalRoomWithSettings(route, entered, selected, settings, intent, sentName)
+}
+
+/** What New group chat shows for a multi-machine `GroupHostPlan` under this fork's engine rules. */
+export function hostCreateView(
+  plan: GroupHostPlan,
+  engine: GroupCreateEngine,
+  selection: RosterRow[],
+  connectionId: null | string,
+  activeSnapshot: unknown
+) {
+  const spans = groupSpansConnections(selection, connectionId)
+  const peerHome = hostsPeerRooms(activeSnapshot) || seatsSavedMachines(activeSnapshot)
+
+  return {
+    hosted: engine === 'gateway' || engine === 'gateway-peer',
+    noteReason: peerHome && spans ? plan.reason : undefined,
+    retry:
+      engine === 'unavailable' ||
+      (spans && (plan.reason === 'owner_unavailable' || plan.reason === 'unreachable')),
+    spans,
+    waits: engine === 'checking' || engine === 'unavailable'
+  }
 }
 
 /** Upstream's `plan` for `selection`, read the way this fork creates rooms. */

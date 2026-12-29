@@ -69,6 +69,8 @@ export const zhHantBoot = {
       back: '返回',
       openLogs: '開啟記錄',
       repairHint: '「修復安裝」會重新執行安裝程式，在全新的電腦上可能需要幾分鐘。',
+      savedStateGuide: '開啟復原指南',
+      savedStateHint: '如果你最近換回了舊版 Hermes，請重新安裝較新的版本。否則，請依照指南還原更新前的對話。',
       remoteSignInHint: signInLabel =>
         `「登出並重新登入」會先登出已儲存的遠端瀏覽器工作階段，再開啟「${signInLabel}」。若要改用內建後端，請選擇「使用本機閘道」。`,
       signOutAndSignIn: '登出並重新登入',
@@ -100,7 +102,8 @@ export const zhHantBoot = {
       permission: 'Hermes 無法寫入其資料夾（權限問題）。',
       diskFull: '磁碟已滿，Hermes 無法啟動。',
       portInUse: '另一個程式正在使用 Hermes 所需的網路連接埠。',
-      installMissing: 'Hermes 的部分安裝檔案遺失。請選擇「修復安裝」來補回。'
+      installMissing: 'Hermes 的部分安裝檔案遺失。請選擇「修復安裝」來補回。',
+      savedState: '此版本的 Hermes 無法讀取你儲存的部分工作，因此沒有啟動。'
     },
     updateHold: {
       title: '較早的更新仍佔用著 Hermes',

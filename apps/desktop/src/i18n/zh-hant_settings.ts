@@ -1122,6 +1122,8 @@ export const zhHantSettings = {
       ...zhHantCloudSignIn,
       unavailableTitle: '閘道設定不可用',
       unavailableDesc: '連線設定只能在執行 Hermes 的那台電腦上，透過 Hermes Desktop 應用程式變更。',
+      useTokenInstead: '改用工作階段 Token',
+      signInInstead: '改為登入',
       title: '閘道連線',
       envOverride: '環境變數覆寫',
       intro:

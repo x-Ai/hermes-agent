@@ -1582,6 +1582,8 @@ export { ActivityTranscript, type ActivityTranscriptProps } from '@/components/a
 export { localizeAssistantTranscriptText } from '@/components/assistant-ui/thread/transcript-localization'
 export { type ToolRecord, ToolRecordRows } from '@/components/assistant-ui/tool/record-rows'
 export { composerInputBacking, composerSurfaceRing } from '@/components/chat/composer-dock'
+/** "File changed on disk": Overwrite or Discard & reload, for a save that found newer text. */
+export { DiskChangedNotice } from '@/components/chat/disk-changed-notice'
 /** The oversized Collapse lettering an empty chat is titled with — core writes
  *  "HERMES AGENT" with it, a `chat.empty` contribution writes its own name. */
 export { Wordmark } from '@/components/chat/wordmark'

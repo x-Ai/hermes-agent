@@ -5,6 +5,7 @@ import { DEFAULT_LOCALE, I18nProvider, LOCALE_STORAGE_KEY, setRuntimeI18nLocale 
 import { en } from '@/i18n/en'
 import { zh } from '@/i18n/zh'
 import { WEBAPP_LAUNCH_REQUIRED } from '@/lib/browser-launch-session'
+import { ROLLBACK_DOCS_URL } from '@/lib/docs'
 import { $desktopBoot } from '@/store/boot'
 import { $notifications } from '@/store/notifications'
 import { $desktopOnboarding } from '@/store/onboarding'
@@ -299,6 +300,35 @@ describe('BootFailureOverlay', () => {
       expect(screen.getByText(zh.runtimeErrors.desktopQuitting)).toBeTruthy()
       expect(screen.queryByText(/Hermes Desktop is quitting/)).toBeNull()
     })
+  })
+
+  it.each([true, false])('leads with the way back when saved work is unreadable (bundled=%s)', async bundled => {
+    const openExternal = vi.fn()
+
+    const restore = stubDesktop(
+      { mode: 'local' },
+      { getBootstrapState: async () => ({ bundled }), openExternal }
+    )
+
+    $desktopBoot.set({
+      ...$desktopBoot.get(),
+      error: 'Gateway inaccessible (incompatible_saved_state). this version of Hermes cannot use /home/x/.hermes/state.db.'
+    })
+
+    try {
+      await act(async () => { render(<BootFailureOverlay />) })
+      expect(screen.getByText(en.boot.causes.savedState)).toBeTruthy()
+      expect(screen.getByText(en.boot.failure.savedStateHint)).toBeTruthy()
+      // Reinstalling this version cannot read the newer saved work either.
+      expect(screen.queryByRole('button', { name: /repair|reinstall/i })).toBeNull()
+      // Still there for after the user has restored or updated.
+      expect(screen.getByRole('button', { name: en.boot.failure.retry })).toBeTruthy()
+
+      fireEvent.click(screen.getByRole('button', { name: en.boot.failure.savedStateGuide }))
+      expect(openExternal).toHaveBeenCalledWith(ROLLBACK_DOCS_URL)
+    } finally {
+      restore()
+    }
   })
 
   it('leads with Gateway settings and drops Repair for a remote (token) failure', async () => {

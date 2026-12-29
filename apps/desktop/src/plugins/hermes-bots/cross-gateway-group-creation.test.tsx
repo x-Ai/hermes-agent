@@ -207,7 +207,7 @@ it('names the local machine on its device badge in the UI language, never by its
 it('a selection spanning two connections creates a Desktop-driven room, never a refused groups.create', async () => {
   const { onCreated } = await pick([alpha, beta, remote], ['alpha', 'remote'])
 
-  expect(screen.getByRole('note').textContent).toBe(desktopDriven)
+  await waitFor(() => expect(screen.getByRole('note').textContent).toBe(desktopDriven))
   const submit = screen.getByRole('button', { name: 'Create group (2)' }) as HTMLButtonElement
   expect(submit.disabled).toBe(false)
   await act(async () => {
@@ -268,7 +268,7 @@ it('a selection spanning two connections never becomes a Desktop-driven room: it
 it('a selection on this connection alone still creates the gateway-owned room (control)', async () => {
   const { onCreated } = await pick([alpha, beta, remote], ['alpha', 'beta'])
 
-  expect(screen.queryByRole('note')).toBeNull()
+  expect(screen.getByRole('note').textContent).toBe(CROSS_GATEWAY_GROUP_LOCALES.en.runsOn('This device', true))
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create group (2)' }))
   })
@@ -413,10 +413,36 @@ it('says in the UI language that a create whose reply was lost is safe to try ag
   expect(notify).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'error' }))
 })
 
-it('a selection wholly on another connection creates a Desktop room here, never refused (fork)', async () => {
+it('a selection wholly on another connection is created on that machine when it hosts rooms', async () => {
+  const normal = request.getMockImplementation()!
+  request.mockImplementation(async (route, method, params) =>
+    method === 'groups.capabilities' && route?.connectionId === 'other-box'
+      ? { driver: true, persistent_process: true, seatable_profiles: ['remote', 'scout'] }
+      : normal(route, method, params)
+  )
   const { onCreated } = await pick([alpha, remote, scout], ['remote', 'scout'])
 
-  expect(screen.getByRole('note').textContent).toBe(desktopDriven)
+  await waitFor(() => expect(screen.getByRole('note').textContent).toBe(CROSS_GATEWAY_GROUP_LOCALES.en.runsOn('Other box')))
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Create group (2)' }))
+  })
+
+  const creates = request.mock.calls.filter(call => call[1] === 'groups.create')
+  expect(creates.map(call => call[0].connectionId)).toEqual(['other-box'])
+  expect(creates[0][2].members.map((member: { target: { kind: string } }) => member.target.kind)).toEqual(['local', 'local'])
+  expect(onCreated.mock.calls[0][0]).toMatch(/^canonical:other-box:/)
+})
+
+it('a selection wholly on another connection falls back to a Desktop room when that machine cannot host rooms (fork)', async () => {
+  const normal = request.getMockImplementation()!
+  request.mockImplementation(async (route, method, params) =>
+    method === 'groups.capabilities' && route?.connectionId === 'other-box'
+      ? { driver: false, persistent_process: false }
+      : normal(route, method, params)
+  )
+  const { onCreated } = await pick([alpha, remote, scout], ['remote', 'scout'])
+
+  await waitFor(() => expect(screen.getByRole('note').textContent).toBe(desktopDriven))
   const submit = screen.getByRole('button', { name: 'Create group (2)' }) as HTMLButtonElement
   expect(submit.disabled).toBe(false)
   await act(async () => {
@@ -443,6 +469,9 @@ it('a room whose members span connections opens in the Desktop-driven view on a 
 
 it('a room created across connections stays Desktop-driven after its remote member is removed', async () => {
   const { onCreated, view } = await pick([alpha, beta, remote], ['alpha', 'beta', 'remote'])
+  await waitFor(() =>
+    expect((screen.getByRole('button', { name: 'Create group (3)' }) as HTMLButtonElement).disabled).toBe(false)
+  )
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create group (3)' }))
   })

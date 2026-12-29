@@ -60,6 +60,7 @@ import {
 } from './zh_toolset_copy'
 import { zhUpdateChannel } from './zh_update_channel'
 import { zhUpdateWait } from './zh_update_wait'
+import { zhVersionHistory } from './zh_version_history'
 
 export const zhOverrides = {
   githubPrLink: {
@@ -504,6 +505,10 @@ export const zhOverrides = {
       back: '返回',
       openLogs: '打开日志',
       repairHint: '修复会重新运行安装器，在新机器上可能需要几分钟',
+      bundledReinstallHint: '内置版安装无法在应用内自修复，请重新安装 Hermes Desktop 以恢复后端',
+      reinstallApp: '重新安装 Hermes Desktop',
+      savedStateGuide: '打开恢复指南',
+      savedStateHint: '如果你最近回退到了旧版 Hermes，请重新安装较新的版本；否则请按照指南恢复更新前的对话',
       remoteSignInHint: signInLabel =>
         `先退出已保存的远程浏览器会话，然后打开${signInLabel}，也可以使用本地网关切换到随应用提供的后端`,
       signOutAndSignIn: '退出并重新登录',
@@ -525,9 +530,7 @@ export const zhOverrides = {
       signInToRemoteGateway: '登录远程网关',
       signInWithProvider: provider => `使用 ${provider} 登录`,
       identityProvider: '你的身份提供方',
-      details: '详情',
-      bundledReinstallHint: '此内置安装无法在应用内自我修复——请重新安装应用以恢复其后端',
-      reinstallApp: '重新安装应用'
+      details: '详情'
     },
     causes: {
       exitedEarly: 'Hermes 的后台服务在开始后就停止了',
@@ -535,7 +538,8 @@ export const zhOverrides = {
       permission: 'Hermes 无法写入其数据文件夹（权限问题）',
       diskFull: '磁盘已经满了，所以 Hermes 无法启动',
       portInUse: '另一个程序正在使用 Hermes 需要的网络端口',
-      installMissing: 'Hermes 的部分安装缺失，选择"修复安装"以放回去'
+      installMissing: 'Hermes 的部分安装缺失，选择"修复安装"以放回去',
+      savedState: '此版本的 Hermes 无法读取你保存的部分工作，因此没有启动'
     },
     updateHold: {
       title: '较早的更新仍占用着 Hermes',
@@ -2427,6 +2431,8 @@ export const zhOverrides = {
       webappHostDesc:
         'Webapp 始终运行在提供它的 Hermes 主机上，下方已保存的连接是这台机器的列表，与 Hermes Desktop 应用共享，其他网关通过此主机访问',
       webappHostTitle: 'Hermes 主机',
+      useTokenInstead: '改用会话 Token',
+      signInInstead: '改为登录',
       webappOauthPaste: {
         title: '完成登录',
         description: '如果登录标签页停在无法打开的地址（此浏览器不在网关所在的机器上），请将该地址粘贴到这里',
@@ -5250,6 +5256,7 @@ export const zhOverrides = {
     logs: '日志'
   },
   composer: {
+    imageAttachmentLimit: limit => `一条消息最多可包含 ${limit} 张图片。请移除多余的图片后重新发送。`,
     ...portalComposerCopy.zh,
     message: '消息',
     botSelectionRequired: '请先选择一个机器人，再开始新的聊天',
@@ -6372,6 +6379,7 @@ export const zhOverrides = {
     largeBody: (label, size) => `${label} 大小为 ${size}，加载大文件可能需要片刻`,
     previewAnyway: '仍然预览',
     truncated: '预览已按大小上限截断',
+    notUtf8: '此文件不是 UTF-8 编码，部分字符无法显示，因此此处为只读',
     noInlineTitle: '没有内联预览',
     noInlineBody: mimeType => `${mimeType || '此文件类型'} 仍可作为上下文附件`,
     edit: '编辑',
@@ -6404,7 +6412,8 @@ export const zhOverrides = {
       sentMessage: count => `已将 ${count} 条日志添加到输入框`
     },
     web: zhPreviewWeb,
-    reportExport: zhReportExport
+    reportExport: zhReportExport,
+    versionHistory: zhVersionHistory
   },
   interfaceMode: {
     title: '界面模式',

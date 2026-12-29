@@ -36,6 +36,7 @@ import { frSharedMetrics } from './fr_shared_metrics'
 import { frThemePicker } from './fr_theme_picker'
 import { frUpdateChannel } from './fr_update_channel'
 import { frUpdateWait } from './fr_update_wait'
+import { frVersionHistory } from './fr_version_history'
 import { introFr } from './intro-fr'
 import { portalComposerCopy } from './portal-composer-copy'
 import { simplifiedAgentsCopy } from './simplified-agents'
@@ -2161,6 +2162,8 @@ export const frOverrides = {
       webappHostDesc:
         'La Webapp s’exécute toujours sur l’hôte Hermes qui la sert. Les connexions enregistrées ci-dessous sont la liste de cette machine, partagée avec l’application Hermes Desktop ; les autres gateways sont atteints via cet hôte.',
       webappHostTitle: 'Hôte Hermes',
+      useTokenInstead: 'Utiliser plutôt un jeton de session',
+      signInInstead: 'Se connecter plutôt',
       webappOauthPaste: {
         title: 'Terminer la connexion',
         description:
@@ -4309,6 +4312,7 @@ export const frOverrides = {
     markAllRead: 'Tout marquer comme lu'
   },
   composer: {
+    imageAttachmentLimit: limit => `Un message peut contenir jusqu’à ${limit} images. Retirez les images en trop et renvoyez-le.`,
     ...portalComposerCopy.fr,
     message: 'Message',
     switchingProfile: profile => `Passage à ${profile}…`,
@@ -5535,6 +5539,7 @@ export const frOverrides = {
     largeBody: (label, size) => `${label} fait ${size}. Les fichiers volumineux peuvent mettre un instant à charger.`,
     previewAnyway: 'Aperçu quand même',
     truncated: 'Aperçu tronqué à la limite de taille.',
+    notUtf8: "Ce fichier n'est pas en UTF-8 : certains caractères ne s'affichent pas, il est donc en lecture seule ici.",
     noInlineTitle: 'Aucun aperçu en ligne',
     noInlineBody: mimeType => `${mimeType || 'Ce type de fichier'} peut tout de même être joint en tant que contexte.`,
     edit: 'Modifier',
@@ -5568,7 +5573,8 @@ export const frOverrides = {
       sentMessage: count => `Ajout au compositeur : ${count} message${count === 1 ? '' : 's'} de console`
     },
     web: frPreviewWeb,
-    reportExport: frReportExport
+    reportExport: frReportExport,
+    versionHistory: frVersionHistory
   },
   interfaceMode: {
     title: 'Mode d’interface',

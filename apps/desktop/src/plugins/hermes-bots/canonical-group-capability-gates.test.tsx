@@ -433,6 +433,9 @@ it('keeps offering bots from other connections; a cross-connection pick creates 
   expect(checkboxes).toHaveLength(3)
   fireEvent.click(checkboxes[0])
   fireEvent.click(checkboxes[2])
+  await waitFor(() =>
+    expect((screen.getByRole('button', { name: 'Create group (2)' }) as HTMLButtonElement).disabled).toBe(false)
+  )
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create group (2)' }))
   })
@@ -493,7 +496,7 @@ it('never offers Create for a mixed selection on a legacy gateway, and finds a g
     fireEvent.click(checkbox)
   }
 
-  expect(screen.getByRole('note').textContent).toBe(CROSS_GATEWAY_GROUP_LOCALES.en.desktopDriven)
+  await waitFor(() => expect(screen.getByRole('note').textContent).toBe(CROSS_GATEWAY_GROUP_LOCALES.en.desktopDriven))
   expect(baseElement.querySelector('[data-group-engine="desktop"]')).not.toBeNull()
   expect(request.mock.calls.filter(call => call[1] === 'groups.create')).toHaveLength(0)
 })

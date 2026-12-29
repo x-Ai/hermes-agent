@@ -69,7 +69,10 @@ beforeEach(() => {
 afterEach(() => { cleanup(); setPluginCtx(null); localStorage.clear() })
 
 const box = (row: Element | undefined) => row?.closest('label')?.querySelector('button[role="checkbox"]') as HTMLButtonElement
-const localOnly = () => request.mock.calls.every(call => call[0]?.connectionId === 'local')
+
+/** The dialog asks the picked Bots' machines once they are picked. */
+// eslint-disable-next-line no-restricted-globals -- the dialog is portalled into the live document
+const hostChosen = () => waitFor(() => expect(document.querySelector('[data-group-engine]')?.getAttribute('data-group-engine')).not.toBe('checking'))
 
 async function openDialog(onCreated = vi.fn()) {
   const view = render(<CreateGroupChatDialog onClose={vi.fn()} onCreated={onCreated} open roster={roster} />)
@@ -83,6 +86,7 @@ async function openDialog(onCreated = vi.fn()) {
 async function createWithMini({ rows, onCreated }: Awaited<ReturnType<typeof openDialog>>) {
   fireEvent.click(box(rows[0]))
   fireEvent.click(box(rows[1]))
+  await hostChosen()
   fireEvent.change(screen.getByRole('textbox', { name: 'Group name' }), { target: { value: 'Team' } })
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create group (2)' })) })
   await waitFor(() => expect(onCreated).toHaveBeenCalledOnce())
@@ -99,6 +103,7 @@ it('seats a named profile from another computer on that gateway, pinned to that 
   fireEvent.click(box(dialog.rows[0]))
   fireEvent.click(box(dialog.baseElement.querySelector('[data-bot-face="coder"]')!))
   expect(dialog.baseElement.querySelector('[data-group-engine="desktop"]')).toBeNull()
+  await hostChosen()
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create group (2)' })) })
   await waitFor(() => expect(dialog.onCreated).toHaveBeenCalledOnce())
 
@@ -121,7 +126,8 @@ it('says why a named profile on another computer keeps the group chat on Desktop
   const { baseElement, rows } = await openDialog()
   fireEvent.click(box(rows[0]))
   fireEvent.click(box(baseElement.querySelector('[data-bot-face="coder"]')!))
-  const note = await waitFor(() => baseElement.querySelector('[data-group-engine="desktop"]')!)
+  await hostChosen()
+  const note = baseElement.querySelector('[data-group-engine="desktop"]')!
   expect(note.textContent).toContain(CROSS_GATEWAY_GROUP_LOCALES.en.desktopDriven)
   expect(note.textContent).toContain(peerSetupText('peer_target_unsupported', 'Mac Mini', CANONICAL_GROUP_LOCALES.en))
 })
@@ -187,7 +193,7 @@ it.each([
 
 it.each([
   ['uses classic groups', { driver: false, persistent_process: false }],
-  ['ends with Desktop', { ...HOME, persistent_process: false }]
+  ['ends with Desktop', { ...HOME, persistent_process: false, room_link: { enabled: false } }]
 ])('keeps the courier and its full picker when the owner %s', async (_case, capabilities) => {
   gateways(home(method => method === 'groups.capabilities' ? capabilities : undefined))
   const { baseElement } = render(<CreateGroupChatDialog onClose={vi.fn()} open roster={roster} />)
@@ -197,9 +203,10 @@ it.each([
   const rows = [...baseElement.querySelectorAll('[data-bot-face="default"]')]
   fireEvent.click(box(rows[0]))
   fireEvent.click(box(rows[1]))
+  await hostChosen()
   expect(baseElement.querySelector('[data-group-engine="desktop"]')).toBeTruthy()
   expect((screen.getByRole('button', { name: 'Create group (2)' }) as HTMLButtonElement).disabled).toBe(false)
-  expect(localOnly()).toBe(true)
+  expect(request.mock.calls.some(call => call[1] === 'groups.create')).toBe(false)
 })
 
 // Upstream's planner never plans a Desktop-driven group chat for these owners: it names what to change
@@ -228,6 +235,7 @@ it.each([['owner', false], ['lender', false], ['seatable', false], ['owner', tru
     const dialog = await openDialog()
     fireEvent.click(box(dialog.rows[0]))
     fireEvent.click(box(dialog.rows[1]))
+    await hostChosen()
     expect(dialog.baseElement.querySelector(`[data-group-engine="${enabled ? 'desktop' : 'gateway-peer'}"]`)).toBeTruthy()
     changed = true
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create group (2)' })) })
@@ -494,9 +502,14 @@ it('retries a lost create reply with one immutable intent; changing the name or 
   const dialog = await openDialog()
   fireEvent.click(box(dialog.rows[0]))
   fireEvent.click(box(dialog.rows[1]))
+  await hostChosen()
   const name = screen.getByRole('textbox', { name: 'Group name' })
   fireEvent.change(name, { target: { value: 'Team' } })
-  const submit = async () => act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Create group/ })) })
+  const submit = async () => {
+    await hostChosen()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Create group/ })) })
+  }
+
   await submit()
   // A lost reply says trying again is safe, in the dialog, instead of an error toast (095dbdb996).
   expect(screen.getByText(words.createUncertain)).toBeTruthy()
@@ -533,6 +546,7 @@ it.each(['owner', 'lender'])('keeps the draft and a working Retry after a failed
   const dialog = await openDialog()
   fireEvent.click(box(dialog.rows[0]))
   fireEvent.click(box(dialog.rows[1]))
+  await hostChosen()
   const name = screen.getByRole('textbox', { name: 'Group name' })
   fireEvent.change(name, { target: { value: 'Keep this draft' } })
 
@@ -544,7 +558,7 @@ it.each(['owner', 'lender'])('keeps the draft and a working Retry after a failed
     await waitFor(() => expect(dialog.baseElement.querySelector('[data-group-engine="desktop"]')).toBeTruthy())
     expect((screen.getByRole('button', { name: 'Create group (2)' }) as HTMLButtonElement).disabled).toBe(false)
   } else {
-    expect(screen.getByText('Could not check Mac Mini. Make sure Hermes is running there, then retry.')).toBeTruthy()
+    expect(screen.getByText('Can’t reach Mac Mini. Make sure it is on and Hermes is running there, then retry.')).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Create group (2)' }) as HTMLButtonElement).disabled).toBe(true)
     expect(dialog.baseElement.querySelector('[data-group-engine="desktop"]')).toBeNull()
   }
@@ -572,10 +586,12 @@ it('describes membership storage for the chosen engine', async () => {
   const dialog = await openDialog()
   fireEvent.click(box(dialog.rows[0]))
   fireEvent.click(box(dialog.rows[1]))
+  await hostChosen()
   expect(screen.queryByText(/Local memberships sync/)).toBeNull()
   expect(screen.getByText('Pick 2–6 bots. Membership is saved with this group chat on its computer.')).toBeTruthy()
   fireEvent.click(box(dialog.rows[1]))
   fireEvent.click(box(dialog.baseElement.querySelector('[data-bot-face="coder"]')!))
+  await hostChosen()
   expect(screen.getByText('Pick 2–6 bots. Local memberships sync through each bot profile; cross-machine members stay scoped to this group chat.')).toBeTruthy()
 })
 

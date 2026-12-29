@@ -1,4 +1,5 @@
 import { useStore } from '@nanostores/react'
+import { type CSSProperties, useContext } from 'react'
 
 import { ChatHeaderIdentitySlot } from '@/components/chat-header-identity-slot'
 import { newSessionTitle, sessionTitle } from '@/lib/chat-runtime'
@@ -11,7 +12,12 @@ import { $sessionTitleLabelers, sessionTitleLabel } from '@/store/session-title-
 import { isAuxiliaryWindow } from '@/store/windows'
 import type { SessionInfo } from '@/types/hermes'
 
-import { titlebarHeaderBaseClass, titlebarHeaderShadowClass, titlebarHeaderTitleClass } from '../shell/titlebar'
+import {
+  titlebarHeaderBaseClass,
+  titlebarHeaderShadowClass,
+  titlebarHeaderTitleClass,
+  TitlebarToolsWidthContext
+} from '../shell/titlebar'
 
 import { ProfileTag } from './profile-tag'
 import { SessionActionsMenu } from './sidebar/session-actions-menu'
@@ -68,6 +74,7 @@ export function ChatHeader({
   const profiles = useStore($profiles)
   // The title reads the owners' labels; re-render when one is republished.
   useStore($sessionTitleLabelers)
+  const titlebarToolsWidth = useContext(TitlebarToolsWidthContext)
 
   const activeStoredSession =
     ((selectedSessionId || activeSessionId) &&
@@ -99,7 +106,10 @@ export function ChatHeader({
   const identitySessionId = activeStoredSession?.id || selectedSessionId || activeSessionId || ''
 
   return (
-    <header className={cn(titlebarHeaderBaseClass, isRoutedSessionView && titlebarHeaderShadowClass)}>
+    <header
+      className={cn(titlebarHeaderBaseClass, isRoutedSessionView && titlebarHeaderShadowClass)}
+      style={titlebarToolsWidth ? ({ '--titlebar-tools-width': titlebarToolsWidth } as CSSProperties) : undefined}
+    >
       <div
         className={cn(titlebarHeaderTitleClass, showProfileTag && 'flex items-center')}
         style={{

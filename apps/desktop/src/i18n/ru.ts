@@ -43,6 +43,7 @@ import { ruThemePicker } from './ru_theme_picker'
 import { ruUninstallSection } from './ru_uninstall_section'
 import { ruUpdateChannel } from './ru_update_channel'
 import { ruUpdateWait } from './ru_update_wait'
+import { ruVersionHistory } from './ru_version_history'
 import { simplifiedAgentsCopy } from './simplified-agents'
 
 // RU_PLURAL: (count, one, few, many) — русские формы сущ. падежа
@@ -2139,6 +2140,8 @@ export const ruOverrides = {
       webappHostDesc:
         'Webapp всегда работает на хосте Hermes, который его обслуживает. Сохранённые подключения ниже — список этого компьютера, общий с приложением Hermes Desktop; другие шлюзы доступны через этот хост.',
       webappHostTitle: 'Хост Hermes',
+      useTokenInstead: 'Использовать токен сессии',
+      signInInstead: 'Войти без токена',
       webappOauthPaste: {
         title: 'Завершить вход',
         description:
@@ -4389,6 +4392,7 @@ export const ruOverrides = {
     logs: 'Журналы'
   },
   composer: {
+    imageAttachmentLimit: limit => `В сообщении может быть не более ${limit} изображений. Удалите лишние и отправьте снова.`,
     ...portalComposerCopy.ru,
     message: 'Сообщение',
     botSelectionRequired: 'Выберите бота, прежде чем начинать другой чат.',
@@ -5616,6 +5620,7 @@ export const ruOverrides = {
     largeBody: (label, size) => `${label} — ${size}. Загрузка больших файлов может занять некоторое время.`,
     previewAnyway: 'Всё равно показать',
     truncated: 'Предпросмотр обрезан по лимиту размера.',
+    notUtf8: 'Файл не в кодировке UTF-8: часть символов не отображается, поэтому здесь он только для чтения.',
     noInlineTitle: 'Нет встроенного предпросмотра',
     noInlineBody: mimeType => `${mimeType || 'Этот тип файла'} всё равно можно прикрепить как контекст.`,
     edit: 'Изменить',
@@ -5651,7 +5656,8 @@ export const ruOverrides = {
         `${count} ${RU_PLURAL(count, 'запись журнала', 'записи журнала', 'записей журнала')} ${RU_PLURAL(count, 'добавлена', 'добавлены', 'добавлено')} в композер`
     },
     web: ruPreviewWeb,
-    reportExport: ruReportExport
+    reportExport: ruReportExport,
+    versionHistory: ruVersionHistory
   },
   interfaceMode: {
     title: 'Режим интерфейса',

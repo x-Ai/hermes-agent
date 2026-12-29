@@ -52,6 +52,7 @@ import { enToolsetCopy } from './en_toolset_copy'
 import { enUninstallSection } from './en_uninstall_section'
 import { enUpdateChannel } from './en_update_channel'
 import { enUpdateWait } from './en_update_wait'
+import { enVersionHistory } from './en_version_history'
 import { simplifiedAgentsCopy } from './simplified-agents'
 import type { Translations } from './types'
 
@@ -404,8 +405,8 @@ export const en: Translations = {
     }
   },
   fileMenu: {
-    revealFinder: 'Reveal in Finder',
-    revealExplorer: 'Reveal in File Explorer',
+    revealFinder: 'Show in Finder',
+    revealExplorer: 'Show in Explorer',
     revealFileManager: 'Open containing folder',
     revealInSidebar: 'Reveal in filetree',
     copyPath: 'Copy path',
@@ -1940,6 +1941,8 @@ export const en: Translations = {
       webappHostDesc:
         "The Webapp always runs on the Hermes host that serves it. The saved connections below are this machine's list, shared with the Hermes Desktop app; other gateways are reached through this host.",
       webappHostTitle: 'Hermes host',
+      useTokenInstead: 'Use a session token instead',
+      signInInstead: 'Sign in instead',
       webappOauthPaste: {
         title: 'Finish signing in',
         description:
@@ -4964,6 +4967,7 @@ export const en: Translations = {
     queueDroppedTitle: 'Queued prompt dropped',
     queueDroppedBody:
       'This background queue entry was dropped because its session could not be resumed after repeated attempts. Nothing else in the queue was affected.',
+    imageAttachmentLimit: limit => `A message can include up to ${limit} images. Remove extras and send again.`,
     terminalSelectionMissingTitle: 'Terminal selection unavailable',
     terminalSelectionMissingBody:
       'Re-select the terminal lines (Ctrl/Cmd+L) before sending — this chip has no original text.',
@@ -5845,6 +5849,7 @@ export const en: Translations = {
     largeBody: (label, size) => `${label} is ${size}. Large files may take a moment to load.`,
     previewAnyway: 'Preview anyway',
     truncated: 'Preview truncated at the size limit.',
+    notUtf8: "This file isn't UTF-8, so some characters can't be shown and it is read-only here.",
     noInlineTitle: 'No inline preview',
     noInlineBody: mimeType => `${mimeType || 'This file type'} can still be attached as context.`,
     edit: 'Edit',
@@ -5878,7 +5883,8 @@ export const en: Translations = {
       sentMessage: count => `${count} log entr${count === 1 ? 'y' : 'ies'} added to composer`
     },
     web: enPreviewWeb,
-    reportExport: enReportExport
+    reportExport: enReportExport,
+    versionHistory: enVersionHistory
   },
   interfaceMode: {
     title: 'Interface mode',

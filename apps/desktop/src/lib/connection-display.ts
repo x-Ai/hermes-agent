@@ -92,12 +92,13 @@ export function displayConnectionLabel(
 export function gatewayLabel(
   connectionId: string,
   registry: DesktopConnectionsRegistry | null,
-  t: Translations
+  t: Translations,
+  localFallback?: string
 ): string {
   const registered = registry?.connections.find(connection => connection.id === connectionId)
   const label = registered ? displayConnectionLabel(registered, t) : ''
 
-  return label || (connectionId === LOCAL_CONNECTION_ID ? t.settings.gateway.webappHostTitle : connectionId)
+  return label || (connectionId === LOCAL_CONNECTION_ID ? (localFallback ?? t.settings.gateway.webappHostTitle) : connectionId)
 }
 
 // The main process rejects a roster source that misses its enumeration deadline with this exact

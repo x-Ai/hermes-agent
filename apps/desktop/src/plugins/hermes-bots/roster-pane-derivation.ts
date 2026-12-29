@@ -32,8 +32,8 @@ export interface RosterGroupRow {
   pinned: boolean
 }
 
-/** Gateway Group Chats as roster rows. They live on the active source, so a
- *  gateway filter naming another source hides them. */
+/** Gateway Group Chats as roster rows. Each lives on its own source, so a
+ *  gateway filter naming another source hides it. */
 function gatewayGroupRows({
   gatewayRooms: rooms,
   gatewayRoomLive,
@@ -42,13 +42,14 @@ function gatewayGroupRows({
   rowKindFilter,
   activityFilter
 }: RosterRowsInput): RosterGroupRow[] {
-  if (rowKindFilter === 'bots' || (gatewayFilter !== 'all' && rooms[0]?.binding.connectionId !== gatewayFilter)) {
+  if (rowKindFilter === 'bots') {
     return []
   }
 
   const needle = query.trim().toLowerCase().replace(/^@/, '')
 
   return rooms
+    .filter(room => gatewayFilter === 'all' || room.binding.connectionId === gatewayFilter)
     .filter(
       room =>
         !needle ||

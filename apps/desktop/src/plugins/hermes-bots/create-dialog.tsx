@@ -47,22 +47,12 @@ import { $selectedBot } from './bot-state'
 import { $botsPaneHosted } from './bots-pane-host'
 import { createCanonicalChat } from './canonical-chat'
 import { canonicalMemberName } from './canonical-group-activity'
-import {
-  botOnConnection,
-  connectionName,
-  groupCreationEngine,
-  groupSpansConnections,
-  useGroupCapability
-} from './canonical-group-capabilities'
-import { peerSetupText, usePeerTargets } from './canonical-group-peers'
-import {
-  $canonicalGroupBindings,
-  canonicalGroupDisplayName,
-  type CanonicalGroupOrigin
-} from './canonical-group-registry'
+import { botOnConnection, connectionName, groupSpansConnections, useGroupCapability } from './canonical-group-capabilities'
+import { useGroupHost } from './canonical-group-host'
+import { $canonicalGroupBindings, canonicalGroupDisplayName } from './canonical-group-registry'
+import type { CanonicalGroupOrigin } from './canonical-group-registry'
 import { canonicalGroupCreateError, canonicalGroupCreateNotice } from './canonical-groups'
 import type { GroupCreationIntent } from './canonical-groups'
-import { canCreateCanonicalRoom, createCanonicalRoomWithSettings } from './canonical-room-actions'
 import { captureCanonicalGroupRoute } from './canonical-room-sync'
 import {
   type CapabilityCatalog,
@@ -96,13 +86,15 @@ import type { GroupChatRoom } from './group-chat'
 import { GroupImageControls } from './group-chat-parts'
 import { memberMachineOffline, setGroupMembership } from './group-chat-view-members'
 import {
-  type GroupCreateEngine,
-  groupCreateEngine,
-  groupCreateView,
+  createHostedGroupRoom,
+  createLocalHostedIfReady,
+  hostCreateEngine,
+  hostCreateView,
+  hostedPeerHostNowPossible,
   type HostedPeerRoom,
-  hostedPeerStep,
-  hostsPeerRooms
+  hostOwnerLabel
 } from './group-create-peer'
+import { GroupEngineNote } from './group-engine-note'
 import { checkGroupHandleInput, groupHandleFromName } from './group-handle'
 import { GroupHandleField } from './group-handle-field'
 import { assignGroupLimits, GROUP_LIMIT_DEFAULTS, groupLimitsWirePatch } from './group-limits'
@@ -119,7 +111,7 @@ import { offerableGroupBots } from './group-offerable'
 import { normalizeGroupWorkspacePath, probeGroupWorkspace } from './group-workspace'
 import { GroupWorkspaceField } from './group-workspace-settings'
 import { useBots } from './i18n'
-import { botGatewayLabel, botProfileIdentity, connectionRowLabel, displayName, localizedProfileName } from './labels'
+import { botProfileIdentity, connectionRowLabel, displayName, localizedProfileName } from './labels'
 import { ModelPicker } from './model-picker'
 import type { ProfileDescribeResponse } from './profile-config'
 import { CapabilitiesView } from './profile-config'
@@ -1341,77 +1333,6 @@ interface CreateGroupChatDialogProps {
   seed?: { bots: RosterRow[]; name: string }
 }
 
-interface GroupEngineNoteProps {
-  connectionId: null | string
-  engine: GroupCreateEngine
-  /** This connection's name, or the lender's a plan names (`connection` / `connectionId`). */
-  owner: string
-  ownerConnectionId?: string
-  reason?: string
-  selected: RosterRow[]
-}
-
-type BotsCopy = ReturnType<typeof useBots>
-
-/** Lender reasons that need no setup note: the owner seats no peers. */
-const NO_SETUP_NOTE = new Set(['peer_owner_unavailable'])
-
-/** The note's words for `engine`; `owner` is the connection the plan names, `local` this device. */
-function groupEngineNoteText(b: BotsCopy, engine: GroupCreateEngine, owner: string, local: boolean, reason?: string) {
-  const text: Partial<Record<GroupCreateEngine, string>> = {
-    'gateway-peer': b.crossGateway.gatewayPeer(owner, local),
-    checking: b.crossGateway.checkingPeers,
-    unavailable: peerPlanProblem(b, reason, owner, local)
-  }
-
-  // The lender's refusal code becomes what to change on that computer, never the raw code.
-  const setup =
-    engine === 'desktop' && reason && !NO_SETUP_NOTE.has(reason)
-      ? peerSetupText(reason, local ? b.bot.thisDevice : owner, b.canonical)
-      : ''
-
-  return { setup, text: text[engine] ?? b.crossGateway.desktopDriven }
-}
-
-/** What a peer plan that cannot go ahead yet is missing, and on which computer (upstream's words);
- *  `owner` is the connection the plan names, `local` this device. */
-function peerPlanProblem(b: BotsCopy, reason: string | undefined, owner: string, local: boolean): string {
-  const place = local ? b.bot.thisDevice : owner
-
-  const words: Record<string, string> = {
-    unreachable: b.crossGateway.peerCheckFailed(owner, local),
-    route_unavailable: b.crossGateway.peerRouteMissing,
-    peer_gateway_changed: b.crossGateway.peerGatewayChanged(place)
-  }
-
-  return words[reason ?? ''] ?? b.canonical.driverUnavailable
-}
-
-/** Says, before creation, how a selection with a bot from another machine runs. On a gateway that
- *  keeps this fork's room settings and seats peers, the room runs there once every lender answered
- *  (`gateway-peer`; `checking` until then, `unavailable` when a lender could not be read, its
- *  computer is not connected or now runs another Hermes installation). Anywhere
- *  else it runs on this Desktop, which carries each member's turn to its own gateway; a lender that
- *  cannot host its bot yet says why. This fork never refuses a selection wholly on another
- *  connection (upstream's "elsewhere"): it becomes a Desktop room like any other selection the
- *  gateway here cannot host, so it gets the Desktop note too. */
-function GroupEngineNote({ connectionId, engine, owner, ownerConnectionId, reason, selected }: GroupEngineNoteProps) {
-  const b = useBots()
-  const peerNote = engine === 'gateway-peer' || engine === 'checking' || engine === 'unavailable'
-  const note = groupEngineNoteText(b, engine, owner, (ownerConnectionId ?? connectionId) === 'local', reason)
-
-  if (!peerNote && !selected.some(bot => !botOnConnection(bot, connectionId))) {
-    return null
-  }
-
-  return (
-    <p className="text-xs text-(--ui-text-secondary)" data-group-engine={peerNote ? engine : 'desktop'} role="note">
-      {note.text}
-      {note.setup && <span> {note.setup}</span>}
-    </p>
-  )
-}
-
 /** The roster rows the picker does not offer (never an outage placeholder), matching `query`. */
 function unseatedGroupBots(roster: RosterRow[], selectable: RosterRow[], allMeta: Record<string, BotMeta>, query: string) {
   return filterBots(roster.filter(bot => !bot?.ghost && !selectable.includes(bot)), allMeta, query)
@@ -1521,13 +1442,118 @@ function GroupPickedRow({
   )
 }
 
+async function resolveDraftRoomSettings({
+  allMeta,
+  handle,
+  invalidWorkspace,
+  limits,
+  roster,
+  workspace
+}: {
+  allMeta: Record<string, BotMeta>
+  handle: string
+  invalidWorkspace: (path: string) => string
+  limits: ReturnType<ReturnType<typeof useGroupLimitsDraft>['changed']>
+  roster: RosterRow[]
+  workspace: string
+}) {
+  const handleCheck = checkGroupHandleInput(handle, { meta: allMeta, rooms: $groupChats.get(), roster })
+
+  if (handleCheck.problem) {
+    host.notify({ kind: 'error', message: handleCheck.problem })
+
+    return null
+  }
+
+  let roomWorkspace: null | string = null
+
+  if (normalizeGroupWorkspacePath(workspace)) {
+    roomWorkspace = await probeGroupWorkspace(null, workspace).catch(() => null)
+
+    if (!roomWorkspace) {
+      host.notify({ kind: 'error', message: invalidWorkspace(workspace.trim()) })
+
+      return null
+    }
+  }
+
+  return {
+    handle: handleCheck.handle,
+    roomWorkspace,
+    settings: { handle: handleCheck.handle, workspace: roomWorkspace, ...groupLimitsWirePatch(limits) }
+  }
+}
+
+function persistDesktopGroupRoom({
+  allMeta,
+  base,
+  connectionId,
+  handle,
+  image,
+  limits,
+  roomWorkspace,
+  selected
+}: {
+  allMeta: Record<string, BotMeta>
+  base: string
+  connectionId: null | string
+  handle: null | string
+  image: null | string
+  limits: ReturnType<ReturnType<typeof useGroupLimitsDraft>['changed']>
+  roomWorkspace: null | string
+  selected: RosterRow[]
+}): string {
+  const taken = new Set(liveGroupChatNames())
+
+  for (const meta of Object.values($botMeta.get() || {})) {
+    for (const existing of botGroups(meta)) {
+      taken.add(existing)
+    }
+  }
+
+  const groupName = uniqueGroupChatName(base, taken)
+  const roomId = mintGroupRoomId()
+
+  for (const bot of selected) {
+    void saveBotMeta(bot, groupMembershipPatch(botRosterMeta(bot, allMeta), groupName, true))
+  }
+
+  const roomMembers = durableGroupChatMembers(selected)
+  updateGroupChat(groupName, (room: GroupChatRoom) => {
+    room.members = roomMembers
+    room.roomId = roomId
+
+    if (groupSpansConnections(selected, connectionId)) {
+      room.engine = 'desktop'
+    }
+
+    if (image) {
+      room.image = image
+    }
+
+    if (roomWorkspace) {
+      room.workspace = roomWorkspace
+    }
+
+    if (handle) {
+      room.handle = handle
+    }
+
+    assignGroupLimits(room, limits)
+
+    return room
+  })
+
+  return groupName
+}
+
 /** Discord-style group chat creation: pick 2+ routable bots via checkboxes
- *  (with search), name the group, create. A gateway that keeps this fork's room
- *  settings creates and runs the group chat, which keeps it running with Desktop
- *  closed; bots on other computers are seated through their own gateways. When a
- *  peer plan cannot go ahead yet the dialog says what is missing on which computer
- *  and offers Retry; any selection the gateway here cannot host stays a Desktop
- *  room (this fork's fallback, see group-create-peer.ts). `seed` opens a draft
+ *  (with search), name the group, create. A gateway that can host the selection
+ *  (including another machine picked by canonical-group-host.ts, or bots on other
+ *  computers seated over saved machines / peer links) creates and runs the group
+ *  chat so it keeps running with Desktop closed, applying this fork's room
+ *  settings when the host supports them. Any selection no gateway can host falls
+ *  back to a Desktop room here (see group-create-peer.ts). `seed` opens a draft
  *  with bots and a name already filled in (Manage groups' Create & join). */
 export function CreateGroupChatDialog({ open, roster, onClose, onCreated, seed }: CreateGroupChatDialogProps) {
   const { t } = useI18n()
@@ -1536,7 +1562,7 @@ export function CreateGroupChatDialog({ open, roster, onClose, onCreated, seed }
   const rooms = useValue($groupChats)
   const bindings = useValue($canonicalGroupBindings)
   const [peerCheck, setPeerCheck] = useState(0)
-  const { capability, connectionId, mode, seatable, source } = useGroupCapability(open, peerCheck)
+  const { capability, connectionId, mode, observedRoute, seatable, source } = useGroupCapability(open, peerCheck)
   // The redesign (Bots live on its Agents page, no pane) names the agents the picker leaves out.
   const portal = !useValue($botsPaneHosted)
 
@@ -1579,31 +1605,17 @@ export function CreateGroupChatDialog({ open, roster, onClose, onCreated, seed }
   }, [open])
 
   // An outage placeholder, or a bot on this connection the authority will not seat, is never
-  // offered; reachable bots on other connections stay (any pick the gateway here cannot host
-  // becomes a Desktop room).
+  // offered; reachable bots on other connections stay (any pick no gateway can host becomes a
+  // Desktop room).
   const selectableRoster = offerableGroupBots(roster, { connectionId, mode, seatable })
 
   const selected = selectableRoster.filter(bot => checked[botRosterKey(bot)])
 
-  // A selection with bots from other machines runs on the gateway here when it can seat them
-  // (upstream's peer rooms) and keeps this fork's room settings; otherwise it is a Desktop room, so
-  // the bots' own gateways are asked whether they can lend them only on such a gateway.
-  const targets = usePeerTargets(
-    selectableRoster,
-    connectionId,
-    open && hostsPeerRooms(capability?.snapshot),
-    peerCheck
-  )
-
-  const plan = groupCreationEngine(mode, selected, connectionId, capability?.snapshot, targets)
-  const engine = groupCreateEngine(plan, selected, connectionId, capability?.snapshot)
-  const view = groupCreateView(plan, engine, selected, connectionId, capability?.snapshot)
-
-  const owner = botGatewayLabel(
-    selectableRoster.find(bot => botOnConnection(bot, connectionId)),
-    b.bot.thisDevice,
-    connectionId || b.bot.thisDevice
-  )
+  const plan = useGroupHost(selected, capability, mode, observedRoute, peerCheck)
+  const engine = hostCreateEngine(plan, selected, connectionId, capability?.snapshot)
+  const view = hostCreateView(plan, engine, selected, connectionId, capability?.snapshot)
+  const hostId = plan.host?.connectionId ?? connectionId
+  const owner = hostOwnerLabel(roster, connectionId, hostId, b.bot.thisDevice)
 
   const { machines, machineName, scope, inScope } = groupMachineFilter(selectableRoster, connectionId, machine, b.bot.thisDevice)
   const candidates = selectableRoster.filter(inScope)
@@ -1615,8 +1627,8 @@ export function CreateGroupChatDialog({ open, roster, onClose, onCreated, seed }
     ? selected.map(bot => displayName(bot, botRosterMeta(bot, allMeta))).join(', ')
     : b.group.nameLabel
 
-  // Only a peer plan still being read, or a lender that could not be read, holds Create back.
-  const canCreate = selected.length >= 2 && Boolean(name.trim() || selected.length) && !view.waits
+  // Only a peer plan still being read, or a lender that could not be reached, holds Create back.
+  const canCreate = selected.length >= 2 && !view.waits
 
   // The handle the room gets from its name alone — the field's placeholder.
   const handleSuggestion = groupHandleFromName((name.trim() || (selected.length ? placeholder : '')).slice(0, 64))
@@ -1628,26 +1640,24 @@ export function CreateGroupChatDialog({ open, roster, onClose, onCreated, seed }
 
   const creating = useRef(false)
 
-  /** A hosted room just created on its gateway: give it the picked image, announce it, open it. When
-   *  a bot from another computer did not join, the one notice names it instead (the room is made
-   *  either way, and a seat that failed is never silent); the room's own row still says why and
-   *  offers Retry. */
-  const openCreatedRoom = (key: string, base: string, unjoined: HostedPeerRoom['unjoined'] = []) => {
+  /** A hosted room just created on its gateway: give it the picked image and open it. When a bot
+   *  from another computer did not join, the one notice names it (so a failed seat is never silent);
+   *  the room's own row still says why and offers Retry. */
+  const openCreatedRoom = (key: string, unjoined: HostedPeerRoom['unjoined'] = []) => {
     if (image) {
       setGroupChatImage(key, image)
     }
 
-    host.notify(
-      unjoined.length
-        ? {
-            kind: 'warning',
-            message: b.canonical.createdNotJoined.replace(
-              '{names}',
-              unjoined.map(({ member }) => canonicalMemberName(member)).join(', ')
-            )
-          }
-        : { kind: 'info', message: b.group.createdWith(base, selected.length) }
-    )
+    if (unjoined.length) {
+      host.notify({
+        kind: 'warning',
+        message: b.canonical.createdNotJoined.replace(
+          '{names}',
+          unjoined.map(({ member }) => canonicalMemberName(member)).join(', ')
+        )
+      })
+    }
+
     onClose()
     onCreated?.(key, 'key')
   }
@@ -1662,9 +1672,6 @@ export function CreateGroupChatDialog({ open, roster, onClose, onCreated, seed }
     setNotice('')
 
     try {
-      // A gateway create is keyed on the name as entered, blank included: the Bots' names that fill
-      // a blank one change with the roster, so the name it sends is chosen once, inside its frozen
-      // request (a retry after a lost reply resends it). A Desktop room takes the filled name as is.
       const entered = name.trim().slice(0, 64)
       const fallback = placeholder.slice(0, 64)
       const base = entered || fallback
@@ -1674,143 +1681,74 @@ export function CreateGroupChatDialog({ open, roster, onClose, onCreated, seed }
         return
       }
 
-      // An explicit handle is checked before anything is written: a tag a bot
-      // or another room already answers to keeps the dialog open.
-      const handleCheck = checkGroupHandleInput(handle, { meta: allMeta, rooms: $groupChats.get(), roster })
+      const limits = limitsDraft.changed()
+      const resolved = await resolveDraftRoomSettings({
+        allMeta,
+        handle,
+        invalidWorkspace: b.group.workspaceInvalid,
+        limits,
+        roster,
+        workspace
+      })
 
-      if (handleCheck.problem) {
-        host.notify({ kind: 'error', message: handleCheck.problem })
+      if (!resolved) {
+        return
+      }
+
+      const { handle: resolvedHandle, roomWorkspace, settings: roomSettings } = resolved
+      const route = canonicalRouteOrNull()
+
+      if (view.hosted && route) {
+        const hosted = await createHostedGroupRoom({
+          capability,
+          entered,
+          fallback,
+          intent: intent.current,
+          labels: b.canonical,
+          onStalePlan: () => setPeerCheck(value => value + 1),
+          plan,
+          route,
+          selection: selected,
+          sentName,
+          settings: roomSettings,
+          source
+        })
+
+        if (hosted) {
+          intent.current = {}
+          openCreatedRoom(hosted.key, hosted.unjoined)
+        }
 
         return
       }
 
-      // The room folder is checked on this window's gateway before the room
-      // exists; a typo keeps the dialog open instead of minting a room that
-      // sends its members nowhere.
-      let roomWorkspace: null | string = null
+      if (route && view.spans && mode === 'canonical' && (await hostedPeerHostNowPossible(route, selected))) {
+        setPeerCheck(value => value + 1)
+        throw new Error(b.canonical.driverUnavailable)
+      }
 
-      if (normalizeGroupWorkspacePath(workspace)) {
-        roomWorkspace = await probeGroupWorkspace(null, workspace).catch(() => null)
+      if (route && !view.spans && mode === 'checking') {
+        const key = await createLocalHostedIfReady(route, entered, selected, roomSettings, intent.current, sentName)
 
-        if (!roomWorkspace) {
-          host.notify({ kind: 'error', message: b.group.workspaceInvalid(workspace.trim()) })
+        if (key) {
+          intent.current = {}
+          openCreatedRoom(key)
 
           return
         }
       }
 
-      // Only the caps the person changed: a room left at the defaults follows its gateway's config.
-      const limits = limitsDraft.changed()
-      const roomSettings = { handle: handleCheck.handle, workspace: roomWorkspace, ...groupLimitsWirePatch(limits) }
-
-      // A gateway that hosts rooms with this fork's settings gets a hosted room: the gateway drives
-      // the members and every window sees the same room. Bots from other computers join one only
-      // through the peer step (upstream's peer rooms); any other cross-connection selection, or an
-      // older gateway, keeps the Desktop room below.
-      const route = canonicalRouteOrNull()
-
-      const peerStep = {
-        draft: {
-          capability,
-          intent: intent.current,
-          labels: b.canonical,
-          name: entered,
-          onStalePlan: () => setPeerCheck(value => value + 1),
-          selection: selected,
-          sentName,
-          settings: roomSettings,
-          source
-        },
-        engine,
-        refresh: view.spans && mode === 'canonical',
-        route
-      }
-
-      const peerRoom = await hostedPeerStep(peerStep)
-
-      if (peerRoom !== undefined) {
-        // Created on its owner; a window that left the source that approved it does not adopt it.
-        if (peerRoom) {
-          intent.current = {}
-          openCreatedRoom(peerRoom.key, base, peerRoom.unjoined)
-        }
-
-        return
-      }
-
-      if (route && (await canCreateCanonicalRoom(route, selected))) {
-        // A lost reply keeps this dialog's exact request, so Create again opens the room it may
-        // already have made instead of a second one; the catch below says so in the dialog.
-        const key = await createCanonicalRoomWithSettings(
-          route,
-          entered,
-          selected,
-          roomSettings,
-          intent.current,
-          sentName
-        )
-
-        openCreatedRoom(key, base)
-
-        return
-      }
-
-      // Creating a group is always a FRESH room. Without this, re-creating a
-      // group under an existing name (easy — the default name is just the
-      // member names) silently reopens the old room with its full log, which
-      // reads as "not a fresh group" (db's Aug 2026 report). Uniquify against
-      // both live rooms and any bot's current grouping, then mint a fresh
-      // roomId: member sessions are titled by that roomId, so a
-      // disbanded-and-recreated group with the SAME display name still gets
-      // new sessions instead of resuming the old room's by title.
-      const taken = new Set(liveGroupChatNames())
-
-      for (const meta of Object.values($botMeta.get() || {})) {
-        for (const existing of botGroups(meta)) {
-          taken.add(existing)
-        }
-      }
-
-      const groupName = uniqueGroupChatName(base, taken)
-      const roomId = mintGroupRoomId()
-
-      for (const bot of selected) {
-        void saveBotMeta(bot, groupMembershipPatch(botRosterMeta(bot, allMeta), groupName, true))
-      }
-
-      // Persist every machine identity, including today's active source. That
-      // member becomes remote after a source switch and cannot rely on the new
-      // gateway's name-keyed bot metadata to remain seated in this room.
-      const roomMembers = durableGroupChatMembers(selected)
-      updateGroupChat(groupName, (room: GroupChatRoom) => {
-        room.members = roomMembers
-        room.roomId = roomId
-
-        // Recorded once: later membership edits must not re-decide who drives it.
-        if (groupSpansConnections(selected, connectionId)) {
-          room.engine = 'desktop'
-        }
-
-        if (image) {
-          room.image = image
-        }
-
-        if (roomWorkspace) {
-          room.workspace = roomWorkspace
-        }
-
-        if (handleCheck.handle) {
-          room.handle = handleCheck.handle
-        }
-
-        assignGroupLimits(room, limits)
-
-        return room
+      const groupName = persistDesktopGroupRoom({
+        allMeta,
+        base,
+        connectionId,
+        handle: resolvedHandle,
+        image,
+        limits,
+        roomWorkspace,
+        selected
       })
-      host.notify({
-        kind: 'info',
-        message: b.group.createdWith(groupName, selected.length)
-      })
+      host.notify({ kind: 'info', message: b.group.createdWith(groupName, selected.length) })
       onClose()
       onCreated?.(groupName, 'name')
     } catch (error) {
@@ -1847,16 +1785,17 @@ export function CreateGroupChatDialog({ open, roster, onClose, onCreated, seed }
             {view.hosted ? b.crossGateway.gatewayMembership : b.crossGateway.desktopMembership}
           </DialogDescription>
         </DialogHeader>
-        {mode === 'unavailable' && <p role="status">{b.canonical.driverUnavailable}</p>}
+        {mode === 'unavailable' && engine !== 'desktop' && <p role="status">{b.canonical.driverUnavailable}</p>}
         <GroupEngineNote
-          connectionId={connectionId}
+          connectionId={hostId}
           engine={engine}
-          owner={plan.connection || owner}
+          owner={owner}
           ownerConnectionId={plan.connectionId}
+          plan={plan}
           reason={view.noteReason}
           selected={selected}
         />
-        {/* A lender that could not be read, or an owner whose capabilities could not be read while
+        {/* A lender that could not be reached, or an owner whose capabilities could not be read while
             the selection spans machines: read them again, keeping the draft. */}
         {view.retry && (
           <Button onClick={() => setPeerCheck(value => value + 1)} size="sm" variant="ghost">

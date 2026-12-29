@@ -141,6 +141,7 @@ const isShownBusy = (status: ShownStatus): status is ReturnType<typeof busyAt> =
 export const shownDetail = (status: ShownStatus) => ('detail' in status && status.detail) || undefined
 
 const STATUS_TONE: Record<ShownKind, string> = {
+  unknown: 'text-(--ui-text-quaternary)',
   idle: 'text-(--ui-text-tertiary)',
   queued: 'text-(--ui-text-tertiary)',
   working: 'text-(--ui-accent)',
@@ -152,7 +153,7 @@ const STATUS_TONE: Record<ShownKind, string> = {
   unavailable: 'text-destructive'
 }
 
-const STATUS_WORD: Record<ShownKind, keyof RoomStatusLabels> = {
+const STATUS_WORD: Record<Exclude<ShownKind, 'unknown'>, keyof RoomStatusLabels> = {
   idle: 'statusIdle',
   queued: 'memberQueued',
   working: 'statusWorking',
@@ -177,6 +178,8 @@ export function memberStatusText(status: ShownStatus, labels: RoomStatusLabels):
 
     return [lead, status.tool || (lead ? '' : labels.statusWorking), elapsed].filter(Boolean).join(' · ')
   }
+
+  if (status.kind === 'unknown') {return '…'}
 
   const word = labels[STATUS_WORD[status.kind]]
 
@@ -253,6 +256,38 @@ const ROOM_ACTIVITY_GAP = 'mt-0.5 mb-[calc(var(--turn-block-gap)-0.25rem)] min-w
  *  markdown prose. A member's `activity` is what it did on the way to its reply (its thinking
  *  and tool runs, drawn by the chat's renderer), between the name line and the body, kept out of
  *  the body's own typography as the chat keeps it apart from the reply's prose. */
+// "3 minutes ago" moves on by itself: the transcript around it is not redrawn while a room is quiet.
+const MESSAGE_TIME_REFRESH_MS = 10_000
+const messageTimes = { listeners: new Set<() => void>(), timer: undefined as ReturnType<typeof setInterval> | undefined }
+
+const subscribeMessageTimes = (listener: () => void) => {
+  messageTimes.listeners.add(listener)
+  messageTimes.timer ??= setInterval(() => messageTimes.listeners.forEach(notify => notify()), MESSAGE_TIME_REFRESH_MS)
+
+  return () => {
+    messageTimes.listeners.delete(listener)
+
+    if (!messageTimes.listeners.size) {
+      clearInterval(messageTimes.timer)
+      messageTimes.timer = undefined
+    }
+  }
+}
+
+function MessageTime({ timestampMs }: { timestampMs: number }) {
+  const { locale } = useI18n()
+  const text = useSyncExternalStore(subscribeMessageTimes, () => relativeTime(timestampMs, undefined, locale))
+
+  return (
+    <time
+      className="shrink-0 text-[0.6875rem] tabular-nums text-(--ui-text-tertiary)"
+      dateTime={new Date(timestampMs).toISOString()}
+    >
+      {text}
+    </time>
+  )
+}
+
 export function RoomMessage({
   actions,
   activity,
@@ -274,17 +309,8 @@ export function RoomMessage({
   isUser?: boolean
   timestampMs?: number
 }) {
-  const { locale } = useI18n()
-
   const timeNode =
-    typeof timestampMs === 'number' && Number.isFinite(timestampMs) ? (
-      <time
-        className="shrink-0 text-[0.6875rem] tabular-nums text-(--ui-text-tertiary)"
-        dateTime={new Date(timestampMs).toISOString()}
-      >
-        {relativeTime(timestampMs, undefined, locale)}
-      </time>
-    ) : null
+    typeof timestampMs === 'number' && Number.isFinite(timestampMs) ? <MessageTime timestampMs={timestampMs} /> : null
 
   if (isUser) {
     return (

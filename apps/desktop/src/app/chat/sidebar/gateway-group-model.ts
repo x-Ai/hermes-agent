@@ -19,6 +19,10 @@ import { $sessionProfilesFailed, $sessionsLoadError, isSessionProfileUnread } fr
 
 import type { SidebarSessionGroup } from './projects/workspace-groups'
 
+/** What to call the `local` source while no registry names it: in the Webapp, the host serving it;
+ *  in the app, this device, until the registry has loaded. */
+export const localMachineTitle = (t: Translations): string =>
+  isBrowserHostedDesktop() ? t.settings.gateway.webappHostTitle : t.commandCenter.thisDevice
 /** Whether a profile group header shows the profile-keyed usage totals. Those totals are keyed only
  *  by profile, so never attribute them to a registry gateway that happens to expose the same profile
  *  name, or to one messaging platform (`embedded`). A Webapp tab's `local` rows are the serving
