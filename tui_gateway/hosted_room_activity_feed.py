@@ -295,6 +295,28 @@ def watcher_count(room_id: str) -> int:
         return sum(1 for current in _watches.values() if room_id in current.rooms and current.live())
 
 
+def room_watcher_transports(room_id: str) -> tuple[Any, ...]:
+    """Live transports currently watching *room_id* (oldest to newest)."""
+    target = str(room_id or "")
+    if not target:
+        return ()
+    with _lock:
+        return tuple(
+            transport for transport, current in list(_watches.items())
+            if target in current.rooms and current.live()
+        )
+
+
+def canonical_session_room_id(session_id: str) -> str:
+    """Room id a canonical ``bot_room`` session is currently executing for, or ``""``."""
+    sid = str(session_id or "")
+    if not sid:
+        return ""
+    with _lock:
+        current = _canonical_sessions.get(sid)
+        return str(current.get("room_id") or "") if isinstance(current, Mapping) else ""
+
+
 def _emit_room_activity(coordinates: Mapping[str, Any], *, kind: str, sid: str, seq: Any, payload: Any) -> int:
     room_id = str(coordinates.get("room_id") or "")
     if not room_id:

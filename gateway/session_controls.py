@@ -1041,6 +1041,9 @@ class AuthorityConnection:
             # Only local routes have a frozen local launch policy to project; with it, main's banner and
             # status-bar inventory (tools, skills, MCP, version, branch) for that policy.
             live = self.authority.sessions[snapshot.handle.ref.session_id]
+            from tui_gateway.client_locale import client_locale
+            if lang := client_locale(self.transport):
+                live.client_locale = lang
             # A client that pages the transcript itself paints no banner from this reply (the classic CLI and
             # the TUI do, and they never omit).
             info = await self._resume_local_info(snapshot.handle.ref, live, opening, live_reconnect=live_reconnect,

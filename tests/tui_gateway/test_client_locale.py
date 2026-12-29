@@ -146,3 +146,103 @@ def test_claim_dies_with_its_connection(localized_method):
     del transport
     gc.collect()
     assert alive() is None  # the claim table holds no strong reference: the connection can go
+
+
+@pytest.mark.asyncio
+async def test_authority_admission_scope_binds_viewer_and_hosted_room_locale(tmp_path):
+    """Canonical SessionAuthority turns (direct viewers and hosted-room ``bot_room`` turns) must
+    bind the viewing client's announced language inside ``_admission_scope`` so deferred startup
+    notices such as ``cli.plugins.auto_updated`` render in that language even when the drain task
+    or hosted-room driver thread had no ambient client locale."""
+    from types import SimpleNamespace
+    from gateway.session_authority import LiveSession
+    from gateway.session_contract import SessionActor, SessionRef
+    from gateway.session_ingress import _admission_scope
+    from hermes_cli.left_core_migration import notices as lcm_notices
+    from tui_gateway.client_locale import remember_room_client_locale, resolve_authority_session_locale
+    from tui_gateway.hosted_room_activity_feed import bind_canonical_session, unwatch_transport, watch
+
+    viewer = _Transport()
+    remember_client_locale(viewer, "zh")
+
+    actor = SessionActor("local-user", str(tmp_path), frozenset({"session:read"}), "tx-viewer")
+    live = LiveSession(source=SimpleNamespace(platform="local"), route="local:sess-1")
+    live.subscribers["sub-1"] = actor
+    authority = SimpleNamespace(
+        profile_id=str(tmp_path),
+        runner=SimpleNamespace(config=SimpleNamespace(multiplex_profiles=False)),
+        sessions={"sess-1": live},
+        events={"tx-viewer": viewer},
+    )
+    ref = SessionRef(str(tmp_path), "sess-1")
+    row = {"admission_id": "adm-1", "owner_epoch": 1, "generation": 1, "payload": {"text": "hi"}}
+    event = SimpleNamespace(internal=False, metadata={})
+
+    # Queue a deferred plugin auto-update notice with no client locale bound (as background gateway ticks do).
+    notice = lcm_notices.DeferredNotice("cli.plugins.auto_updated", names="google (1b6b4148 → 74185f30)")
+    assert lcm_notices._queue_notice(tmp_path, notice) is True
+
+    # Inside _admission_scope, the live subscriber's announced locale ("zh") is bound and wins over unset config.
+    async with _admission_scope(authority, ref, None, row, event, {}):
+        assert i18n.get_language() == "zh"
+        claimed = lcm_notices._claim_notices(tmp_path)
+    assert claimed == [i18n.t("cli.plugins.auto_updated", lang="zh", names="google (1b6b4148 → 74185f30)")]
+    assert i18n.get_language() == "en"
+
+    # Switching UI language on the live subscriber immediately applies to the next admission.
+    remember_client_locale(viewer, "ja")
+    async with _admission_scope(authority, ref, None, row, event, {}):
+        assert i18n.get_language() == "ja"
+
+    # Hosted-room member session: no direct session subscriber, only room interaction / watcher.
+    room_id = "room-locale-test"
+    bot_sid = "bot-room-sess-1"
+    bot_live = LiveSession(source=SimpleNamespace(platform="local"), route=f"local:{bot_sid}")
+    authority.sessions[bot_sid] = bot_live
+    room_watcher = _Transport()
+    remember_client_locale(room_watcher, "zh")
+    remember_room_client_locale(room_id, room_watcher)
+    bind_canonical_session(bot_sid, {"room_id": room_id, "thread_id": "t1", "member_id": "analyst",
+                                     "turn_id": "u1", "task_id": "k1", "execution_generation": 1})
+    try:
+        assert resolve_authority_session_locale(authority, bot_sid) == "zh"
+        assert lcm_notices._queue_notice(tmp_path, notice) is True
+        async with _admission_scope(authority, SessionRef(str(tmp_path), bot_sid), None, row, event, {}):
+            assert i18n.get_language() == "zh"
+            bot_claimed = lcm_notices._claim_notices(tmp_path)
+        assert bot_claimed == [i18n.t("cli.plugins.auto_updated", lang="zh", names="google (1b6b4148 → 74185f30)")]
+
+        # A live room watcher switching language overrides the remembered room locale immediately.
+        watch(room_watcher, room_id, on=True)
+        remember_client_locale(room_watcher, "ja")
+        assert resolve_authority_session_locale(authority, bot_sid) == "ja"
+    finally:
+        unwatch_transport(room_watcher)
+        bind_canonical_session(bot_sid, None, expected_task_id="k1", expected_execution_generation=1)
+
+
+def test_managed_worker_turn_scope_binds_client_locale():
+    import json
+    from gateway.session_managed_worker import worker_turn_scope
+
+    frame = {
+        "route": "local:worker-locale-test",
+        "scope": {"execution_id": "admission-worker:adm-1"},
+        "policy": {
+            "request_json": json.dumps({
+                "turn_v1": {"finite": False, "unattended": False, "yolo": False, "client_locale": "zh"},
+            }),
+        },
+    }
+    assert i18n.get_language() == "en"
+    with worker_turn_scope(frame):
+        assert i18n.get_language() == "zh"
+    assert i18n.get_language() == "en"
+
+    bad = {
+        **frame,
+        "policy": {"request_json": json.dumps({"turn_v1": {"finite": False, "unattended": False, "yolo": False, "client_locale": ""}})},
+    }
+    with pytest.raises(ValueError, match="invalid_managed_worker_bootstrap"):
+        with worker_turn_scope(bad):
+            pass

@@ -251,6 +251,8 @@ def install_hosted_transport(server, authority, loop, *, attest):
             params['attachments'] = attested['attachments'] or None
             params['task'] = HostedTaskIdentity(**params['task'])
             params['on_terminal'] = lambda value: None
+            if isinstance(attested.get('client_locale'), str) and attested['client_locale']:
+                params['_client_locale'] = attested['client_locale']
         result = rpc._call(operation, **params)
         return result
 

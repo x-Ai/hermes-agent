@@ -230,6 +230,13 @@ class HostedRoomAuthorityRPC:
         from gateway.session_hosted_attachments import prepare_before_submit, submission_payload
         from gateway.session_ingress_media import capture_lease
         from tui_gateway.hosted_room_activity_feed import bind_canonical_session
+        from contextlib import nullcontext
+        from tui_gateway.client_locale import client_language_scope, remember_room_client_locale, room_client_locale
+        room_lang = params.get('_client_locale') or room_client_locale(self.room_id)
+        if params.get('_client_locale'):
+            remember_room_client_locale(self.room_id, lang=params['_client_locale'])
+        if room_lang and (live := self.authority.sessions.get(self.ref.session_id)) is not None:
+            live.client_locale = room_lang
         # One lease from capture through the admission commit: documents ride in the prompt text,
         # so submit's own lease does not hold them, and an older row's release could unlink a
         # shared content-addressed capture in between.
@@ -246,8 +253,9 @@ class HostedRoomAuthorityRPC:
                 'execution_generation': generation,
             })
             try:
-                receipt = await self.authority.submit(self.principal, Submission(
-                    request_id, self.ref, payload, 'queue'), hosted=hosted)
+                with client_language_scope(room_lang) if room_lang else nullcontext():
+                    receipt = await self.authority.submit(self.principal, Submission(
+                        request_id, self.ref, payload, 'queue'), hosted=hosted)
             except BaseException:
                 bind_canonical_session(
                     self.ref.session_id,

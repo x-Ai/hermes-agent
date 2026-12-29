@@ -101,8 +101,11 @@ def _bootstrap(authority, ref, row, policy, scope, text=None):
     # its committed payload) and never a person's; a `chat -q` a Hermes turn ran says so itself.
     card = policy.kanban_json is not None
     automation_kind = _automation_kind(row)
+    from tui_gateway.client_locale import resolve_authority_session_locale
+    client_lang = resolve_authority_session_locale(authority, ref.session_id)
     request: dict[str, object] = dict(json.loads(policy.request_json), turn_v1={
         **({'automation_kind': automation_kind} if automation_kind else {}),
+        **({'client_locale': client_lang} if client_lang else {}),
         'finite': row['payload'].get('finite', False) or card, 'unattended': row['payload'].get('unattended') is True,
         'yolo': _session_yolo(authority, live.route, policy),
         # The chat's /approvals preapproved lives in this process: the child refuses as the owner would.
@@ -180,9 +183,12 @@ def worker_turn_scope(frame):
         yield
         return
     from gateway.response_filters import MACHINERY_DISPLAY_KINDS
-    flags = {k: v for k, v in turn.items() if k not in ('surface_v1', 'display_v1', 'automation_kind')} if isinstance(turn, dict) else None
+    flags = {k: v for k, v in turn.items() if k not in ('surface_v1', 'display_v1', 'automation_kind', 'client_locale')} if isinstance(turn, dict) else None
     if (isinstance(turn, dict) and 'automation_kind' in turn
             and (not isinstance(turn['automation_kind'], str) or turn['automation_kind'] not in MACHINERY_DISPLAY_KINDS)):
+        raise ValueError('invalid_managed_worker_bootstrap')
+    if (isinstance(turn, dict) and 'client_locale' in turn
+            and (not isinstance(turn['client_locale'], str) or not turn['client_locale'])):
         raise ValueError('invalid_managed_worker_bootstrap')
     if (flags is None
             or not {'finite', 'unattended', 'yolo'} <= set(flags) <= {'finite', 'unattended', 'yolo', 'hermes_launched', 'preapproved'}
@@ -199,9 +205,14 @@ def worker_turn_scope(frame):
         enable_session_yolo(frame['route'])
     if turn.get('preapproved'):
         preapproved.enable(frame['route'])
+    from contextlib import nullcontext
+    from tui_gateway.client_locale import client_language_scope
+    client_lang = turn.get('client_locale')
+    locale_scope = client_language_scope(client_lang) if client_lang else nullcontext()
     with finite_turn_scope(turn['finite'], turn['unattended'], turn.get('hermes_launched') is True), \
             surface_turn_scope(surface), \
-            display_turn_scope(frame['scope']['execution_id'], display):
+            display_turn_scope(frame['scope']['execution_id'], display), \
+            locale_scope:
         from agent.reply_delivery import reply_admission
         token = reply_admission.set(frame['scope']['execution_id'].removeprefix('admission-worker:'))
         try:

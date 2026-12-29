@@ -18,7 +18,7 @@ import re
 
 import pytest
 
-from agent.agent_init_compression_notice import _build_codex_gpt5_autoraise_notice
+from agent.compaction.agent_init_compression_notice import _build_codex_gpt5_autoraise_notice
 from agent.credits_tracker import CreditsState, evaluate_credits_notices, new_credits_latch
 from agent.i18n import (
     bind_client_language,

@@ -12,7 +12,10 @@ session the connection drives keep the language.
 
 from __future__ import annotations
 
+from collections import OrderedDict
+from collections.abc import Iterable
 import contextlib
+import threading
 import weakref
 from typing import Any
 
@@ -24,6 +27,10 @@ from .transport import current_transport
 # transports declare ``__weakref__`` for this; a test double that cannot be weak-referenced simply
 # carries no claim.
 _claims: weakref.WeakKeyDictionary[Any, str] = weakref.WeakKeyDictionary()
+# Last client locale observed per hosted room id (bounded LRU; memory only).
+_room_claims: OrderedDict[str, str] = OrderedDict()
+_room_claims_lock = threading.Lock()
+_MAX_ROOM_CLAIMS = 512
 
 
 def remember_client_locale(transport: Any, lang: Any) -> str:
@@ -77,3 +84,60 @@ def connection_language_scope():
     RPC body in it, so ``_t()`` replies and events emitted from the body follow the client's screen)."""
     with client_language_scope(client_locale(current_transport())):
         yield
+
+
+def active_client_locale(transports: Iterable[Any]) -> str:
+    """Most recently attached transport's announced display language, or ``""`` when none claimed one."""
+    for transport in reversed(tuple(transports)):
+        if lang := client_locale(transport):
+            return lang
+    return ""
+
+
+def remember_room_client_locale(room_id: Any, transport: Any = None, *, lang: Any = None) -> str:
+    """Record the display language a client viewing or posting to hosted room ``room_id`` renders.
+    Calls without a claim (internal drivers, old clients) keep any existing room claim intact."""
+    rid = room_id.strip() if isinstance(room_id, str) else ""
+    if not rid:
+        return ""
+    resolved = resolve_language_id(lang) or "" if lang else client_locale(transport)
+    if not resolved:
+        return ""
+    with _room_claims_lock:
+        _room_claims[rid] = resolved
+        _room_claims.move_to_end(rid)
+        while len(_room_claims) > _MAX_ROOM_CLAIMS:
+            _room_claims.popitem(last=False)
+    return resolved
+
+
+def room_client_locale(room_id: Any) -> str:
+    """Display language for hosted room ``room_id``: a live watcher's current claim first (so a UI
+    language switch takes effect on the next member turn), else the last client that interacted with it."""
+    rid = str(room_id or "").strip()
+    if not rid:
+        return ""
+    from .hosted_room_activity_feed import room_watcher_transports
+    if live := active_client_locale(room_watcher_transports(rid)):
+        return live
+    with _room_claims_lock:
+        return _room_claims.get(rid, "")
+
+
+def resolve_authority_session_locale(authority: Any, session_id: str) -> str:
+    """Display language for a canonical ``SessionAuthority`` turn on ``session_id``:
+    1. a live subscribed viewer's current claim (reflects mid-session language switches immediately),
+    2. the hosted room's viewer/client claim when this session is running a ``bot_room`` turn,
+    3. the last claim recorded on ``LiveSession`` by resume/submit/hosted dispatch."""
+    live = getattr(authority, "sessions", {}).get(session_id)
+    events = getattr(authority, "events", {})
+    if live is not None:
+        subscribers = getattr(live, "subscribers", None) or {}
+        transports = [events.get(getattr(actor, "transport_id", None)) for actor in subscribers.values()]
+        if active := active_client_locale(transports):
+            return active
+    from .hosted_room_activity_feed import canonical_session_room_id
+    if room_id := canonical_session_room_id(session_id):
+        if room_lang := room_client_locale(room_id):
+            return room_lang
+    return str(getattr(live, "client_locale", "") or "") if live is not None else ""

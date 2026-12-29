@@ -581,8 +581,11 @@ async def _admission_scope(authority, ref, home, row, event, captured):
     turn (``session_producer_lifecycle``; a no-op for every other admission)."""
     from agent.runtime_scope import bind_turn, claim_fence
     from agent.reply_delivery import reply_admission
+    from tui_gateway.client_locale import client_language_scope, resolve_authority_session_locale
+    lang = resolve_authority_session_locale(authority, ref.session_id)
+    locale_scope = client_language_scope(lang) if lang else nullcontext()
     async with producer_turn(authority, row, event, captured):
-        with await _execution_scope(authority, home), bind_turn(ref.session_id, row['admission_id'], claim_fence(row)):
+        with await _execution_scope(authority, home), locale_scope, bind_turn(ref.session_id, row['admission_id'], claim_fence(row)):
             token = reply_admission.set(row['admission_id'])
             try:
                 yield

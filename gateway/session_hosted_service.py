@@ -175,6 +175,9 @@ class CanonicalHostedRoomService(HostedControls, HostedRoomService):
                 manifest = payload.get('attachments', [])
                 result.update(prompt=payload['prompt'], attachments=manifest,
                               attachment_digests=source_attachment_digests(self, member, room_id, manifest))
+                from tui_gateway.client_locale import room_client_locale
+                if room_lang := room_client_locale(room_id):
+                    result['client_locale'] = room_lang
         return result
 
 

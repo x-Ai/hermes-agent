@@ -219,8 +219,10 @@ def _join_peer(service, actor, method, params):
 def _group(authority, actor, method, params, *, host_scope=False, transport=None):
     from gateway import hosted_rooms as rooms
     from gateway.hosted_room_context import groups_state_result, set_room_context
+    from tui_gateway.client_locale import remember_room_client_locale
     if method == 'groups.disband':
         params = {**params, 'room_id': rooms._room_id(params.get('room_id'))}
+    remember_room_client_locale(params.get('room_id'), transport)
     store = _store(authority)
     gateway_id = rooms.local_authority_gateway_id()
     service = getattr(authority, 'hosted_room_service', None)
@@ -348,10 +350,14 @@ def _group(authority, actor, method, params, *, host_scope=False, transport=None
                        'target': dict(m.target or {}),
                        **({'display_name': m.display_name} if m.display_name else {})} for m in members]
         if owner is not None:
-            return {'room': authority.hosted_room_service.insert_room(
-                room_id=params.get('room_id'), name=params.get('name'), members=normalized, owner=owner)}
-        return {'room': rooms.create_room(store, placement='profile', room_id=params.get('room_id'),
-                name=params.get('name'), members=normalized, authority_gateway_id=gateway_id)}
+            room = authority.hosted_room_service.insert_room(
+                room_id=params.get('room_id'), name=params.get('name'), members=normalized, owner=owner)
+        else:
+            room = rooms.create_room(store, placement='profile', room_id=params.get('room_id'),
+                name=params.get('name'), members=normalized, authority_gateway_id=gateway_id)
+        if isinstance(room, dict) and room.get('room_id'):
+            remember_room_client_locale(room['room_id'], transport)
+        return {'room': room}
 
     def disband():
         return _disband(getattr(authority, 'hosted_room_service', None), service, store, gateway_id, params)

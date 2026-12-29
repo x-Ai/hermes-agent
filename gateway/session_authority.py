@@ -165,6 +165,8 @@ class LiveSession:
     hold_version: int = 0
     hold_stops: int = 0
     hold_successors: dict = field(default_factory=dict)
+    # Last client display language announced by a viewer/submitter of this session (``i18n.client_locale``).
+    client_locale: str = ""
 
     def __post_init__(self):
         self.controls = PendingControls(self.event_stream)
@@ -1070,9 +1072,12 @@ class SessionAuthority:
         self.authorize(actor, request.ref, 'session:submit')
         if request.interrupt_admission_id:
             self.authorize(actor, request.ref, 'session:control')
+        live = self.sessions[request.ref.session_id]
         if (transport := self.events.get(actor.transport_id)) is not None:
             note_device_connection(self, request.ref.session_id, transport)
-        live = self.sessions[request.ref.session_id]
+            from tui_gateway.client_locale import client_locale
+            if lang := client_locale(transport):
+                live.client_locale = lang
         stops = live.hold_stops if stops is None else stops  # a Stop since it arrived outranks this input
         with session_queue_hold.in_flight(live, request.request_id, actor.subject):
             async with live.mutation_lock:
